@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.1.9
+
+### MCP
+
+- `GET`, `DELETE` and any other non-`POST` request to `/v1/mcp` now gets `405 Method Not Allowed` with `Allow: POST`, instead of an empty SSE stream that never answered. MCP clients that probe the stream, like Antigravity CLI, no longer hang on `initializing...`. Calls without credentials still get `401`.
+
 ## v1.1.8
 
 ### Web
