@@ -12,7 +12,7 @@
     "install-clients": "bun src/index.ts connect",
     "import-context": "bun src/index.ts push",
     "sync-context": "bun src/index.ts pull",
-    "test": "bun test"
+    "test": "bun test --coverage"
   },
   "dependencies": {
     "@runelay/shared": "workspace:*",
