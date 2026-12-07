@@ -17,7 +17,7 @@ export const authMessages: MessagesShape<typeof ptBR> = {
     switch: "Sign in",
   },
   setup: {
-    title: "Set up this runelay",
+    title: "Set up your runelay",
     description: "Create the owner account. It manages this server's connections, memory and keys.",
     submit: "Create owner account",
     switchPrompt: "",
