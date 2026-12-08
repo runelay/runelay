@@ -488,6 +488,33 @@
         height: 40px;
         padding: 0 20px;
       }
+      .cancel {
+        height: 36px;
+        padding: 0 14px;
+        border: 0;
+        border-radius: var(--radius);
+        background-color: transparent;
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--muted-foreground);
+        transition:
+          color 200ms var(--ease),
+          background-color 200ms var(--ease),
+          scale 200ms var(--ease);
+      }
+      .cancel:not(:disabled):hover {
+        color: var(--foreground);
+        background-color: var(--muted);
+      }
+      .cancel:not(:disabled):active {
+        scale: 0.97;
+      }
+      .cancel:disabled {
+        opacity: 0.5;
+      }
+      [hidden] {
+        display: none !important;
+      }
       .success {
         position: fixed;
         inset: 0;
@@ -780,6 +807,7 @@
           </svg>
           <span id="continue-label" data-i18n="continue">Continuar</span>
         </button>
+        <button class="cancel" id="cancel" type="button" data-i18n="cancel" hidden>Cancelar</button>
       </div>
     </div>
     <div class="success" id="success" aria-live="polite">

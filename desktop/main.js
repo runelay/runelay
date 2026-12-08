@@ -31,6 +31,7 @@ import {
   Tray,
 } from "electron";
 import { canStoreKey, createConfirmGate, keyApproval, readKeyStatus } from "./agent-key.js";
+import { chooserFocus, chooserOptions, listedServers, planChoice, reconnectDelay } from "./server-choice.js";
 import { createServerGuard } from "./server-guard.js";
 import { MAX_URL_LENGTH, parseServerUrl, readConnectLink, URL_ERRORS } from "./server-url.js";
 import { createSkillSync, skillDirectories } from "./skills-sync.js";
@@ -124,6 +125,9 @@ let config = null;
 let home = null;
 let activeOrigin = null;
 let failurePromptOpen = false;
+let reconnectAttempt = 0;
+let reconnectTimer = null;
+let chooserContext = { mode: "setup", focus: null };
 let handoff = null;
 let tray = null;
 let pendingEntry = null;
@@ -735,12 +739,17 @@ const activateServer = async (id) => {
 
 const serverMenu = () => ({
   label: "Servidor",
-  submenu: config.servers.map((entry) => ({
-    label: entry.name,
-    type: "radio",
-    checked: entry.id === config.active,
-    click: () => activateServer(entry.id),
-  })),
+  submenu: [
+    ...config.servers.map((entry) => ({
+      label: entry.name,
+      type: "radio",
+      checked: entry.id === config.active,
+      click: () => activateServer(entry.id),
+    })),
+    { type: "separator" },
+    { label: "Conectar ao runelay cloud…", click: () => openServerChooser("add", "cloud") },
+    { label: "Adicionar servidor…", click: () => openServerChooser("add", "remote") },
+  ],
 });
 
 function buildMenu() {
@@ -1014,25 +1023,106 @@ const registerBridge = () => {
   );
 };
 
+const createChooserWindow = () => {
+  const created = new BrowserWindow({
+    width: 560,
+    height: 720,
+    center: true,
+    resizable: false,
+    maximizable: false,
+    fullscreenable: false,
+    title: "runelay",
+    titleBarStyle: process.platform === "darwin" ? "hiddenInset" : "default",
+    backgroundColor: nativeTheme.shouldUseDarkColors ? "#0c0d0e" : "#fdfdfd",
+    show: false,
+    icon: windowIcon(),
+    webPreferences: securePreferences(appFile("chooser", "preload.cjs")),
+  });
+  created.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  created.webContents.on("will-navigate", (event) => event.preventDefault());
+  return created;
+};
+
+const registerChooserBridge = () => {
+  ipcMain.handle("chooser:context", (event) => {
+    if (!isFromWindow(event, chooser)) throw new Error("forbidden");
+    const { mode, focus } = chooserContext;
+    return {
+      mode,
+      focus,
+      options: chooserOptions(mode),
+      servers: chooserOptions(mode).servers && config ? listedServers(config.servers, config.active) : [],
+    };
+  });
+  ipcMain.handle("chooser:cancel", (event) => {
+    if (!isFromWindow(event, chooser)) throw new Error("forbidden");
+    if (chooserOptions(chooserContext.mode).cancel) chooser.destroy();
+  });
+};
+
+const chosenResult = (entry) => ({ error: null, kind: entry.kind, host: entry.kind === "remote" ? hostOf(entry.url) : null });
+
+const openServerChooser = (mode, focus = null) => {
+  if (!config) return;
+  if (chooser && !chooser.isDestroyed()) {
+    if (handoff) return;
+    if (chooser.isMinimized()) chooser.restore();
+    chooser.show();
+    chooser.focus();
+    return;
+  }
+  const startActive = config.active;
+  let target = null;
+  let pending = false;
+  const own = createChooserWindow();
+  chooser = own;
+  chooserContext = { mode, focus: chooserFocus(focus) };
+  ipcMain.removeHandler("chooser:choose");
+  ipcMain.removeHandler("chooser:done");
+  ipcMain.handle("chooser:choose", async (event, input) => {
+    if (!isFromWindow(event, own) || chooser !== own) throw new Error("forbidden");
+    if (target || pending) return { error: ERRORS.busy };
+    const plan = planChoice(input, { mode, servers: config.servers, parse: parseServerUrl, errors: ERRORS });
+    if (plan.error) return { error: plan.error };
+    if (plan.kind === "switch") {
+      target = findServer(plan.id);
+      if (target.id !== config.active) saveConfig({ ...config, active: target.id });
+      return chosenResult(target);
+    }
+    pending = true;
+    const reachable = await isRunelayServer(plan.url);
+    pending = false;
+    if (!reachable) return { error: ERRORS.unreachable };
+    if (own.isDestroyed()) return { error: ERRORS.cancelled };
+    const existing = findByUrl(plan.url);
+    target = existing ?? { id: randomUUID(), name: defaultName(plan.url), kind: "remote", url: plan.url };
+    saveConfig({ ...config, servers: existing ? config.servers : [...config.servers, target], active: target.id });
+    return chosenResult(target);
+  });
+  ipcMain.handle("chooser:done", (event) => {
+    if (!isFromWindow(event, own)) throw new Error("forbidden");
+    own.destroy();
+  });
+  own.once("ready-to-show", () => own.show());
+  own.on("closed", () => {
+    if (chooser === own) {
+      chooser = null;
+      ipcMain.removeHandler("chooser:choose");
+      ipcMain.removeHandler("chooser:done");
+    }
+    if (!target) return;
+    if (target.id !== startActive) return relaunch();
+    reconnectAttempt = 0;
+    if (window && !window.isDestroyed() && home) window.loadURL(home).catch(() => null);
+  });
+  own.loadFile(appFile("chooser", "index.html"));
+};
+
 const chooseServer = () =>
   new Promise((resolve) => {
     let chosen = false;
-    chooser = new BrowserWindow({
-      width: 560,
-      height: 720,
-      center: true,
-      resizable: false,
-      maximizable: false,
-      fullscreenable: false,
-      title: "runelay",
-      titleBarStyle: process.platform === "darwin" ? "hiddenInset" : "default",
-      backgroundColor: nativeTheme.shouldUseDarkColors ? "#0c0d0e" : "#fdfdfd",
-      show: false,
-      icon: windowIcon(),
-      webPreferences: securePreferences(appFile("chooser", "preload.cjs")),
-    });
-    chooser.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
-    chooser.webContents.on("will-navigate", (event) => event.preventDefault());
+    chooserContext = { mode: "setup", focus: null };
+    chooser = createChooserWindow();
     ipcMain.handle("chooser:choose", async (event, input) => {
       if (!isFromWindow(event, chooser)) throw new Error("forbidden");
       const result = await resolveChoice(input);
@@ -1235,8 +1325,26 @@ const isInternal = (url) => {
   }
 };
 
+const retryTarget = (failedUrl) => (isInternal(failedUrl) ? failedUrl : home);
+
+const scheduleReconnect = (failedUrl) => {
+  const delay = reconnectDelay(reconnectAttempt);
+  if (delay === null) return false;
+  reconnectAttempt += 1;
+  clearTimeout(reconnectTimer);
+  reconnectTimer = setTimeout(() => {
+    reconnectTimer = null;
+    if (window && !window.isDestroyed()) window.loadURL(retryTarget(failedUrl)).catch(() => null);
+  }, delay);
+  return true;
+};
+
 const promptRemoteFailure = async (_event, code, _description, failedUrl, isMainFrame) => {
   if (!isMainFrame || code === -3 || failurePromptOpen || !window) return;
+  if (scheduleReconnect(failedUrl)) {
+    log(`servidor remoto não respondeu (${code}); nova tentativa ${reconnectAttempt}`);
+    return;
+  }
   failurePromptOpen = true;
   dropHandoff();
   window.show();
@@ -1247,11 +1355,11 @@ const promptRemoteFailure = async (_event, code, _description, failedUrl, isMain
     cancelId: 2,
     noLink: true,
     message: "Não consegui falar com o servidor",
-    detail: `${activeServer().name} (${home}) não respondeu. Confira se o servidor está no ar ou volte para ${LOCAL_SERVER.name}.`,
+    detail: `${activeServer().name} (${home}) não respondeu. Confira se o servidor está no ar ou troque para outro servidor.`,
   });
   failurePromptOpen = false;
-  if (response === 0) return window?.loadURL(isInternal(failedUrl) ? failedUrl : home).catch(() => null);
-  if (response === 1) return activateServer(LOCAL_SERVER.id);
+  if (response === 0) return window?.loadURL(retryTarget(failedUrl)).catch(() => null);
+  if (response === 1) return openServerChooser("switch");
   app.quit();
 };
 
@@ -1296,6 +1404,9 @@ const createWindow = async (url) => {
   });
   if (activeServer().kind !== "remote") return window.loadURL(url);
   window.webContents.on("did-fail-load", promptRemoteFailure);
+  window.webContents.on("did-navigate", (_event, _url, httpResponseCode) => {
+    if (httpResponseCode > 0) reconnectAttempt = 0;
+  });
   await window.loadURL(url).catch(() => null);
 };
 
@@ -2140,6 +2251,7 @@ app.whenReady().then(async () => {
   Menu.setApplicationMenu(buildMenu());
   registerBridge();
   registerPanelBridge();
+  registerChooserBridge();
   const stored = readConfig();
   config = stored ?? (await configFromLink()) ?? (await chooseServer());
   Menu.setApplicationMenu(buildMenu());
