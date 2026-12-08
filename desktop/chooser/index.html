@@ -367,6 +367,24 @@
         outline: none;
         box-shadow: 0 0 0 2px color-mix(in oklch, var(--ring) 30%, transparent);
       }
+      .slug-field {
+        position: relative;
+        display: flex;
+        flex: 1;
+        min-width: 0;
+      }
+      .slug-field input {
+        padding-right: 112px;
+      }
+      .slug-suffix {
+        position: absolute;
+        top: 50%;
+        right: 12px;
+        translate: 0 -50%;
+        font-size: 14px;
+        color: var(--muted-foreground);
+        pointer-events: none;
+      }
       input[aria-invalid="true"] {
         box-shadow: 0 0 0 2px var(--destructive);
         animation: shake 0.4s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
@@ -662,7 +680,51 @@
             </svg>
           </span>
         </button>
-        <section class="card remote reveal" id="remote-card" data-open="false" style="--i: 3">
+        <section class="card remote reveal" id="cloud-card" data-open="false" style="--i: 3">
+          <button class="option" id="cloud-toggle" type="button" aria-pressed="false" aria-expanded="false" aria-controls="cloud-panel">
+            <span class="icon-tile">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M17.4776 9.01106C17.485 9.01102 17.4925 9.01101 17.5 9.01101C19.9853 9.01101 22 11.0294 22 13.5193C22 15.8398 20.25 17.7508 18 18M17.4776 9.01106C17.4924 8.84606 17.5 8.67896 17.5 8.51009C17.5 5.46695 15.0376 3 12 3C9.12324 3 6.76233 5.21267 6.52042 8.03192M17.4776 9.01106C17.3753 10.1476 16.9286 11.1846 16.2428 12.0165M6.52042 8.03192C3.98398 8.27373 2 10.4139 2 13.0183C2 15.4417 3.71776 17.4632 6 17.9273M6.52042 8.03192C6.67826 8.01687 6.83823 8.00917 7 8.00917C8.12582 8.00917 9.16474 8.38194 10.0005 9.01101" />
+                <path d="M12 21V13M12 21C11.2998 21 9.99153 19.0057 9.5 18.5M12 21C12.7002 21 14.0085 19.0057 14.5 18.5" />
+              </svg>
+            </span>
+            <span class="copy">
+              <strong data-i18n="cloudTitle">runelay cloud</strong>
+              <span data-i18n="cloudDescription">Entre no seu workspace na nuvem só com o nome dele.</span>
+            </span>
+            <span class="trail" aria-hidden="true">
+              <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9.00005 6C9.00005 6 15 10.4189 15 12C15 13.5812 9 18 9 18" />
+              </svg>
+              <svg class="check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5 14L8.5 17.5L19 6.5" />
+              </svg>
+            </span>
+          </button>
+          <div class="panel" id="cloud-panel" inert>
+            <div class="panel-clip">
+              <div class="panel-body">
+                <form id="cloud" novalidate>
+                  <span class="slug-field">
+                    <input
+                      id="slug"
+                      type="text"
+                      autocomplete="off"
+                      autocapitalize="off"
+                      spellcheck="false"
+                      placeholder="seu-workspace"
+                      aria-label="Nome do workspace"
+                      aria-describedby="cloud-error"
+                    />
+                    <span class="slug-suffix" aria-hidden="true">.runelay.cloud</span>
+                  </span>
+                </form>
+                <p class="error" id="cloud-error" role="alert"></p>
+              </div>
+            </div>
+          </div>
+        </section>
+        <section class="card remote reveal" id="remote-card" data-open="false" style="--i: 4">
           <button class="option" id="remote-toggle" type="button" aria-pressed="false" aria-expanded="false" aria-controls="remote-panel">
             <span class="icon-tile">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -708,7 +770,7 @@
           </div>
         </section>
       </main>
-      <div class="actions reveal" style="--i: 4">
+      <div class="actions reveal" style="--i: 5">
         <p class="error" id="general-error" role="alert"></p>
         <button class="button continue" id="continue" type="button" disabled>
           <svg class="spinner" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">

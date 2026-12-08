@@ -31,6 +31,7 @@ import {
   Tray,
 } from "electron";
 import { canStoreKey, createConfirmGate, keyApproval, readKeyStatus } from "./agent-key.js";
+import { MAX_URL_LENGTH, parseServerUrl, readConnectLink, URL_ERRORS } from "./server-url.js";
 import { createSkillSync, skillDirectories } from "./skills-sync.js";
 import { fetchExpectedHash, findUpdate, sha256File } from "./update.js";
 
@@ -44,7 +45,6 @@ const STOP_TIMEOUT_MS = 5_000;
 const HANDOFF_TIMEOUT_MS = 4_000;
 const FADE_MS = 220;
 const FADE_STEPS = 12;
-const MAX_URL_LENGTH = 2048;
 const MAX_NAME_LENGTH = 60;
 const MAX_ID_LENGTH = 64;
 const MAX_KEY_LENGTH = 512;
@@ -54,7 +54,6 @@ const LICENSE_PAGE_PATH = "/license";
 const CLI_TIMEOUT_MS = 10 * 60 * 1000;
 const CONFIRM_COOLDOWN_MS = 60_000;
 const SHELL_PATH_TIMEOUT_MS = 5_000;
-const PLAIN_HTTP_HOSTS = new Set(["localhost", "127.0.0.1"]);
 const LOCAL_SERVER = Object.freeze({ id: "local", name: "Este computador", kind: "local" });
 const HIDDEN_FLAG = "--hidden";
 const UPDATE_FIRST_CHECK_MS = 15_000;
@@ -98,8 +97,7 @@ const WEB_PROTOCOLS = new Set(["https:", "http:"]);
 const ALLOWED_PERMISSIONS = new Set(["clipboard-sanitized-write"]);
 
 const ERRORS = {
-  invalidUrl: "Endereço inválido. Use algo como https://runelay.exemplo.com.",
-  insecureUrl: "Use https. Endereço http só vale para localhost, 127.0.0.1 ou .ts.net.",
+  ...URL_ERRORS,
   unreachable: "Não achei um servidor runelay nesse endereço. Confira o endereço e se o servidor está no ar.",
   invalidRequest: "Pedido inválido.",
   invalidName: "O nome precisa ter de 1 a 60 caracteres.",
@@ -135,6 +133,7 @@ let localPort = PREFERRED_PORT;
 let localOrigin = originFor(PREFERRED_PORT);
 let launched = false;
 let pendingLicense = null;
+let pendingConnect = null;
 let panel = null;
 let panelHeight = 420;
 let panelPlacement = "below";
@@ -253,19 +252,6 @@ const refreshAutostart = () => {
 
 const openedHidden = () =>
   process.argv.includes(HIDDEN_FLAG) || (process.platform === "darwin" && app.getLoginItemSettings().wasOpenedAtLogin);
-
-const parseServerUrl = (raw) => {
-  let parsed;
-  try {
-    parsed = new URL(raw.trim());
-  } catch {
-    return { error: ERRORS.invalidUrl };
-  }
-  if (parsed.username || parsed.password) return { error: ERRORS.invalidUrl };
-  const plainAllowed = PLAIN_HTTP_HOSTS.has(parsed.hostname) || parsed.hostname.endsWith(".ts.net");
-  if (parsed.protocol !== "https:" && !(parsed.protocol === "http:" && plainAllowed)) return { error: ERRORS.insecureUrl };
-  return { url: `${parsed.origin}${parsed.pathname.replace(/\/+$/, "")}` };
-};
 
 const readName = (value) => {
   if (typeof value !== "string") return null;
@@ -988,7 +974,7 @@ const chooseServer = () =>
     let chosen = false;
     chooser = new BrowserWindow({
       width: 560,
-      height: 640,
+      height: 720,
       center: true,
       resizable: false,
       maximizable: false,
@@ -2011,9 +1997,58 @@ const openLicense = async (key) => {
   await showWindow();
 };
 
+const confirmConnect = (url) =>
+  confirmAction({
+    message: `Conectar ao servidor ${hostOf(url)}?`,
+    detail: `Um link pediu para conectar o runelay a ${url}. Só continue se você confia nesse servidor: quem controla o servidor vê o que os seus agentes enviam para ele. O runelay vai reiniciar conectado a ele.`,
+    confirmLabel: "Conectar",
+  });
+
+const showConnectError = (error) =>
+  messageBox({ type: "error", message: "Não deu para conectar a esse servidor", detail: error });
+
+const remoteFromLink = async (url) => {
+  const result = await resolveRemoteUrl(url);
+  if (result.error) {
+    await showConnectError(result.error);
+    return null;
+  }
+  if (!(await confirmConnect(result.url))) return null;
+  return { id: randomUUID(), name: defaultName(result.url), kind: "remote", url: result.url };
+};
+
+const configFromLink = async () => {
+  const url = pendingConnect;
+  pendingConnect = null;
+  const remote = url ? await remoteFromLink(url) : null;
+  if (!remote) return null;
+  const next = buildConfig([remote], remote.id);
+  writeConfig(next);
+  return next;
+};
+
+const connectServer = async (url) => {
+  if (!launched || !config) {
+    pendingConnect = url;
+    return;
+  }
+  const existing = findByUrl(url);
+  if (existing?.id === config.active) return showWindow();
+  if (existing) {
+    if (await confirmConnect(existing.url)) await activateServer(existing.id);
+    return;
+  }
+  const remote = await remoteFromLink(url);
+  if (!remote) return;
+  saveConfig({ ...config, servers: [...config.servers, remote] });
+  await activateServer(remote.id);
+};
+
 const handleProtocolUrl = (url) => {
   const key = licenseKeyFrom(url);
   if (key) return openLicense(key);
+  const server = readConnectLink(url, PROTOCOL);
+  if (server) return connectServer(server);
 };
 
 if (!app.requestSingleInstanceLock()) app.quit();
@@ -2022,6 +2057,7 @@ if (app.isPackaged) app.setAsDefaultProtocolClient(PROTOCOL);
 else app.setAsDefaultProtocolClient(PROTOCOL, process.execPath, [app.getAppPath()]);
 
 pendingLicense = licenseKeyFrom(protocolUrlIn(process.argv));
+pendingConnect = readConnectLink(protocolUrlIn(process.argv), PROTOCOL);
 
 app.on("open-url", (event, url) => {
   event.preventDefault();
@@ -2032,6 +2068,8 @@ app.on("second-instance", (_event, argv) => {
   const key = licenseKeyFrom(protocolUrlIn(argv));
   if (key && launched) return openLicense(key);
   if (key) pendingLicense = key;
+  const connect = readConnectLink(protocolUrlIn(argv), PROTOCOL);
+  if (connect) return connectServer(connect);
   if (!window && !chooser && runsInBackground()) return showWindow();
   const target = window ?? (chooser?.isVisible() ? chooser : null);
   if (target?.isMinimized()) target.restore();
@@ -2058,7 +2096,7 @@ app.whenReady().then(async () => {
   registerBridge();
   registerPanelBridge();
   const stored = readConfig();
-  config = stored ?? (await chooseServer());
+  config = stored ?? (await configFromLink()) ?? (await chooseServer());
   Menu.setApplicationMenu(buildMenu());
   scheduleUpdateChecks();
   if (app.isPackaged) refreshAutostart();
@@ -2068,6 +2106,9 @@ app.whenReady().then(async () => {
   const key = pendingLicense;
   pendingLicense = null;
   if (key) await openLicense(key);
+  const link = pendingConnect;
+  pendingConnect = null;
+  if (link) await connectServer(link);
 });
 
 app.on("did-become-active", keepOutOfDock);

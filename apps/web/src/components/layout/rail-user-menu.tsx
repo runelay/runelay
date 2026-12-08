@@ -1,4 +1,4 @@
-import { Logout03Icon, Settings01Icon } from "@hugeicons/core-free-icons";
+import { ComputerIcon, Logout03Icon, Settings01Icon } from "@hugeicons/core-free-icons";
 import type { AuthUser } from "@runelay/shared";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
@@ -8,7 +8,8 @@ import { DropdownMenu } from "@/components/ui/overlay/dropdown-menu";
 import { DropdownMenuItem } from "@/components/ui/overlay/dropdown-menu-item";
 import { DropdownMenuSeparator } from "@/components/ui/overlay/dropdown-menu-separator";
 import { useT } from "@/lib/i18n";
-import { versionQuery } from "@/modules/system/api/system.api";
+import { desktopConnectLink, versionQuery } from "@/modules/system/api/system.api";
+import { useCloudServer } from "@/modules/system/hooks/use-cloud-server";
 import { SignOutDialog } from "./sign-out-dialog";
 import { openContribute, useContributeSeen, useContributeVisible } from "./use-contribute";
 import { UserAvatar } from "./user-avatar";
@@ -23,6 +24,7 @@ export function RailUserMenu({ user }: RailUserMenuProps) {
   const t = useT();
   const contributeSeen = useContributeSeen();
   const contributeVisible = useContributeVisible();
+  const cloud = useCloudServer() && !window.runelayDesktop;
   const navigate = useNavigate();
   const { data: version } = useQuery(versionQuery);
 
@@ -59,6 +61,14 @@ export function RailUserMenu({ user }: RailUserMenuProps) {
         <DropdownMenuItem icon={Settings01Icon} onSelect={() => navigate({ to: "/settings/server" })}>
           {t("common.actions.settings")}
         </DropdownMenuItem>
+        {cloud && (
+          <DropdownMenuItem
+            icon={ComputerIcon}
+            onSelect={() => window.location.assign(desktopConnectLink(window.location.origin))}
+          >
+            {t("layout.account.openDesktop")}
+          </DropdownMenuItem>
+        )}
         {contributeVisible && (
           <DropdownMenuItem onSelect={openContribute}>
             <span aria-hidden className="w-[15px] text-center text-[15px] leading-none">

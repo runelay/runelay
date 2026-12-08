@@ -39,6 +39,7 @@
       "update-key.js",
       "skills-sync.js",
       "agent-key.js",
+      "server-url.js",
       "preload.cjs",
       "chooser/**/*",
       "tray/**/*",

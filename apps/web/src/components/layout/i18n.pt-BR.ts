@@ -51,6 +51,7 @@ export const layoutMessages = {
     options: "Opções da conta",
     signOut: "Sair",
     contribute: "Apoie o projeto",
+    openDesktop: "Abrir no app desktop",
     signOutTitle: "Sair do runelay?",
     signOutDescription: "Você vai precisar entrar de novo para acessar o painel.",
     signOutConfirmation: "Confirmação de saída",
