@@ -1,5 +1,5 @@
 import { type SourceView, sourceNameSchema } from "@runelay/shared";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, type ReactNode, useState } from "react";
 import { Button } from "@/components/ui/action/button";
 import { Field } from "@/components/ui/form/field";
@@ -11,6 +11,13 @@ import { toast } from "@/lib/toast";
 import { INSTALL_MUTATION_KEY } from "@/modules/catalog/hooks/use-catalog-actions";
 import { onboardingQuery } from "@/modules/onboarding/api/onboarding.api";
 import { sourcesQuery, startSourceOAuth } from "@/modules/sources/api/sources.api";
+
+const nextAccountName = (sourceName: string, taken: Set<string>) => {
+  const base = sourceName.replace(/_\d+$/, "");
+  let suffix = 2;
+  while (taken.has(`${base}_${suffix}`)) suffix += 1;
+  return `${base}_${suffix}`;
+};
 
 interface AddAccountDialogProps {
   name: string;
@@ -31,15 +38,17 @@ export function AddAccountDialog({
 }: AddAccountDialogProps) {
   const t = useT();
   const queryClient = useQueryClient();
-  const suggestedName = `${sourceName}_2`;
-  const [draft, setDraft] = useState(suggestedName);
+  const { data: sources } = useQuery(sourcesQuery);
+  const suggestedName = nextAccountName(sourceName, new Set(sources?.map((source) => source.name)));
+  const [edited, setEdited] = useState<string | null>(null);
+  const draft = edited ?? suggestedName;
   const parsed = sourceNameSchema.safeParse(draft);
   const next = parsed.success ? parsed.data : null;
   const issue = parsed.success || !draft.trim() ? undefined : parsed.error.issues[0]?.message;
 
   const close = (nextOpen: boolean) => {
     onOpenChange(nextOpen);
-    if (!nextOpen) setDraft(suggestedName);
+    if (!nextOpen) setEdited(null);
   };
 
   const addAccount = useMutation({
@@ -81,7 +90,7 @@ export function AddAccountDialog({
         <Field label={t("catalog.addAccount.label")} error={issue && translateMessage(issue)}>
           <Input
             value={draft}
-            onChange={(event) => setDraft(event.target.value)}
+            onChange={(event) => setEdited(event.target.value)}
             autoComplete="off"
             spellCheck={false}
             className="font-mono"
