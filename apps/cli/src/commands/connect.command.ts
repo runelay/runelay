@@ -1,11 +1,13 @@
 import { existsSync, readFileSync } from "node:fs";
-import { dirname } from "node:path";
 import { attemptSync, ok, type Result } from "@runelay/shared";
 import { writeInstructionBriefs } from "@/commands/pull.command";
+import { cliEnv } from "@/config/env";
+import { agentInstallSignalsFor } from "@/constants/agent-install.constants";
 import {
   CLAUDE_SETTINGS_FILE,
   CLIENT_AGENT_LABELS,
   CLIENT_CONFIG_FILES,
+  type ClientId,
   CURSOR_CLI_COMMAND,
   CURSOR_CLI_CONFIG,
   TOML_HEADER_KEYS,
@@ -17,6 +19,7 @@ import { printJson, wantsJson } from "@/lib/json-output";
 import { writePrivateFile } from "@/lib/private-file";
 import { tomlString } from "@/lib/sanitize";
 import { formatRow, printCard, type Step, startStep } from "@/lib/ui";
+import { hasInstallEvidence } from "@/services/agent-install.service";
 import { type AgentKeyDeps, bearerKey, remoteAgentKeyDeps, resolveAgentKey } from "@/services/agent-keys.service";
 import { buildAgentReports } from "@/services/agent-report.service";
 import { resolveConnection } from "@/services/config.service";
@@ -77,6 +80,8 @@ export interface ConnectSummary {
 export const NOW_USES = "now uses runelay";
 export const ALREADY_USES = "already uses runelay";
 
+const isInstalled = (client: ClientId) => hasInstallEvidence(agentInstallSignalsFor(cliEnv.RUNELAY_HOME)[client]);
+
 const readOrEmpty = (file: string) => (existsSync(file) ? readFileSync(file, "utf8") : "");
 
 const readClaudeEntry = () => {
@@ -116,7 +121,7 @@ const report = (step: Step, name: string, keyName: string | null, result: Result
 
 const connectClaude = async (step: Step, connection: Connection, url: string, deps: AgentKeyDeps) => {
   const name = CLIENT_AGENT_LABELS.claude;
-  if (!Bun.which("claude")) {
+  if (!isInstalled("claude")) {
     step.row(formatRow({ tone: "skip", name, message: "skipped, claude command not found" }));
     return null;
   }
@@ -143,7 +148,7 @@ const connectTomlClient = async (
   deps: AgentKeyDeps,
 ) => {
   const file = CLIENT_CONFIG_FILES[client];
-  if (!existsSync(dirname(file))) return null;
+  if (!isInstalled(client)) return null;
   const name = CLIENT_AGENT_LABELS[client];
   const current = readOrEmpty(file);
   const { apiKey, keyName } = await resolveAgentKey(connection, name, bearerKey(tomlAuthorization(current)), deps);
@@ -174,7 +179,7 @@ const allowCursorCli = (step: Step) => {
 };
 
 const allowClaude = (step: Step) => {
-  if (!Bun.which("claude")) return;
+  if (!isInstalled("claude")) return;
   reportAllowed(step, CLIENT_AGENT_LABELS.claude, allowClaudeTools(CLAUDE_SETTINGS_FILE));
 };
 

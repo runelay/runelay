@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import { cliEnv } from "@/config/env";
+import { agentInstallSignalsFor } from "@/constants/agent-install.constants";
 import type { McpTarget, McpTargetDirs } from "@/types/mcp-target.types";
 
 const bearer = (authorization: string) => ({ Authorization: authorization });
@@ -7,11 +8,12 @@ const bearer = (authorization: string) => ({ Authorization: authorization });
 export const mcpTargetsFor = (home: string, dirs: McpTargetDirs = {}): McpTarget[] => {
   const opencode = join(dirs.configHome ?? join(home, ".config"), "opencode");
   const kimi = dirs.kimiHome ?? join(home, ".kimi-code");
+  const install = agentInstallSignalsFor(home);
   return [
     {
       id: "cursor",
       name: "Cursor",
-      detect: [join(home, ".cursor")],
+      install: install.cursor,
       format: "json",
       serverPath: "mcpServers",
       files: [join(home, ".cursor", "mcp.json")],
@@ -20,8 +22,7 @@ export const mcpTargetsFor = (home: string, dirs: McpTargetDirs = {}): McpTarget
     {
       id: "gemini",
       name: "Gemini",
-      detect: [join(home, ".gemini", "settings.json")],
-      command: "gemini",
+      install: install.gemini,
       format: "json",
       serverPath: "mcpServers",
       files: [join(home, ".gemini", "settings.json")],
@@ -30,7 +31,7 @@ export const mcpTargetsFor = (home: string, dirs: McpTargetDirs = {}): McpTarget
     {
       id: "antigravity",
       name: "Antigravity",
-      detect: [join(home, ".gemini", "antigravity"), join(home, ".gemini", "config")],
+      install: install.antigravity,
       format: "json",
       serverPath: "mcpServers",
       files: [join(home, ".gemini", "config", "mcp_config.json")],
@@ -40,7 +41,7 @@ export const mcpTargetsFor = (home: string, dirs: McpTargetDirs = {}): McpTarget
     {
       id: "opencode",
       name: "OpenCode",
-      detect: [opencode],
+      install: install.opencode,
       format: "json",
       serverPath: "mcp",
       files: [join(opencode, "opencode.json"), join(opencode, "opencode.jsonc")],
@@ -56,8 +57,7 @@ export const mcpTargetsFor = (home: string, dirs: McpTargetDirs = {}): McpTarget
     {
       id: "kimi",
       name: "Kimi Code",
-      detect: [kimi],
-      command: "kimi",
+      install: install.kimi,
       format: "json",
       serverPath: "mcpServers",
       files: [join(kimi, "mcp.json")],
@@ -66,7 +66,7 @@ export const mcpTargetsFor = (home: string, dirs: McpTargetDirs = {}): McpTarget
     {
       id: "hermes",
       name: "Hermes Agent",
-      detect: [join(home, ".hermes")],
+      install: install.hermes,
       format: "yaml",
       serverPath: "mcp_servers",
       files: [join(home, ".hermes", "config.yaml")],
@@ -75,7 +75,7 @@ export const mcpTargetsFor = (home: string, dirs: McpTargetDirs = {}): McpTarget
     {
       id: "openclaw",
       name: "OpenClaw",
-      detect: [join(home, ".openclaw")],
+      install: install.openclaw,
       format: "json",
       serverPath: "mcp.servers",
       files: [join(home, ".openclaw", "openclaw.json")],
@@ -84,7 +84,7 @@ export const mcpTargetsFor = (home: string, dirs: McpTargetDirs = {}): McpTarget
     {
       id: "mausbot",
       name: "MausBot",
-      detect: [join(home, ".openmausbot")],
+      install: install.mausbot,
       format: "json",
       serverPath: "mcpServers",
       files: [join(home, ".openmausbot", "config.json")],

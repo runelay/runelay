@@ -5,6 +5,8 @@ import { MANUAL_MEMORY_STEPS, NATIVE_MEMORY_TARGETS } from "@/constants/agent-me
 import { getIn, type JsonObject, parseJsonObject, setIn } from "@/lib/json";
 import { readTomlValue, setTomlValue } from "@/lib/toml";
 import { readYamlValue, setYamlValue } from "@/lib/yaml";
+import { hasInstallEvidence } from "@/services/agent-install.service";
+import type { AgentInstallSignals } from "@/types/agent-install.types";
 import type {
   ManualMemoryStep,
   NativeMemoryOutcome,
@@ -68,7 +70,8 @@ const withSettings = (target: NativeMemoryTarget, content: string, pending: Nati
   return `${JSON.stringify(settings, null, 2)}\n`;
 };
 
-const isInstalled = ({ detect }: { detect: string[] }) => detect.some((path) => existsSync(path));
+const isInstalled = ({ detect, install }: { detect: string[]; install: AgentInstallSignals }) =>
+  detect.some((path) => existsSync(path)) && hasInstallEvidence(install);
 
 export const inspectNativeMemory = (targets = NATIVE_MEMORY_TARGETS): NativeMemoryOutcome[] =>
   targets.filter(isInstalled).map((target) => ({

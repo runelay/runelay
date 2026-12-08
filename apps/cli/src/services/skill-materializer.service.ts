@@ -13,7 +13,9 @@ import { cliEnv } from "@/config/env";
 import { SKILL_MARKER_FILE, SKILLS_TARGET_DIR } from "@/constants/cli.constants";
 import { SKILL_ENTRY_FILE, SKILL_TARGETS } from "@/constants/context.constants";
 import { chunk } from "@/lib/chunk";
+import { hasInstallEvidence } from "@/services/agent-install.service";
 import { exportSkills, listEnabledSkills } from "@/services/runelay-api.service";
+import type { AgentInstallSignals } from "@/types/agent-install.types";
 import type { Connection } from "@/types/config.types";
 import type { SkillTarget } from "@/types/context.types";
 import type { SkillTargetPullSummary } from "@/types/skill-pull.types";
@@ -29,6 +31,7 @@ export interface ResolveSkillTargetsOptions {
   targets?: readonly SkillTarget[];
   fallbackDir?: string;
   dirExists?: (path: string) => boolean;
+  installed?: (signals: AgentInstallSignals) => boolean;
 }
 
 export interface MaterializeSkillsOptions extends ResolveSkillTargetsOptions {
@@ -100,6 +103,7 @@ export const resolveSkillTargets = ({
   targets = SKILL_TARGETS,
   fallbackDir = SKILLS_TARGET_DIR,
   dirExists = existsSync,
+  installed = (signals) => hasInstallEvidence(signals),
 }: ResolveSkillTargetsOptions = {}): Result<SkillTarget[]> => {
   if (customDir) return ok([{ id: "custom", agent: "Custom", path: customDir }]);
   if (agents && agents.length > 0) {
@@ -117,7 +121,7 @@ export const resolveSkillTargets = ({
   }
   const detected = targets.filter((target) => {
     const probes = target.detect ?? [dirname(target.path)];
-    return probes.some((probe) => dirExists(probe));
+    return probes.some((probe) => dirExists(probe)) && (!target.install || installed(target.install));
   });
   if (detected.length > 0) return ok(detected);
   return ok([{ id: "claude", agent: "Claude Code", path: fallbackDir }]);

@@ -14,6 +14,7 @@ import {
 const home = mkdtempSync(join(tmpdir(), "runelay-onboarding-"));
 process.env.RUNELAY_HOME = home;
 
+const { installAgent } = await import("./fake-agents");
 const { readSkills, listLocalSkillSlugs } = await import("../context-reader.service");
 const { writeBriefs, writeLocalBrief, withBlock } = await import("../brief-writer.service");
 const { parsePullOptions } = await import("../../commands/pull.command");
@@ -90,6 +91,8 @@ test("briefs are written between the markers only, once, and only for installed 
   const targets = instructionTargetsFor(root);
   mkdirSync(join(root, ".codex"));
   mkdirSync(join(root, ".openclaw"));
+  mkdirSync(join(root, ".hermes"));
+  installAgent(root, "codex", "openclaw", "kimi");
   write(join(root, ".kimi-code", "AGENTS.md"), "# Mine\n\nkeep this\n");
   const calls: ContextClient[] = [];
   const fetcher = async (client: ContextClient) => {
@@ -98,7 +101,13 @@ test("briefs are written between the markers only, once, and only for installed 
   };
   const first = await writeBriefs(fetcher, targets);
   const status = Object.fromEntries(first.map((outcome) => [outcome.target.id, outcome.status]));
-  expect(status).toMatchObject({ codex: "written", kimi: "written", openclaw: "written", claude: "skipped" });
+  expect(status).toMatchObject({
+    codex: "written",
+    kimi: "written",
+    openclaw: "written",
+    claude: "skipped",
+    hermes: "skipped",
+  });
   expect(calls).toEqual(["codex"]);
   const kimi = readFileSync(join(root, ".kimi-code", "AGENTS.md"), "utf8");
   expect(kimi.startsWith("# Mine\n\nkeep this\n\n<!-- runelay:start -->")).toBe(true);
@@ -109,6 +118,12 @@ test("briefs are written between the markers only, once, and only for installed 
     second.filter((outcome) => outcome.status !== "skipped").every((outcome) => outcome.status === "unchanged"),
   ).toBe(true);
   expect(readFileSync(join(root, ".kimi-code", "AGENTS.md"), "utf8").match(/runelay:start/g)).toHaveLength(1);
+  const picked = await writeBriefs(
+    fetcher,
+    targets.filter((target) => target.id === "hermes"),
+    () => true,
+  );
+  expect(picked.map((outcome) => outcome.status)).toEqual(["written"]);
 });
 
 test("a brief that fails to load or to write is reported per agent", async () => {
@@ -116,6 +131,7 @@ test("a brief that fails to load or to write is reported per agent", async () =>
   const targets = instructionTargetsFor(root);
   mkdirSync(join(root, ".claude"));
   mkdirSync(join(root, ".grok"));
+  installAgent(root, "claude", "grok");
   write(join(root, ".grok", "AGENTS.md", "blocker"), "x");
   const outcomes = await writeBriefs(
     async (client) => (client === "claude" ? fail("UPSTREAM_FAILED", "offline") : brief("ok")),
@@ -412,6 +428,7 @@ test("a fake end marker inside the managed block is cleaned up on the next write
   const root = caseDir("marker");
   const targets = instructionTargetsFor(root).filter((target) => target.id === "codex");
   mkdirSync(join(root, ".codex"));
+  installAgent(root, "codex");
   const file = join(root, ".codex", "AGENTS.md");
   write(
     file,

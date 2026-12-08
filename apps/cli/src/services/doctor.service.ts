@@ -1,5 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, join } from "node:path";
+import { cliEnv } from "@/config/env";
+import { agentInstallSignalsFor } from "@/constants/agent-install.constants";
 import { MANUAL_MEMORY_STEPS, NATIVE_MEMORY_TARGETS } from "@/constants/agent-memory.constants";
 import { SKILL_MARKER_FILE } from "@/constants/cli.constants";
 import {
@@ -27,8 +29,9 @@ import {
   NEGATION_PATTERN,
 } from "@/constants/doctor.constants";
 import { MCP_TARGETS } from "@/constants/mcp-targets.constants";
+import { hasInstallEvidence } from "@/services/agent-install.service";
 import { listMemoryDirectories } from "@/services/context-reader.service";
-import { readMcpRegistration } from "@/services/mcp-registration.service";
+import { isMcpTargetInstalled, readMcpRegistration } from "@/services/mcp-registration.service";
 import { inspectNativeMemory, installedManualSteps } from "@/services/native-memory.service";
 import { readLastPush } from "@/services/push-state.service";
 import type { InstructionFile } from "@/types/context.types";
@@ -39,6 +42,7 @@ export const defaultDoctorInput = (): DoctorInput => ({
   manualMemory: MANUAL_MEMORY_STEPS,
   manualInstructions: MANUAL_INSTRUCTION_STEPS,
   clientConfigs: Object.fromEntries(CONNECTED_CLIENTS.map((client) => [client, CLIENT_CONFIG_FILES[client]])),
+  clientInstalled: (client) => hasInstallEvidence(agentInstallSignalsFor(cliEnv.RUNELAY_HOME)[client]),
   mcpTargets: MCP_TARGETS,
   instructionFiles: INSTRUCTION_SOURCES,
   projectsDir: CLAUDE_PROJECTS_DIR,
@@ -76,7 +80,7 @@ const hasRunelayServer = (client: ClientId, content: string) => {
 
 const checkMcpTargets = (input: DoctorInput) =>
   input.mcpTargets
-    .filter(({ detect }) => detect.some((path) => existsSync(path)))
+    .filter((target) => isMcpTargetInstalled(target))
     .map((target) => {
       const { registered, message } = readMcpRegistration(target);
       if (registered) return okCheck(`${target.name}: runelay MCP registered`);
@@ -86,7 +90,7 @@ const checkMcpTargets = (input: DoctorInput) =>
 
 const checkMcpRegistration = (input: DoctorInput) => [
   ...(Object.entries(input.clientConfigs) as [ClientId, string][])
-    .filter(([, file]) => existsSync(file))
+    .filter(([client, file]) => existsSync(file) && (input.clientInstalled?.(client) ?? true))
     .map(([client, file]) => {
       const agent = CLIENT_AGENT_LABELS[client];
       let registered = false;
@@ -146,7 +150,7 @@ const checkInstructions = (input: DoctorInput) => {
 
 const checkManualInstructions = (input: DoctorInput): DoctorCheck[] =>
   (input.manualInstructions ?? [])
-    .filter(({ detect }) => existsSync(detect))
+    .filter(({ detect, install }) => existsSync(detect) && (!install || hasInstallEvidence(install)))
     .map(({ agent, step }) => ({ status: "info", label: `${agent}: no global rules file`, details: [step] }));
 
 const hasMemoryFiles = (directory: string) => readdirSync(directory).some((file) => file.endsWith(".md"));

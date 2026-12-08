@@ -1,11 +1,13 @@
 import { join } from "node:path";
 import { cliEnv } from "@/config/env";
+import { agentInstallSignalsFor } from "@/constants/agent-install.constants";
 import type { ManualMemoryStep, NativeMemoryTarget } from "@/types/native-memory.types";
 
 export const nativeMemoryTargetsFor = (home: string): NativeMemoryTarget[] => [
   {
     agent: "Claude Code",
     detect: [join(home, ".claude")],
+    install: agentInstallSignalsFor(home).claude,
     file: join(home, ".claude", "settings.json"),
     format: "json",
     settings: [{ key: "autoMemoryEnabled", value: false }],
@@ -13,6 +15,7 @@ export const nativeMemoryTargetsFor = (home: string): NativeMemoryTarget[] => [
   {
     agent: "Codex",
     detect: [join(home, ".codex")],
+    install: agentInstallSignalsFor(home).codex,
     file: join(home, ".codex", "config.toml"),
     format: "toml",
     settings: [
@@ -24,6 +27,7 @@ export const nativeMemoryTargetsFor = (home: string): NativeMemoryTarget[] => [
   {
     agent: "Grok",
     detect: [join(home, ".grok")],
+    install: agentInstallSignalsFor(home).grok,
     file: join(home, ".grok", "config.toml"),
     format: "toml",
     settings: [
@@ -34,6 +38,7 @@ export const nativeMemoryTargetsFor = (home: string): NativeMemoryTarget[] => [
   {
     agent: "Gemini",
     detect: [join(home, ".gemini", "settings.json")],
+    install: agentInstallSignalsFor(home).gemini,
     file: join(home, ".gemini", "settings.json"),
     format: "json",
     settings: [
@@ -44,6 +49,7 @@ export const nativeMemoryTargetsFor = (home: string): NativeMemoryTarget[] => [
   {
     agent: "Hermes Agent",
     detect: [join(home, ".hermes")],
+    install: agentInstallSignalsFor(home).hermes,
     file: join(home, ".hermes", "config.yaml"),
     format: "yaml",
     settings: [
@@ -54,6 +60,7 @@ export const nativeMemoryTargetsFor = (home: string): NativeMemoryTarget[] => [
   {
     agent: "OpenClaw",
     detect: [join(home, ".openclaw")],
+    install: agentInstallSignalsFor(home).openclaw,
     file: join(home, ".openclaw", "openclaw.json"),
     format: "json",
     settings: [{ key: "plugins.slots.memory", value: "none" }],
@@ -61,6 +68,7 @@ export const nativeMemoryTargetsFor = (home: string): NativeMemoryTarget[] => [
   {
     agent: "MausBot",
     detect: [join(home, ".openmausbot")],
+    install: agentInstallSignalsFor(home).mausbot,
     file: join(home, ".openmausbot", "config.json"),
     format: "json",
     settings: [{ key: "features.autoRecall", value: false }],
@@ -71,6 +79,7 @@ export const manualMemoryStepsFor = (home: string): ManualMemoryStep[] => [
   {
     agent: "Antigravity",
     detect: [join(home, ".gemini", "antigravity"), join(home, ".gemini", "config", "mcp_config.json")],
+    install: agentInstallSignalsFor(home).antigravity,
     step: "Knowledge Items have no config key; review or delete them in the Agent Manager",
   },
 ];

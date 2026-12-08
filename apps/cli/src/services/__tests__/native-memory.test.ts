@@ -6,6 +6,7 @@ import { join } from "node:path";
 const home = mkdtempSync(join(tmpdir(), "runelay-native-memory-"));
 process.env.RUNELAY_HOME = home;
 
+const { installAgent } = await import("./fake-agents");
 const { manualMemoryStepsFor, nativeMemoryTargetsFor } = await import("../../constants/agent-memory.constants");
 const { disableNativeMemory, inspectNativeMemory, installedManualSteps } = await import("../native-memory.service");
 
@@ -20,12 +21,27 @@ beforeEach(() => {
   targets = nativeMemoryTargetsFor(root);
 });
 
+const installAll = () =>
+  installAgent(root, "claude", "codex", "grok", "gemini", "hermes", "openclaw", "mausbot", "antigravity");
+
 test("skips agents that are not installed", () => {
   expect(disableNativeMemory(targets)).toHaveLength(0);
   expect(installedManualSteps(manualMemoryStepsFor(root))).toHaveLength(0);
 });
 
+test("skips leftover config folders when the agent itself is gone", () => {
+  mkdirSync(join(root, ".hermes"));
+  mkdirSync(join(root, ".gemini", "antigravity"), { recursive: true });
+  writeFileSync(join(root, ".gemini", "settings.json"), "{}");
+  expect(disableNativeMemory(targets)).toHaveLength(0);
+  expect(installedManualSteps(manualMemoryStepsFor(root))).toHaveLength(0);
+  expect(readFileSync(join(root, ".gemini", "settings.json"), "utf8")).toBe("{}");
+  installAgent(root, "hermes");
+  expect(disableNativeMemory(targets).map((outcome) => outcome.target.agent)).toEqual(["Hermes Agent"]);
+});
+
 test("claude: creates settings.json, keeps other keys and is idempotent", () => {
+  installAll();
   mkdirSync(join(root, ".claude"));
   expect(outcomeOf("Claude Code")?.data).toEqual(["autoMemoryEnabled"]);
   const file = join(root, ".claude", "settings.json");
@@ -37,6 +53,7 @@ test("claude: creates settings.json, keeps other keys and is idempotent", () => 
 });
 
 test("claude: leaves invalid JSON untouched", () => {
+  installAll();
   mkdirSync(join(root, ".claude"));
   const file = join(root, ".claude", "settings.json");
   writeFileSync(file, "{ broken");
@@ -45,6 +62,7 @@ test("claude: leaves invalid JSON untouched", () => {
 });
 
 test("grok: turns off memory and memory_v2 and keeps the runelay server", () => {
+  installAll();
   mkdirSync(join(root, ".grok"));
   const file = join(root, ".grok", "config.toml");
   writeFileSync(file, '[mcp_servers.runelay]\nurl = "https://x/v1/mcp"\n\n[memory_v2]\nenabled = true\n');
@@ -59,6 +77,7 @@ test("grok: turns off memory and memory_v2 and keeps the runelay server", () => 
 });
 
 test("codex: turns off the memories feature and both memories switches", () => {
+  installAll();
   mkdirSync(join(root, ".codex"));
   const file = join(root, ".codex", "config.toml");
   writeFileSync(file, "[features]\nweb_search = true\n\n[memories]\nuse_memories = true\n");
@@ -75,6 +94,7 @@ test("codex: turns off the memories feature and both memories switches", () => {
 });
 
 test("gemini: merges save_memory into tools.exclude without dropping entries", () => {
+  installAll();
   mkdirSync(join(root, ".gemini"));
   const file = join(root, ".gemini", "settings.json");
   writeFileSync(file, JSON.stringify({ tools: { exclude: ["run_shell_command"] }, theme: "dark" }));
@@ -88,12 +108,14 @@ test("gemini: merges save_memory into tools.exclude without dropping entries", (
 });
 
 test("gemini: reports a tools.exclude that is not a list", () => {
+  installAll();
   mkdirSync(join(root, ".gemini"));
   writeFileSync(join(root, ".gemini", "settings.json"), JSON.stringify({ tools: { exclude: "x" } }));
   expect(outcomeOf("Gemini")?.error?.message).toContain("tools.exclude");
 });
 
 test("hermes: turns off memory and user profile in config.yaml", () => {
+  installAll();
   mkdirSync(join(root, ".hermes"));
   const file = join(root, ".hermes", "config.yaml");
   writeFileSync(file, "model: x\nmemory:\n  memory_enabled: true\n  user_profile_enabled: true\n");
@@ -104,6 +126,7 @@ test("hermes: turns off memory and user profile in config.yaml", () => {
 });
 
 test("openclaw: sets the memory slot to none", () => {
+  installAll();
   mkdirSync(join(root, ".openclaw"));
   const file = join(root, ".openclaw", "openclaw.json");
   writeFileSync(file, JSON.stringify({ plugins: { allow: ["x"] } }));
@@ -112,6 +135,7 @@ test("openclaw: sets the memory slot to none", () => {
 });
 
 test("mausbot: turns off auto recall and keeps other features", () => {
+  installAll();
   mkdirSync(join(root, ".openmausbot"));
   const file = join(root, ".openmausbot", "config.json");
   writeFileSync(file, JSON.stringify({ features: { browser: true }, mcpServers: {} }));
@@ -124,6 +148,7 @@ test("mausbot: turns off auto recall and keeps other features", () => {
 });
 
 test("antigravity: only a manual step", () => {
+  installAll();
   mkdirSync(join(root, ".gemini", "antigravity"), { recursive: true });
   expect(installedManualSteps(manualMemoryStepsFor(root)).map((step) => step.agent)).toEqual(["Antigravity"]);
   expect(outcomeOf("Gemini")).toBeUndefined();
