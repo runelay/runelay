@@ -62,6 +62,14 @@ describe("version", () => {
     expect(spy).toHaveBeenCalledTimes(1);
   });
 
+  test("never offers a server update in cloud mode, where the platform deploys it", async () => {
+    restores.push(withEnv("RUNELAY_CLOUD_MODE", true));
+    release("v99.0.0");
+    const cloud = await body<VersionView>(await call("/v1/system/version", { cookie: owner.cookie }));
+    expect(cloud.data.latest).toBe("99.0.0");
+    expect(cloud.data.updateAvailable).toBe(false);
+  });
+
   test("hides the update action from members and servers without an updater", async () => {
     release(GATEWAY_INFO.version);
     const asOwner = await body<VersionView>(await call("/v1/system/version", { cookie: owner.cookie }));
