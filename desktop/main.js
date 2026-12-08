@@ -31,6 +31,7 @@ import {
   Tray,
 } from "electron";
 import { canStoreKey, createConfirmGate, keyApproval, readKeyStatus } from "./agent-key.js";
+import { createServerGuard } from "./server-guard.js";
 import { MAX_URL_LENGTH, parseServerUrl, readConnectLink, URL_ERRORS } from "./server-url.js";
 import { createSkillSync, skillDirectories } from "./skills-sync.js";
 import { fetchExpectedHash, findUpdate, sha256File } from "./update.js";
@@ -548,6 +549,7 @@ const runDoctorReport = async (connection) => {
 const agentKeyGate = createConfirmGate({ cooldownMs: CONFIRM_COOLDOWN_MS });
 
 const setupGate = createConfirmGate({ cooldownMs: CONFIRM_COOLDOWN_MS });
+const serverGate = createConfirmGate({ cooldownMs: CONFIRM_COOLDOWN_MS });
 
 const setupAgents = async (emit, connection) => {
   const step = (id, status, message = null) => emit({ type: "step", step: id, status, message });
@@ -796,6 +798,16 @@ const localGuard = (handler) => (event, ...args) => {
   return handler(...args);
 };
 
+const serverGuard = createServerGuard({
+  fromMainWindow: isFromMainWindow,
+  fromLocalUi: isFromLocalUi,
+  gate: serverGate,
+  busy: { error: ERRORS.busy },
+  cooldown: { error: ERRORS.cooldown },
+});
+
+const requestOrigin = (local) => (local ? "" : ` Pedido feito pela página de ${hostOf(activeOrigin)}.`);
+
 const registerBridge = () => {
   ipcMain.handle(
     "runelay:list-servers",
@@ -806,7 +818,7 @@ const registerBridge = () => {
   );
   ipcMain.handle(
     "runelay:add-server",
-    localGuard(async (input) => {
+    serverGuard(async ({ local, cancel }, input) => {
       if (!hasOnlyKeys(input, ["name", "url"])) return { error: ERRORS.invalidRequest, id: null };
       const name = input.name === undefined ? undefined : readName(input.name);
       if (name === null) return { error: ERRORS.invalidName, id: null };
@@ -815,10 +827,13 @@ const registerBridge = () => {
       if (findByUrl(result.url)) return { error: ERRORS.duplicate, id: null };
       const approved = await confirmAction({
         message: `Adicionar o servidor ${hostOf(result.url)}?`,
-        detail: `Endereço completo: ${result.url}. Só adicione servidores em que você confia: quem controla o servidor vê o que os seus agentes enviam para ele.`,
+        detail: `Endereço completo: ${result.url}. Só adicione servidores em que você confia: quem controla o servidor vê o que os seus agentes enviam para ele.${requestOrigin(local)}`,
         confirmLabel: "Adicionar",
       });
-      if (!approved) return { error: ERRORS.cancelled, id: null };
+      if (!approved) {
+        cancel();
+        return { error: ERRORS.cancelled, id: null };
+      }
       const remote = { id: randomUUID(), name: name ?? defaultName(result.url), kind: "remote", url: result.url };
       saveConfig({ ...config, servers: [...config.servers, remote] });
       return { error: null, id: remote.id };
@@ -826,40 +841,70 @@ const registerBridge = () => {
   );
   ipcMain.handle(
     "runelay:switch-server",
-    localGuard(async (id) => {
+    serverGuard(async ({ local, cancel }, id) => {
       const target = readId(id) ? findServer(id) : null;
       if (!target) return { error: ERRORS.notFound };
       if (id === config.active) return { error: null };
       const approved = await confirmAction({
         message: `Trocar para ${target.name}?`,
-        detail:
+        detail: `${
           target.kind === "local"
             ? "O runelay vai reiniciar usando o servidor deste computador."
-            : `O runelay vai reiniciar conectado a ${target.url}. As páginas desse servidor passam a aparecer nesta janela.`,
+            : `O runelay vai reiniciar conectado a ${target.url}. As páginas desse servidor passam a aparecer nesta janela.`
+        }${requestOrigin(local)}`,
         confirmLabel: "Trocar",
       });
-      if (!approved) return { error: ERRORS.cancelled };
+      if (!approved) {
+        cancel();
+        return { error: ERRORS.cancelled };
+      }
       await activateServer(id);
       return { error: null };
     }),
   );
   ipcMain.handle(
     "runelay:rename-server",
-    localGuard((id, rawName) => {
-      if (!readId(id) || !findServer(id)) return { error: ERRORS.notFound };
+    serverGuard(async ({ local, cancel }, id, rawName) => {
+      const target = readId(id) ? findServer(id) : null;
+      if (!target) return { error: ERRORS.notFound };
       if (id === LOCAL_SERVER.id) return { error: ERRORS.renameLocal };
       const name = readName(rawName);
       if (!name) return { error: ERRORS.invalidName };
+      if (!local) {
+        const approved = await confirmAction({
+          message: `Renomear ${target.name} para ${name}?`,
+          detail: `Servidor: ${target.url}.${requestOrigin(local)}`,
+          confirmLabel: "Renomear",
+        });
+        if (!approved) {
+          cancel();
+          return { error: ERRORS.cancelled };
+        }
+        if (!findServer(id)) return { error: ERRORS.notFound };
+      }
       saveConfig({ ...config, servers: config.servers.map((entry) => (entry.id === id ? { ...entry, name } : entry)) });
       return { error: null };
     }),
   );
   ipcMain.handle(
     "runelay:remove-server",
-    localGuard((id) => {
-      if (!readId(id) || !findServer(id)) return { error: ERRORS.notFound };
+    serverGuard(async ({ local, cancel }, id) => {
+      const target = readId(id) ? findServer(id) : null;
+      if (!target) return { error: ERRORS.notFound };
       if (id === LOCAL_SERVER.id) return { error: ERRORS.removeLocal };
       if (id === config.active) return { error: ERRORS.removeActive };
+      if (!local) {
+        const approved = await confirmAction({
+          message: `Remover o servidor ${target.name}?`,
+          detail: `Servidor: ${target.url}. Ele sai da lista deste computador; nada é apagado no servidor.${requestOrigin(local)}`,
+          confirmLabel: "Remover",
+        });
+        if (!approved) {
+          cancel();
+          return { error: ERRORS.cancelled };
+        }
+        if (!findServer(id) || id === config.active) return { error: ERRORS.notFound };
+      }
       saveConfig({ ...config, servers: config.servers.filter((entry) => entry.id !== id) });
       return { error: null };
     }),
