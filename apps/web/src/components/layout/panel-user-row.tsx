@@ -1,4 +1,4 @@
-import { ComputerIcon, Logout03Icon, MoreHorizontalIcon, Settings01Icon } from "@hugeicons/core-free-icons";
+import { Logout03Icon, MoreHorizontalIcon, Settings01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { AuthUser } from "@runelay/shared";
 import { useNavigate } from "@tanstack/react-router";
@@ -7,8 +7,6 @@ import { Button } from "@/components/ui/action/button";
 import { DropdownMenu } from "@/components/ui/overlay/dropdown-menu";
 import { DropdownMenuItem } from "@/components/ui/overlay/dropdown-menu-item";
 import { useT } from "@/lib/i18n";
-import { desktopConnectLink } from "@/modules/system/api/system.api";
-import { useCloudServer } from "@/modules/system/hooks/use-cloud-server";
 import { SignOutDialog } from "./sign-out-dialog";
 import { openContribute, useContributeSeen, useContributeVisible } from "./use-contribute";
 import { UserAvatar } from "./user-avatar";
@@ -23,7 +21,6 @@ export function PanelUserRow({ user }: PanelUserRowProps) {
   const t = useT();
   const contributeSeen = useContributeSeen();
   const contributeVisible = useContributeVisible();
-  const cloud = useCloudServer() && !window.runelayDesktop;
   const navigate = useNavigate();
 
   return (
@@ -48,14 +45,6 @@ export function PanelUserRow({ user }: PanelUserRowProps) {
         <DropdownMenuItem icon={Settings01Icon} onSelect={() => navigate({ to: "/settings/server" })}>
           {t("common.actions.settings")}
         </DropdownMenuItem>
-        {cloud && (
-          <DropdownMenuItem
-            icon={ComputerIcon}
-            onSelect={() => window.location.assign(desktopConnectLink(window.location.origin))}
-          >
-            {t("layout.account.openDesktop")}
-          </DropdownMenuItem>
-        )}
         {contributeVisible && (
           <DropdownMenuItem onSelect={openContribute}>
             <span aria-hidden className="w-[15px] text-center text-[15px] leading-none">
