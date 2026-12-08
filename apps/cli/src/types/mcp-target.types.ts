@@ -16,6 +16,7 @@ export interface McpTarget {
 export interface McpTargetDirs {
   configHome?: string;
   kimiHome?: string;
+  claudeHome?: string;
 }
 
 export interface McpRegistration {

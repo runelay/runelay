@@ -1,14 +1,15 @@
 import { join } from "node:path";
 import { agentInstallSignalsFor } from "@/constants/agent-install.constants";
 import type { AgentSpec } from "@/types/json-report.types";
+import type { McpTargetDirs } from "@/types/mcp-target.types";
 
-export const agentSpecsFor = (home: string): AgentSpec[] => [
+export const agentSpecsFor = (home: string, dirs: McpTargetDirs = {}): AgentSpec[] => [
   {
     id: "claude",
     name: "Claude Code",
     install: agentInstallSignalsFor(home).claude,
     command: "claude",
-    mcpFile: join(home, ".claude.json"),
+    mcpFile: join(dirs.claudeHome ?? home, ".claude.json"),
     mcpFormat: "json",
   },
   {

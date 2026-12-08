@@ -20,7 +20,11 @@ import type { McpRegistration } from "@/types/mcp-target.types";
 export const defaultAgentReportInput = (): AgentReportInput => ({
   home: cliEnv.RUNELAY_HOME,
   which: (command) => Bun.which(command),
-  dirs: { configHome: cliEnv.XDG_CONFIG_HOME, kimiHome: cliEnv.KIMI_CODE_HOME },
+  dirs: {
+    configHome: cliEnv.XDG_CONFIG_HOME,
+    kimiHome: cliEnv.KIMI_CODE_HOME,
+    claudeHome: cliEnv.CLAUDE_CONFIG_DIR,
+  },
 });
 
 const readRegistration = ({ mcpFile, mcpFormat }: AgentSpec): McpRegistration => {
@@ -72,7 +76,7 @@ const reportAgent = (spec: AgentSpec, { home, which, dirs }: AgentReportInput): 
 };
 
 export const buildAgentReports = (input = defaultAgentReportInput()): AgentReport[] =>
-  agentSpecsFor(input.home).map((spec) => reportAgent(spec, input));
+  agentSpecsFor(input.home, input.dirs).map((spec) => reportAgent(spec, input));
 
 export const toCheckReport = ({ kind, status, label, details, fix, paths }: DoctorCheck): DoctorCheckReport => ({
   kind: kind ?? "other",
