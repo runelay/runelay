@@ -1,5 +1,15 @@
 # Changelog
 
+## v1.1.11
+
+### Desktop
+
+- Fixes the desktop app failing to start in v1.1.10 with `ERR_MODULE_NOT_FOUND` for `server-guard.js`: the module is now packaged with the app.
+
+### CI
+
+- Desktop tests run in CI, including a check that every file the packaged app loads is listed in the electron-builder `files`.
+
 ## v1.1.10
 
 ### Web
