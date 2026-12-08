@@ -11,6 +11,10 @@
   <img alt="SQLite" src="https://img.shields.io/badge/db-sqlite-0f80cc?style=flat-square&logo=sqlite&logoColor=white" />
 </p>
 
+<p align="center">
+  <a href="https://glama.ai/mcp/servers/Andsu-dev/runelay"><img alt="Andsu-dev/runelay MCP server" src="https://glama.ai/mcp/servers/Andsu-dev/runelay/badges/score.svg" /></a>
+</p>
+
 <p align="center"><a href="https://runelay.com">runelay.com</a></p>
 
 <p align="center">
