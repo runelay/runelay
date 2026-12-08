@@ -73,11 +73,17 @@ export const approveCliAuth = async (
   const name = `${CLI_KEY_NAME_PREFIX} ${request.data.device}`.slice(0, CLI_KEY_NAME_MAX).trim();
   const created = await createApiKey(organizationId, userId, name, CLI_KEY_TTL_SECONDS);
   if (created.error) return created;
-  const sealed = seal(created.data.key, { table: CLI_AUTH_TABLE, row: request.data.code, organizationId });
-  const approved = markCliAuthApproved(code, organizationId, sealed);
-  if (approved.error || !approved.data) {
-    deleteApiKey(organizationId, created.data.id);
-    return approved.error ? approved : fail("CLI_AUTH_NOT_FOUND");
+  const revoke = () => deleteApiKey(organizationId, created.data.id);
+  try {
+    const sealed = seal(created.data.key, { table: CLI_AUTH_TABLE, row: request.data.code, organizationId });
+    const approved = markCliAuthApproved(code, organizationId, sealed);
+    if (approved.error || !approved.data) {
+      revoke();
+      return approved.error ? approved : fail("CLI_AUTH_NOT_FOUND");
+    }
+  } catch (error) {
+    revoke();
+    throw error;
   }
   return ok(request.data);
 };
