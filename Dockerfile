@@ -16,6 +16,7 @@ RUN groupadd --gid 1000 node && useradd --uid 1000 --gid node --no-create-home -
 COPY --from=build /out/runelay-server /usr/local/bin/runelay-server
 COPY --from=build /app/apps/web/dist /app/web
 COPY deploy/docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
+LABEL io.modelcontextprotocol.server.name="io.github.runelay/runelay"
 ENV NODE_ENV=production RUNELAY_DATA=/data HOST=0.0.0.0 PORT=4312 WEB_DIST=/app/web
 VOLUME /data
 EXPOSE 4312
