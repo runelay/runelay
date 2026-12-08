@@ -5,6 +5,7 @@ import * as apiKeyService from "@/modules/api-keys/services/api-key.service";
 import { CLI_KEY_TTL_SECONDS } from "@/modules/cli/constants/cli-auth.constants";
 import { findCliStatus } from "@/modules/cli/repositories/cli-auth.repository";
 import { approveCliAuth, findCliAuthRequest, pollCliAuth, startCliAuth } from "@/modules/cli/services/cli-auth.service";
+import * as crypto from "@/shared/crypto";
 import { withQueryFault, withQueryFaultAsync } from "../../../../test/db-fault-helpers";
 import { body, call, resetDatabase, signUp, type TestAccount } from "../../../../test/helpers";
 import { withEnv } from "../../../../test/sources-helpers";
@@ -294,6 +295,23 @@ describe("storage failures", () => {
     const keys = db
       .query<{ id: string }, [string, string]>("SELECT id FROM apikey WHERE referenceId = ? AND name = ?")
       .all(account.organizationId, "CLI rollback-throw");
+    expect(keys).toHaveLength(0);
+  });
+
+  test("approve rolls the key back when sealing throws", async () => {
+    const { data } = await start("rollback-seal");
+    const spy = spyOn(crypto, "seal").mockImplementation(() => {
+      throw new Error("seal failed");
+    });
+    try {
+      await expect(approveCliAuth(account.organizationId, account.userId, data.code)).rejects.toThrow("seal failed");
+    } finally {
+      spy.mockRestore();
+    }
+    expect(rowOf(data.code)?.status).toBe("pending");
+    const keys = db
+      .query<{ id: string }, [string, string]>("SELECT id FROM apikey WHERE referenceId = ? AND name = ?")
+      .all(account.organizationId, "CLI rollback-seal");
     expect(keys).toHaveLength(0);
   });
 
