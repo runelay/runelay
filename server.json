@@ -8,11 +8,11 @@
     "url": "https://github.com/runelay/runelay",
     "source": "github"
   },
-  "version": "1.1.11",
+  "version": "1.1.12",
   "packages": [
     {
       "registryType": "oci",
-      "identifier": "ghcr.io/runelay/runelay:1.1.11",
+      "identifier": "ghcr.io/runelay/runelay:1.1.12",
       "transport": {
         "type": "streamable-http",
         "url": "http://localhost:{PORT}/v1/mcp"
