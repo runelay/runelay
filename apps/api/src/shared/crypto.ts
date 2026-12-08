@@ -19,7 +19,7 @@ export const seal = (value: unknown, context: SealContext): string => {
   const iv = randomBytes(12);
   const cipher = createCipheriv(SEAL_ALGORITHM, deriveKey(SEAL_PURPOSE), iv);
   cipher.setAAD(aadOf(context));
-  const body = Buffer.concat([cipher.update(JSON.stringify(value)), cipher.final()]);
+  const body = Buffer.concat([cipher.update(JSON.stringify(value), "utf8"), cipher.final()]);
   return `${SEAL_PREFIX}${Buffer.concat([iv, cipher.getAuthTag(), body]).toString("base64")}`;
 };
 
