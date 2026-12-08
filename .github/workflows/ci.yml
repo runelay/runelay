@@ -44,6 +44,7 @@ jobs:
             cli:
               - *shared
               - "apps/cli/**"
+              - "scripts/check-coverage.ts"
 
   lint:
     name: Lint (biome)
@@ -110,6 +111,8 @@ jobs:
       - name: Run cli tests
         run: bun run test
         working-directory: apps/cli
+      - name: Coverage gate · cli (total)
+        run: bun scripts/check-coverage.ts apps/cli/coverage/lcov.info --lines 67 --functions 77
 
   ci-ok:
     name: CI ok
