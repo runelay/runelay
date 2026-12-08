@@ -9,6 +9,8 @@ import { IconAction } from "@/components/ui/action/icon-action";
 import { useT } from "@/lib/i18n";
 import { readStorage, writeStorage } from "@/lib/storage";
 import { useSetupProgress } from "@/modules/setup/hooks/use-setup-progress";
+import { CLOUD_VERSION } from "@/modules/system/constants/cloud.constants";
+import { useCloudServer } from "@/modules/system/hooks/use-cloud-server";
 import { ProgressRing } from "./progress-ring";
 
 interface GettingStartedCardProps {
@@ -23,6 +25,7 @@ export function GettingStartedCard({ organizationId, onNavigate }: GettingStarte
   const storageKey = `runelay-onboarding-dismissed:${organizationId}`;
   const [dismissed, setDismissed] = useState(() => readStorage(storageKey) === "true");
   const { currentStep, completed, total, finished, loaded } = useSetupProgress(organizationId);
+  const cloud = useCloudServer();
   const visible = loaded && !dismissed && !finished;
 
   const dismiss = () => {
@@ -30,6 +33,9 @@ export function GettingStartedCard({ organizationId, onNavigate }: GettingStarte
     writeStorage(storageKey, "true");
   };
 
+  if (loaded && finished && cloud) {
+    return <span className="mx-auto w-fit py-1 font-mono text-xs text-muted-foreground">v{CLOUD_VERSION}</span>;
+  }
   if (loaded && finished) return <AuthorHandleLink />;
 
   return (
