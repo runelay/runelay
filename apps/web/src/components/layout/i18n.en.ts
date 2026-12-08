@@ -54,7 +54,6 @@ export const layoutMessages: MessagesShape<typeof ptBR> = {
     options: "Account options",
     signOut: "Sign out",
     contribute: "Support the project",
-    openDesktop: "Open in the desktop app",
     signOutTitle: "Sign out of runelay?",
     signOutDescription: "You'll need to sign in again to access the panel.",
     signOutConfirmation: "Sign-out confirmation",

@@ -1,6 +1,7 @@
 import type { Visibility } from "@runelay/shared";
-import { SegmentedControl } from "@/components/ui/display/segmented-control";
+import { Select } from "@/components/ui/form/select";
 import { useT } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
 
 interface VisibilityFilterProps {
   value?: Visibility;
@@ -13,12 +14,11 @@ export function VisibilityFilter({ value, onChange, fullWidth, className }: Visi
   const t = useT();
 
   return (
-    <SegmentedControl
+    <Select
       label={t("teams.visibility.label")}
       value={value ?? "all"}
       onChange={(next) => onChange(next === "all" ? undefined : next)}
-      fullWidth={fullWidth}
-      className={className}
+      className={cn(!fullWidth && "sm:w-40", className)}
       options={[
         { value: "all", label: t("teams.visibility.all") },
         { value: "shared", label: t("teams.visibility.shared") },
