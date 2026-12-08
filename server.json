@@ -1,0 +1,45 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.runelay/runelay",
+  "title": "runelay",
+  "description": "Self-hosted MCP gateway: one endpoint for your agents' accounts, skills and shared memory.",
+  "websiteUrl": "https://runelay.com",
+  "repository": {
+    "url": "https://github.com/runelay/runelay",
+    "source": "github"
+  },
+  "version": "1.1.9",
+  "packages": [
+    {
+      "registryType": "oci",
+      "identifier": "ghcr.io/runelay/runelay:1.1.9",
+      "transport": {
+        "type": "streamable-http",
+        "url": "http://localhost:{PORT}/v1/mcp"
+      },
+      "environmentVariables": [
+        {
+          "name": "RUNELAY_SECRET",
+          "description": "Secret of 32+ characters that encrypts tokens and settings.",
+          "isRequired": true,
+          "isSecret": true,
+          "format": "string"
+        },
+        {
+          "name": "PUBLIC_URL",
+          "description": "Public base URL of this gateway, used for OAuth callbacks.",
+          "isRequired": false,
+          "format": "string",
+          "default": "http://localhost:4312"
+        },
+        {
+          "name": "PORT",
+          "description": "Port the gateway listens on.",
+          "isRequired": false,
+          "format": "number",
+          "default": "4312"
+        }
+      ]
+    }
+  ]
+}
