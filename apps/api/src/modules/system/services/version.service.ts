@@ -66,7 +66,8 @@ export const describeVersion = async (userId: string): Promise<Result<VersionVie
     latest: release?.version ?? null,
     notes: release?.notes ?? null,
     releaseUrl: release?.url ?? null,
-    updateAvailable: release !== null && isNewerVersion(release.version, GATEWAY_INFO.version),
+    updateAvailable:
+      !env.RUNELAY_CLOUD_MODE && release !== null && isNewerVersion(release.version, GATEWAY_INFO.version),
     canUpdate: updaterConfigured() && isInstanceAdmin(userId),
     desktop: env.RUNELAY_DESKTOP,
     cloud: env.RUNELAY_CLOUD_MODE,
