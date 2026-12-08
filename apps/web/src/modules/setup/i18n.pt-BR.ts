@@ -36,6 +36,12 @@ export const setupMessages = {
       "Opcional: cole a regra do runelay em Cursor → Settings → Rules → User Rules para ele usar as memórias sempre.",
     advanced: "Configurar à mão (avançado)",
   },
+  cloudDesktop: {
+    title: "Use o runelay no app desktop",
+    description: "O app deixa o runelay sempre à mão no computador. Ele abre já conectado a este workspace.",
+    open: "Abrir no app desktop",
+    download: "Baixar o app",
+  },
   done: {
     title: "Tudo pronto.",
     using: "Usando o runelay:",

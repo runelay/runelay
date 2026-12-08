@@ -57,6 +57,7 @@ describe("version", () => {
       updateAvailable: true,
       canUpdate: true,
       desktop: false,
+      cloud: false,
     });
     expect(spy).toHaveBeenCalledTimes(1);
   });
@@ -133,6 +134,7 @@ describe("update", () => {
     expect((await call("/v1/system/update", { method: "POST", cookie: owner.cookie })).status).toBe(409);
     const cloud = await body<VersionView>(await call("/v1/system/version", { cookie: owner.cookie }));
     expect(cloud.data.canUpdate).toBe(false);
+    expect(cloud.data.cloud).toBe(true);
     expect(spy).not.toHaveBeenCalledWith("http://updater:8080/v1/update", expect.anything());
   });
 });

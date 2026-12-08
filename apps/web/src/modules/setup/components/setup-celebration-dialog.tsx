@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { LogoMark } from "@/components/brand/logo-mark";
-import { openContribute } from "@/components/layout/use-contribute";
+import { openContribute, useContributeVisible } from "@/components/layout/use-contribute";
 import { Button } from "@/components/ui/action/button";
 import { PixelConfetti } from "@/components/ui/display/pixel-confetti";
 import { Dialog } from "@/components/ui/overlay/dialog";
@@ -22,6 +22,7 @@ export function SetupCelebrationDialog({ organizationId }: SetupCelebrationDialo
   const t = useT();
   const storageKey = `runelay-setup-celebrated:${organizationId}`;
   const { finished, loaded, agentNames } = useSetupProgress(organizationId);
+  const contributeVisible = useContributeVisible();
   const [celebrated, setCelebrated] = useState(() => readStorage(storageKey) === "true");
   const open = loaded && finished && !celebrated;
 
@@ -50,14 +51,18 @@ export function SetupCelebrationDialog({ organizationId }: SetupCelebrationDialo
             <span className="relative z-10 flex size-14 items-center justify-center rounded-xl bg-app-icon shadow-lg">
               <LogoMark className="size-8" entrance />
             </span>
-            <span aria-hidden className="-ml-3 text-[44px] leading-none">
-              ☕
-            </span>
+            {contributeVisible && (
+              <span aria-hidden className="-ml-3 text-[44px] leading-none">
+                ☕
+              </span>
+            )}
           </span>
           <SetupDone agents={agentNames} centered onNavigate={() => close(false)}>
-            <Button variant="ghost" className="cursor-pointer" onClick={openContribute}>
-              {t("setup.celebration.supportAction")}
-            </Button>
+            {contributeVisible && (
+              <Button variant="ghost" className="cursor-pointer" onClick={openContribute}>
+                {t("setup.celebration.supportAction")}
+              </Button>
+            )}
           </SetupDone>
         </div>
       </Dialog>

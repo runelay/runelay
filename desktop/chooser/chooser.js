@@ -6,6 +6,11 @@ const MESSAGES = {
     localDescription: "O servidor roda aqui mesmo, sem nada para configurar.",
     remoteTitle: "Conectar a um servidor",
     remoteDescription: "Use um runelay que já roda em outra máquina ou na nuvem.",
+    cloudTitle: "runelay cloud",
+    cloudDescription: "Entre no seu workspace na nuvem só com o nome dele.",
+    slugPlaceholder: "seu-workspace",
+    slugLabel: "Nome do workspace",
+    invalidSlug: "Use só letras, números e hífen, como no endereço do seu workspace.",
     placeholder: "https://runelay.exemplo.com",
     urlLabel: "Endereço do servidor",
     continue: "Continuar",
@@ -23,6 +28,11 @@ const MESSAGES = {
     localDescription: "The server runs right here, nothing to set up.",
     remoteTitle: "Connect to a server",
     remoteDescription: "Use a runelay already running on another machine or in the cloud.",
+    cloudTitle: "runelay cloud",
+    cloudDescription: "Open your cloud workspace with just its name.",
+    slugPlaceholder: "your-workspace",
+    slugLabel: "Workspace name",
+    invalidSlug: "Use only letters, numbers and hyphens, as in your workspace address.",
     placeholder: "https://runelay.example.com",
     urlLabel: "Server address",
     continue: "Continue",
@@ -45,6 +55,9 @@ const SERVER_ERRORS_EN = {
   "Pedido inválido.": "Invalid request.",
 };
 
+const CLOUD_DOMAIN = "runelay.cloud";
+const SLUG_PATTERN = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
+
 const locale = navigator.language.toLowerCase().startsWith("pt") ? "pt-BR" : "en";
 const text = MESSAGES[locale];
 const serverError = (message) => (locale === "en" ? (SERVER_ERRORS_EN[message] ?? message) : message);
@@ -58,6 +71,12 @@ const form = document.getElementById("remote");
 const input = document.getElementById("url");
 const error = document.getElementById("error");
 const generalError = document.getElementById("general-error");
+const cloudCard = document.getElementById("cloud-card");
+const cloudToggle = document.getElementById("cloud-toggle");
+const cloudPanel = document.getElementById("cloud-panel");
+const cloudForm = document.getElementById("cloud");
+const slugInput = document.getElementById("slug");
+const cloudError = document.getElementById("cloud-error");
 const proceed = document.getElementById("continue");
 const proceedLabel = document.getElementById("continue-label");
 const successTitle = document.getElementById("success-title");
@@ -73,44 +92,62 @@ for (const element of document.querySelectorAll("[data-i18n]")) {
 }
 input.placeholder = text.placeholder;
 input.setAttribute("aria-label", text.urlLabel);
+slugInput.placeholder = text.slugPlaceholder;
+slugInput.setAttribute("aria-label", text.slugLabel);
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+const slug = () => slugInput.value.trim().toLowerCase();
+
 const clearErrors = () => {
   error.textContent = "";
+  cloudError.textContent = "";
   generalError.textContent = "";
   input.removeAttribute("aria-invalid");
+  slugInput.removeAttribute("aria-invalid");
 };
 
 const showError = (message) => {
-  if (selected !== "remote") {
+  const field = selected === "remote" ? { output: error, target: input } : selected === "cloud" ? { output: cloudError, target: slugInput } : null;
+  if (!field) {
     generalError.textContent = message;
     return;
   }
-  error.textContent = message;
-  input.setAttribute("aria-invalid", "true");
-  input.focus();
+  field.output.textContent = message;
+  field.target.setAttribute("aria-invalid", "true");
+  field.target.focus();
 };
 
-const canContinue = () => selected === "local" || (selected === "remote" && input.value.trim().length > 0);
+const canContinue = () =>
+  selected === "local" ||
+  (selected === "remote" && input.value.trim().length > 0) ||
+  (selected === "cloud" && slug().length > 0);
 
 const render = () => {
   const remote = selected === "remote";
+  const cloud = selected === "cloud";
   local.toggleAttribute("data-selected", selected === "local");
   remoteCard.toggleAttribute("data-selected", remote);
+  cloudCard.toggleAttribute("data-selected", cloud);
   local.setAttribute("aria-pressed", String(selected === "local"));
   toggle.setAttribute("aria-pressed", String(remote));
+  cloudToggle.setAttribute("aria-pressed", String(cloud));
   remoteCard.dataset.open = String(remote);
+  cloudCard.dataset.open = String(cloud);
   toggle.setAttribute("aria-expanded", String(remote));
+  cloudToggle.setAttribute("aria-expanded", String(cloud));
   panel.inert = !remote;
+  cloudPanel.inert = !cloud;
   options.toggleAttribute("data-busy", busy);
   local.disabled = busy;
   toggle.disabled = busy;
+  cloudToggle.disabled = busy;
   input.disabled = busy;
+  slugInput.disabled = busy;
   proceed.disabled = busy || !canContinue();
   proceed.toggleAttribute("data-loading", busy);
   proceed.setAttribute("aria-busy", String(busy));
-  proceedLabel.textContent = busy ? (remote ? text.connecting : text.starting) : text.continue;
+  proceedLabel.textContent = busy ? (remote || cloud ? text.connecting : text.starting) : text.continue;
 };
 
 const select = (choice) => {
@@ -119,6 +156,7 @@ const select = (choice) => {
   clearErrors();
   render();
   if (choice === "remote") input.focus({ preventScroll: true });
+  if (choice === "cloud") slugInput.focus({ preventScroll: true });
 };
 
 const celebrate = async (result) => {
@@ -134,8 +172,14 @@ const celebrate = async (result) => {
 
 const submit = async () => {
   if (busy || !canContinue()) return;
-  const request = selected === "remote" ? { mode: "remote", url: input.value.trim() } : { mode: "local" };
   clearErrors();
+  if (selected === "cloud" && !SLUG_PATTERN.test(slug())) return showError(text.invalidSlug);
+  const request =
+    selected === "remote"
+      ? { mode: "remote", url: input.value.trim() }
+      : selected === "cloud"
+        ? { mode: "remote", url: `https://${slug()}.${CLOUD_DOMAIN}` }
+        : { mode: "local" };
   busy = true;
   render();
   const result = await window.runelayChooser.choose(request).catch(() => ({ error: text.failed }));
@@ -149,6 +193,8 @@ local.addEventListener("click", () => select("local"));
 
 toggle.addEventListener("click", () => select("remote"));
 
+cloudToggle.addEventListener("click", () => select("cloud"));
+
 proceed.addEventListener("click", submit);
 
 form.addEventListener("submit", (event) => {
@@ -157,6 +203,16 @@ form.addEventListener("submit", (event) => {
 });
 
 input.addEventListener("input", () => {
+  clearErrors();
+  render();
+});
+
+cloudForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  submit();
+});
+
+slugInput.addEventListener("input", () => {
   clearErrors();
   render();
 });

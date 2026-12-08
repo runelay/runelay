@@ -39,6 +39,12 @@ export const setupMessages: MessagesShape<typeof ptBR> = {
       "Optional: paste the runelay rule into Cursor → Settings → Rules → User Rules so it always uses your memories.",
     advanced: "Set it up by hand (advanced)",
   },
+  cloudDesktop: {
+    title: "Use runelay in the desktop app",
+    description: "The app keeps runelay at hand on your computer. It opens already connected to this workspace.",
+    open: "Open in the desktop app",
+    download: "Download the app",
+  },
   done: {
     title: "All set.",
     using: "Using runelay:",

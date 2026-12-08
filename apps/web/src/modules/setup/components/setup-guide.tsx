@@ -14,8 +14,10 @@ import { useSetupProgress } from "@/modules/setup/hooks/use-setup-progress";
 import type { SetupStepId } from "@/modules/setup/types/setup.types";
 import { agentPresence, presenceSummary } from "@/modules/setup/utils/agent-presence";
 import { sourcesSummaryQuery } from "@/modules/sources/api/sources.api";
+import { useCloudServer } from "@/modules/system/hooks/use-cloud-server";
 import { AdvancedAgentSetup } from "./advanced-agent-setup";
 import { AgentPresenceList } from "./agent-presence-list";
+import { CloudDesktopCard } from "./cloud-desktop-card";
 import { DesktopSetup } from "./desktop-setup";
 import { SetupDone } from "./setup-done";
 import { SetupProgress } from "./setup-progress";
@@ -37,6 +39,7 @@ function BrowserSetupGuide() {
   const connectedSources = sourcesSummary?.total ?? 0;
   const { data: apiKeys } = useQuery(apiKeysQuery);
   const agentsSummary = presenceSummary(t, agentPresence(apiKeys));
+  const cloud = useCloudServer() && !bridge;
 
   const content: Record<SetupStepId, { body?: ReactNode; action?: ReactNode }> = {
     desktop: {
@@ -94,6 +97,7 @@ function BrowserSetupGuide() {
     <div className="flex flex-col gap-6">
       <SetupProgress completed={completed} total={total} />
       {finished && <SetupDone agents={agentNames} />}
+      {cloud && <CloudDesktopCard />}
       <ol className="flex flex-col">
         {steps.map((step, index) => (
           <TimelineStep

@@ -1,6 +1,7 @@
+import { useQuery } from "@tanstack/react-query";
 import { useSyncExternalStore } from "react";
 import { readStorage, writeStorage } from "@/lib/storage";
-import { CONTRIBUTE_URL } from "@/modules/system/api/system.api";
+import { CONTRIBUTE_URL, versionQuery } from "@/modules/system/api/system.api";
 
 const STORAGE_KEY = "runelay-contribute-seen";
 const listeners = new Set<() => void>();
@@ -19,3 +20,5 @@ export const openContribute = () => {
 };
 
 export const useContributeSeen = () => useSyncExternalStore(subscribe, readSeen, readSeen);
+
+export const useContributeVisible = () => useQuery({ ...versionQuery, select: (view) => !view.cloud }).data === true;
