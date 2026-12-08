@@ -6,6 +6,7 @@ import { join } from "node:path";
 const home = mkdtempSync(join(tmpdir(), "runelay-json-"));
 process.env.RUNELAY_HOME = home;
 
+const { installAgent } = await import("./fake-agents");
 const { buildAgentReports, toCheckReport } = await import("../agent-report.service");
 const { runDoctor } = await import("../doctor.service");
 const { manualMemoryStepsFor, nativeMemoryTargetsFor } = await import("../../constants/agent-memory.constants");
@@ -41,6 +42,7 @@ test("reports every known agent with a stable shape", () => {
   write(join(root, ".claude", "settings.json"), JSON.stringify({ autoMemoryEnabled: false }));
   write(join(root, ".codex", "config.toml"), "[features]\nmemories = true\n");
   mkdirSync(join(root, ".gemini", "antigravity"), { recursive: true });
+  installAgent(root, "claude", "codex", "antigravity");
 
   const agents = buildAgentReports({ home: root, which: () => null });
   for (const agent of agents) expect(Object.keys(agent).sort()).toEqual(AGENT_KEYS);
@@ -59,13 +61,29 @@ test("reports every known agent with a stable shape", () => {
 
 test("flags a detected agent whose command is missing", () => {
   const root = mkdtempSync(join(home, "missing-"));
-  mkdirSync(join(root, ".claude"), { recursive: true });
+  write(join(root, ".claude", "local", "claude"), "");
   const [claude] = buildAgentReports({ home: root, which: () => null });
   expect(claude).toMatchObject({ id: "claude", detected: true, mcpRegistered: false });
   expect(claude?.message).toContain("claude");
 
   const [found] = buildAgentReports({ home: root, which: (command) => `/bin/${command}` });
   expect(found?.message).toBeNull();
+});
+
+test("leftover config folders without the agent itself are not detected", () => {
+  const root = mkdtempSync(join(home, "leftovers-"));
+  for (const folder of [".gemini/antigravity", ".gemini/config", ".config/opencode", ".cursor", ".codex"])
+    mkdirSync(join(root, folder), { recursive: true });
+  write(join(root, ".gemini", "settings.json"), "{}");
+  installAgent(root, "codex");
+
+  const detected = buildAgentReports({ home: root, which: () => null })
+    .filter((agent) => agent.detected)
+    .map((agent) => agent.id);
+  expect(detected).toEqual(["codex"]);
+
+  const onPath = buildAgentReports({ home: root, which: (command) => (command === "gemini" ? "/bin/gemini" : null) });
+  expect(onPath.filter((agent) => agent.detected).map((agent) => agent.id)).toEqual(["codex", "gemini"]);
 });
 
 test("doctor checks carry a kind and the files to open", () => {
@@ -93,6 +111,7 @@ test("doctor checks carry a kind and the files to open", () => {
 test("doctor --json prints one JSON object on stdout", () => {
   const root = mkdtempSync(join(home, "cli-doctor-"));
   write(join(root, ".claude", "settings.json"), "{}");
+  installAgent(root, "claude");
   const { lines, parsed } = runCli(["doctor", "--json"], root);
   expect(lines).toHaveLength(1);
   expect(parsed).toMatchObject({ command: "doctor", ok: false });

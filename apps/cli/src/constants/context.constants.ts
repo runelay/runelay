@@ -1,5 +1,6 @@
 import type { ContextClient } from "@runelay/shared";
 import { cliEnv } from "@/config/env";
+import { agentInstallSignalsFor } from "@/constants/agent-install.constants";
 import type {
   AgentDirectory,
   InstructionFile,
@@ -7,6 +8,7 @@ import type {
   InstructionTargetDirs,
   SkillTarget,
 } from "@/types/context.types";
+import type { ManualInstructionStep } from "@/types/doctor.types";
 
 const HOME = cliEnv.RUNELAY_HOME;
 
@@ -18,20 +20,22 @@ export const CURRENT_PROJECT_MEMORY_DIR = `${CLAUDE_PROJECTS_DIR}/${process.cwd(
 
 export const skillTargetsFor = (home: string, dirs: Pick<InstructionTargetDirs, "configHome"> = {}): SkillTarget[] => {
   const configHome = dirs.configHome ?? `${home}/.config`;
+  const install = agentInstallSignalsFor(home);
   return [
-    { id: "claude", agent: "Claude Code", path: `${home}/.claude/skills` },
+    { id: "claude", agent: "Claude Code", path: `${home}/.claude/skills`, install: install.claude },
     { id: "agents", agent: "Agents (universal)", path: `${home}/.agents/skills` },
-    { id: "codex", agent: "Codex", path: `${home}/.codex/skills` },
-    { id: "cursor", agent: "Cursor", path: `${home}/.cursor/skills` },
-    { id: "grok", agent: "Grok", path: `${home}/.grok/skills` },
-    { id: "gemini", agent: "Gemini", path: `${home}/.gemini/skills` },
+    { id: "codex", agent: "Codex", path: `${home}/.codex/skills`, install: install.codex },
+    { id: "cursor", agent: "Cursor", path: `${home}/.cursor/skills`, install: install.cursor },
+    { id: "grok", agent: "Grok", path: `${home}/.grok/skills`, install: install.grok },
+    { id: "gemini", agent: "Gemini", path: `${home}/.gemini/skills`, install: install.gemini },
     {
       id: "antigravity",
       agent: "Antigravity",
       path: `${home}/.gemini/config/skills`,
       detect: [`${home}/.gemini/config`, `${home}/.gemini/antigravity`],
+      install: install.antigravity,
     },
-    { id: "opencode", agent: "OpenCode", path: `${configHome}/opencode/skills` },
+    { id: "opencode", agent: "OpenCode", path: `${configHome}/opencode/skills`, install: install.opencode },
   ];
 };
 
@@ -133,6 +137,7 @@ export const briefLeadFor = (client: ContextClient) =>
 export const instructionTargetsFor = (home: string, dirs: InstructionTargetDirs = {}): InstructionTarget[] => {
   const configHome = dirs.configHome ?? `${home}/.config`;
   const kimi = dirs.kimiHome ?? `${home}/.kimi-code`;
+  const install = agentInstallSignalsFor(home);
   return [
     {
       id: "claude",
@@ -140,25 +145,56 @@ export const instructionTargetsFor = (home: string, dirs: InstructionTargetDirs 
       detect: `${home}/.claude`,
       file: `${home}/.claude/CLAUDE.md`,
       client: "claude",
+      install: install.claude,
     },
-    { id: "codex", name: "Codex", detect: `${home}/.codex`, file: `${home}/.codex/AGENTS.md`, client: "codex" },
-    { id: "grok", name: "Grok", detect: `${home}/.grok`, file: `${home}/.grok/AGENTS.md`, client: "grok" },
-    { id: "gemini", name: "Gemini", detect: `${home}/.gemini`, file: `${home}/.gemini/GEMINI.md`, client: "codex" },
+    {
+      id: "codex",
+      name: "Codex",
+      detect: `${home}/.codex`,
+      file: `${home}/.codex/AGENTS.md`,
+      client: "codex",
+      install: install.codex,
+    },
+    {
+      id: "grok",
+      name: "Grok",
+      detect: `${home}/.grok`,
+      file: `${home}/.grok/AGENTS.md`,
+      client: "grok",
+      install: install.grok,
+    },
+    {
+      id: "gemini",
+      name: "Gemini",
+      detect: `${home}/.gemini`,
+      file: `${home}/.gemini/GEMINI.md`,
+      client: "codex",
+      install: install.gemini,
+    },
     {
       id: "opencode",
       name: "OpenCode",
       detect: `${configHome}/opencode`,
       file: `${configHome}/opencode/AGENTS.md`,
       client: "codex",
+      install: install.opencode,
     },
-    { id: "kimi", name: "Kimi Code", detect: kimi, file: `${kimi}/AGENTS.md`, client: "codex" },
-    { id: "hermes", name: "Hermes Agent", detect: `${home}/.hermes`, file: `${home}/.hermes/SOUL.md`, client: "codex" },
+    { id: "kimi", name: "Kimi Code", detect: kimi, file: `${kimi}/AGENTS.md`, client: "codex", install: install.kimi },
+    {
+      id: "hermes",
+      name: "Hermes Agent",
+      detect: `${home}/.hermes`,
+      file: `${home}/.hermes/SOUL.md`,
+      client: "codex",
+      install: install.hermes,
+    },
     {
       id: "openclaw",
       name: "OpenClaw",
       detect: `${home}/.openclaw`,
       file: `${home}/.openclaw/workspace/AGENTS.md`,
       client: "codex",
+      install: install.openclaw,
     },
   ];
 };
@@ -168,10 +204,11 @@ export const INSTRUCTION_TARGETS = instructionTargetsFor(HOME, {
   kimiHome: cliEnv.KIMI_CODE_HOME,
 });
 
-export const MANUAL_INSTRUCTION_STEPS: { agent: string; detect: string; step: string }[] = [
+export const MANUAL_INSTRUCTION_STEPS: ManualInstructionStep[] = [
   {
     agent: "Cursor",
     detect: `${HOME}/.cursor`,
+    install: agentInstallSignalsFor(HOME).cursor,
     step: "paste the runelay rule in Settings > Rules > User Rules",
   },
 ];

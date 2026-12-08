@@ -1,3 +1,4 @@
+import type { AgentInstallSignals, Which } from "@/types/agent-install.types";
 import type { DoctorCheck } from "@/types/doctor.types";
 import type { McpTargetDirs } from "@/types/mcp-target.types";
 
@@ -6,7 +7,7 @@ export type NativeMemoryState = "off" | "on" | "manual" | "n/a" | "error";
 export interface AgentSpec {
   id: string;
   name: string;
-  detect: string[];
+  install: AgentInstallSignals;
   command?: string;
   mcpFile?: string;
   mcpFormat?: "json" | "toml";
@@ -14,7 +15,7 @@ export interface AgentSpec {
 
 export interface AgentReportInput {
   home: string;
-  which: (command: string) => string | null;
+  which: Which;
   dirs?: McpTargetDirs;
 }
 

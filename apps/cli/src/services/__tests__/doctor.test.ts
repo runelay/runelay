@@ -8,6 +8,8 @@ process.env.RUNELAY_HOME = home;
 
 const { manualMemoryStepsFor, nativeMemoryTargetsFor } = await import("../../constants/agent-memory.constants");
 const { mcpTargetsFor } = await import("../../constants/mcp-targets.constants");
+const { agentInstallSignalsFor } = await import("../../constants/agent-install.constants");
+const { installAgent } = await import("./fake-agents");
 const { findInstructionConflicts, runDoctor } = await import("../doctor.service");
 const { readLastPush, recordLastPush } = await import("../push-state.service");
 
@@ -59,6 +61,7 @@ test("warns on every broken piece and passes once it is fixed", () => {
   write(join(memoryDir, "rule.md"), "body");
   write(join(codexMemories, "codex.md"), "body");
   mkdirSync(join(root, ".gemini", "antigravity"), { recursive: true });
+  installAgent(root, "claude", "grok", "antigravity");
   write(join(skill, "SKILL.md"), "---\nname: my-skill\n---\nbody");
   const input = {
     nativeMemory: nativeMemoryTargetsFor(root),
@@ -100,4 +103,29 @@ test("warns on every broken piece and passes once it is fixed", () => {
 
   const stale = runDoctor({ ...clean, lastPushAt: past.getTime() - 1000 });
   expect(stale.find((check) => check.status === "warn")?.fix).toBe("runelay push");
+});
+
+test("ignores config left behind by agents that are no longer installed", () => {
+  const root = mkdtempSync(join(home, "leftover-"));
+  const grokToml = join(root, ".grok", "config.toml");
+  write(grokToml, "[memory]\nenabled = true\n");
+  write(join(root, ".gemini", "settings.json"), "{}");
+  mkdirSync(join(root, ".gemini", "antigravity"), { recursive: true });
+  mkdirSync(join(root, ".cursor"), { recursive: true });
+  const checks = runDoctor({
+    nativeMemory: nativeMemoryTargetsFor(root),
+    manualMemory: manualMemoryStepsFor(root),
+    manualInstructions: [
+      { agent: "Cursor", detect: join(root, ".cursor"), install: agentInstallSignalsFor(root).cursor, step: "x" },
+    ],
+    clientConfigs: { grok: grokToml },
+    clientInstalled: () => false,
+    mcpTargets: mcpTargetsFor(root),
+    instructionFiles: [],
+    projectsDir: join(root, "none"),
+    extraMemoryDirs: [],
+    skillDirs: [],
+    lastPushAt: Date.now(),
+  });
+  expect(checks.filter((check) => /Grok|Gemini|Antigravity|Cursor/.test(check.label))).toEqual([]);
 });

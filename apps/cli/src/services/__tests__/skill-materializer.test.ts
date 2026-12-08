@@ -8,6 +8,7 @@ import { SKILL_MARKER_FILE } from "@/constants/cli.constants";
 import { skillTargetsFor } from "@/constants/context.constants";
 import type { Connection } from "@/types/config.types";
 import { materializeSkills, resolveSkillTargets, type SkillMaterializeDeps } from "../skill-materializer.service";
+import { installAgent } from "./fake-agents";
 
 const tempDirs: string[] = [];
 
@@ -33,6 +34,7 @@ describe("resolveSkillTargets", () => {
     mkdirSync(join(home, ".cursor"), { recursive: true });
     mkdirSync(join(home, ".agents"), { recursive: true });
     mkdirSync(join(home, ".gemini", "antigravity"), { recursive: true });
+    installAgent(home, "claude", "cursor", "antigravity");
 
     const targets = skillTargetsFor(home);
     const resolved = resolveSkillTargets({
@@ -41,7 +43,10 @@ describe("resolveSkillTargets", () => {
       fallbackDir: join(home, ".claude", "skills"),
     });
     expect(resolved.error).toBeNull();
-    expect(resolved.data?.map((item) => item.id)).toEqual(["claude", "agents", "cursor", "gemini", "antigravity"]);
+    expect(resolved.data?.map((item) => item.id)).toEqual(["claude", "agents", "cursor", "antigravity"]);
+
+    const withGemini = resolveSkillTargets({ customDir: undefined, targets, installed: () => true });
+    expect(withGemini.data?.map((item) => item.id)).toContain("gemini");
   });
 
   test("falls back to default claude dir when no agent exists", () => {
@@ -96,6 +101,7 @@ describe("materializeSkills", () => {
     mkdirSync(join(home, ".claude"), { recursive: true });
     mkdirSync(join(home, ".cursor"), { recursive: true });
     mkdirSync(join(home, ".gemini", "config"), { recursive: true });
+    installAgent(home, "claude", "cursor", "antigravity");
 
     const cursorLocalDir = join(home, ".cursor", "skills", "pr");
     mkdirSync(cursorLocalDir, { recursive: true });
@@ -160,6 +166,7 @@ describe("materializeSkills", () => {
     const home = makeTempDir();
     mkdirSync(join(home, ".claude"), { recursive: true });
     mkdirSync(join(home, ".gemini", "config"), { recursive: true });
+    installAgent(home, "claude", "antigravity");
 
     const listItem: SkillListItemView = {
       slug: "tdd",

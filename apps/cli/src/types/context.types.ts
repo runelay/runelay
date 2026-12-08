@@ -1,4 +1,5 @@
 import type { ContextClient } from "@runelay/shared";
+import type { AgentInstallSignals } from "@/types/agent-install.types";
 
 export type SkillTargetId =
   | "claude"
@@ -19,6 +20,7 @@ export interface AgentDirectory {
 export interface SkillTarget extends AgentDirectory {
   id: SkillTargetId;
   detect?: readonly string[];
+  install?: AgentInstallSignals;
 }
 
 export interface InstructionFile extends AgentDirectory {
@@ -31,6 +33,7 @@ export interface InstructionTarget {
   detect: string;
   file: string;
   client: ContextClient;
+  install: AgentInstallSignals;
 }
 
 export interface InstructionTargetDirs {

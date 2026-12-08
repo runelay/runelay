@@ -8,6 +8,7 @@ import {
   INSTRUCTION_TARGETS,
 } from "@/constants/context.constants";
 import { briefText } from "@/lib/sanitize";
+import { hasInstallEvidence } from "@/services/agent-install.service";
 import type { InstructionTarget } from "@/types/context.types";
 
 export type BriefStatus = "written" | "unchanged" | "skipped" | "failed";
@@ -52,6 +53,7 @@ export const writeLocalBrief = async (
 export const writeBriefs = async (
   fetchBrief: BriefFetcher,
   targets: InstructionTarget[] = INSTRUCTION_TARGETS,
+  isInstalled: (target: InstructionTarget) => boolean = (target) => hasInstallEvidence(target.install),
 ): Promise<BriefOutcome[]> => {
   const briefs = new Map<ContextClient, Promise<Result<ContextBriefView>>>();
   const briefFor = (client: ContextClient) => {
@@ -61,7 +63,7 @@ export const writeBriefs = async (
   };
   const outcomes: BriefOutcome[] = [];
   for (const target of targets) {
-    if (!existsSync(target.detect)) {
+    if (!existsSync(target.detect) || !isInstalled(target)) {
       outcomes.push({ target, status: "skipped", message: null, pinnedCount: 0 });
       continue;
     }
