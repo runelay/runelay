@@ -1,9 +1,10 @@
+import { join } from "node:path";
 import { cliEnv } from "@/config/env";
 
 const home = cliEnv.RUNELAY_HOME;
 
 export const CLIENT_CONFIG_FILES = {
-  claude: `${home}/.claude.json`,
+  claude: join(cliEnv.CLAUDE_CONFIG_DIR ?? home, ".claude.json"),
   codex: `${home}/.codex/config.toml`,
   grok: `${home}/.grok/config.toml`,
   cursor: `${home}/.cursor/mcp.json`,

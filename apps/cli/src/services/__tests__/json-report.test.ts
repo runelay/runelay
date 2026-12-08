@@ -132,3 +132,14 @@ test("connect and migrate --json without a login print a JSON failure", () => {
     expect(parsed).toMatchObject({ ok: false, error: { code: "UNAUTHORIZED" } });
   }
 });
+
+test("claude: reads the MCP registration from CLAUDE_CONFIG_DIR", () => {
+  const root = mkdtempSync(join(home, "claude-dir-"));
+  const claudeHome = join(root, ".claude-2");
+  write(join(claudeHome, ".claude.json"), JSON.stringify({ mcpServers: { runelay: { type: "http" } } }));
+  installAgent(root, "claude");
+
+  const agents = buildAgentReports({ home: root, which: () => null, dirs: { claudeHome } });
+
+  expect(agents.find((agent) => agent.id === "claude")).toMatchObject({ mcpRegistered: true });
+});

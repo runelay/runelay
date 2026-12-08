@@ -18,6 +18,7 @@ const cliEnvSchema = z.object({
   RUNELAY_SKILLS_DIR: optionalText,
   XDG_CONFIG_HOME: optionalText,
   KIMI_CODE_HOME: optionalText,
+  CLAUDE_CONFIG_DIR: optionalText,
   RUNELAY_SKIP_KEYCHAIN: z
     .enum(["", "0", "1", "true", "false"])
     .optional()
