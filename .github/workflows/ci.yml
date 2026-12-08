@@ -112,7 +112,7 @@ jobs:
         run: bun run test
         working-directory: apps/cli
       - name: Coverage gate · cli (total)
-        run: bun scripts/check-coverage.ts apps/cli/coverage/lcov.info --lines 66 --functions 75
+        run: bun scripts/check-coverage.ts apps/cli/coverage/lcov.info --lines 67 --functions 77
 
   ci-ok:
     name: CI ok
