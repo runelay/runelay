@@ -10,7 +10,7 @@ import { DropdownMenuSeparator } from "@/components/ui/overlay/dropdown-menu-sep
 import { useT } from "@/lib/i18n";
 import { versionQuery } from "@/modules/system/api/system.api";
 import { SignOutDialog } from "./sign-out-dialog";
-import { openContribute, useContributeSeen } from "./use-contribute";
+import { openContribute, useContributeSeen, useContributeVisible } from "./use-contribute";
 import { UserAvatar } from "./user-avatar";
 
 interface RailUserMenuProps {
@@ -22,6 +22,7 @@ export function RailUserMenu({ user }: RailUserMenuProps) {
   const [confirmingSignOut, setConfirmingSignOut] = useState(false);
   const t = useT();
   const contributeSeen = useContributeSeen();
+  const contributeVisible = useContributeVisible();
   const navigate = useNavigate();
   const { data: version } = useQuery(versionQuery);
 
@@ -41,7 +42,7 @@ export function RailUserMenu({ user }: RailUserMenuProps) {
             aria-label={t("layout.account.accountOf", { name: user.name })}
           >
             <UserAvatar name={user.name} seed={user.id} image={user.image} />
-            {!contributeSeen && (
+            {contributeVisible && !contributeSeen && (
               <span
                 aria-hidden
                 className="absolute top-1.5 right-1.5 size-2 rounded-full bg-chart-1 ring-2 ring-rail"
@@ -58,12 +59,14 @@ export function RailUserMenu({ user }: RailUserMenuProps) {
         <DropdownMenuItem icon={Settings01Icon} onSelect={() => navigate({ to: "/settings/server" })}>
           {t("common.actions.settings")}
         </DropdownMenuItem>
-        <DropdownMenuItem onSelect={openContribute}>
-          <span aria-hidden className="w-[15px] text-center text-[15px] leading-none">
-            ☕
-          </span>
-          {t("layout.account.contribute")}
-        </DropdownMenuItem>
+        {contributeVisible && (
+          <DropdownMenuItem onSelect={openContribute}>
+            <span aria-hidden className="w-[15px] text-center text-[15px] leading-none">
+              ☕
+            </span>
+            {t("layout.account.contribute")}
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem
           icon={Logout03Icon}
           onSelect={() => {

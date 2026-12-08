@@ -6,6 +6,7 @@ export interface VersionView {
   updateAvailable: boolean;
   canUpdate: boolean;
   desktop: boolean;
+  cloud: boolean;
 }
 
 export type LicenseSource = "env" | "db";
