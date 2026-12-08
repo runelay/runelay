@@ -157,7 +157,7 @@ export function LoginForm({
             <Input className={FIELD_SURFACE} name="email" type="email" required autoComplete="email" />
           </Field>
           {needsSetup && !setupToken && (
-            <Field label={t("auth.fields.setupToken")} hint={t("auth.fields.setupTokenHint")}>
+            <Field label={t("auth.fields.setupToken")} info={t("auth.fields.setupTokenHint")}>
               <Input className={FIELD_SURFACE} name="setupToken" required autoComplete="off" spellCheck={false} />
             </Field>
           )}
