@@ -9,6 +9,9 @@ process.env.RUNELAY_HOME = home;
 const { mcpTargetsFor } = await import("../../constants/mcp-targets.constants");
 const { installedMcpTargets, readMcpRegistration, registerMcpTarget } = await import("../mcp-registration.service");
 const { buildAgentReports } = await import("../agent-report.service");
+const { hasInstallEvidence } = await import("../agent-install.service");
+const { agentInstallSignalsFor } = await import("../../constants/agent-install.constants");
+const { installAgent } = await import("./fake-agents");
 
 const URL = "https://runelay.test/v1/mcp";
 const AUTH = "Bearer rnl_test";
@@ -95,14 +98,34 @@ test("skips every agent that is not installed", () => {
   expect(existsSync(join(root, ".gemini"))).toBe(false);
 });
 
-test("detects gemini and kimi by their command", () => {
-  const ids = installedMcpTargets(targets, (command) => `/bin/${command}`).map(({ id }) => id);
-  expect(ids).toEqual(["gemini", "kimi"]);
+test("detects agents by their command on PATH", () => {
+  const which = (command: string) => (["gemini", "kimi"].includes(command) ? `/bin/${command}` : null);
+  expect(installedMcpTargets(targets, which).map(({ id }) => id)).toEqual(["gemini", "kimi"]);
+});
+
+test("leftover config folders alone do not count as installed", () => {
+  for (const { setup } of jsonCases) setup();
+  mkdirSync(join(root, ".hermes"));
+  expect(installedMcpTargets(targets, noBinary)).toHaveLength(0);
+  write(join(root, ".opencode", "bin", "opencode"), "");
+  expect(installedMcpTargets(targets, noBinary).map(({ id }) => id)).toEqual(["opencode"]);
+});
+
+test("desktop-only agents count when their app bundle exists on macOS", () => {
+  const mac = agentInstallSignalsFor(root, "darwin");
+  expect(mac.antigravity.paths).toContain("/Applications/Antigravity.app");
+  expect(mac.cursor.paths).toContain(join(root, "Applications", "Cursor.app"));
+  expect(agentInstallSignalsFor(root, "linux").antigravity.paths.some((path) => path.endsWith(".app"))).toBe(false);
+  const appOnly = (path: string) => path === "/Applications/Antigravity.app";
+  expect(hasInstallEvidence(mac.antigravity, noBinary, appOnly)).toBe(true);
+  expect(hasInstallEvidence(mac.gemini, noBinary, appOnly)).toBe(false);
+  expect(hasInstallEvidence(undefined)).toBe(false);
 });
 
 for (const { id, setup, file, path, entry } of jsonCases) {
   test(`${id}: creates the file with the official entry and is idempotent`, () => {
     setup();
+    installAgent(root, id);
     const target = targetOf(id);
     expect(installedMcpTargets(targets, noBinary).map((candidate) => candidate.id)).toContain(id);
     expect(registerMcpTarget(target, URL, AUTH).data).toEqual([file()]);
@@ -243,6 +266,7 @@ test("report marks the new agents as supported and reads their entry", () => {
   write(join(root, ".openclaw", "openclaw.json"), JSON.stringify({ mcp: { servers: {} } }));
   write(join(root, ".hermes", "config.yaml"), "mcp_servers:\n  runelay:\n    url: u\n");
   mkdirSync(join(root, ".kimi-code"));
+  installAgent(root, "gemini", "openclaw", "hermes", "kimi", "mausbot");
   write(
     join(root, ".openmausbot", "config.json"),
     JSON.stringify({ mcpServers: { runelay: { type: "http", url: URL } } }),

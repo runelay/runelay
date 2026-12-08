@@ -1,10 +1,10 @@
 import type { YamlNode } from "@/lib/yaml";
+import type { AgentInstallSignals } from "@/types/agent-install.types";
 
 export interface McpTarget {
   id: string;
   name: string;
-  detect: string[];
-  command?: string;
+  install: AgentInstallSignals;
   format: "json" | "yaml";
   serverPath: string;
   files: string[];

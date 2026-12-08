@@ -4,13 +4,11 @@ import { MCP_TARGETS } from "@/constants/mcp-targets.constants";
 import { getIn, isObject, parseJsonObject, setIn } from "@/lib/json";
 import { writePrivateFile } from "@/lib/private-file";
 import { readYamlBlock, setYamlBlock } from "@/lib/yaml";
+import { bunWhich, hasInstallEvidence } from "@/services/agent-install.service";
+import type { Which } from "@/types/agent-install.types";
 import type { McpRegistration, McpTarget } from "@/types/mcp-target.types";
 
 const SERVER_NAME = "runelay";
-
-type Which = (command: string) => string | null;
-
-const bunWhich: Which = (command) => Bun.which(command);
 
 const readContent = (file: string) => (existsSync(file) ? readFileSync(file, "utf8") : "");
 
@@ -51,7 +49,7 @@ const filesToWrite = ({ files, mirrors = [] }: McpTarget) => [
 ];
 
 export const isMcpTargetInstalled = (target: McpTarget, which: Which = bunWhich) =>
-  target.detect.some((path) => existsSync(path)) || Boolean(target.command && which(target.command));
+  hasInstallEvidence(target.install, which);
 
 export const installedMcpTargets = (targets = MCP_TARGETS, which: Which = bunWhich) =>
   targets.filter((target) => isMcpTargetInstalled(target, which));

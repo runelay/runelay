@@ -86,7 +86,11 @@ export const writeInstructionBriefs = async (connection: Connection, selectedAge
   const step = startStep("Writing the runelay rule to your agents");
   const allowed = selectedAgents ? new Set(selectedAgents) : null;
   const targets = allowed ? INSTRUCTION_TARGETS.filter((target) => allowed.has(target.id)) : INSTRUCTION_TARGETS;
-  const outcomes = await writeBriefs((client) => fetchBrief(connection, client), targets);
+  const outcomes = await writeBriefs(
+    (client) => fetchBrief(connection, client),
+    targets,
+    allowed ? () => true : undefined,
+  );
   const home = cliEnv.RUNELAY_HOME;
   for (const { target, status, message, pinnedCount } of outcomes) {
     const file = shortPath(target.file, home);

@@ -1,4 +1,5 @@
 import type { Result } from "@runelay/shared";
+import type { AgentInstallSignals } from "@/types/agent-install.types";
 
 export interface NativeMemorySetting {
   key: string;
@@ -9,6 +10,7 @@ export interface NativeMemorySetting {
 export interface NativeMemoryTarget {
   agent: string;
   detect: string[];
+  install: AgentInstallSignals;
   file: string;
   format: "json" | "toml" | "yaml";
   settings: NativeMemorySetting[];
@@ -17,6 +19,7 @@ export interface NativeMemoryTarget {
 export interface ManualMemoryStep {
   agent: string;
   detect: string[];
+  install: AgentInstallSignals;
   step: string;
 }
 

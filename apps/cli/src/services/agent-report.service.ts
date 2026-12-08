@@ -4,7 +4,8 @@ import { manualMemoryStepsFor, nativeMemoryTargetsFor } from "@/constants/agent-
 import { agentSpecsFor } from "@/constants/agent-report.constants";
 import { TOML_RUNELAY_HEADER } from "@/constants/clients.constants";
 import { mcpTargetsFor } from "@/constants/mcp-targets.constants";
-import { isMcpTargetInstalled, readMcpRegistration } from "@/services/mcp-registration.service";
+import { hasInstallEvidence } from "@/services/agent-install.service";
+import { readMcpRegistration } from "@/services/mcp-registration.service";
 import { inspectNativeMemory, installedManualSteps } from "@/services/native-memory.service";
 import type { DoctorCheck } from "@/types/doctor.types";
 import type {
@@ -50,10 +51,7 @@ const readNativeMemory = (spec: AgentSpec, home: string): { state: NativeMemoryS
 const reportAgent = (spec: AgentSpec, { home, which, dirs }: AgentReportInput): AgentReport => {
   const target = mcpTargetsFor(home, dirs).find((candidate) => candidate.id === spec.id);
   const binary = spec.command ? which(spec.command) : null;
-  const detected =
-    spec.detect.some((path) => existsSync(path)) ||
-    Boolean(binary) ||
-    Boolean(target && isMcpTargetInstalled(target, which));
+  const detected = hasInstallEvidence(spec.install, which);
   const mcpSupported = Boolean(spec.mcpFile || target);
   const registration = target ? readMcpRegistration(target) : readRegistration(spec);
   const memory = detected ? readNativeMemory(spec, home) : { state: "n/a" as const, message: null };
