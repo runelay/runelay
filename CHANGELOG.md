@@ -1,5 +1,26 @@
 # Changelog
 
+## v1.1.10
+
+### Web
+
+- The setup screen title now speaks to you: "Set up your runelay" ("Configure seu runelay" in Portuguese).
+- The setup token hint moved into an info tooltip next to the field label.
+- On runelay cloud (`RUNELAY_CLOUD_MODE=true`) the support button is hidden from the account menus and the setup celebration. `GET /v1/system/version` returns a new `cloud` field.
+- On runelay cloud, the setup guide shows a card to open the workspace in the desktop app or download it, and the account menu gets "Open in the desktop app".
+
+### Desktop
+
+- `runelay://connect?url=<https address>` links connect the app to a server after a native confirmation. A server already in the list is switched to; a new one is added.
+- The server chooser has a "runelay cloud" option: type the workspace name and the app connects to `https://<name>.runelay.cloud`.
+- Adding, switching, renaming and removing servers now work while a remote server is active. Requests from a remote server's page always ask for a native confirmation that names the page that asked.
+
+### CI
+
+- Checks run as parallel jobs (lint, typecheck, api tests, cli tests) that only start when their files change, behind a single `CI ok` gate.
+- CLI tests run with coverage, with a per-file floor and a total line and function floor.
+- Releases publish runelay to the official MCP registry as `io.github.runelay/runelay`.
+
 ## v1.1.9
 
 ### MCP
