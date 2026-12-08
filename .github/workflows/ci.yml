@@ -23,6 +23,7 @@ jobs:
       code: ${{ steps.filter.outputs.code }}
       api: ${{ steps.filter.outputs.api }}
       cli: ${{ steps.filter.outputs.cli }}
+      desktop: ${{ steps.filter.outputs.desktop }}
     steps:
       - name: Classify changed files
         id: filter
@@ -45,6 +46,9 @@ jobs:
               - *shared
               - "apps/cli/**"
               - "scripts/check-coverage.ts"
+            desktop:
+              - "desktop/**"
+              - ".github/workflows/ci.yml"
 
   lint:
     name: Lint (biome)
@@ -114,9 +118,26 @@ jobs:
       - name: Coverage gate · cli (total)
         run: bun scripts/check-coverage.ts apps/cli/coverage/lcov.info --lines 67 --functions 77
 
+  test-desktop:
+    name: Test · desktop
+    needs: changes
+    if: needs.changes.outputs.desktop == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out the pull request
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+      - name: Run desktop tests
+        run: bun test
+        working-directory: desktop
+
   ci-ok:
     name: CI ok
-    needs: [changes, lint, typecheck, test-api, test-cli]
+    needs: [changes, lint, typecheck, test-api, test-cli, test-desktop]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
