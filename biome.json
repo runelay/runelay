@@ -11,6 +11,7 @@
       "packages/*/src/**",
       "apps/*/*.json",
       "apps/*/*.ts",
+      "scripts/**",
       "packages/*/*.json",
       "*.json",
       "!**/routeTree.gen.ts"
