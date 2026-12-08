@@ -1,5 +1,21 @@
 # Changelog
 
+## v1.1.12
+
+### Desktop
+
+- The Servidor menu has "Conectar ao runelay cloud…" and "Adicionar servidor…": add or switch servers from a native window, without signing in to any server first.
+- When the server stops answering, the app retries quietly for about 15 seconds before showing the dialog, and "Trocar servidor" opens the server chooser instead of switching to this computer.
+
+### CLI
+
+- `connect`, `doctor` and `pull` only count an agent as installed when its executable is on the PATH, in a known install location or, on macOS, in Applications. Leftover config folders no longer get an API key.
+
+### API
+
+- Sealed values pass an explicit `utf8` encoding, so sealing works on runtimes that require it (runelay cloud).
+- Approving a CLI sign-in deletes the API key it created when a later step fails, instead of leaving an orphan key.
+
 ## v1.1.11
 
 ### Desktop
