@@ -20,6 +20,11 @@ const MESSAGES = {
     successRemote: "Conectado",
     localName: "Este computador",
     failed: "Algo deu errado. Tente de novo.",
+    addTitle: "Adicionar um servidor",
+    addSubtitle: "O runelay reinicia conectado a ele. Os outros continuam no menu Servidor.",
+    switchTitle: "Trocar de servidor",
+    switchSubtitle: "Escolha um servidor que você já usa ou conecte outro.",
+    cancel: "Cancelar",
   },
   en: {
     title: "Where should runelay run?",
@@ -42,6 +47,11 @@ const MESSAGES = {
     successRemote: "Connected",
     localName: "This computer",
     failed: "Something went wrong. Try again.",
+    addTitle: "Add a server",
+    addSubtitle: "runelay restarts connected to it. The others stay in the Server menu.",
+    switchTitle: "Switch server",
+    switchSubtitle: "Pick a server you already use or connect another one.",
+    cancel: "Cancel",
   },
 };
 
@@ -53,6 +63,9 @@ const SERVER_ERRORS_EN = {
   "Não achei um servidor runelay nesse endereço. Confira o endereço e se o servidor está no ar.":
     "No runelay server found at that address. Check the address and that the server is up.",
   "Pedido inválido.": "Invalid request.",
+  "Servidor não encontrado.": "Server not found.",
+  "Já tem um pedido igual esperando resposta.": "A request like this is already waiting for an answer.",
+  "Cancelado.": "Cancelled.",
 };
 
 const CLOUD_DOMAIN = "runelay.cloud";
@@ -78,6 +91,9 @@ const cloudForm = document.getElementById("cloud");
 const slugInput = document.getElementById("slug");
 const cloudError = document.getElementById("cloud-error");
 const proceed = document.getElementById("continue");
+const cancel = document.getElementById("cancel");
+const title = document.querySelector("[data-i18n='title']");
+const subtitle = document.querySelector("[data-i18n='subtitle']");
 const proceedLabel = document.getElementById("continue-label");
 const successTitle = document.getElementById("success-title");
 const successDetail = document.getElementById("success-detail");
@@ -85,6 +101,9 @@ const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 let selected = null;
 let busy = false;
+let canCancel = false;
+const serverCards = new Map();
+const SERVER_PREFIX = "server:";
 
 document.documentElement.lang = locale;
 for (const element of document.querySelectorAll("[data-i18n]")) {
@@ -120,6 +139,7 @@ const showError = (message) => {
 
 const canContinue = () =>
   selected === "local" ||
+  serverCards.has(selected) ||
   (selected === "remote" && input.value.trim().length > 0) ||
   (selected === "cloud" && slug().length > 0);
 
@@ -142,12 +162,19 @@ const render = () => {
   local.disabled = busy;
   toggle.disabled = busy;
   cloudToggle.disabled = busy;
+  for (const [key, { card }] of serverCards) {
+    card.toggleAttribute("data-selected", selected === key);
+    card.setAttribute("aria-pressed", String(selected === key));
+    card.disabled = busy;
+  }
+  cancel.disabled = busy;
   input.disabled = busy;
   slugInput.disabled = busy;
   proceed.disabled = busy || !canContinue();
   proceed.toggleAttribute("data-loading", busy);
   proceed.setAttribute("aria-busy", String(busy));
-  proceedLabel.textContent = busy ? (remote || cloud ? text.connecting : text.starting) : text.continue;
+  const starting = selected === "local" || serverCards.get(selected)?.server.kind === "local";
+  proceedLabel.textContent = busy ? (starting ? text.starting : text.connecting) : text.continue;
 };
 
 const select = (choice) => {
@@ -174,8 +201,9 @@ const submit = async () => {
   if (busy || !canContinue()) return;
   clearErrors();
   if (selected === "cloud" && !SLUG_PATTERN.test(slug())) return showError(text.invalidSlug);
-  const request =
-    selected === "remote"
+  const request = serverCards.has(selected)
+    ? { mode: "server", id: selected.slice(SERVER_PREFIX.length) }
+    : selected === "remote"
       ? { mode: "remote", url: input.value.trim() }
       : selected === "cloud"
         ? { mode: "remote", url: `https://${slug()}.${CLOUD_DOMAIN}` }
@@ -217,5 +245,49 @@ slugInput.addEventListener("input", () => {
   render();
 });
 
-render();
-requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.add("ready")));
+cancel.addEventListener("click", () => {
+  if (!busy) window.runelayChooser.cancel();
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && canCancel && !busy) window.runelayChooser.cancel();
+});
+
+const iconTiles = { local: local.querySelector(".icon-tile"), remote: toggle.querySelector(".icon-tile") };
+
+const addServerCard = (server) => {
+  const key = `${SERVER_PREFIX}${server.id}`;
+  const card = local.cloneNode(true);
+  card.removeAttribute("id");
+  card.querySelector(".icon-tile").replaceWith(iconTiles[server.kind === "local" ? "local" : "remote"].cloneNode(true));
+  const [name, detail] = card.querySelectorAll(".copy > *");
+  name.removeAttribute("data-i18n");
+  detail.removeAttribute("data-i18n");
+  name.textContent = server.kind === "local" ? text.localName : server.name;
+  detail.textContent = server.kind === "local" ? text.localDescription : server.host;
+  card.addEventListener("click", () => select(key));
+  cloudCard.before(card);
+  serverCards.set(key, { card, server });
+};
+
+const applyContext = (context) => {
+  const mode = context?.mode;
+  if (mode === "add" || mode === "switch") {
+    title.textContent = mode === "add" ? text.addTitle : text.switchTitle;
+    subtitle.textContent = mode === "add" ? text.addSubtitle : text.switchSubtitle;
+  }
+  local.hidden = context?.options?.local === false;
+  canCancel = context?.options?.cancel === true;
+  cancel.hidden = !canCancel;
+  for (const server of context?.servers ?? []) addServerCard(server);
+};
+
+window.runelayChooser
+  .context()
+  .catch(() => null)
+  .then((context) => {
+    applyContext(context);
+    render();
+    requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.add("ready")));
+    if (context?.focus === "cloud" || context?.focus === "remote") select(context.focus);
+  });
