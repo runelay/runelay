@@ -14,7 +14,7 @@ export const authMessages = {
     switch: "Entrar",
   },
   setup: {
-    title: "Configurar este runelay",
+    title: "Configure seu runelay",
     description: "Crie a conta dona. Ela administra conexões, memória e chaves deste servidor.",
     submit: "Criar conta dona",
     switchPrompt: "",
