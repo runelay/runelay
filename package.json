@@ -15,17 +15,12 @@
   "scripts": {
     "dev": "bun --filter @runelay/api --filter @runelay/web dev",
     "start": "bun --filter @runelay/api start",
-    "import": "bun --filter @runelay/cli import",
-    "install-clients": "bun --filter @runelay/cli install-clients",
-    "import-context": "bun --filter @runelay/cli import-context",
-    "sync-context": "bun --filter @runelay/cli sync-context",
     "seed": "bun --filter @runelay/api seed",
     "check": "biome check --write .",
     "lint": "biome lint .",
     "format": "biome format --write .",
     "typecheck": "bun --filter '*' typecheck",
     "build": "bun --filter @runelay/web build",
-    "build:cli": "bun apps/cli/build.ts",
     "test": "bun --filter '*' test"
   },
   "type": "module",

@@ -114,6 +114,12 @@ curl -fsSL runelay.com/install | sh
 
 Or the desktop app, no Docker needed: [Mac (Apple silicon)](https://runelay.com/download/mac), [Mac (Intel)](https://runelay.com/download/mac-intel), [Windows](https://runelay.com/download/windows) or [Linux](https://runelay.com/download/linux) ([arm64](https://runelay.com/download/linux-arm)).
 
+The CLI, to connect the agents on your computer to any runelay server, self-hosted included:
+
+```sh
+npx -y runelay setup https://your-runelay-server
+```
+
 ## 📖 Docs
 
 Setup, agents, CLI, security and everything else: **[docs.runelay.com](https://docs.runelay.com)**.

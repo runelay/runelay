@@ -125,24 +125,6 @@ jobs:
       - run: ./mcp-publisher login github-oidc
       - run: ./mcp-publisher publish
 
-  cli:
-    needs: tag
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          ref: ${{ env.TAG }}
-          persist-credentials: false
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
-      - run: bun install --frozen-lockfile
-      - run: bun run build:cli
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: cli
-          path: dist/cli/
-
   desktop:
     needs: tag
     strategy:
@@ -182,7 +164,7 @@ jobs:
             desktop/dist/*.exe
 
   release:
-    needs: [image, cli, desktop]
+    needs: [image, desktop]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -191,10 +173,6 @@ jobs:
         with:
           ref: ${{ env.TAG }}
           persist-credentials: false
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
-        with:
-          name: cli
-          path: dist/cli
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           pattern: desktop-*
@@ -215,5 +193,5 @@ jobs:
         run: |
           sed "s#ghcr.io/andsu-dev/runelay#ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/runelay#" deploy/compose.yaml > compose.yaml
           awk -v tag="## $TAG" '$0 == tag {found=1; next} /^## / && found {exit} found' CHANGELOG.md > release-notes.md
-          gh release create "$TAG" deploy/install.sh deploy/install-cli.sh compose.yaml dist/cli/runelay-* dist/desktop/* \
+          gh release create "$TAG" deploy/install.sh compose.yaml dist/desktop/* \
             --title "runelay $TAG" --notes-file release-notes.md --verify-tag

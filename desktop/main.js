@@ -112,6 +112,7 @@ const ERRORS = {
   missingKey: "Este computador ainda não tem uma chave para este servidor.",
   invalidKey: "Essa chave não vale neste servidor.",
   cliFailed: "Não consegui conferir os agentes deste computador.",
+  cliMissing: "Não encontrei o runelay CLI nem o npx. Instale o Node.js para configurar os agentes.",
   cancelled: "Cancelado.",
   busy: "Já tem um pedido igual esperando resposta.",
   cooldown: "Pedido cancelado há pouco. Espere um minuto e tente de novo.",
@@ -445,11 +446,6 @@ const storeApiKey = (apiKey, approval) => {
   return true;
 };
 
-const cliInvocation = () => {
-  if (app.isPackaged || existsSync(resource(SERVER))) return { command: resource(SERVER), args: ["cli"] };
-  return { command: "bun", args: [join(import.meta.dirname, "..", "apps", "cli", "src", "index.ts")] };
-};
-
 const EXTRA_PATH_DIRS = [
   [".local", "bin"],
   [".bun", "bin"],
@@ -500,11 +496,27 @@ const lastJsonLine = (output) => {
   return null;
 };
 
+const CLI_NAMES = process.platform === "win32" ? ["runelay.exe", "runelay.cmd"] : ["runelay"];
+
+const cliInvocation = (path) => {
+  for (const dir of path.split(delimiter)) {
+    for (const name of CLI_NAMES) {
+      const candidate = join(dir, name);
+      if (!existsSync(candidate)) continue;
+      if (candidate.endsWith(".cmd")) return { command: `"${candidate}"`, args: [], shell: true };
+      return { command: candidate, args: [], shell: false };
+    }
+  }
+  const win = process.platform === "win32";
+  return { command: win ? "npx.cmd" : "npx", args: ["-y", "runelay@latest"], shell: win };
+};
+
 const runCli = async (args, connection) => {
-  const { command, args: prefix } = cliInvocation();
+  const path = await agentPath();
+  const { command, args: prefix, shell } = cliInvocation(path);
   const env = {
     ...process.env,
-    PATH: await agentPath(),
+    PATH: path,
     RUNELAY_URL: connection.url,
     RUNELAY_API_KEY: connection.apiKey,
     NO_COLOR: "1",
@@ -513,7 +525,11 @@ const runCli = async (args, connection) => {
     let stdout = "";
     let child;
     try {
-      child = spawn(command, [...prefix, ...args, "--json"], { env, stdio: ["ignore", "pipe", "pipe"] });
+      child = spawn(command, [...prefix, ...args, "--json"], {
+        env,
+        stdio: ["ignore", "pipe", "pipe"],
+        shell,
+      });
     } catch (error) {
       return resolve({ code: -1, report: null, error: error instanceof Error ? error.message : String(error) });
     }
@@ -526,7 +542,7 @@ const runCli = async (args, connection) => {
     });
     child.on("error", (error) => {
       clearTimeout(timer);
-      resolve({ code: -1, report: null, error: error.message });
+      resolve({ code: -1, report: null, error: error.code === "ENOENT" ? ERRORS.cliMissing : error.message });
     });
     child.on("close", (code) => {
       clearTimeout(timer);

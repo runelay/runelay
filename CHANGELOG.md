@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+### CLI
+
+- The CLI moved out of this repository. It ships only on npm: run it with `npx -y runelay <command>`. Commands are unchanged and it works with any server, self-hosted included.
+- Releases no longer ship `install-cli.sh` or `runelay-*` CLI binaries.
+
+### Desktop
+
+- Agent setup runs the `runelay` CLI from the PATH and falls back to `npx -y runelay@latest` when it is not installed.
+
+### Web
+
+- The setup guide command is now `npx -y runelay setup <server>`.
+
 ## v1.1.12
 
 ### Desktop
