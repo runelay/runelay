@@ -27,6 +27,15 @@ export const sourcesMessages = {
   },
   loginOn: "login em {date}",
   back: "Conectores",
+  cache: {
+    label: "Cache de leituras",
+    hint: "Repete leituras iguais sem chamar o serviço de novo. Qualquer escrita nessa conexão limpa o cache.",
+    off: "Desligado",
+    oneMinute: "1 min",
+    fiveMinutes: "5 min",
+    oneHour: "1 h",
+    oneDay: "24 h",
+  },
   rename: {
     action: "Renomear",
     title: "Renomear {name}",

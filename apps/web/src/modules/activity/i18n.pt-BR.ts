@@ -35,5 +35,6 @@ export const activityMessages = {
     emptyFilteredTitle: "Nada com esses filtros",
     emptyFilteredDescription: "Tente outro agente, conector ou status.",
     failed: "Falhou",
+    cached: "cache",
   },
 };
