@@ -1,7 +1,7 @@
 import { fail, ok, type Result, type VersionView } from "@runelay/shared";
 import { env } from "@/config/env";
+import { findInstanceAdminId } from "@/modules/auth/repositories/user.repository";
 import { GATEWAY_INFO } from "@/modules/gateway/constants/gateway.constants";
-import { isInstanceAdmin } from "@/modules/license/services/license.service";
 import {
   LATEST_RELEASE_TIMEOUT_MS,
   LATEST_RELEASE_TTL_MS,
@@ -55,6 +55,8 @@ export const isNewerVersion = (candidate: string, current: string) => {
   }
   return false;
 };
+
+const isInstanceAdmin = (userId: string) => findInstanceAdminId() === userId;
 
 const updaterConfigured = () =>
   !env.RUNELAY_CLOUD_MODE && Boolean(env.RUNELAY_UPDATER_URL && env.RUNELAY_UPDATER_TOKEN);

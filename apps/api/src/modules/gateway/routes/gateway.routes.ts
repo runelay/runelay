@@ -5,12 +5,11 @@ import { requireOrganization } from "@/modules/auth/middlewares/authenticate";
 import { MCP_BATCH_LIMIT, SANDBOX_MESSAGES } from "@/modules/gateway/constants/sandbox.constants";
 import { createGatewayServer } from "@/modules/gateway/mcp/gateway.server";
 import { consumeMessages, countMessages } from "@/modules/gateway/services/gateway-limits";
-import { requireLicenseForToolCalls } from "@/modules/license/middlewares/require-license";
 import { respondError } from "@/shared/http";
 import type { AppEnv } from "@/shared/types/app.types";
 
 export const gatewayRoutes = new Hono<AppEnv>()
-  .post("/", requireOrganization, requireLicenseForToolCalls, async (c) => {
+  .post("/", requireOrganization, async (c) => {
     const messages = await countMessages(c.req.raw);
     if (messages > MCP_BATCH_LIMIT)
       return respondError(c, "INVALID_INPUT", SANDBOX_MESSAGES.batchTooLarge(MCP_BATCH_LIMIT));

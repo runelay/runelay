@@ -4,7 +4,7 @@ import { db } from "@/db/connection";
 import { withQueryFaultAsync } from "../../../../test/db-fault-helpers";
 import { body, call, createApiKey, signUp, type TestAccount } from "../../../../test/helpers";
 import { type FakeMcpServer, startFakeMcp, withEnv } from "../../../../test/sources-helpers";
-import { joinTeam, withoutLicense } from "../../../../test/team-helpers";
+import { joinTeam } from "../../../../test/team-helpers";
 
 type Auth = { cookie: string } | { bearer: string };
 
@@ -138,21 +138,6 @@ describe("private sources", () => {
     expect(await sourceNames(as(owner))).not.toContain("legacy_shared");
   });
 
-  test("going private needs a license", async () => {
-    restores.push(withoutLicense());
-    const refused = await createSource(as(owner), "unlicensed_private", { visibility: "private" });
-    expect(refused.status).toBe(402);
-    expect((await body(refused)).error?.code).toBe("LICENSE_REQUIRED");
-    expect(await sourceNames(as(owner))).not.toContain("unlicensed_private");
-    const patched = await call("/v1/sources/team_docs", {
-      method: "PATCH",
-      ...as(owner),
-      json: { visibility: "private" },
-    });
-    expect(patched.status).toBe(402);
-    expect((await createSource(as(owner), "unlicensed_shared")).status).toBe(201);
-  });
-
   test("updating the visibility moves a source in and out of sight", async () => {
     expect((await createSource(as(owner), "toggle_docs")).status).toBe(201);
     const hidden = await call("/v1/sources/toggle_docs", {
@@ -221,16 +206,6 @@ describe("bulk visibility", () => {
 
   test("rejects an empty list", async () => {
     expect((await bulkVisibility(as(owner), [], "private")).status).toBe(400);
-  });
-
-  test("needs a license, as does bulk context", async () => {
-    restores.push(withoutLicense());
-    const visibility = await bulkVisibility(as(owner), ["bulk_a"], "shared");
-    expect(visibility.status).toBe(402);
-    expect((await body(visibility)).error?.code).toBe("LICENSE_REQUIRED");
-    const context = await bulkContext(as(owner), { names: ["bulk_a"], memories: [] });
-    expect(context.status).toBe(402);
-    expect((await body(context)).error?.code).toBe("LICENSE_REQUIRED");
   });
 
   test("storage failures are reported", async () => {

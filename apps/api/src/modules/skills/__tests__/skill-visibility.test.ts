@@ -1,8 +1,8 @@
-import { afterEach, beforeAll, describe, expect, test } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import type { ImportResultView, Page, SkillListItemView, SkillView } from "@runelay/shared";
 import { db } from "@/db/connection";
 import { body, call, createApiKey, signUp, type TestAccount } from "../../../../test/helpers";
-import { joinTeam, withoutLicense } from "../../../../test/team-helpers";
+import { joinTeam } from "../../../../test/team-helpers";
 
 type Auth = { cookie: string } | { bearer: string };
 
@@ -10,7 +10,6 @@ let owner: TestAccount;
 let teammate: TestAccount;
 let teammateKey: string;
 let legacyKey: string;
-const restores: (() => void)[] = [];
 
 const create = (auth: Auth, slug: string, extra: Record<string, unknown> = {}) =>
   call("/v1/skills", { method: "POST", ...auth, json: { slug, name: slug, body: `steps for ${slug}`, ...extra } });
@@ -31,10 +30,6 @@ beforeAll(async () => {
     files: [{ path: "run.sh", content: "echo hi" }],
   });
   expect((await body<SkillView>(secret)).data.visibility).toBe("private");
-});
-
-afterEach(() => {
-  for (const restore of restores.splice(0).reverse()) restore();
 });
 
 describe("private skills", () => {
@@ -58,17 +53,9 @@ describe("private skills", () => {
     expect(await slugs({ cookie: owner.cookie }, "?visibility=shared")).toEqual(["team-flow"]);
   });
 
-  test("a legacy key cannot create private skills and private needs a license", async () => {
+  test("a legacy key cannot create private skills", async () => {
     const refused = await create({ bearer: legacyKey }, "legacy-flow", { visibility: "private" });
     expect(refused.status).toBe(403);
-    restores.push(withoutLicense());
-    const unlicensed = await call("/v1/skills/team-flow", {
-      method: "PATCH",
-      cookie: owner.cookie,
-      json: { visibility: "private" },
-    });
-    expect(unlicensed.status).toBe(402);
-    expect((await body(unlicensed)).error?.code).toBe("LICENSE_REQUIRED");
   });
 
   test("the owner turns a shared skill private and back", async () => {

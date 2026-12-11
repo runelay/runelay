@@ -16,8 +16,7 @@ import {
 } from "@runelay/shared";
 import { parseClientConfig } from "@runelay/shared/importers";
 import { connectSource, disconnectSource } from "@/modules/connectors/services/connection.service";
-import { PRIVATE_OWNER_REQUIRED_MESSAGE } from "@/modules/license/constants/license.constants";
-import { requireTeamsLicense } from "@/modules/license/services/license.service";
+import { PRIVATE_OWNER_REQUIRED_MESSAGE } from "@/modules/organizations/constants/team.constants";
 import { can } from "@/modules/organizations/services/permission.service";
 import {
   deleteSource,
@@ -358,8 +357,6 @@ export const setSourcesVisibility = async (
   { names, visibility }: BulkSourceVisibilityInput,
   viewerId: string | null,
 ): Promise<Result<BulkUpdateView>> => {
-  const licensed = await requireTeamsLicense();
-  if (licensed.error) return licensed;
   if (visibility === "private" && !viewerId) return fail("FORBIDDEN", PRIVATE_OWNER_REQUIRED_MESSAGE);
   const privileged =
     visibility === "private" ? canPrivatizeShared(organizationId, viewerId, "connections.share") : ok(true);
@@ -374,8 +371,6 @@ export const linkSourcesContext = async (
   input: BulkSourceContextInput,
   viewerId: string | null,
 ): Promise<Result<BulkUpdateView>> => {
-  const licensed = await requireTeamsLicense();
-  if (licensed.error) return licensed;
   const linked = linkSourceContext(organizationId, input, viewerId);
   return linked.error ? linked : ok({ updated: linked.data });
 };

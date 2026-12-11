@@ -44,8 +44,6 @@ export const ERROR_CATALOG = {
   API_KEY_REQUIRED: { status: 401, message: "Essa ação só vale para uma chave de API." },
   UPDATE_UNAVAILABLE: { status: 409, message: "Atualização pelo painel não está configurada neste servidor." },
   UPSTREAM_FAILED: { status: 502, message: "O servidor do runelay respondeu com erro." },
-  LICENSE_REQUIRED: { status: 402, message: "Este runelay ainda não tem licença ativa." },
-  LICENSE_INVALID: { status: 400, message: "Essa chave de licença não é válida para o runelay." },
   MEMBER_NOT_FOUND: { status: 404, message: "Membro não encontrado nesta organização." },
   OWNER_LOCKED: { status: 403, message: "O dono da organização não pode ser alterado nem removido." },
   INVITATION_NOT_FOUND: { status: 404, message: "Convite não encontrado ou revogado." },

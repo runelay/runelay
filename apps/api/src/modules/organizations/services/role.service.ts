@@ -16,7 +16,6 @@ import {
   type TeamPermission,
   type UpdateRoleInput,
 } from "@runelay/shared";
-import { requireTeamsLicense } from "@/modules/license/services/license.service";
 import {
   BUILT_IN_ROLE_LOCKED_MESSAGE,
   BUILT_IN_ROLE_NAMES,
@@ -129,8 +128,6 @@ export const createRole = async (
 ): Promise<Result<RoleView>> => {
   const access = manageRoles(organizationId, actorId);
   if (access.error) return access;
-  const licensed = await requireTeamsLicense();
-  if (licensed.error) return licensed;
   const normalized = normalizePermissions(permissions);
   const reach = withinReach(access.data, normalized);
   if (reach.error) return reach;
@@ -149,8 +146,6 @@ export const updateRole = async (
 ): Promise<Result<RoleView>> => {
   const access = manageRoles(organizationId, actorId);
   if (access.error) return access;
-  const licensed = await requireTeamsLicense();
-  if (licensed.error) return licensed;
   const current = editableRole(organizationId, id);
   if (current.error) return current;
   const name = input.name ?? current.data.name;
