@@ -131,7 +131,10 @@ describe("schedule", () => {
       intervals.push(callback);
       return timer;
     }) as unknown as typeof setInterval);
-    restores.push(() => timeout.mockRestore(), () => interval.mockRestore());
+    restores.push(
+      () => timeout.mockRestore(),
+      () => interval.mockRestore(),
+    );
     return { timeouts, intervals };
   };
 
