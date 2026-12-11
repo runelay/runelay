@@ -90,6 +90,13 @@ export const settingsMessages: MessagesShape<typeof ptBR> = {
     urlRule: "Use https://, or http:// only for localhost and your tailnet addresses.",
     serverAddress: "Server address",
     urlPlaceholder: "https://runelay.example.com",
+    telemetry: "Send anonymous usage statistics",
+    telemetryDescription:
+      "Once a day: runelay version, install type (Docker, desktop or Bun), OS and CPU, and an anonymous instance id. runelay cloud derives an approximate country and city from the request.",
+    telemetryOn: "Send anonymous usage statistics",
+    telemetryOff: "Stop sending anonymous usage statistics",
+    telemetryForcedOff: "Turned off by RUNELAY_TELEMETRY or DO_NOT_TRACK on this server.",
+    telemetryAdminOnly: "Only the person who runs this runelay can change this.",
   },
   servers: {
     title: "Servers",

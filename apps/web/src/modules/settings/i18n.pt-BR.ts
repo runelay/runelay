@@ -87,6 +87,13 @@ export const settingsMessages = {
     urlRule: "Use https://, ou http:// só para localhost e endereços da sua tailnet.",
     serverAddress: "Endereço do servidor",
     urlPlaceholder: "https://runelay.exemplo.com",
+    telemetry: "Enviar estatísticas anônimas de uso",
+    telemetryDescription:
+      "Uma vez por dia: versão do runelay, tipo de instalação (Docker, desktop ou Bun), sistema operacional e CPU, e um id anônimo da instância. O runelay cloud deduz país e cidade aproximados pela requisição.",
+    telemetryOn: "Enviar estatísticas anônimas de uso",
+    telemetryOff: "Parar de enviar estatísticas anônimas de uso",
+    telemetryForcedOff: "Desligado por RUNELAY_TELEMETRY ou DO_NOT_TRACK neste servidor.",
+    telemetryAdminOnly: "Só quem administra este runelay pode mudar isso.",
   },
   servers: {
     title: "Servidores",

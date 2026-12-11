@@ -1,4 +1,4 @@
-import type { VersionView } from "@runelay/shared";
+import type { TelemetryView, VersionView } from "@runelay/shared";
 import { queryOptions } from "@tanstack/react-query";
 import { api } from "@/lib/api-client";
 
@@ -17,6 +17,13 @@ export const versionQuery = queryOptions({
   queryFn: () => api.get<VersionView>("/system/version"),
   staleTime: 10 * 60 * 1000,
 });
+
+export const telemetryQuery = queryOptions({
+  queryKey: ["system", "telemetry"],
+  queryFn: () => api.get<TelemetryView>("/system/telemetry"),
+});
+
+export const updateTelemetry = (enabled: boolean) => api.patch<TelemetryView>("/system/telemetry", { enabled });
 
 export const startUpdate = () => api.post<{ started: true }>("/system/update");
 

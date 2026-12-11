@@ -14,6 +14,14 @@ const flagOn = z
   .default("true")
   .transform((value) => value === "true" || value === "1");
 
+const doNotTrack = z
+  .string()
+  .optional()
+  .transform((value) => {
+    const normalized = value?.trim().toLowerCase() ?? "";
+    return normalized !== "" && normalized !== "0" && normalized !== "false";
+  });
+
 const trustedProxy = z
   .string()
   .trim()
@@ -60,6 +68,10 @@ const baseEnvSchema = z.object({
   RUNELAY_MAX_MEMORY_VERSIONS: z.coerce.number().int().min(1).default(50),
   RUNELAY_MAX_IMPORT_ITEMS: z.coerce.number().int().min(1).default(500),
   RUNELAY_DESKTOP: flag,
+  RUNELAY_DOCKER: flag,
+  RUNELAY_TELEMETRY: flagOn,
+  RUNELAY_TELEMETRY_URL: z.url().default("https://runelay.cloud/v1/telemetry/ping"),
+  DO_NOT_TRACK: doNotTrack,
   RUNELAY_UPDATER_URL: z.url().optional(),
   RUNELAY_UPDATER_TOKEN: z.string().min(16).optional(),
   RUNELAY_OAUTH_BROKER_URL: z

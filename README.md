@@ -133,6 +133,24 @@ runelay setup https://your-runelay-server
 
 Update with `npm install -g runelay@latest`.
 
+## 📊 Telemetry
+
+Each self-hosted runelay sends one anonymous ping to `https://runelay.cloud/v1/telemetry/ping` about a minute after it starts and then every 24 hours. The body is exactly:
+
+```json
+{ "instanceId": "random UUID made once on this server", "version": "1.2.3", "platform": "docker", "os": "linux", "arch": "x64" }
+```
+
+`platform` is `docker`, `desktop` or `bun`. runelay cloud derives an approximate country and city from the request. Nothing else is sent: no emails, names, hostnames, URLs, or counts of users, memories or connections. runelay cloud itself never sends it.
+
+Turn it off in any of three ways:
+
+- Settings → Server → "Send anonymous usage statistics" (only the person who runs the server can change it)
+- `RUNELAY_TELEMETRY=0`
+- `DO_NOT_TRACK=1`
+
+`RUNELAY_TELEMETRY_URL` points the ping somewhere else.
+
 ## 📖 Docs
 
 Setup, agents, CLI, security and everything else: **[docs.runelay.com](https://docs.runelay.com)**.
