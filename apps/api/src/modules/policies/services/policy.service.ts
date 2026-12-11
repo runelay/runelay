@@ -39,8 +39,6 @@ const viewOf = (organizationId: string, id: string): Result<PolicyView> => {
   return row.data ? ok(toPolicyView(row.data)) : policyNotFound();
 };
 
-export const getPolicy = viewOf;
-
 export const createPolicy = (
   organizationId: string,
   input: CreatePolicyInput,

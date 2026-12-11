@@ -12,13 +12,7 @@ import { pageOf } from "@/shared/utils/page";
 
 const approvalNotFound = () => fail("APPROVAL_NOT_FOUND");
 
-const parseArgs = (args: string): unknown => {
-  try {
-    return JSON.parse(args);
-  } catch {
-    return args;
-  }
-};
+const parseArgs = (args: string): unknown => JSON.parse(args);
 
 export const toApprovalView = ({ args, ...row }: ApprovalRow): ApprovalView => ({ ...row, args: parseArgs(args) });
 
