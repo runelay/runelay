@@ -16,7 +16,7 @@ COPY --from=build /out/runelay-server /usr/local/bin/runelay-server
 COPY --from=build /app/apps/web/dist /app/web
 COPY deploy/docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 LABEL io.modelcontextprotocol.server.name="io.github.runelay/runelay"
-ENV NODE_ENV=production RUNELAY_DATA=/data HOST=0.0.0.0 PORT=4312 WEB_DIST=/app/web
+ENV NODE_ENV=production RUNELAY_DOCKER=true RUNELAY_DATA=/data HOST=0.0.0.0 PORT=4312 WEB_DIST=/app/web
 VOLUME /data
 EXPOSE 4312
 HEALTHCHECK --interval=30s --timeout=5s CMD ["sh", "-c", "BUN_BE_BUN=1 runelay-server -e \"fetch('http://127.0.0.1:4312/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]

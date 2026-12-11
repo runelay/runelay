@@ -4,6 +4,7 @@ import { useT } from "@/lib/i18n";
 import { ServerStatusRow } from "./server-status-row";
 import { SettingsRow } from "./settings-row";
 import { SettingsSection } from "./settings-section";
+import { TelemetrySetting } from "./telemetry-setting";
 
 export function ServerOverviewSection() {
   const origin = window.location.origin;
@@ -15,6 +16,7 @@ export function ServerOverviewSection() {
         <CopyButton value={origin} label={t("settings.server.copyAddress")} />
       </SettingsRow>
       <ServerStatusRow />
+      <TelemetrySetting />
     </SettingsSection>
   );
 }
