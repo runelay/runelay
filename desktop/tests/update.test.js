@@ -3,7 +3,16 @@ import { createHash, generateKeyPairSync, sign } from "node:crypto";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fetchExpectedHash, findUpdate, parseManifest, sha256File, verifyManifest } from "../update.js";
+import {
+  fetchExpectedHash,
+  findUpdate,
+  parseManifest,
+  releaseFor,
+  sha256File,
+  updaterFileName,
+  verifyDownload,
+  verifyManifest,
+} from "../update.js";
 
 const { publicKey, privateKey } = generateKeyPairSync("ed25519");
 const publicPem = publicKey.export({ type: "spki", format: "pem" });
@@ -73,4 +82,69 @@ test("the downloaded file hash is computed over its bytes", async () => {
   const file = join(mkdtempSync(join(tmpdir(), "runelay-update-")), "x.dmg");
   writeFileSync(file, "installer");
   expect(await sha256File(file)).toBe(createHash("sha256").update("installer").digest("hex"));
+});
+
+test("the updater file for each platform is the one electron-updater installs", () => {
+  expect(updaterFileName("darwin", "arm64")).toBe("runelay-mac-arm64.zip");
+  expect(updaterFileName("darwin", "x64")).toBe("runelay-mac-x64.zip");
+  expect(updaterFileName("win32", "x64")).toBe("runelay-win-x64.exe");
+  expect(updaterFileName("linux", "x64")).toBe("runelay-linux-x86_64.AppImage");
+  expect(updaterFileName("win32", "arm64")).toBeNull();
+});
+
+test("the signed manifest is read from the release of the downloaded version", () => {
+  expect(releaseFor("9.0.0", "darwin", "arm64")).toEqual({
+    version: "9.0.0",
+    fileName: "runelay-mac-arm64.zip",
+    pageUrl: "https://github.com/runelay/runelay/releases/tag/v9.0.0",
+    manifestUrl: `${prefix}SHA256SUMS`,
+    signatureUrl: `${prefix}SHA256SUMS.sig`,
+  });
+  expect(releaseFor("9.0.0-beta.1", "darwin", "arm64")).toBeNull();
+  expect(releaseFor("../../9.0.0", "darwin", "arm64")).toBeNull();
+});
+
+const downloaded = (bytes) => {
+  const file = join(mkdtempSync(join(tmpdir(), "runelay-update-")), "update.zip");
+  writeFileSync(file, bytes);
+  return file;
+};
+
+const zipManifest = (bytes) => `${createHash("sha256").update(bytes).digest("hex")}  runelay-mac-arm64.zip\n`;
+
+test("a download that matches the signed manifest passes the gate", async () => {
+  const text = zipManifest("update");
+  const fetchFn = respond({ [`${prefix}SHA256SUMS`]: text, [`${prefix}SHA256SUMS.sig`]: signed(privateKey, text) });
+  const result = await verifyDownload({
+    file: downloaded("update"),
+    release: releaseFor("9.0.0", "darwin", "arm64"),
+    fetchFn,
+    publicKey: publicPem,
+  });
+  expect(result).toEqual({ hash: createHash("sha256").update("update").digest("hex") });
+});
+
+test("a download that differs from the signed manifest is refused", async () => {
+  const text = zipManifest("update");
+  const fetchFn = respond({ [`${prefix}SHA256SUMS`]: text, [`${prefix}SHA256SUMS.sig`]: signed(privateKey, text) });
+  const release = releaseFor("9.0.0", "darwin", "arm64");
+  expect(await verifyDownload({ file: downloaded("tampered"), release, fetchFn, publicKey: publicPem })).toEqual({
+    error: "mismatch",
+  });
+});
+
+test("without a key, a bad signature or an unreachable manifest the download is refused", async () => {
+  const text = zipManifest("update");
+  const release = releaseFor("9.0.0", "darwin", "arm64");
+  const file = downloaded("update");
+  const good = respond({ [`${prefix}SHA256SUMS`]: text, [`${prefix}SHA256SUMS.sig`]: signed(privateKey, text) });
+  const forged = respond({ [`${prefix}SHA256SUMS`]: text, [`${prefix}SHA256SUMS.sig`]: signed(other, text) });
+  const down = async () => {
+    throw new Error("offline");
+  };
+  expect(await verifyDownload({ file, release, fetchFn: good, publicKey: "" })).toEqual({ error: "unsigned" });
+  expect(await verifyDownload({ file, release, fetchFn: forged, publicKey: publicPem })).toEqual({ error: "bad_signature" });
+  expect(await verifyDownload({ file, release, fetchFn: down, publicKey: publicPem })).toEqual({
+    error: "manifest_unreachable",
+  });
 });
