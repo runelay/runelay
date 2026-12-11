@@ -2,7 +2,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, spyOn, test } from 
 import type { TelemetryView } from "@runelay/shared";
 import { db } from "@/db/connection";
 import { GATEWAY_INFO } from "@/modules/gateway/constants/gateway.constants";
-import { sendTelemetryPing } from "@/modules/system/services/telemetry.service";
+import { sendTelemetryPing, startTelemetry } from "@/modules/system/services/telemetry.service";
 import { body, call, resetDatabase, signUp, type TestAccount } from "../../../../test/helpers";
 import { withEnv } from "../../../../test/sources-helpers";
 
@@ -115,6 +115,43 @@ describe("ping", () => {
     );
     restores.push(() => spy.mockRestore());
     expect(await sendTelemetryPing()).toBe(false);
+  });
+});
+
+describe("schedule", () => {
+  const captureTimers = () => {
+    const timer = { unref: () => timer };
+    const timeouts: (() => void)[] = [];
+    const intervals: (() => void)[] = [];
+    const timeout = spyOn(globalThis, "setTimeout").mockImplementation(((callback: () => void) => {
+      timeouts.push(callback);
+      return timer;
+    }) as unknown as typeof setTimeout);
+    const interval = spyOn(globalThis, "setInterval").mockImplementation(((callback: () => void) => {
+      intervals.push(callback);
+      return timer;
+    }) as unknown as typeof setInterval);
+    restores.push(() => timeout.mockRestore(), () => interval.mockRestore());
+    return { timeouts, intervals };
+  };
+
+  test("pings after startup and then on an interval", async () => {
+    const spy = mockFetch();
+    const { timeouts, intervals } = captureTimers();
+    startTelemetry();
+    expect(timeouts).toHaveLength(1);
+    timeouts[0]?.();
+    expect(intervals).toHaveLength(1);
+    intervals[0]?.();
+    await Bun.sleep(0);
+    expect(spy).toHaveBeenCalledTimes(2);
+  });
+
+  test("schedules nothing when forced off", () => {
+    restores.push(withEnv("DO_NOT_TRACK", true));
+    const { timeouts } = captureTimers();
+    startTelemetry();
+    expect(timeouts).toHaveLength(0);
   });
 });
 
