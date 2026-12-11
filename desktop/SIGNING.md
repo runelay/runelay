@@ -1,7 +1,21 @@
 # Signing the desktop app and its updates
 
-The updater only installs a release whose installer matches a signed `SHA256SUMS`.
+The updater only installs a release whose file matches a signed `SHA256SUMS`.
 Until `update-key.js` holds a public key, it sends the user to the releases page instead.
+
+## In-place updates (electron-updater)
+
+The app checks GitHub releases with `electron-updater`, downloads in the background and offers "Restart to update".
+Before `quitAndInstall` it checks the downloaded file against the signed `SHA256SUMS` of that release; if the check fails it does not install.
+Each release must carry, next to the installers:
+
+- `runelay-mac-arm64.zip`, `runelay-mac-x64.zip` and `latest-mac.yml` (both archs come from one `dist:mac` run, so one `latest-mac.yml` lists both)
+- `latest-linux.yml` and `latest-linux-arm64.yml` for the AppImages, `latest.yml` for the NSIS `.exe`
+- the `.blockmap` files, for differential downloads
+
+`SHA256SUMS` covers the `.dmg`, `.zip`, `.exe` and `.AppImage` files.
+On macOS, Squirrel.Mac only accepts an update signed like the running app, so in-place updates need the Developer ID setup below.
+An ad hoc signed app skips `electron-updater` and keeps the old flow: download the signed `.dmg` or open the releases page.
 
 ## Update manifest (ed25519)
 
@@ -10,7 +24,7 @@ Until `update-key.js` holds a public key, it sends the user to the releases page
 2. Store the private key as the GitHub secret `RUNELAY_UPDATE_SIGNING_KEY`, then delete the local file.
 3. In the release job, after downloading the desktop artifacts and before `gh release create`:
    `RUNELAY_UPDATE_SIGNING_KEY="${{ secrets.RUNELAY_UPDATE_SIGNING_KEY }}" node desktop/scripts/sign-update-manifest.js dist/desktop`.
-   It adds `SHA256SUMS` and `SHA256SUMS.sig` to `dist/desktop`, which the existing `dist/desktop/*` upload publishes.
+   It adds `SHA256SUMS` and `SHA256SUMS.sig` to `dist/desktop`, which the existing `dist/desktop/*` upload publishes, along with the `latest*.yml` and `.blockmap` files.
 
 ## macOS (Developer ID, hardened runtime, notarization)
 

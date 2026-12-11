@@ -3,7 +3,7 @@ import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { MANIFEST_NAME, SIGNATURE_NAME } from "../update.js";
 
-const INSTALLERS = /^runelay-(mac|win|linux)-[A-Za-z0-9_]+\.(dmg|exe|AppImage)$/;
+const INSTALLERS = /^runelay-(mac|win|linux)-[A-Za-z0-9_]+\.(dmg|zip|exe|AppImage)$/;
 
 if (process.argv.includes("--generate-key")) {
   const { publicKey, privateKey } = generateKeyPairSync("ed25519");

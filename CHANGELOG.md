@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Desktop
+
+- Updates install in place: the app downloads the new version in the background and offers "Reiniciar para atualizar" / "Restart to update", which swaps the app and relaunches it. The download is checked against the release's signed `SHA256SUMS` before installing; if it doesn't match, the app opens the releases page instead.
+- On macOS this needs a Developer ID signed app. Ad hoc signed builds keep downloading the `.dmg`.
+- Releases now ship `runelay-mac-*.zip`, `latest*.yml` and `.blockmap` files for the updater.
+
 ## v1.2.1
 
 ### Desktop

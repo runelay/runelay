@@ -34,7 +34,31 @@ export const isNewer = (candidate, current) => {
   return false;
 };
 
+const UPDATER_ASSETS = {
+  "darwin-arm64": "runelay-mac-arm64.zip",
+  "darwin-x64": "runelay-mac-x64.zip",
+  "win32-x64": "runelay-win-x64.exe",
+  "linux-x64": "runelay-linux-x86_64.AppImage",
+  "linux-arm64": "runelay-linux-arm64.AppImage",
+};
+
 export const installerName = (platform, arch) => ASSETS[`${platform}-${arch}`] ?? null;
+
+export const updaterFileName = (platform, arch) => UPDATER_ASSETS[`${platform}-${arch}`] ?? null;
+
+export const releaseFor = (version, platform, arch) => {
+  const parsed = parseVersion(version);
+  const fileName = updaterFileName(platform, arch);
+  if (!parsed || !fileName) return null;
+  const tag = `v${parsed.join(".")}`;
+  return {
+    version: parsed.join("."),
+    fileName,
+    pageUrl: `${RELEASE_PAGE_PREFIX}tag/${tag}`,
+    manifestUrl: `${DOWNLOAD_PREFIX}${tag}/${MANIFEST_NAME}`,
+    signatureUrl: `${DOWNLOAD_PREFIX}${tag}/${SIGNATURE_NAME}`,
+  };
+};
 
 const assetUrl = (assets, name) => {
   const url = assets.find((entry) => entry?.name === name)?.browser_download_url;
@@ -115,3 +139,12 @@ export const sha256File = (file) =>
       .on("error", reject)
       .on("end", () => resolve(hash.digest("hex")));
   });
+
+export const verifyDownload = async ({ file, release, fetchFn, publicKey, hashFile = sha256File }) => {
+  const expected = await fetchExpectedHash(release, { fetchFn, publicKey }).catch(() => ({
+    error: "manifest_unreachable",
+  }));
+  if (expected.error) return expected;
+  const actual = await hashFile(file).catch(() => null);
+  return actual === expected.hash ? { hash: actual } : { error: "mismatch" };
+};
