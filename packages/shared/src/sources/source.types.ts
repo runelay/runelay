@@ -2,8 +2,10 @@ import type { z } from "zod";
 import type { CatalogAuth } from "../catalog/catalog.types";
 import type { Visibility } from "../visibility/visibility.types";
 import type {
+  addConnectionToolSchema,
   bulkSourceContextSchema,
   bulkSourceVisibilitySchema,
+  connectionSecretRefSchema,
   createSourceSchema,
   detectSourceAuthSchema,
   googleConfigSchema,
@@ -41,6 +43,23 @@ export type SourceAuthKind = z.infer<typeof sourceAuthKindSchema>;
 export type DetectSourceAuthInput = z.infer<typeof detectSourceAuthSchema>;
 export type BulkSourceVisibilityInput = z.infer<typeof bulkSourceVisibilitySchema>;
 export type BulkSourceContextInput = z.infer<typeof bulkSourceContextSchema>;
+export type AddConnectionToolInput = z.infer<typeof addConnectionToolSchema>;
+export type ConnectionSecretRef = z.infer<typeof connectionSecretRefSchema>;
+
+export type AgentConnectionView =
+  | { status: "connected"; name: string; tools: string[] }
+  | { status: "needs_auth"; name: string; authorizeUrl: string }
+  | { status: "error"; name: string; error: string | null };
+
+export interface CatalogMatchView {
+  id: string;
+  name: string;
+  description: string;
+  auth: CatalogAuth;
+  url: string;
+  installed: boolean;
+  sourceName: string | null;
+}
 
 export interface SourceContextView {
   memories: string[];
