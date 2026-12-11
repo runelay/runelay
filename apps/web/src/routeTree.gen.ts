@@ -22,6 +22,8 @@ import { Route as AppSetupRouteImport } from './routes/_app/setup'
 import { Route as CliAuthorizeRouteImport } from './routes/cli/authorize'
 import { Route as SourcesIndexRouteImport } from './routes/sources/index'
 import { Route as SourcesNameRouteImport } from './routes/sources/$name'
+import { Route as AppApprovalsIndexRouteImport } from './routes/_app/approvals/index'
+import { Route as AppApprovalsIdRouteImport } from './routes/_app/approvals/$id'
 import { Route as AppConnectorsIndexRouteImport } from './routes/_app/connectors/index'
 import { Route as AppConnectorsNameRouteImport } from './routes/_app/connectors/$name'
 import { Route as AppConnectorsReconnectRouteImport } from './routes/_app/connectors/reconnect'
@@ -32,6 +34,7 @@ import { Route as AppMemorySlugRouteImport } from './routes/_app/memory/$slug'
 import { Route as AppSettingsIndexRouteImport } from './routes/_app/settings/index'
 import { Route as AppSettingsAboutRouteImport } from './routes/_app/settings/about'
 import { Route as AppSettingsOrganizationRouteImport } from './routes/_app/settings/organization'
+import { Route as AppSettingsPoliciesRouteImport } from './routes/_app/settings/policies'
 import { Route as AppSettingsPreferencesRouteImport } from './routes/_app/settings/preferences'
 import { Route as AppSettingsProfileRouteImport } from './routes/_app/settings/profile'
 import { Route as AppSettingsServerRouteImport } from './routes/_app/settings/server'
@@ -102,6 +105,16 @@ const SourcesNameRoute = SourcesNameRouteImport.update({
   path: '/sources/$name',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppApprovalsIndexRoute = AppApprovalsIndexRouteImport.update({
+  id: '/approvals/',
+  path: '/approvals/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppApprovalsIdRoute = AppApprovalsIdRouteImport.update({
+  id: '/approvals/$id',
+  path: '/approvals/$id',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppConnectorsIndexRoute = AppConnectorsIndexRouteImport.update({
   id: '/connectors/',
   path: '/connectors/',
@@ -152,6 +165,11 @@ const AppSettingsOrganizationRoute = AppSettingsOrganizationRouteImport.update({
   path: '/organization',
   getParentRoute: () => AppSettingsRoute,
 } as any)
+const AppSettingsPoliciesRoute = AppSettingsPoliciesRouteImport.update({
+  id: '/policies',
+  path: '/policies',
+  getParentRoute: () => AppSettingsRoute,
+} as any)
 const AppSettingsPreferencesRoute = AppSettingsPreferencesRouteImport.update({
   id: '/preferences',
   path: '/preferences',
@@ -191,16 +209,19 @@ export interface FileRoutesByFullPath {
   '/cli/authorize': typeof CliAuthorizeRoute
   '/sources/$name': typeof SourcesNameRoute
   '/sources/': typeof SourcesIndexRoute
+  '/approvals/$id': typeof AppApprovalsIdRoute
   '/connectors/$name': typeof AppConnectorsNameRoute
   '/connectors/reconnect': typeof AppConnectorsReconnectRoute
   '/members/roles': typeof AppMembersRolesRoute
   '/memory/$slug': typeof AppMemorySlugRoute
   '/settings/about': typeof AppSettingsAboutRoute
   '/settings/organization': typeof AppSettingsOrganizationRoute
+  '/settings/policies': typeof AppSettingsPoliciesRoute
   '/settings/preferences': typeof AppSettingsPreferencesRoute
   '/settings/profile': typeof AppSettingsProfileRoute
   '/settings/server': typeof AppSettingsServerRoute
   '/skills/$slug': typeof AppSkillsSlugRoute
+  '/approvals/': typeof AppApprovalsIndexRoute
   '/connectors/': typeof AppConnectorsIndexRoute
   '/members/': typeof AppMembersIndexRoute
   '/memory/': typeof AppMemoryIndexRoute
@@ -219,16 +240,19 @@ export interface FileRoutesByTo {
   '/cli/authorize': typeof CliAuthorizeRoute
   '/sources/$name': typeof SourcesNameRoute
   '/sources': typeof SourcesIndexRoute
+  '/approvals/$id': typeof AppApprovalsIdRoute
   '/connectors/$name': typeof AppConnectorsNameRoute
   '/connectors/reconnect': typeof AppConnectorsReconnectRoute
   '/members/roles': typeof AppMembersRolesRoute
   '/memory/$slug': typeof AppMemorySlugRoute
   '/settings/about': typeof AppSettingsAboutRoute
   '/settings/organization': typeof AppSettingsOrganizationRoute
+  '/settings/policies': typeof AppSettingsPoliciesRoute
   '/settings/preferences': typeof AppSettingsPreferencesRoute
   '/settings/profile': typeof AppSettingsProfileRoute
   '/settings/server': typeof AppSettingsServerRoute
   '/skills/$slug': typeof AppSkillsSlugRoute
+  '/approvals': typeof AppApprovalsIndexRoute
   '/connectors': typeof AppConnectorsIndexRoute
   '/members': typeof AppMembersIndexRoute
   '/memory': typeof AppMemoryIndexRoute
@@ -250,16 +274,19 @@ export interface FileRoutesById {
   '/cli/authorize': typeof CliAuthorizeRoute
   '/sources/$name': typeof SourcesNameRoute
   '/sources/': typeof SourcesIndexRoute
+  '/_app/approvals/$id': typeof AppApprovalsIdRoute
   '/_app/connectors/$name': typeof AppConnectorsNameRoute
   '/_app/connectors/reconnect': typeof AppConnectorsReconnectRoute
   '/_app/members/roles': typeof AppMembersRolesRoute
   '/_app/memory/$slug': typeof AppMemorySlugRoute
   '/_app/settings/about': typeof AppSettingsAboutRoute
   '/_app/settings/organization': typeof AppSettingsOrganizationRoute
+  '/_app/settings/policies': typeof AppSettingsPoliciesRoute
   '/_app/settings/preferences': typeof AppSettingsPreferencesRoute
   '/_app/settings/profile': typeof AppSettingsProfileRoute
   '/_app/settings/server': typeof AppSettingsServerRoute
   '/_app/skills/$slug': typeof AppSkillsSlugRoute
+  '/_app/approvals/': typeof AppApprovalsIndexRoute
   '/_app/connectors/': typeof AppConnectorsIndexRoute
   '/_app/members/': typeof AppMembersIndexRoute
   '/_app/memory/': typeof AppMemoryIndexRoute
@@ -281,16 +308,19 @@ export interface FileRouteTypes {
     | '/cli/authorize'
     | '/sources/$name'
     | '/sources/'
+    | '/approvals/$id'
     | '/connectors/$name'
     | '/connectors/reconnect'
     | '/members/roles'
     | '/memory/$slug'
     | '/settings/about'
     | '/settings/organization'
+    | '/settings/policies'
     | '/settings/preferences'
     | '/settings/profile'
     | '/settings/server'
     | '/skills/$slug'
+    | '/approvals/'
     | '/connectors/'
     | '/members/'
     | '/memory/'
@@ -309,16 +339,19 @@ export interface FileRouteTypes {
     | '/cli/authorize'
     | '/sources/$name'
     | '/sources'
+    | '/approvals/$id'
     | '/connectors/$name'
     | '/connectors/reconnect'
     | '/members/roles'
     | '/memory/$slug'
     | '/settings/about'
     | '/settings/organization'
+    | '/settings/policies'
     | '/settings/preferences'
     | '/settings/profile'
     | '/settings/server'
     | '/skills/$slug'
+    | '/approvals'
     | '/connectors'
     | '/members'
     | '/memory'
@@ -339,16 +372,19 @@ export interface FileRouteTypes {
     | '/cli/authorize'
     | '/sources/$name'
     | '/sources/'
+    | '/_app/approvals/$id'
     | '/_app/connectors/$name'
     | '/_app/connectors/reconnect'
     | '/_app/members/roles'
     | '/_app/memory/$slug'
     | '/_app/settings/about'
     | '/_app/settings/organization'
+    | '/_app/settings/policies'
     | '/_app/settings/preferences'
     | '/_app/settings/profile'
     | '/_app/settings/server'
     | '/_app/skills/$slug'
+    | '/_app/approvals/'
     | '/_app/connectors/'
     | '/_app/members/'
     | '/_app/memory/'
@@ -459,6 +495,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SourcesNameRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_app/approvals/': {
+      id: '/_app/approvals/'
+      path: '/approvals'
+      fullPath: '/approvals/'
+      preLoaderRoute: typeof AppApprovalsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/approvals/$id': {
+      id: '/_app/approvals/$id'
+      path: '/approvals/$id'
+      fullPath: '/approvals/$id'
+      preLoaderRoute: typeof AppApprovalsIdRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/connectors/': {
       id: '/_app/connectors/'
       path: '/connectors'
@@ -529,6 +579,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsOrganizationRouteImport
       parentRoute: typeof AppSettingsRoute
     }
+    '/_app/settings/policies': {
+      id: '/_app/settings/policies'
+      path: '/policies'
+      fullPath: '/settings/policies'
+      preLoaderRoute: typeof AppSettingsPoliciesRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
     '/_app/settings/preferences': {
       id: '/_app/settings/preferences'
       path: '/preferences'
@@ -570,6 +627,7 @@ declare module '@tanstack/react-router' {
 interface AppSettingsRouteChildren {
   AppSettingsAboutRoute: typeof AppSettingsAboutRoute
   AppSettingsOrganizationRoute: typeof AppSettingsOrganizationRoute
+  AppSettingsPoliciesRoute: typeof AppSettingsPoliciesRoute
   AppSettingsPreferencesRoute: typeof AppSettingsPreferencesRoute
   AppSettingsProfileRoute: typeof AppSettingsProfileRoute
   AppSettingsServerRoute: typeof AppSettingsServerRoute
@@ -579,6 +637,7 @@ interface AppSettingsRouteChildren {
 const AppSettingsRouteChildren: AppSettingsRouteChildren = {
   AppSettingsAboutRoute: AppSettingsAboutRoute,
   AppSettingsOrganizationRoute: AppSettingsOrganizationRoute,
+  AppSettingsPoliciesRoute: AppSettingsPoliciesRoute,
   AppSettingsPreferencesRoute: AppSettingsPreferencesRoute,
   AppSettingsProfileRoute: AppSettingsProfileRoute,
   AppSettingsServerRoute: AppSettingsServerRoute,
@@ -596,11 +655,13 @@ interface AppRouteChildren {
   AppSecretsRoute: typeof AppSecretsRoute
   AppSettingsRoute: typeof AppSettingsRouteWithChildren
   AppSetupRoute: typeof AppSetupRoute
+  AppApprovalsIdRoute: typeof AppApprovalsIdRoute
   AppConnectorsNameRoute: typeof AppConnectorsNameRoute
   AppConnectorsReconnectRoute: typeof AppConnectorsReconnectRoute
   AppMembersRolesRoute: typeof AppMembersRolesRoute
   AppMemorySlugRoute: typeof AppMemorySlugRoute
   AppSkillsSlugRoute: typeof AppSkillsSlugRoute
+  AppApprovalsIndexRoute: typeof AppApprovalsIndexRoute
   AppConnectorsIndexRoute: typeof AppConnectorsIndexRoute
   AppMembersIndexRoute: typeof AppMembersIndexRoute
   AppMemoryIndexRoute: typeof AppMemoryIndexRoute
@@ -614,11 +675,13 @@ const AppRouteChildren: AppRouteChildren = {
   AppSecretsRoute: AppSecretsRoute,
   AppSettingsRoute: AppSettingsRouteWithChildren,
   AppSetupRoute: AppSetupRoute,
+  AppApprovalsIdRoute: AppApprovalsIdRoute,
   AppConnectorsNameRoute: AppConnectorsNameRoute,
   AppConnectorsReconnectRoute: AppConnectorsReconnectRoute,
   AppMembersRolesRoute: AppMembersRolesRoute,
   AppMemorySlugRoute: AppMemorySlugRoute,
   AppSkillsSlugRoute: AppSkillsSlugRoute,
+  AppApprovalsIndexRoute: AppApprovalsIndexRoute,
   AppConnectorsIndexRoute: AppConnectorsIndexRoute,
   AppMembersIndexRoute: AppMembersIndexRoute,
   AppMemoryIndexRoute: AppMemoryIndexRoute,

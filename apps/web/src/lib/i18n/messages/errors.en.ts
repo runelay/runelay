@@ -44,6 +44,10 @@ export const errorMessages: MessagesShape<typeof ptBR> = {
     INVITATION_NOT_FOUND: "Invite not found or revoked.",
     ROLE_NOT_FOUND: "Role not found in this team.",
     INVITATION_EXPIRED: "This invite has expired. Ask whoever runs the team for a new link.",
+    APPROVAL_REQUIRED: "This call needs human approval.",
+    POLICY_NOT_FOUND: "Policy not found.",
+    APPROVAL_NOT_FOUND: "Approval request not found.",
+    CONFLICT: "This request was already decided or has expired.",
   },
   known: {
     keyBeforeVault: "This key was created before the vault and can't be recovered.",
@@ -51,6 +55,8 @@ export const errorMessages: MessagesShape<typeof ptBR> = {
     updateForbidden: "Only owners and admins can update runelay.",
     stdioDisabled: "Local command connections are turned off on this server (RUNELAY_ENABLE_STDIO).",
     stdioForbidden: "Only an owner or admin signed in to the panel can create a local command connection.",
+    approvalAgentForbidden: "Deciding with an API key needs the role permission to approve through agents.",
+    policyAgentForbidden: "Changing policies with an API key needs the role permission to configure through agents.",
   },
   validation: {
     slug: "Use lowercase letters, numbers and hyphens",
@@ -59,5 +65,6 @@ export const errorMessages: MessagesShape<typeof ptBR> = {
     reservedName: "This name is reserved",
     configOrEnabled: "Send config or enabled",
     tokenRequired: "Send accessToken or refreshToken",
+    policyPath: "Use a dot path, like amount or customer.id",
   },
 };

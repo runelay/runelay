@@ -125,6 +125,7 @@ export const teamsMessages = {
     connections: "Conexões",
     context: "Contexto",
     access: "Acesso",
+    governance: "Políticas e aprovações",
   },
   permissions: {
     members: {
@@ -158,6 +159,27 @@ export const teamsMessages = {
     },
     apiKeys: {
       manage: { label: "Gerenciar chaves de API", description: "Ver e revogar chaves de outras pessoas." },
+    },
+    policies: {
+      manage: {
+        label: "Gerenciar políticas",
+        description: "Criar, editar e excluir as regras checadas antes das tools.",
+      },
+      agent: {
+        label: "Configurar políticas pelo agente",
+        description: "Mudar políticas também por chave de API ou MCP. Precisa de Gerenciar políticas.",
+      },
+    },
+    approvals: {
+      decide: {
+        label: "Decidir aprovações",
+        description: "Aprovar ou recusar chamadas de agente que uma política segurou.",
+      },
+      agent: {
+        label: "Aprovar no cliente do agente (Claude Code, Cursor, Codex)",
+        description:
+          "Aprovar ou recusar também por chave de API ou MCP, não só no painel. Precisa de Decidir aprovações.",
+      },
     },
   },
   invite: {

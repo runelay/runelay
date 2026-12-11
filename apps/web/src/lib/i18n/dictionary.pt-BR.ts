@@ -3,6 +3,7 @@ import { commonMessages } from "@/lib/i18n/messages/common.pt-BR";
 import { errorMessages } from "@/lib/i18n/messages/errors.pt-BR";
 import { activityMessages } from "@/modules/activity/i18n.pt-BR";
 import { apiKeysMessages } from "@/modules/api-keys/i18n.pt-BR";
+import { approvalsMessages } from "@/modules/approvals/i18n.pt-BR";
 import { authMessages } from "@/modules/auth/i18n.pt-BR";
 import { catalogMessages } from "@/modules/catalog/i18n.pt-BR";
 import { cliMessages } from "@/modules/cli/i18n.pt-BR";
@@ -10,6 +11,7 @@ import { memoryMessages } from "@/modules/memory/i18n.pt-BR";
 import { onboardingMessages } from "@/modules/onboarding/i18n.pt-BR";
 import { organizationsMessages } from "@/modules/organizations/i18n.pt-BR";
 import { overviewMessages } from "@/modules/overview/i18n.pt-BR";
+import { policiesMessages } from "@/modules/policies/i18n.pt-BR";
 import { reconnectMessages } from "@/modules/reconnect/i18n.pt-BR";
 import { searchMessages } from "@/modules/search/i18n.pt-BR";
 import { secretsMessages } from "@/modules/secrets/i18n.pt-BR";
@@ -26,6 +28,7 @@ export const dictionary = {
   layout: layoutMessages,
   activity: activityMessages,
   apiKeys: apiKeysMessages,
+  approvals: approvalsMessages,
   auth: authMessages,
   catalog: catalogMessages,
   cli: cliMessages,
@@ -33,6 +36,7 @@ export const dictionary = {
   onboarding: onboardingMessages,
   organizations: organizationsMessages,
   overview: overviewMessages,
+  policies: policiesMessages,
   reconnect: reconnectMessages,
   search: searchMessages,
   secrets: secretsMessages,
