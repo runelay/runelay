@@ -1,4 +1,5 @@
 import {
+  AGENT_GOVERNANCE_PERMISSIONS,
   BUILT_IN_ROLE_PERMISSIONS,
   DEFAULT_ROLE,
   fail,
@@ -55,4 +56,9 @@ export const isUnrestricted = ({ role }: MemberAccess) =>
   role !== null && (UNRESTRICTED_ROLES as readonly string[]).includes(role);
 
 export const coversPermissions = (access: MemberAccess, permissions: readonly TeamPermission[]) =>
-  isUnrestricted(access) || permissions.every((permission) => access.permissions.includes(permission));
+  access.role === "owner" ||
+  permissions.every(
+    (permission) =>
+      access.permissions.includes(permission) ||
+      (isUnrestricted(access) && !AGENT_GOVERNANCE_PERMISSIONS.includes(permission)),
+  );

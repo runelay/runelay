@@ -88,7 +88,7 @@ describe("listing roles", () => {
         isDefault: false,
         icon: "shield",
         color: "purple",
-        permissions: [...TEAM_PERMISSIONS],
+        permissions: [...BUILT_IN_ROLE_PERMISSIONS.admin],
         memberCount: 1,
       },
       {
@@ -178,6 +178,14 @@ describe("creating roles", () => {
     expect(stronger.error?.message).toBe(ROLE_ESCALATION_MESSAGE);
     const within = await createRole(account, "Within", ["memories.write"]);
     expect(within.response.status).toBe(201);
+  });
+
+  test("an admin cannot hand out the agent governance permissions", async () => {
+    const agent = await createRole(admin, "Agent Governor", ["policies.agent"]);
+    expect(agent.response.status).toBe(403);
+    expect(agent.error?.message).toBe(ROLE_ESCALATION_MESSAGE);
+    const byOwner = await createRole(owner, "Agent Governor", ["policies.agent", "approvals.agent"]);
+    expect(byOwner.response.status).toBe(201);
   });
 });
 
