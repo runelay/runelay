@@ -1,12 +1,20 @@
 # Changelog
 
-## Unreleased
+## v1.2.2
+
+### Policies and approvals
+
+- Tool policies per connection, tool and argument value: allow, block, or require human approval (for example, "ask before a refund above 1000"). Every connector call is checked, in `execute`, `execute_write` and the direct tool mode.
+- A call that needs approval fails with `APPROVAL_REQUIRED` and opens a request. Once approved, the same call (same arguments, same person) runs once within an hour. Pending requests expire after 24 hours.
+- Settings → Policies manages the rules. Approvals is a read-only history of who asked, with which API key, and who decided.
+- New permissions `policies.manage`, `approvals.decide`, and `policies.agent` / `approvals.agent` to do the same through an agent (API key or MCP). Agents get `runelay.list_policies`, `create_policy`, `update_policy`, `delete_policy`, `list_approvals` and `read_approval`.
 
 ### Desktop
 
 - Updates install in place: the app downloads the new version in the background and offers "Reiniciar para atualizar" / "Restart to update", which swaps the app and relaunches it. The download is checked against the release's signed `SHA256SUMS` before installing; if it doesn't match, the app opens the releases page instead.
 - On macOS this needs a Developer ID signed app. Ad hoc signed builds keep downloading the `.dmg`.
 - Releases now ship `runelay-mac-*.zip`, `latest*.yml` and `.blockmap` files for the updater.
+- The app also covers runelay cloud workspaces: connector sign-in opens in the system browser and comes back through `runelay://open`. The separate "runelay cloud" app is retired.
 
 ## v1.2.1
 
