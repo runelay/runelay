@@ -1,4 +1,5 @@
 export const MAX_URL_LENGTH = 2048;
+export const OAUTH_HANDOFF_PATH = "/v1/oauth/desktop/";
 
 export const URL_ERRORS = {
   invalidUrl: "Endereço inválido. Use algo como https://runelay.exemplo.com.",
@@ -32,4 +33,26 @@ export const readConnectLink = (link, protocol) => {
   if (!raw || raw.length > MAX_URL_LENGTH) return null;
   const result = parseServerUrl(raw);
   return result.url?.startsWith("https://") ? result.url : null;
+};
+
+const readLink = (link, protocol, action) => {
+  let parsed;
+  try {
+    parsed = new URL(link);
+  } catch {
+    return null;
+  }
+  return parsed.protocol === `${protocol}:` && parsed.hostname === action ? parsed : null;
+};
+
+export const isOpenLink = (link, protocol) => Boolean(readLink(link, protocol, "open"));
+
+export const isOAuthHandoff = (url, origin) => {
+  if (!origin) return false;
+  try {
+    const parsed = new URL(url);
+    return parsed.origin === origin && parsed.pathname.startsWith(OAUTH_HANDOFF_PATH);
+  } catch {
+    return false;
+  }
 };

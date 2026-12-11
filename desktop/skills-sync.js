@@ -6,7 +6,7 @@ const RETRY_MS = 60_000;
 const PUSH_TIMEOUT_MS = 30_000;
 const BATCH_SIZE = 20;
 const ENTRY_FILE = "SKILL.md";
-const MARKER_FILE = ".runelay";
+const MARKER_FILES = [".runelay", ".runelay-cloud"];
 const FILE_MAX_BYTES = 200 * 1024;
 const FILES_MAX = 200;
 const LIMITS = { name: 200, description: 2000, body: 200_000, filePath: 300 };
@@ -107,7 +107,7 @@ const isEntryInside = (root, entry) => {
 export const readSkill = (directory, name) => {
   const root = join(directory, name);
   const entry = join(root, ENTRY_FILE);
-  if (isHidden(name) || !existsSync(entry) || existsSync(join(root, MARKER_FILE))) return null;
+  if (isHidden(name) || !existsSync(entry) || MARKER_FILES.some((marker) => existsSync(join(root, marker)))) return null;
   if (!isEntryInside(root, entry)) return null;
   const slug = toSlug(name);
   if (!slug || slug.length > 120 || !SLUG_PATTERN.test(slug)) return null;

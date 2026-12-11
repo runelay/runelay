@@ -38,3 +38,15 @@ test("a skill folder linked in as a whole still syncs", () => {
   symlinkSync(source, join(skills, "shared"));
   expect(readSkill(skills, "shared")?.files.map((file) => file.path)).toEqual(["ref.md"]);
 });
+
+test("skills pulled by runelay or the old runelay cloud CLI are not pushed back", () => {
+  const skills = join(base, "marked");
+  write(join(skills, "pulled", "SKILL.md"), "---\nname: pulled\n---\nbody");
+  write(join(skills, "pulled", ".runelay"), "");
+  write(join(skills, "legacy", "SKILL.md"), "---\nname: legacy\n---\nbody");
+  write(join(skills, "legacy", ".runelay-cloud"), "");
+  write(join(skills, "mine", "SKILL.md"), "---\nname: mine\n---\nbody");
+  expect(readSkill(skills, "pulled")).toBeNull();
+  expect(readSkill(skills, "legacy")).toBeNull();
+  expect(readSkill(skills, "mine")?.slug).toBe("mine");
+});
