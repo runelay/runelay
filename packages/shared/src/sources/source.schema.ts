@@ -149,3 +149,33 @@ export const bulkSourceContextSchema = z.object({
   skills: z.array(skillSlugSchema).max(200).default([]),
   mode: z.enum(["add", "replace", "remove"]).default("add"),
 });
+
+export const connectionSecretRefSchema = z.object({
+  secret: z.string().trim().min(1),
+  prefix: z.string().max(100).optional(),
+});
+
+const secretRefMap = z.record(z.string(), connectionSecretRefSchema).default({});
+
+export const addConnectionToolSchema = z
+  .object({
+    name: sourceNameSchema,
+    kind: z.enum(["mcp", "openapi"]),
+    url: z.string().optional(),
+    specUrl: z.url({ protocol: /^https?$/ }).optional(),
+    baseUrl: z.string().optional(),
+    headers: stringMap,
+    query: stringMap,
+    secretHeaders: secretRefMap,
+    secretQuery: secretRefMap,
+  })
+  .refine((input) => input.kind !== "mcp" || input.url !== undefined, {
+    message: "kind mcp precisa de url",
+    path: ["url"],
+  })
+  .refine((input) => input.kind !== "openapi" || input.specUrl !== undefined, {
+    message: "kind openapi precisa de specUrl",
+    path: ["specUrl"],
+  });
+
+export const removeConnectionToolSchema = z.object({ name: z.string().trim().min(1) });

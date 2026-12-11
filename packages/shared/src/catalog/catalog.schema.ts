@@ -11,3 +11,5 @@ export const installCatalogSchema = z.object({
   services: googleServicesSchema.optional(),
   name: sourceNameSchema.optional(),
 });
+
+export const installCatalogToolSchema = installCatalogSchema.pick({ id: true, name: true });

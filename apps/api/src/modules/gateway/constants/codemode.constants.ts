@@ -2,7 +2,7 @@ import type { SourceStatus } from "@runelay/shared";
 
 export const BUILTIN_NAMESPACES = {
   runelay:
-    "the user's memories, skills, connections, tool policies, approval requests and the secrets granted to this API key",
+    "the user's memories, skills, connections (and the curated catalog to add more), tool policies, approval requests and the secrets granted to this API key",
   codemode: "search({ query }) finds methods anywhere; describe({ path }) returns their TypeScript types",
 } as const;
 
@@ -12,6 +12,7 @@ export const RESULT_TYPE = [
   'type PolicyCondition = { path: string; op: "eq" | "neq" | "gt" | "gte" | "lt" | "lte" | "contains" | "exists"; value?: string | number | boolean | null };',
   'type PolicyView = { id: string; name: string; source: string; tool: string; action: "allow" | "deny" | "approve"; conditions: PolicyCondition[]; position: number; enabled: boolean; createdBy: string | null; createdAt: string; updatedAt: string };',
   'type ApprovalView = { id: string; policyId: string; policyName: string | null; source: string; tool: string; args: unknown; argsHash: string; requestedBy: string | null; requesterName: string | null; requesterEmail: string | null; apiKeyId: string | null; apiKeyName: string | null; status: "pending" | "approved" | "denied" | "used" | "expired"; decidedBy: string | null; deciderName: string | null; deciderApiKeyId: string | null; deciderApiKeyName: string | null; decidedAt: string | null; reason: string | null; expiresAt: string; createdAt: string };',
+  'type AgentConnectionView = { status: "connected"; name: string; tools: string[] } | { status: "needs_auth"; name: string; authorizeUrl: string } | { status: "error"; name: string; error: string | null };',
   'type MemoryView = { slug: string; name: string; description: string; type: MemoryType; body: string; pinned: boolean; visibility: "shared" | "private"; folderId: string | null; links: string[]; backlinks: string[]; brokenLinks: string[]; linkCount: number; backlinkCount: number; createdAt: string; updatedAt: string };',
 ].join("\n");
 
@@ -133,9 +134,34 @@ export const RUNELAY_METHODS: Record<string, { description: string; signature: s
     signature: "(args: { id: string }): Result<ApprovalView>",
   },
   list_connections: {
-    description: "Every connected account with status and tool count.",
+    description: "Every connected account with status, kind (config.kind) and tool count; secret values come redacted.",
     signature:
-      "(): Result<{ name: string; status: string; enabled: boolean; toolCount: number; error: string | null; context: { memories: string[]; skills: string[] } }[]>",
+      "(): Result<{ name: string; config: { kind: string }; status: string; enabled: boolean; toolCount: number; error: string | null; context: { memories: string[]; skills: string[] } }[]>",
+  },
+  search_catalog: {
+    description:
+      "Curated connectors matching query (name or description), with how they authenticate. Prefer one of these to add_connection when it fits.",
+    signature:
+      '(args?: { query?: string }): Result<{ id: string; name: string; description: string; auth: "oauth" | "api_key" | "none"; url: string; installed: boolean; sourceName: string | null }[]>',
+  },
+  detect_auth: {
+    description: 'What a remote MCP URL needs to connect: "oauth", "header" (an API key), "none" or "unknown".',
+    signature: '(args: { url: string }): Result<{ auth: "oauth" | "header" | "none" | "unknown" }>',
+  },
+  install_catalog: {
+    description:
+      "Install a curated connector by id; name adds a second account. needs_auth returns authorizeUrl: give it to the user to open and sign in, never sign in yourself. Only inside execute_write.",
+    signature: "(args: { id: string; name?: string }): Result<AgentConnectionView>",
+  },
+  add_connection: {
+    description:
+      'Connect a remote MCP server (url) or an OpenAPI API (specUrl, optional baseUrl). Never put secrets in headers or query: store them in the runelay dashboard Secrets, grant them to this API key and reference them with secretHeaders / secretQuery { secret: name, prefix?: "Bearer " }; they are resolved on the server. needs_auth returns authorizeUrl for the user to open. Only inside execute_write.',
+    signature:
+      '(args: { name: string; kind: "mcp" | "openapi"; url?: string; specUrl?: string; baseUrl?: string; headers?: Record<string, string>; query?: Record<string, string>; secretHeaders?: Record<string, { secret: string; prefix?: string }>; secretQuery?: Record<string, { secret: string; prefix?: string }> }): Result<AgentConnectionView>',
+  },
+  remove_connection: {
+    description: "Remove a connection by name, with its login. Only inside execute_write.",
+    signature: "(args: { name: string }): Result<null>",
   },
 };
 
@@ -193,7 +219,11 @@ export const CODEMODE_MESSAGES = {
     "runelay.list_secrets exige uma chave de API: segredos são liberados por chave no painel do runelay.",
   secretNotGranted: (name: string) =>
     `O segredo "${name}" não existe ou não foi liberado para esta chave. O usuário libera no painel do runelay, em Segredos.`,
+  connectionSecretNeedsKey:
+    "Segredos de conexão exigem uma chave de API: segredos são liberados por chave no painel do runelay.",
+  plainConnectionSecret: (field: string) =>
+    `"${field}" parece um segredo: guarde o valor em Segredos no painel do runelay e passe { secret: "<nome>" } em secretHeaders ou secretQuery.`,
 };
 
 export const EXECUTE_WRITE_INTRO =
-  "Same as execute, but connector methods that send, create, change or delete data are allowed, and so are runelay.read_secret, update_memory, delete_memory, delete_skill, create_folder, create_policy, update_policy and delete_policy. Use it only for the step that changes something or needs a secret, after the user asked for it, so the client can ask for approval.";
+  "Same as execute, but connector methods that send, create, change or delete data are allowed, and so are runelay.read_secret, update_memory, delete_memory, delete_skill, create_folder, create_policy, update_policy and delete_policy. It is also how you add connections for the user: runelay.install_catalog, add_connection and remove_connection. Use it only for the step that changes something or needs a secret, after the user asked for it, so the client can ask for approval.";
