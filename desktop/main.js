@@ -33,7 +33,7 @@ import {
 import { canStoreKey, createConfirmGate, keyApproval, readKeyStatus } from "./agent-key.js";
 import { chooserFocus, chooserOptions, listedServers, planChoice, reconnectDelay } from "./server-choice.js";
 import { createServerGuard } from "./server-guard.js";
-import { MAX_URL_LENGTH, parseServerUrl, readConnectLink, URL_ERRORS } from "./server-url.js";
+import { isOAuthHandoff, isOpenLink, MAX_URL_LENGTH, parseServerUrl, readConnectLink, URL_ERRORS } from "./server-url.js";
 import electronUpdater from "electron-updater";
 import { canUpdateInPlace, createAutoUpdate, hasDeveloperId, updateText } from "./auto-update.js";
 import { createSkillSync, skillDirectories } from "./skills-sync.js";
@@ -1397,6 +1397,10 @@ const createWindow = async (url) => {
     webPreferences: securePreferences(appFile("preload.cjs")),
   });
   window.webContents.setWindowOpenHandler(({ url: target }) => {
+    if (isOAuthHandoff(target, activeOrigin)) {
+      openExternalSafely(target);
+      return { action: "deny" };
+    }
     if (isInternal(target)) return { action: "allow", overrideBrowserWindowOptions: { width: 560, height: 720 } };
     openExternalSafely(target);
     return { action: "deny" };
@@ -2285,6 +2289,7 @@ const connectServer = async (url) => {
 const handleProtocolUrl = (url) => {
   const server = readConnectLink(url, PROTOCOL);
   if (server) return connectServer(server);
+  if (launched && isOpenLink(url, PROTOCOL)) return showWindow();
 };
 
 if (!app.requestSingleInstanceLock()) app.quit();
