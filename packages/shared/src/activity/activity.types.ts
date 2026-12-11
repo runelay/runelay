@@ -10,6 +10,7 @@ export interface ActivityCallView {
   source: string;
   tool: string;
   ok: boolean;
+  cached: boolean;
   durationMs: number;
   createdAt: string;
   keyId: string | null;

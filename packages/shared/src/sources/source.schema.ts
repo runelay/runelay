@@ -63,6 +63,16 @@ export const sourceNameSchema = z
       .refine((name) => !RESERVED_SOURCE_NAMES.includes(name), "Esse nome é reservado"),
   );
 
+export const CACHE_TTL_SECONDS = [0, 60, 300, 3600, 86400] as const;
+
+export const cacheTtlSecondsSchema = z
+  .number()
+  .int()
+  .refine(
+    (value) => (CACHE_TTL_SECONDS as readonly number[]).includes(value),
+    "Use 0, 60, 300, 3600 ou 86400 segundos",
+  );
+
 export const addSourceAccountSchema = z.object({ name: sourceNameSchema });
 
 export const oauthClientSchema = z.object({
@@ -76,6 +86,7 @@ export const createSourceSchema = z.object({
   config: sourceConfigSchema,
   oauthClient: oauthClientSchema.optional(),
   visibility: visibilitySchema.optional(),
+  cacheTtlSeconds: cacheTtlSecondsSchema.optional(),
 });
 
 export const updateSourceSchema = z
@@ -85,6 +96,7 @@ export const updateSourceSchema = z
     enabled: z.boolean().optional(),
     oauthClient: oauthClientSchema.nullable().optional(),
     visibility: visibilitySchema.optional(),
+    cacheTtlSeconds: cacheTtlSecondsSchema.optional(),
   })
   .refine(
     (body) =>
@@ -92,8 +104,9 @@ export const updateSourceSchema = z
       body.config !== undefined ||
       body.enabled !== undefined ||
       body.oauthClient !== undefined ||
-      body.visibility !== undefined,
-    "Envie name, config, enabled, oauthClient ou visibility",
+      body.visibility !== undefined ||
+      body.cacheTtlSeconds !== undefined,
+    "Envie name, config, enabled, oauthClient, visibility ou cacheTtlSeconds",
   );
 
 export const importedOAuthSchema = z
@@ -109,7 +122,7 @@ export const importedOAuthSchema = z
   .refine((oauth) => Boolean(oauth.accessToken || oauth.refreshToken), "Envie accessToken ou refreshToken");
 
 export const importSourceSchema = createSourceSchema
-  .omit({ oauthClient: true, visibility: true })
+  .omit({ oauthClient: true, visibility: true, cacheTtlSeconds: true })
   .extend({ oauth: importedOAuthSchema.optional() });
 
 export const sourceAuthKindSchema = z.enum(["oauth", "header", "none", "unknown"]);
