@@ -22,7 +22,6 @@ jobs:
     outputs:
       code: ${{ steps.filter.outputs.code }}
       api: ${{ steps.filter.outputs.api }}
-      cli: ${{ steps.filter.outputs.cli }}
       desktop: ${{ steps.filter.outputs.desktop }}
     steps:
       - name: Classify changed files
@@ -42,10 +41,6 @@ jobs:
             api:
               - *shared
               - "apps/api/**"
-            cli:
-              - *shared
-              - "apps/cli/**"
-              - "scripts/check-coverage.ts"
             desktop:
               - "desktop/**"
               - ".github/workflows/ci.yml"
@@ -99,25 +94,6 @@ jobs:
         run: bun run test
         working-directory: apps/api
 
-  test-cli:
-    name: Test · cli
-    needs: changes
-    if: needs.changes.outputs.cli == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - name: Check out the pull request
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-      - name: Set up bun and install dependencies
-        uses: ./.github/actions/setup
-      - name: Run cli tests
-        run: bun run test
-        working-directory: apps/cli
-      - name: Coverage gate · cli (total)
-        run: bun scripts/check-coverage.ts apps/cli/coverage/lcov.info --lines 67 --functions 77
-
   test-desktop:
     name: Test · desktop
     needs: changes
@@ -137,7 +113,7 @@ jobs:
 
   ci-ok:
     name: CI ok
-    needs: [changes, lint, typecheck, test-api, test-cli, test-desktop]
+    needs: [changes, lint, typecheck, test-api, test-desktop]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5

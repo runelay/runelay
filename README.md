@@ -114,6 +114,25 @@ curl -fsSL runelay.com/install | sh
 
 Or the desktop app, no Docker needed: [Mac (Apple silicon)](https://runelay.com/download/mac), [Mac (Intel)](https://runelay.com/download/mac-intel), [Windows](https://runelay.com/download/windows) or [Linux](https://runelay.com/download/linux) ([arm64](https://runelay.com/download/linux-arm)).
 
+### CLI
+
+The `runelay` CLI connects the agents on your computer (Claude Code, Codex, Cursor and others) to any runelay server, self-hosted or [runelay cloud](https://runelay.cloud). It ships on npm as [`runelay`](https://www.npmjs.com/package/runelay) and needs Node.js 18 or newer. The right binary for macOS (Apple silicon and Intel), Linux (x64 and arm64) or Windows (x64) comes with it.
+
+Run it without installing:
+
+```sh
+npx -y runelay setup https://your-runelay-server
+```
+
+Or install it once and use `runelay` from anywhere:
+
+```sh
+npm install -g runelay
+runelay setup https://your-runelay-server
+```
+
+Update with `npm install -g runelay@latest`.
+
 ## 📖 Docs
 
 Setup, agents, CLI, security and everything else: **[docs.runelay.com](https://docs.runelay.com)**.
