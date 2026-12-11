@@ -1,5 +1,15 @@
 # Changelog
 
+## v1.2.3
+
+### Read cache
+
+- Each connection can cache read-only tool results for 1 minute up to 24 hours ("Read cache" in the connection settings). Any write or change on the connection clears it, and activity marks the calls served from cache.
+
+### Connectors by prompt
+
+- Agents add connections through `execute`: `runelay.search_catalog`, `detect_auth`, `install_catalog`, `add_connection` (remote MCP or OpenAPI, secrets only by reference) and `remove_connection`. Sign-in stays with the person through the connection page.
+
 ## v1.2.2
 
 ### Policies and approvals
