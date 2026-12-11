@@ -63,6 +63,15 @@ describe("message rate limit", () => {
     expect(await countMessages(new Request("http://x/v1/mcp"))).toBe(1);
   });
 
+  test("counts a request with an invalid JSON body as one message", async () => {
+    const invalid = new Request("http://x/v1/mcp", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: "{not json",
+    });
+    expect(await countMessages(invalid)).toBe(1);
+  });
+
   test("consumes one token per message and reports retry-after", () => {
     const now = 1_000_000;
     expect(consumeMessages("key-a", 3, 4, now).allowed).toBe(true);
