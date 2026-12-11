@@ -36,6 +36,7 @@ describe("conditionMatches", () => {
     expect(conditionMatches(ARGS, { path: "items.1.price", op: "lte", value: "10" })).toBe(true);
     expect(conditionMatches(ARGS, { path: "currency", op: "gt", value: 1 })).toBe(false);
     expect(conditionMatches({ flag: true }, { path: "flag", op: "gt", value: 0 })).toBe(false);
+    expect(conditionMatches({ count: 5 }, { path: "count", op: "contains", value: 5 })).toBe(false);
   });
 
   test("eq, neq, contains and exists", () => {
