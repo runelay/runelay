@@ -60,7 +60,6 @@ const baseEnvSchema = z.object({
   RUNELAY_MAX_MEMORY_VERSIONS: z.coerce.number().int().min(1).default(50),
   RUNELAY_MAX_IMPORT_ITEMS: z.coerce.number().int().min(1).default(500),
   RUNELAY_DESKTOP: flag,
-  RUNELAY_LICENSE: z.string().optional(),
   RUNELAY_UPDATER_URL: z.url().optional(),
   RUNELAY_UPDATER_TOKEN: z.string().min(16).optional(),
   RUNELAY_OAUTH_BROKER_URL: z

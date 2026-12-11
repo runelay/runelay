@@ -1,11 +1,11 @@
-import { afterEach, beforeAll, describe, expect, test } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import type { ImportResultView, MemoryListItemView, MemoryView, Page } from "@runelay/shared";
 import { db } from "@/db/connection";
 import { MEMORY_PIN_FORBIDDEN_MESSAGE } from "@/modules/memories/constants/memory.constants";
 import { importMemories } from "@/modules/memories/services/memory.service";
 import { withQueryFault } from "../../../../test/db-fault-helpers";
 import { body, call, createApiKey, signUp, type TestAccount } from "../../../../test/helpers";
-import { joinTeam, withoutLicense } from "../../../../test/team-helpers";
+import { joinTeam } from "../../../../test/team-helpers";
 
 type Auth = { cookie: string } | { bearer: string };
 
@@ -14,7 +14,6 @@ let teammate: TestAccount;
 let teammateKey: string;
 let ownerKey: string;
 let legacyKey: string;
-const restores: (() => void)[] = [];
 
 const create = (auth: Auth, slug: string, extra: Record<string, unknown> = {}) =>
   call("/v1/memories", {
@@ -38,10 +37,6 @@ beforeAll(async () => {
   const secret = await create({ cookie: owner.cookie }, "owner-secret", { visibility: "private" });
   expect(secret.status).toBe(201);
   expect((await body<MemoryView>(secret)).data.visibility).toBe("private");
-});
-
-afterEach(() => {
-  for (const restore of restores.splice(0).reverse()) restore();
 });
 
 describe("private memories", () => {
@@ -78,14 +73,6 @@ describe("private memories", () => {
       json: { visibility: "private" },
     });
     expect(patched.status).toBe(403);
-  });
-
-  test("going private needs a license", async () => {
-    restores.push(withoutLicense());
-    const refused = await create({ cookie: owner.cookie }, "unlicensed", { visibility: "private" });
-    expect(refused.status).toBe(402);
-    expect((await body(refused)).error?.code).toBe("LICENSE_REQUIRED");
-    expect((await create({ cookie: owner.cookie }, "unlicensed-shared")).status).toBe(201);
   });
 
   test("the owner turns a shared memory private and back", async () => {

@@ -1,7 +1,8 @@
 import { fail, ok, type Result, type TeamPermission, type Visibility } from "@runelay/shared";
-import { PRIVATE_OWNER_REQUIRED_MESSAGE } from "@/modules/license/constants/license.constants";
-import { requireTeamsLicense } from "@/modules/license/services/license.service";
-import { PRIVATE_SHARED_FORBIDDEN_MESSAGE } from "@/modules/organizations/constants/team.constants";
+import {
+  PRIVATE_OWNER_REQUIRED_MESSAGE,
+  PRIVATE_SHARED_FORBIDDEN_MESSAGE,
+} from "@/modules/organizations/constants/team.constants";
 import { can } from "@/modules/organizations/services/permission.service";
 
 export const visibleTo = (alias: string) => `(${alias}.owner_user_id IS NULL OR ${alias}.owner_user_id = ?)`;
@@ -19,8 +20,7 @@ export const allowVisibility = async (
   viewerId: string | null,
 ): Promise<Result<null>> => {
   if (visibility !== "private") return ok(null);
-  if (!viewerId) return fail("FORBIDDEN", PRIVATE_OWNER_REQUIRED_MESSAGE);
-  return requireTeamsLicense();
+  return viewerId ? ok(null) : fail("FORBIDDEN", PRIVATE_OWNER_REQUIRED_MESSAGE);
 };
 
 export const canPrivatizeShared = (

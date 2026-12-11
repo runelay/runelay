@@ -1,8 +1,5 @@
 import type { InvitationView, MemberView, RoleView, TeamEntryView, TeamPermission } from "@runelay/shared";
-import { db } from "@/db/connection";
-import { LICENSE_SETTING_KEY } from "@/modules/license/constants/license.constants";
 import { body, call, signUp, type TestAccount } from "./helpers";
-import { withEnv } from "./sources-helpers";
 
 export const cookieOf = (response: Response) =>
   response.headers
@@ -40,12 +37,6 @@ export const joinTeam = async (
   const accepted = await accept(guest, tokenOf(data.link));
   if (!accepted.ok) throw new Error(`accept failed: ${accepted.status} ${await accepted.text()}`);
   return { ...guest, organizationId: owner.organizationId };
-};
-
-export const withoutLicense = () => {
-  const restore = withEnv("RUNELAY_LICENSE", undefined);
-  db.query("DELETE FROM settings WHERE key = ?").run(LICENSE_SETTING_KEY);
-  return restore;
 };
 
 export const createRole = async (account: TestAccount, name: string, permissions: TeamPermission[]) => {

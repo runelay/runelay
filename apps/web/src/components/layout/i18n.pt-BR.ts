@@ -33,7 +33,6 @@ export const layoutMessages = {
     profile: "Perfil",
     preferences: "Preferências",
     about: "Sobre",
-    license: "Licença",
   },
   shell: {
     menu: "Menu",

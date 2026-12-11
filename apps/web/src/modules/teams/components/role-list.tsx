@@ -5,7 +5,6 @@ import { AnimatePresence, m, useReducedMotion } from "motion/react";
 import { UI_REDUCED_MOTION, UI_SPRING } from "@/components/ui/display/spring";
 import { useT } from "@/lib/i18n";
 import { roleKey } from "@/modules/teams/hooks/use-role-actions";
-import { LicenseUpsell } from "./license-upsell";
 import { RoleRow } from "./role-row";
 
 interface RoleListProps {
@@ -13,7 +12,6 @@ interface RoleListProps {
   selectedKey: string;
   editable: boolean;
   canManage: boolean;
-  licensed: boolean;
   onSelect: (role: RoleView) => void;
   onDuplicate: (role: RoleView) => void;
   onEdit: (role: RoleView) => void;
@@ -25,7 +23,6 @@ export function RoleList({
   selectedKey,
   editable,
   canManage,
-  licensed,
   onSelect,
   onDuplicate,
   onEdit,
@@ -76,7 +73,6 @@ export function RoleList({
           {t("teams.rolesPage.create")}
         </button>
       )}
-      {!licensed && canManage && <LicenseUpsell className="px-3 py-2" />}
     </div>
   );
 }

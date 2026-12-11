@@ -50,9 +50,7 @@ const FADE_STEPS = 12;
 const MAX_NAME_LENGTH = 60;
 const MAX_ID_LENGTH = 64;
 const MAX_KEY_LENGTH = 512;
-const MAX_LICENSE_LENGTH = 4000;
 const PROTOCOL = "runelay";
-const LICENSE_PAGE_PATH = "/license";
 const CLI_TIMEOUT_MS = 10 * 60 * 1000;
 const CONFIRM_COOLDOWN_MS = 60_000;
 const SHELL_PATH_TIMEOUT_MS = 5_000;
@@ -138,7 +136,6 @@ let skillStatus = null;
 let localPort = PREFERRED_PORT;
 let localOrigin = originFor(PREFERRED_PORT);
 let launched = false;
-let pendingLicense = null;
 let pendingConnect = null;
 let panel = null;
 let panelHeight = 420;
@@ -2143,32 +2140,6 @@ const openLocal = async (hidden) => {
 
 const protocolUrlIn = (argv) => argv.find((arg) => arg.startsWith(`${PROTOCOL}://`)) ?? null;
 
-const licenseKeyFrom = (url) => {
-  try {
-    const parsed = new URL(url);
-    if (parsed.protocol !== `${PROTOCOL}:` || parsed.hostname !== "activate") return null;
-    const key = (parsed.searchParams.get("key") ?? "").replace(/\s+/g, "");
-    return key && key.length <= MAX_LICENSE_LENGTH ? key : null;
-  } catch {
-    return null;
-  }
-};
-
-const openLicense = async (key) => {
-  if (!launched || !activeOrigin) {
-    pendingLicense = key;
-    return;
-  }
-  const page = new URL(LICENSE_PAGE_PATH, activeOrigin);
-  page.hash = new URLSearchParams({ key }).toString();
-  if (window && !window.isDestroyed()) {
-    await window.loadURL(page.href).catch(() => null);
-    return showWindow();
-  }
-  pendingEntry = page.href;
-  await showWindow();
-};
-
 const confirmConnect = (url) =>
   confirmAction({
     message: `Conectar ao servidor ${hostOf(url)}?`,
@@ -2217,8 +2188,6 @@ const connectServer = async (url) => {
 };
 
 const handleProtocolUrl = (url) => {
-  const key = licenseKeyFrom(url);
-  if (key) return openLicense(key);
   const server = readConnectLink(url, PROTOCOL);
   if (server) return connectServer(server);
 };
@@ -2228,7 +2197,6 @@ if (!app.requestSingleInstanceLock()) app.quit();
 if (app.isPackaged) app.setAsDefaultProtocolClient(PROTOCOL);
 else app.setAsDefaultProtocolClient(PROTOCOL, process.execPath, [app.getAppPath()]);
 
-pendingLicense = licenseKeyFrom(protocolUrlIn(process.argv));
 pendingConnect = readConnectLink(protocolUrlIn(process.argv), PROTOCOL);
 
 app.on("open-url", (event, url) => {
@@ -2237,9 +2205,6 @@ app.on("open-url", (event, url) => {
 });
 
 app.on("second-instance", (_event, argv) => {
-  const key = licenseKeyFrom(protocolUrlIn(argv));
-  if (key && launched) return openLicense(key);
-  if (key) pendingLicense = key;
   const connect = readConnectLink(protocolUrlIn(argv), PROTOCOL);
   if (connect) return connectServer(connect);
   if (!window && !chooser && runsInBackground()) return showWindow();
@@ -2276,9 +2241,6 @@ app.whenReady().then(async () => {
   const hidden = Boolean(stored) && openedHidden();
   await (activeServer().kind === "remote" ? openRemote(hidden) : openLocal(hidden));
   launched = true;
-  const key = pendingLicense;
-  pendingLicense = null;
-  if (key) await openLicense(key);
   const link = pendingConnect;
   pendingConnect = null;
   if (link) await connectServer(link);

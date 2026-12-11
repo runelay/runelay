@@ -1,7 +1,6 @@
 import { Brain02Icon, Cancel01Icon, Link04Icon, MagicWand01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import type { SourceView } from "@runelay/shared";
-import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { AnimatePresence, m } from "motion/react";
 import { type ReactNode, useState } from "react";
@@ -9,8 +8,6 @@ import { Button } from "@/components/ui/action/button";
 import { UI_SPRING } from "@/components/ui/display/spring";
 import { useT } from "@/lib/i18n";
 import { useBulkSourceActions } from "@/modules/sources/hooks/use-bulk-source-actions";
-import { licenseQuery } from "@/modules/system/api/system.api";
-import { LicenseUpsell } from "@/modules/teams/components/license-upsell";
 import { LinkContextDialog } from "./link-context-dialog";
 
 const CHIP_LINK = "min-w-0 truncate py-1 font-mono text-[12px] underline-offset-4 hover:underline";
@@ -52,7 +49,6 @@ interface SourceContextSectionProps {
 
 export function SourceContextSection({ source }: SourceContextSectionProps) {
   const t = useT();
-  const { data: license } = useQuery(licenseQuery);
   const { context } = useBulkSourceActions();
   const [linking, setLinking] = useState(false);
   const { name } = source;
@@ -68,17 +64,13 @@ export function SourceContextSection({ source }: SourceContextSectionProps) {
           <h2 className="text-sm font-semibold">{t("teams.context.title")}</h2>
           <p className="text-[12px] text-pretty text-muted-foreground">{t("teams.context.description")}</p>
         </div>
-        {license?.licensed && (
-          <Button size="sm" variant="glass" onClick={() => setLinking(true)}>
-            <HugeiconsIcon icon={Link04Icon} strokeWidth={1.6} />
-            {t("teams.context.link")}
-          </Button>
-        )}
+        <Button size="sm" variant="glass" onClick={() => setLinking(true)}>
+          <HugeiconsIcon icon={Link04Icon} strokeWidth={1.6} />
+          {t("teams.context.link")}
+        </Button>
       </div>
 
-      {!license?.licensed ? (
-        <LicenseUpsell />
-      ) : memories.length + skills.length === 0 ? (
+      {memories.length + skills.length === 0 ? (
         <p className="text-[13px] text-muted-foreground">{t("teams.context.empty")}</p>
       ) : (
         <ul className="flex flex-wrap gap-1.5">

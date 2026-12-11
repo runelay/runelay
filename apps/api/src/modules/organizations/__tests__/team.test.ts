@@ -14,16 +14,7 @@ import { signUpRequest, uniqueEmail } from "../../../../test/auth-helpers";
 import { withQueryFaultAsync } from "../../../../test/db-fault-helpers";
 import { body, call, createApiKey, signUp, type TestAccount } from "../../../../test/helpers";
 import { withEnv } from "../../../../test/sources-helpers";
-import {
-  accept,
-  cookieOf,
-  invite,
-  invitesOf,
-  joinTeam,
-  teamOf,
-  tokenOf,
-  withoutLicense,
-} from "../../../../test/team-helpers";
+import { accept, cookieOf, invite, invitesOf, joinTeam, teamOf, tokenOf } from "../../../../test/team-helpers";
 
 let owner: TestAccount;
 let admin: TestAccount;
@@ -347,13 +338,6 @@ describe("invitations", () => {
     expect((await body(refused)).error?.message).toBe(EMAIL_NOT_VERIFIED_MESSAGE);
     db.query(`UPDATE "user" SET emailVerified = 1 WHERE id = ?`).run(guest.userId);
     expect((await accept(guest, tokenOf(data.link))).status).toBe(200);
-  });
-
-  test("creating an invitation requires a license", async () => {
-    restores.push(withoutLicense());
-    const { response, error } = await invite(owner);
-    expect(response.status).toBe(402);
-    expect(error?.code).toBe("LICENSE_REQUIRED");
   });
 
   test("storage failures surface as STORAGE_FAILED", async () => {

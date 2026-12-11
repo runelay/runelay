@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, describe, expect, test } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import {
   BUILT_IN_ROLE_PERMISSIONS,
   type InvitationPreviewView,
@@ -29,13 +29,11 @@ import {
   joinTeam,
   memberIdOf,
   tokenOf,
-  withoutLicense,
 } from "../../../../test/team-helpers";
 
 let owner: TestAccount;
 let admin: TestAccount;
 let member: TestAccount;
-const restores: (() => void)[] = [];
 
 const roles = async (account: TestAccount) =>
   (await body<RoleView[]>(await call("/v1/organizations/roles", { cookie: account.cookie }))).data;
@@ -67,10 +65,6 @@ beforeAll(async () => {
   owner = await signUp("Roles Owner");
   admin = await joinTeam(owner, "Roles Admin", "admin");
   member = await joinTeam(owner, "Roles Member");
-});
-
-afterEach(() => {
-  for (const restore of restores.splice(0).reverse()) restore();
 });
 
 describe("listing roles", () => {
@@ -163,7 +157,7 @@ describe("creating roles", () => {
     expect((await createRole(other, "Revisor", [])).response.status).toBe(201);
   });
 
-  test("needs roles.manage, a license and valid input", async () => {
+  test("needs roles.manage and valid input", async () => {
     const refused = await createRole(member, "Nope", []);
     expect(refused.response.status).toBe(403);
     expect(refused.error?.message).toBe(ROLE_MANAGE_FORBIDDEN_MESSAGE);
@@ -175,10 +169,6 @@ describe("creating roles", () => {
       json: { name: "Bad", permissions: ["everything"] },
     });
     expect(unknown.status).toBe(400);
-    restores.push(withoutLicense());
-    const unlicensed = await createRole(owner, "Unlicensed", []);
-    expect(unlicensed.response.status).toBe(402);
-    expect(unlicensed.error?.code).toBe("LICENSE_REQUIRED");
   });
 
   test("a role manager cannot create a role stronger than their own", async () => {
@@ -246,13 +236,6 @@ describe("editing roles", () => {
       200,
     );
     expect((await patchRole(member, role.id, { name: "Member Try" })).status).toBe(403);
-  });
-
-  test("editing needs a license, deleting does not", async () => {
-    const { data: role } = await createRole(owner, "Licensed", []);
-    restores.push(withoutLicense());
-    expect((await patchRole(owner, role.id, { name: "Unlicensed" })).status).toBe(402);
-    expect((await deleteRole(owner, role.id)).status).toBe(200);
   });
 });
 

@@ -14,7 +14,6 @@ import { env } from "@/config/env";
 import { EMAIL_NOT_VERIFIED_MESSAGE } from "@/modules/auth/constants/auth.constants";
 import { findMembership } from "@/modules/auth/repositories/membership.repository";
 import { isEmailVerified } from "@/modules/auth/repositories/user.repository";
-import { requireTeamsLicense } from "@/modules/license/services/license.service";
 import { MEMBER_INVITE_FORBIDDEN_MESSAGE } from "@/modules/organizations/constants/role.constants";
 import { INVITATION_EMAIL_MISMATCH_MESSAGE, INVITATION_TTL_MS } from "@/modules/organizations/constants/team.constants";
 import {
@@ -50,8 +49,6 @@ export const createInvitation = async (
     MEMBER_INVITE_FORBIDDEN_MESSAGE,
   );
   if (assigned.error) return assigned;
-  const licensed = await requireTeamsLicense();
-  if (licensed.error) return licensed;
   const token = randomBytes(32).toString("base64url");
   const created = insertInvite(
     {

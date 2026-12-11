@@ -16,12 +16,6 @@ export const teamsMessages = {
     changedPrivate: "Agora só você vê.",
     lockedHint: "Seu cargo não permite deixar privado algo que é do time.",
   },
-  upsell: {
-    title: "Times faz parte da licença",
-    description: "Ative a licença para convidar pessoas e escolher o que fica com o time ou só com você.",
-    short: "Disponível com a licença.",
-    action: "Ativar licença",
-  },
   members: {
     title: "Membros",
     description: "Pessoas no time {name}.",

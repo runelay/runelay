@@ -106,7 +106,7 @@ runelay is the bridge: **one MCP endpoint, on your server**, in front of every a
 
 ## 📦 Download
 
-Self-hosted, with Docker:
+Self-hosted is free, with every feature unlocked and no license key. With Docker:
 
 ```sh
 curl -fsSL runelay.com/install | sh
