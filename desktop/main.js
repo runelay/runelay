@@ -34,8 +34,11 @@ import { canStoreKey, createConfirmGate, keyApproval, readKeyStatus } from "./ag
 import { chooserFocus, chooserOptions, listedServers, planChoice, reconnectDelay } from "./server-choice.js";
 import { createServerGuard } from "./server-guard.js";
 import { isOAuthHandoff, isOpenLink, MAX_URL_LENGTH, parseServerUrl, readConnectLink, URL_ERRORS } from "./server-url.js";
+import electronUpdater from "electron-updater";
+import { canUpdateInPlace, createAutoUpdate, hasDeveloperId, updateText } from "./auto-update.js";
 import { createSkillSync, skillDirectories } from "./skills-sync.js";
 import { fetchExpectedHash, findUpdate, sha256File } from "./update.js";
+import { UPDATE_PUBLIC_KEY } from "./update-key.js";
 
 const PREFERRED_PORT = 4312;
 const PORT_ATTEMPTS = 20;
@@ -131,6 +134,8 @@ let handoff = null;
 let tray = null;
 let pendingEntry = null;
 let updateBusy = false;
+let autoUpdatePromise = null;
+let autoUpdate = null;
 let skillSync = null;
 let skillStatus = null;
 let localPort = PREFERRED_PORT;
@@ -774,7 +779,8 @@ function buildMenu() {
         label: app.name,
         submenu: [
           { role: "about" },
-          { label: "Buscar atualizações…", click: () => checkForUpdate(true) },
+          { label: "Buscar atualizações…", click: () => checkForUpdates(true) },
+          ...restartItems(),
           { type: "separator" },
           ...servers,
           ...skills,
@@ -798,7 +804,8 @@ function buildMenu() {
       label: "Arquivo",
       submenu: [
         ...servers,
-        { label: "Buscar atualizações…", click: () => checkForUpdate(true) },
+        { label: "Buscar atualizações…", click: () => checkForUpdates(true) },
+        ...restartItems(),
         { type: "separator" },
         { role: "quit" },
       ],
@@ -1556,7 +1563,8 @@ const dockMenuItems = () =>
 const trayMenu = () =>
   Menu.buildFromTemplate([
     { label: "Abrir runelay", click: () => showWindow() },
-    { label: "Buscar atualizações…", click: () => checkForUpdate(true) },
+    { label: "Buscar atualizações…", click: () => checkForUpdates(true) },
+    ...restartItems(),
     { type: "separator" },
     ...skillMenuItems(),
     { type: "separator" },
@@ -2049,7 +2057,7 @@ const openInstaller = async (file) => {
   if (response === 0) app.quit();
 };
 
-const checkForUpdate = async (manual = false) => {
+const checkForUpdate = async (manual = false, note = "") => {
   if (updateBusy || (!manual && !app.isPackaged)) return;
   updateBusy = true;
   let downloading = false;
@@ -2063,7 +2071,7 @@ const checkForUpdate = async (manual = false) => {
     const { response } = await messageBox({
       type: "info",
       message: `runelay ${update.version} disponível`,
-      detail: `Você está na ${app.getVersion()}. O instalador vai para a pasta Downloads e abre em seguida.`,
+      detail: `${note ? `${note} ` : ""}Você está na ${app.getVersion()}. O instalador vai para a pasta Downloads e abre em seguida.`,
       buttons: ["Baixar e instalar", "Agora não", "Pular esta versão"],
       defaultId: 0,
       cancelId: 1,
@@ -2088,9 +2096,96 @@ const checkForUpdate = async (manual = false) => {
   }
 };
 
+const restartItems = () => {
+  const version = autoUpdate?.readyVersion();
+  if (!version) return [];
+  return [{ label: updateText(knownLocale()).restart(version), click: () => installUpdate() }];
+};
+
+const refreshUpdateMenus = () => {
+  if (config) Menu.setApplicationMenu(buildMenu());
+  refreshTrayMenu();
+};
+
+const installUpdate = async () => {
+  if (!(await autoUpdate?.install())) refreshUpdateMenus();
+};
+
+const announceUpdate = async (version, manual) => {
+  const text = updateText(knownLocale());
+  refreshUpdateMenus();
+  if (manual) {
+    const { response } = await messageBox({
+      type: "info",
+      message: text.readyTitle(version),
+      detail: text.readyBody,
+      buttons: [text.restartNow, text.later],
+      defaultId: 0,
+      cancelId: 1,
+    });
+    if (response === 0) await installUpdate();
+    return;
+  }
+  if (!Notification.isSupported()) return;
+  const notice = new Notification({ title: text.readyTitle(version), body: text.readyBody });
+  notice.on("click", () => installUpdate());
+  notice.show();
+};
+
+const announceDownload = (version) => {
+  const text = updateText(knownLocale());
+  return messageBox({ type: "info", message: text.downloading(version), detail: text.downloadingDetail });
+};
+
+const announceLatest = () =>
+  messageBox({ type: "info", message: updateText(knownLocale()).latest(app.getVersion()) });
+
+const fallBackFromAutoUpdate = async ({ version, reason, release }) => {
+  refreshUpdateMenus();
+  const text = updateText(knownLocale());
+  const why = text.reasons[reason] ?? reason;
+  if (process.platform === "darwin") return checkForUpdate(true, why);
+  const { response } = await messageBox({
+    type: "warning",
+    message: text.fallbackTitle,
+    detail: `${why} ${text.fallbackDetail(version)}`,
+    buttons: [text.openReleases, text.notNow],
+    defaultId: 0,
+    cancelId: 1,
+  });
+  if (response === 0) openExternalSafely(release?.pageUrl ?? RELEASES_PAGE);
+};
+
+const macBundlePath = () => join(dirname(app.getPath("exe")), "..", "..");
+
+const startAutoUpdate = async () => {
+  const developerId = process.platform === "darwin" && app.isPackaged ? await hasDeveloperId(macBundlePath()) : false;
+  if (!canUpdateInPlace({ packaged: app.isPackaged, publicKey: UPDATE_PUBLIC_KEY, platform: process.platform, developerId })) {
+    return null;
+  }
+  autoUpdate = createAutoUpdate({
+    updater: electronUpdater.autoUpdater,
+    platform: process.platform,
+    arch: process.arch,
+    onDownloading: announceDownload,
+    onReady: announceUpdate,
+    onLatest: announceLatest,
+    onFallback: fallBackFromAutoUpdate,
+    onCheckFailed: (manual) => checkForUpdate(manual),
+  });
+  return autoUpdate;
+};
+
+const checkForUpdates = async (manual = false) => {
+  autoUpdatePromise ??= startAutoUpdate().catch(() => null);
+  const updater = await autoUpdatePromise;
+  if (updater && (await updater.check(manual))) return;
+  return checkForUpdate(manual);
+};
+
 const scheduleUpdateChecks = () => {
-  setTimeout(() => checkForUpdate(), UPDATE_FIRST_CHECK_MS);
-  setInterval(() => checkForUpdate(), UPDATE_CHECK_INTERVAL_MS);
+  setTimeout(() => checkForUpdates(), UPDATE_FIRST_CHECK_MS);
+  setInterval(() => checkForUpdates(), UPDATE_CHECK_INTERVAL_MS);
 };
 
 const fail = (message) => {
