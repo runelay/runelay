@@ -34,3 +34,19 @@ test("cloud mode forces the hardened settings", () => {
     RUNELAY_QUOTAS: true,
   });
 });
+
+test("telemetry is on by default and turns off through RUNELAY_TELEMETRY or DO_NOT_TRACK", () => {
+  const defaults = serverEnvSchema.parse(base);
+  expect(defaults).toMatchObject({
+    RUNELAY_TELEMETRY: true,
+    RUNELAY_TELEMETRY_URL: "https://runelay.cloud/v1/telemetry/ping",
+    DO_NOT_TRACK: false,
+    RUNELAY_DOCKER: false,
+  });
+  expect(serverEnvSchema.parse({ ...base, RUNELAY_TELEMETRY: "0" }).RUNELAY_TELEMETRY).toBe(false);
+  expect(serverEnvSchema.parse({ ...base, RUNELAY_TELEMETRY: "false" }).RUNELAY_TELEMETRY).toBe(false);
+  expect(serverEnvSchema.parse({ ...base, DO_NOT_TRACK: "1" }).DO_NOT_TRACK).toBe(true);
+  expect(serverEnvSchema.parse({ ...base, DO_NOT_TRACK: "0" }).DO_NOT_TRACK).toBe(false);
+  const custom = serverEnvSchema.parse({ ...base, RUNELAY_TELEMETRY_URL: "http://localhost:9000/ping" });
+  expect(custom.RUNELAY_TELEMETRY_URL).toBe("http://localhost:9000/ping");
+});

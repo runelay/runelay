@@ -43,6 +43,10 @@ export const ERROR_CATALOG = {
   CLI_AUTH_RATE_LIMITED: { status: 429, message: "Muitos pedidos de login deste endereço. Espere um minuto." },
   API_KEY_REQUIRED: { status: 401, message: "Essa ação só vale para uma chave de API." },
   UPDATE_UNAVAILABLE: { status: 409, message: "Atualização pelo painel não está configurada neste servidor." },
+  TELEMETRY_UNAVAILABLE: {
+    status: 409,
+    message: "O envio de estatísticas está desligado pelo ambiente deste servidor.",
+  },
   UPSTREAM_FAILED: { status: 502, message: "O servidor do runelay respondeu com erro." },
   MEMBER_NOT_FOUND: { status: 404, message: "Membro não encontrado nesta organização." },
   OWNER_LOCKED: { status: 403, message: "O dono da organização não pode ser alterado nem removido." },
