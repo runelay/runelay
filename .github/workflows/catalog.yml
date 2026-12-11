@@ -1,0 +1,81 @@
+name: Catalog
+run-name: "Catalog · #${{ github.event.pull_request.number }} ${{ github.event.pull_request.title }}"
+
+on:
+  pull_request_target:
+    paths:
+      - "catalog/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    name: Review community entries
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Check out the base branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+      - name: Check out only the catalog data of the pull request
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: ${{ github.event.pull_request.head.repo.full_name }}
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: pull-request
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /catalog/community/
+            /apps/api/src/modules/catalog/constants/community.generated.json
+      - name: Set up bun and install dependencies
+        uses: ./.github/actions/setup
+      - name: Validate and probe the entries with the base branch scripts
+        id: review
+        continue-on-error: true
+        working-directory: apps/api
+        run: bun src/scripts/catalog-review.ts --head "$GITHUB_WORKSPACE/pull-request" --out "$RUNNER_TEMP/catalog-review.md"
+      - name: Post or update the review comment
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR: ${{ github.event.pull_request.number }}
+          MARKER: "<!-- runelay-catalog-review -->"
+        run: |
+          summary="$RUNNER_TEMP/catalog-review.md"
+          [ -f "$summary" ] || printf '%s\n### Catalog review: failed\n\nThe review did not finish, see the workflow logs.\n' "$MARKER" > "$summary"
+          comment=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate \
+            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$MARKER\"))) | .id" | head -n1)
+          payload=$(jq -n --rawfile body "$summary" '{ body: $body }')
+          if [ -n "$comment" ]; then
+            echo "$payload" | gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$comment" --input - > /dev/null
+          else
+            echo "$payload" | gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --input - > /dev/null
+          fi
+      - name: Fail when the review found problems
+        if: steps.review.outcome != 'success'
+        run: exit 1
+
+  catalog-ok:
+    name: Catalog ok
+    needs: [review]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require every needed job to pass
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          echo "$NEEDS" | jq -e 'all(.[]; .result == "success")' > /dev/null

@@ -33,6 +33,20 @@ export function ConnectorIcon({ name, icon, size = "md" }: ConnectorIconProps) {
       />
     );
 
+  if (icon.startsWith("https://"))
+    return (
+      <span aria-hidden className={cn("flex shrink-0 items-center justify-center bg-muted", sizes.tile)}>
+        <img
+          src={icon}
+          alt=""
+          loading="lazy"
+          referrerPolicy="no-referrer"
+          onError={() => setFailed(true)}
+          className={cn("object-contain", sizes.image)}
+        />
+      </span>
+    );
+
   if (icon.startsWith("/"))
     return (
       <span aria-hidden className={cn("flex shrink-0 items-center justify-center bg-muted", sizes.tile)}>

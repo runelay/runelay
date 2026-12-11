@@ -41,6 +41,7 @@ jobs:
             api:
               - *shared
               - "apps/api/**"
+              - "catalog/**"
             desktop:
               - "desktop/**"
               - ".github/workflows/ci.yml"

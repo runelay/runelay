@@ -16,6 +16,7 @@
     "dev": "bun --filter @runelay/api --filter @runelay/web dev",
     "start": "bun --filter @runelay/api start",
     "seed": "bun --filter @runelay/api seed",
+    "catalog:build": "bun --filter @runelay/api catalog:build",
     "check": "biome check --write .",
     "lint": "biome lint .",
     "format": "biome format --write .",

@@ -8,7 +8,9 @@
     "start": "bun src/index.ts",
     "typecheck": "tsc --noEmit",
     "seed": "bun --env-file=../../.env src/scripts/seed.ts",
-    "test": "bun test --coverage"
+    "test": "bun test --coverage",
+    "catalog:build": "bun src/scripts/catalog-build.ts",
+    "catalog:check": "bun src/scripts/catalog-build.ts --check"
   },
   "dependencies": {
     "@better-auth/api-key": "1.7.29",
