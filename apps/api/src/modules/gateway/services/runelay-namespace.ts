@@ -1,8 +1,12 @@
 import {
+  addConnectionToolSchema,
   type BulkUpdateView,
+  catalogQuerySchema,
   contextSearchSchema,
   createPolicySchema,
+  detectSourceAuthSchema,
   fail,
+  installCatalogToolSchema,
   type ListMemoriesInput,
   listApprovalsSchema,
   MEMORY_FOLDER_NONE,
@@ -18,6 +22,7 @@ import {
   type Result,
   readSecretSchema,
   recordIdSchema,
+  removeConnectionToolSchema,
   skillFileSchema,
   skillSlugSchema,
   skillWriteSchema,
@@ -30,6 +35,12 @@ import { RESERVED_SOURCES } from "@/modules/activity/constants/activity.constant
 import { recordToolCall } from "@/modules/activity/repositories/activity.repository";
 import { searchContext } from "@/modules/context/services/context.service";
 import { CODEMODE_MESSAGES, LIST_SECRETS_TOOL, READ_SECRET_TOOL } from "@/modules/gateway/constants/codemode.constants";
+import {
+  addConnection,
+  installCatalog,
+  removeConnection,
+  searchCatalog,
+} from "@/modules/gateway/services/agent-connections.service";
 import type { GatewayCaller, ToolFn } from "@/modules/gateway/types/gateway.types";
 import {
   deleteMemory,
@@ -61,6 +72,7 @@ import {
   writeSkill,
   writeSkillFile,
 } from "@/modules/skills/services/skill.service";
+import { detectSourceAuth } from "@/modules/sources/services/auth-detection.service";
 import { listSourceViews } from "@/modules/sources/services/source.service";
 import { redactView } from "@/modules/sources/utils/redact-config";
 import { allowVisibility } from "@/shared/utils/visibility";
@@ -350,6 +362,36 @@ export const runelayNamespace = (caller: GatewayCaller, { allowWrites = false }:
         const views = listSourceViews(organizationId, undefined, viewerId);
         return views.error ? views : ok(views.data.map(redactView));
       },
+    ),
+    search_catalog: trackedMethod(
+      caller,
+      catalogQuerySchema,
+      () => [runelay, "search_catalog"],
+      ({ query }) => searchCatalog(organizationId, query),
+    ),
+    detect_auth: trackedMethod(
+      caller,
+      detectSourceAuthSchema,
+      () => [runelay, "detect_auth"],
+      ({ url }) => detectSourceAuth(url),
+    ),
+    install_catalog: trackedMethod(
+      caller,
+      installCatalogToolSchema,
+      () => [runelay, "install_catalog"],
+      (input) => writeOnly(allowWrites, "install_catalog", () => installCatalog(caller, input)),
+    ),
+    add_connection: trackedMethod(
+      caller,
+      addConnectionToolSchema,
+      () => [runelay, "add_connection"],
+      (input) => writeOnly(allowWrites, "add_connection", () => addConnection(caller, input)),
+    ),
+    remove_connection: trackedMethod(
+      caller,
+      removeConnectionToolSchema,
+      () => [runelay, "remove_connection"],
+      ({ name }) => writeOnly(allowWrites, "remove_connection", () => removeConnection(caller, name)),
     ),
   };
 };
