@@ -38,5 +38,6 @@ export const activityMessages: MessagesShape<typeof ptBR> = {
     emptyFilteredTitle: "Nothing with these filters",
     emptyFilteredDescription: "Try another agent, connector or status.",
     failed: "Failed",
+    cached: "cache",
   },
 };

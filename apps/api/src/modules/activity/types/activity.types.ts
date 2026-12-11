@@ -4,6 +4,7 @@ export interface ToolCallRecord {
   source: string;
   tool: string;
   ok: boolean;
+  cached?: boolean;
   durationMs: number;
 }
 

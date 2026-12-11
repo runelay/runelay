@@ -5,6 +5,7 @@ import type {
   addConnectionToolSchema,
   bulkSourceContextSchema,
   bulkSourceVisibilitySchema,
+  CACHE_TTL_SECONDS,
   connectionSecretRefSchema,
   createSourceSchema,
   detectSourceAuthSchema,
@@ -24,6 +25,7 @@ import type {
   updateSourceSchema,
 } from "./source.schema";
 
+export type CacheTtlSeconds = (typeof CACHE_TTL_SECONDS)[number];
 export type SourceConfig = z.infer<typeof sourceConfigSchema>;
 export type McpRemoteConfig = z.infer<typeof mcpRemoteConfigSchema>;
 export type StdioConfig = z.infer<typeof stdioConfigSchema>;
@@ -87,6 +89,7 @@ export interface SourceView {
   visibility: Visibility;
   ownerId: string | null;
   context: SourceContextView;
+  cacheTtlSeconds: CacheTtlSeconds;
   google?: GoogleAccountView;
 }
 

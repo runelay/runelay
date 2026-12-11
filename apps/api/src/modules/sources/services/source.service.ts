@@ -25,6 +25,7 @@ import {
   insertSource,
   isSourceHidden,
   renameSource,
+  updateCacheTtl,
   updateEnabled,
   updateOAuth,
   updateSourceOwner,
@@ -37,6 +38,7 @@ import { checkSourcePolicy } from "@/modules/sources/services/source-policy.serv
 import type { OAuthState, SourceKey } from "@/modules/sources/types/source.types";
 import type { SourceActor } from "@/modules/sources/types/source-policy.types";
 import { endpointOf, restoreHiddenSecrets } from "@/modules/sources/utils/redact-config";
+import { clearToolCache } from "@/modules/tool-cache/services/tool-cache.service";
 import { importSizeQuota } from "@/shared/quota";
 import { allowPrivatize, allowVisibility, canPrivatizeShared, ownerFor } from "@/shared/utils/visibility";
 
@@ -132,6 +134,7 @@ export const createSource = async (
     const owned = updateSourceOwner({ organizationId, name: input.name }, owner);
     if (owned.error) return owned;
   }
+  if (input.cacheTtlSeconds !== undefined) updateCacheTtl(key, input.cacheTtlSeconds);
   if (oauth) updateOAuth({ organizationId, name: input.name }, oauth);
   if (input.oauthClient && OWN_CLIENT_KINDS.has(input.config.kind)) {
     updateOAuth(
@@ -228,6 +231,8 @@ export const updateSource = async (
     const stored = updateOAuth(target, { ...clearedLogin(kind), customClient });
     if (stored.error) return stored;
   }
+  if (input.cacheTtlSeconds !== undefined) updateCacheTtl(target, input.cacheTtlSeconds);
+  clearToolCache(target);
   if (input.enabled !== undefined) {
     const toggled = updateEnabled(target, input.enabled);
     if (toggled.error) return toggled;
@@ -238,9 +243,10 @@ export const updateSource = async (
     if (owned.error) return owned;
   }
   const renameOnly = input.config === undefined && input.enabled === undefined && input.oauthClient === undefined;
-  const visibilityOnly = renameOnly && target.name === key.name && input.visibility !== undefined;
+  const settingsOnly =
+    renameOnly && target.name === key.name && (input.visibility !== undefined || input.cacheTtlSeconds !== undefined);
   if (input.enabled === false) await disconnectSource(target);
-  else if (!visibilityOnly && (!renameOnly || current.data.enabled)) await connectSource(target);
+  else if (!settingsOnly && (!renameOnly || current.data.enabled)) await connectSource(target);
   return findSourceView(target, viewerId);
 };
 

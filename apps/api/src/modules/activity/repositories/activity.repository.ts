@@ -15,14 +15,15 @@ import { EMPTY_TOTALS, RANKING_LIMIT, RESERVED_SOURCES } from "@/modules/activit
 import type { ActivityTotalsRow, OnboardingRow, ToolCallRecord } from "@/modules/activity/types/activity.types";
 import { likePattern } from "@/shared/utils/like-pattern";
 
-export const recordToolCall = ({ organizationId, apiKeyId, source, tool, ok, durationMs }: ToolCallRecord) =>
+export const recordToolCall = ({ organizationId, apiKeyId, source, tool, ok, cached, durationMs }: ToolCallRecord) =>
   attemptSync(
     () =>
       db
         .query(
-          "INSERT INTO tool_calls (organization_id, api_key_id, source, tool, ok, duration_ms) VALUES (?, ?, ?, ?, ?, ?)",
+          `INSERT INTO tool_calls (organization_id, api_key_id, source, tool, ok, cached, duration_ms)
+           VALUES (?, ?, ?, ?, ?, ?, ?)`,
         )
-        .run(organizationId, apiKeyId, source, tool, ok ? 1 : 0, Math.round(durationMs)),
+        .run(organizationId, apiKeyId, source, tool, ok ? 1 : 0, cached ? 1 : null, Math.round(durationMs)),
     "STORAGE_FAILED",
   );
 
@@ -165,8 +166,11 @@ export const listActivityCalls = (
     const total =
       db.query<{ total: number }, typeof params>(`SELECT COUNT(*) AS total ${CALLS_FILTER}`).get(params)?.total ?? 0;
     const rows = db
-      .query<Omit<ActivityCallView, "ok"> & { ok: 0 | 1 }, typeof params & { limit: number; cursor: number }>(
-        `SELECT t.id, t.source, t.tool, t.ok, t.duration_ms AS durationMs, t.created_at AS createdAt,
+      .query<
+        Omit<ActivityCallView, "ok" | "cached"> & { ok: 0 | 1; cached: 1 | null },
+        typeof params & { limit: number; cursor: number }
+      >(
+        `SELECT t.id, t.source, t.tool, t.ok, t.cached, t.duration_ms AS durationMs, t.created_at AS createdAt,
            t.api_key_id AS keyId, k.name AS keyName
          ${CALLS_FILTER} ORDER BY t.created_at DESC, t.id DESC LIMIT $limit OFFSET $cursor`,
       )
@@ -177,7 +181,7 @@ export const listActivityCalls = (
   const { total, rows } = result.data;
   const next = cursor + rows.length;
   return ok({
-    items: rows.map((row) => ({ ...row, ok: row.ok === 1 })),
+    items: rows.map((row) => ({ ...row, ok: row.ok === 1, cached: row.cached === 1 })),
     total,
     nextCursor: next < total ? next : null,
   });
