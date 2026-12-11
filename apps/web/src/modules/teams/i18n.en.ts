@@ -19,12 +19,6 @@ export const teamsMessages: MessagesShape<typeof ptBR> = {
     changedPrivate: "Only you can see it now.",
     lockedHint: "Your role can't make a team item private.",
   },
-  upsell: {
-    title: "Teams comes with the license",
-    description: "Activate the license to invite people and choose what's shared with the team or kept to you.",
-    short: "Available with the license.",
-    action: "Activate license",
-  },
   members: {
     title: "Members",
     description: "People in the {name} team.",

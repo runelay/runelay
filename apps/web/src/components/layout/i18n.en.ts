@@ -36,7 +36,6 @@ export const layoutMessages: MessagesShape<typeof ptBR> = {
     profile: "Profile",
     preferences: "Preferences",
     about: "About",
-    license: "License",
   },
   shell: {
     menu: "Menu",

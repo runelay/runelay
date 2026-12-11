@@ -13,11 +13,9 @@ import { Select } from "@/components/ui/form/select";
 import { useT } from "@/lib/i18n";
 import { type RawSearch, searchEnum, searchString, searchValidator } from "@/lib/search-params";
 import { meQuery } from "@/modules/auth/api/session.api";
-import { licenseQuery } from "@/modules/system/api/system.api";
 import { rolesQuery } from "@/modules/teams/api/teams.api";
 import { CreateInvitationDialog } from "@/modules/teams/components/create-invitation-dialog";
 import { MemberTable } from "@/modules/teams/components/member-table";
-import { TeamUpsell } from "@/modules/teams/components/team-upsell";
 import { useCan } from "@/modules/teams/hooks/use-can";
 
 const validateSearch = searchValidator((search: RawSearch) => ({
@@ -27,13 +25,8 @@ const validateSearch = searchValidator((search: RawSearch) => ({
 
 export const Route = createFileRoute("/_app/members/")({
   validateSearch,
-  loader: async ({ context: { queryClient } }) => {
-    const [, license] = await Promise.all([
-      queryClient.ensureQueryData(meQuery),
-      queryClient.ensureQueryData(licenseQuery),
-    ]);
-    if (license.licensed) await queryClient.ensureQueryData(rolesQuery);
-  },
+  loader: ({ context: { queryClient } }) =>
+    Promise.all([queryClient.ensureQueryData(meQuery), queryClient.ensureQueryData(rolesQuery)]),
   pendingComponent: ListSkeleton,
   errorComponent: RouteError,
   component: MembersPage,
@@ -44,7 +37,6 @@ function MembersPage() {
   const { q = "", status = "all" } = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
   const { data: me } = useSuspenseQuery(meQuery);
-  const { data: license } = useSuspenseQuery(licenseQuery);
   const canInvite = useCan("members.invite");
   const [inviting, setInviting] = useState(false);
   const statuses = TEAM_ENTRY_STATUSES.map((value) => ({ value, label: t(`teams.members.status.${value}`) }));
@@ -58,7 +50,6 @@ function MembersPage() {
         title={t("teams.members.title")}
         description={t("teams.members.description", { name: me.organization.name })}
         actions={
-          license.licensed &&
           canInvite && (
             <Button size="sm" onClick={() => setInviting(true)}>
               <HugeiconsIcon icon={UserAdd01Icon} strokeWidth={1.8} />
@@ -67,31 +58,25 @@ function MembersPage() {
           )
         }
       />
-      {license.licensed ? (
-        <>
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <SearchField
-              value={q}
-              placeholder={t("teams.members.search")}
-              onSearch={(value) => filterBy({ q: value || undefined })}
-              className="sm:max-w-xs"
-            />
-            {canInvite && (
-              <Select
-                options={statuses}
-                value={status}
-                onChange={(value) => filterBy({ status: value === "all" ? undefined : value })}
-                label={t("teams.members.statusLabel")}
-                className="sm:w-44"
-              />
-            )}
-          </div>
-          <MemberTable me={me} filter={{ query: q, status }} />
-          {canInvite && <CreateInvitationDialog open={inviting} onOpenChange={setInviting} />}
-        </>
-      ) : (
-        <TeamUpsell />
-      )}
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+        <SearchField
+          value={q}
+          placeholder={t("teams.members.search")}
+          onSearch={(value) => filterBy({ q: value || undefined })}
+          className="sm:max-w-xs"
+        />
+        {canInvite && (
+          <Select
+            options={statuses}
+            value={status}
+            onChange={(value) => filterBy({ status: value === "all" ? undefined : value })}
+            label={t("teams.members.statusLabel")}
+            className="sm:w-44"
+          />
+        )}
+      </div>
+      <MemberTable me={me} filter={{ query: q, status }} />
+      {canInvite && <CreateInvitationDialog open={inviting} onOpenChange={setInviting} />}
     </section>
   );
 }

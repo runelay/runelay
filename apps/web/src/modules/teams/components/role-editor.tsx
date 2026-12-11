@@ -17,7 +17,6 @@ import { UI_REDUCED_MOTION, UI_SPRING } from "@/components/ui/display/spring";
 import { useT } from "@/lib/i18n";
 import { CROSSFADE } from "@/lib/motion";
 import { roleLabel } from "@/modules/teams/utils/role-label";
-import { LicenseUpsell } from "./license-upsell";
 import { PermissionGroup } from "./permission-group";
 import { RoleAppearancePicker } from "./role-appearance-picker";
 
@@ -33,7 +32,6 @@ interface RoleEditorProps {
   draft: boolean;
   editable: boolean;
   canDuplicate: boolean;
-  licensed: boolean;
   collapsed: ReadonlySet<string>;
   focusName: boolean;
   onCollapsedChange: (collapsed: ReadonlySet<string>) => void;
@@ -60,7 +58,6 @@ export function RoleEditor({
   draft,
   editable,
   canDuplicate,
-  licensed,
   collapsed,
   focusName,
   onCollapsedChange,
@@ -189,9 +186,7 @@ export function RoleEditor({
               <HugeiconsIcon icon={Copy01Icon} strokeWidth={1.8} />
               {t("teams.rolesPage.duplicate")}
             </Button>
-          ) : (
-            !licensed && <LicenseUpsell />
-          )
+          ) : null
         ) : editable ? (
           <div className="flex items-center gap-2">
             <AnimatePresence initial={false} mode="popLayout">
@@ -215,9 +210,7 @@ export function RoleEditor({
               </Button>
             </m.div>
           </div>
-        ) : (
-          !licensed && <LicenseUpsell />
-        )}
+        ) : null}
       </footer>
     </div>
   );

@@ -10,7 +10,6 @@ import { useT } from "@/lib/i18n";
 import { CROSSFADE } from "@/lib/motion";
 import { type RawSearch, searchString, searchValidator } from "@/lib/search-params";
 import { meQuery } from "@/modules/auth/api/session.api";
-import { licenseQuery } from "@/modules/system/api/system.api";
 import { rolesQuery } from "@/modules/teams/api/teams.api";
 import { RoleEditor, type RoleForm } from "@/modules/teams/components/role-editor";
 import { RoleList } from "@/modules/teams/components/role-list";
@@ -24,11 +23,7 @@ const validateSearch = searchValidator((search: RawSearch) => ({ role: searchStr
 export const Route = createFileRoute("/_app/members/roles")({
   validateSearch,
   loader: ({ context: { queryClient } }) =>
-    Promise.all([
-      queryClient.ensureQueryData(meQuery),
-      queryClient.ensureQueryData(licenseQuery),
-      queryClient.ensureQueryData(rolesQuery),
-    ]),
+    Promise.all([queryClient.ensureQueryData(meQuery), queryClient.ensureQueryData(rolesQuery)]),
   pendingComponent: RolesSkeleton,
   errorComponent: RouteError,
   component: RolesPage,
@@ -42,14 +37,12 @@ function RolesPage() {
   const { role: selectedId } = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
   const { data: me } = useSuspenseQuery(meQuery);
-  const { data: license } = useSuspenseQuery(licenseQuery);
   const { data: roles } = useSuspenseQuery(rolesQuery);
   const canManage = useCan("roles.manage");
-  const editable = license.licensed && canManage;
   const save = useSaveRole();
   const [collapsed, setCollapsed] = useState(NO_COLLAPSED);
   const [focusName, setFocusName] = useState(false);
-  const drafting = editable && selectedId === NEW_ROLE_ID;
+  const drafting = canManage && selectedId === NEW_ROLE_ID;
   const selected = drafting
     ? NEW_ROLE
     : (roles.find((role) => role.id === selectedId || roleKey(role.id) === selectedId) ?? roles[0] ?? NEW_ROLE);
@@ -91,9 +84,8 @@ function RolesPage() {
           <RoleList
             roles={listed}
             selectedKey={selectedKey}
-            editable={editable}
+            editable={canManage}
             canManage={canManage}
-            licensed={license.licensed}
             onSelect={(role) => select(role.id)}
             onDuplicate={duplicate}
             onEdit={edit}
@@ -112,9 +104,8 @@ function RolesPage() {
               <RoleEditor
                 role={selected}
                 draft={drafting}
-                editable={editable && !selected.builtIn}
-                canDuplicate={editable}
-                licensed={license.licensed}
+                editable={canManage && !selected.builtIn}
+                canDuplicate={canManage}
                 collapsed={collapsed}
                 focusName={focusName}
                 onCollapsedChange={setCollapsed}

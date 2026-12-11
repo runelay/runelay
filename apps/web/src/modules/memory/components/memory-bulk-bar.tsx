@@ -1,7 +1,6 @@
 import { Delete02Icon, FolderTransferIcon, SquareLock02Icon, UserGroupIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { MemoryFolderView, Visibility } from "@runelay/shared";
-import { useQuery } from "@tanstack/react-query";
 import { m } from "motion/react";
 import { useState } from "react";
 import { Button } from "@/components/ui/action/button";
@@ -11,8 +10,6 @@ import { useT } from "@/lib/i18n";
 import { useDeleteMemories } from "@/modules/memory/hooks/use-delete-memories";
 import { useMoveMemories } from "@/modules/memory/hooks/use-move-memories";
 import { useSetMemoriesVisibility } from "@/modules/memory/hooks/use-set-memories-visibility";
-import { licenseQuery } from "@/modules/system/api/system.api";
-import { LicenseUpsell } from "@/modules/teams/components/license-upsell";
 import { useCan } from "@/modules/teams/hooks/use-can";
 import { useCanPrivatize } from "@/modules/teams/hooks/use-can-privatize";
 import { MemoryFolderPicker } from "./memory-folder-picker";
@@ -25,7 +22,6 @@ interface MemoryBulkBarProps {
 
 export function MemoryBulkBar({ slugs, folders, onDone }: MemoryBulkBarProps) {
   const t = useT();
-  const { data: license } = useQuery(licenseQuery);
   const move = useMoveMemories();
   const visibility = useSetMemoriesVisibility();
   const canPrivatize = useCanPrivatize("memories");
@@ -64,21 +60,15 @@ export function MemoryBulkBar({ slugs, folders, onDone }: MemoryBulkBarProps) {
           </Button>
         }
       />
-      {license?.licensed ? (
-        <>
-          <Button variant="ghost" size="sm" onClick={() => changeVisibility("shared")}>
-            <HugeiconsIcon icon={UserGroupIcon} strokeWidth={1.6} />
-            {t("teams.bulk.share")}
-          </Button>
-          {canPrivatize && (
-            <Button variant="ghost" size="sm" onClick={() => changeVisibility("private")}>
-              <HugeiconsIcon icon={SquareLock02Icon} strokeWidth={1.6} />
-              {t("teams.bulk.makePrivate")}
-            </Button>
-          )}
-        </>
-      ) : (
-        <LicenseUpsell className="px-2" />
+      <Button variant="ghost" size="sm" onClick={() => changeVisibility("shared")}>
+        <HugeiconsIcon icon={UserGroupIcon} strokeWidth={1.6} />
+        {t("teams.bulk.share")}
+      </Button>
+      {canPrivatize && (
+        <Button variant="ghost" size="sm" onClick={() => changeVisibility("private")}>
+          <HugeiconsIcon icon={SquareLock02Icon} strokeWidth={1.6} />
+          {t("teams.bulk.makePrivate")}
+        </Button>
       )}
       {canDelete && (
         <ConfirmPopover
