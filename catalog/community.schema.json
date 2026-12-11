@@ -1,0 +1,174 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{1,40}$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40
+    },
+    "description": {
+      "type": "object",
+      "properties": {
+        "en": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 90
+        },
+        "pt-BR": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 90
+        }
+      },
+      "required": [
+        "en",
+        "pt-BR"
+      ],
+      "additionalProperties": false
+    },
+    "url": {
+      "type": "string",
+      "maxLength": 300,
+      "pattern": "^https:\\/\\/\\S+$"
+    },
+    "auth": {
+      "type": "string",
+      "enum": [
+        "none",
+        "api_key",
+        "oauth"
+      ]
+    },
+    "tokenUrl": {
+      "anyOf": [
+        {
+          "type": "string",
+          "maxLength": 300,
+          "pattern": "^https:\\/\\/\\S+$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "icon": {
+      "anyOf": [
+        {
+          "type": "string",
+          "maxLength": 300,
+          "allOf": [
+            {
+              "pattern": "^https:\\/\\/\\S+$"
+            },
+            {
+              "pattern": "^https:\\/\\/[^?#\\s]+\\.(?:svg|png|webp)(?:[?#]\\S*)?$"
+            }
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "productivity",
+        "dev",
+        "data",
+        "design",
+        "marketing",
+        "sales",
+        "finance",
+        "support",
+        "ai",
+        "other"
+      ]
+    },
+    "homepage": {
+      "anyOf": [
+        {
+          "type": "string",
+          "maxLength": 300,
+          "pattern": "^https:\\/\\/\\S+$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "repository": {
+      "anyOf": [
+        {
+          "type": "string",
+          "maxLength": 300,
+          "pattern": "^https:\\/\\/\\S+$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "tools": {
+      "maxItems": 200,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 128
+      }
+    },
+    "submittedBy": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "github": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9-]{1,39}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "addedAt": {
+      "type": "string",
+      "format": "date",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "description",
+    "url",
+    "auth",
+    "category",
+    "tools",
+    "submittedBy",
+    "addedAt"
+  ],
+  "additionalProperties": false,
+  "title": "runelay community catalog entry",
+  "description": "A remote MCP server listed in the Community section of the runelay catalog."
+}
