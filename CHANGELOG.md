@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Telemetry
+
+- Self-hosted servers send an anonymous ping (instance id, version, platform, OS and CPU) to runelay cloud shortly after starting and once a day. Turn it off in Settings → Server, with `RUNELAY_TELEMETRY=0` or with `DO_NOT_TRACK=1`. See the README for exactly what is sent.
+
 ## v1.2.3
 
 ### Read cache
