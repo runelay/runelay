@@ -24,6 +24,8 @@ export const layoutMessages = {
     apiKeys: "Chaves de API",
     setupAgents: "Configurar agentes",
     secrets: "Segredos",
+    approvals: "Aprovações",
+    policies: "Políticas",
     organization: "Organização",
     members: "Membros",
     roles: "Cargos",

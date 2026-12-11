@@ -1,13 +1,17 @@
 import type { SourceStatus } from "@runelay/shared";
 
 export const BUILTIN_NAMESPACES = {
-  runelay: "the user's memories, skills, connections and the secrets granted to this API key",
+  runelay:
+    "the user's memories, skills, connections, tool policies, approval requests and the secrets granted to this API key",
   codemode: "search({ query }) finds methods anywhere; describe({ path }) returns their TypeScript types",
 } as const;
 
 export const RESULT_TYPE = [
   "type Result<T = unknown> = Promise<{ data: T; error: null } | { data: null; error: { code: string; message: string } }>;",
   'type MemoryType = "user" | "feedback" | "project" | "reference";',
+  'type PolicyCondition = { path: string; op: "eq" | "neq" | "gt" | "gte" | "lt" | "lte" | "contains" | "exists"; value?: string | number | boolean | null };',
+  'type PolicyView = { id: string; name: string; source: string; tool: string; action: "allow" | "deny" | "approve"; conditions: PolicyCondition[]; position: number; enabled: boolean; createdBy: string | null; createdAt: string; updatedAt: string };',
+  'type ApprovalView = { id: string; policyId: string; policyName: string | null; source: string; tool: string; args: unknown; argsHash: string; requestedBy: string | null; requesterName: string | null; requesterEmail: string | null; apiKeyId: string | null; apiKeyName: string | null; status: "pending" | "approved" | "denied" | "used" | "expired"; decidedBy: string | null; deciderName: string | null; deciderApiKeyId: string | null; deciderApiKeyName: string | null; decidedAt: string | null; reason: string | null; expiresAt: string; createdAt: string };',
   'type MemoryView = { slug: string; name: string; description: string; type: MemoryType; body: string; pinned: boolean; visibility: "shared" | "private"; folderId: string | null; links: string[]; backlinks: string[]; brokenLinks: string[]; linkCount: number; backlinkCount: number; createdAt: string; updatedAt: string };',
 ].join("\n");
 
@@ -98,6 +102,36 @@ export const RUNELAY_METHODS: Record<string, { description: string; signature: s
       "Names of the secrets granted to this API key, newest value change in updatedAt. Never returns values; works in plain execute. Read a value with read_secret inside execute_write.",
     signature: "(): Result<Array<{ name: string; updatedAt: string }>>",
   },
+  list_policies: {
+    description:
+      'Tool policies checked before every connector call, in order: the first enabled one that matches source and tool (exact, prefix ending in *, or "*") and all its conditions decides allow, deny or approve.',
+    signature: "(): Result<PolicyView[]>",
+  },
+  create_policy: {
+    description:
+      "Create a tool policy; position defaults to the end. Needs the role permissions to manage policies and to configure them through agents. Only inside execute_write.",
+    signature:
+      '(args: { name: string; source: string; tool: string; action: "allow" | "deny" | "approve"; conditions?: PolicyCondition[]; position?: number; enabled?: boolean }): Result<PolicyView>',
+  },
+  update_policy: {
+    description: "Change some fields of a tool policy. Same permissions as create_policy. Only inside execute_write.",
+    signature:
+      '(args: { id: string; name?: string; source?: string; tool?: string; action?: "allow" | "deny" | "approve"; conditions?: PolicyCondition[]; position?: number; enabled?: boolean }): Result<PolicyView>',
+  },
+  delete_policy: {
+    description: "Delete a tool policy. Same permissions as create_policy. Only inside execute_write.",
+    signature: "(args: { id: string }): Result<null>",
+  },
+  list_approvals: {
+    description:
+      'Approval requests opened by approve policies, newest first, page by page; status "history" lists every decided one. Without the permission to decide, only your own requests.',
+    signature:
+      '(args?: { status?: "pending" | "approved" | "denied" | "used" | "expired" | "history"; cursor?: number; limit?: number }): Result<{ items: ApprovalView[]; total: number; nextCursor: number | null }>',
+  },
+  read_approval: {
+    description: "One approval request with its arguments and who decided it.",
+    signature: "(args: { id: string }): Result<ApprovalView>",
+  },
   list_connections: {
     description: "Every connected account with status and tool count.",
     signature:
@@ -162,4 +196,4 @@ export const CODEMODE_MESSAGES = {
 };
 
 export const EXECUTE_WRITE_INTRO =
-  "Same as execute, but connector methods that send, create, change or delete data are allowed, and so are runelay.read_secret, update_memory, delete_memory, delete_skill and create_folder. Use it only for the step that changes something or needs a secret, after the user asked for it, so the client can ask for approval.";
+  "Same as execute, but connector methods that send, create, change or delete data are allowed, and so are runelay.read_secret, update_memory, delete_memory, delete_skill, create_folder, create_policy, update_policy and delete_policy. Use it only for the step that changes something or needs a secret, after the user asked for it, so the client can ask for approval.";

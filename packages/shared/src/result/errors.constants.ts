@@ -49,4 +49,8 @@ export const ERROR_CATALOG = {
   INVITATION_NOT_FOUND: { status: 404, message: "Convite não encontrado ou revogado." },
   ROLE_NOT_FOUND: { status: 404, message: "Cargo não encontrado neste time." },
   INVITATION_EXPIRED: { status: 410, message: "Este convite expirou. Peça um link novo a quem administra o time." },
+  APPROVAL_REQUIRED: { status: 403, message: "Esta chamada precisa de aprovação humana." },
+  POLICY_NOT_FOUND: { status: 404, message: "Política não encontrada." },
+  APPROVAL_NOT_FOUND: { status: 404, message: "Pedido de aprovação não encontrado." },
+  CONFLICT: { status: 409, message: "Este pedido já foi decidido ou expirou." },
 } as const satisfies Record<string, { status: number; message: string }>;

@@ -1,0 +1,43 @@
+export const approvalsMessages = {
+  title: "Aprovações",
+  description:
+    "Registro das chamadas de agente que uma política mandou esperar por uma pessoa: o que foi pedido, por qual chave e o que foi decidido.",
+  ownDescription: "Registro dos seus pedidos de aprovação e do que foi decidido em cada um.",
+  tabs: {
+    label: "Filtrar pedidos",
+    pending: "Pendentes",
+    history: "Histórico",
+  },
+  empty: {
+    pendingTitle: "Nada esperando",
+    pendingDescription: "Quando uma política pedir aprovação, a chamada aparece aqui.",
+    historyTitle: "Nenhum pedido decidido",
+    historyDescription: "Pedidos aprovados, recusados, usados ou expirados ficam aqui.",
+  },
+  status: {
+    pending: "Pendente",
+    approved: "Aprovado",
+    denied: "Recusado",
+    used: "Usado",
+    expired: "Expirado",
+  },
+  unknownPerson: "Pessoa removida",
+  viaKey: "por chave de API",
+  viaNamedKey: "pela chave {key}",
+  noKey: "sem chave",
+  requestedAgo: "{person} · {age}",
+  detail: {
+    back: "Todos os pedidos",
+    arguments: "Argumentos",
+    policy: "Política",
+    deletedPolicy: "Política excluída",
+    requestedBy: "Pedido por",
+    apiKey: "Chave de API",
+    requestedAt: "Pedido em",
+    expiresAt: "Expira em",
+    decidedBy: "Decidido por",
+    decidedThroughKey: "{person} · pela chave de API {key}",
+    decidedAt: "Decidido em",
+    reason: "Motivo",
+  },
+};

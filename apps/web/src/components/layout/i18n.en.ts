@@ -27,6 +27,8 @@ export const layoutMessages: MessagesShape<typeof ptBR> = {
     apiKeys: "API keys",
     setupAgents: "Set up agents",
     secrets: "Secrets",
+    approvals: "Approvals",
+    policies: "Policies",
     organization: "Organization",
     members: "Members",
     roles: "Roles",

@@ -128,6 +128,7 @@ export const teamsMessages: MessagesShape<typeof ptBR> = {
     connections: "Connections",
     context: "Context",
     access: "Access",
+    governance: "Policies and approvals",
   },
   permissions: {
     members: {
@@ -161,6 +162,20 @@ export const teamsMessages: MessagesShape<typeof ptBR> = {
     },
     apiKeys: {
       manage: { label: "Manage API keys", description: "See and revoke other people's keys." },
+    },
+    policies: {
+      manage: { label: "Manage policies", description: "Create, edit and delete the rules checked before tool calls." },
+      agent: {
+        label: "Configure policies through agents",
+        description: "Change policies with an API key or MCP too. Also needs Manage policies.",
+      },
+    },
+    approvals: {
+      decide: { label: "Decide approvals", description: "Approve or deny agent calls that a policy held." },
+      agent: {
+        label: "Approve from the agent client (Claude Code, Cursor, Codex)",
+        description: "Approve or deny with an API key or MCP too, not only in the panel. Also needs Decide approvals.",
+      },
     },
   },
   invite: {

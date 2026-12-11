@@ -41,6 +41,10 @@ export const errorMessages = {
     INVITATION_NOT_FOUND: "Convite não encontrado ou revogado.",
     ROLE_NOT_FOUND: "Cargo não encontrado neste time.",
     INVITATION_EXPIRED: "Este convite expirou. Peça um link novo a quem administra o time.",
+    APPROVAL_REQUIRED: "Esta chamada precisa de aprovação humana.",
+    POLICY_NOT_FOUND: "Política não encontrada.",
+    APPROVAL_NOT_FOUND: "Pedido de aprovação não encontrado.",
+    CONFLICT: "Este pedido já foi decidido ou expirou.",
   },
   known: {
     keyBeforeVault: "Essa chave foi criada antes do cofre e não pode ser recuperada.",
@@ -48,6 +52,9 @@ export const errorMessages = {
     updateForbidden: "Só donos e admins podem atualizar o runelay.",
     stdioDisabled: "Conexões por comando local estão desligadas neste servidor (RUNELAY_ENABLE_STDIO).",
     stdioForbidden: "Só owner ou admin, logado no painel, cria conexão por comando local.",
+    approvalAgentForbidden: "Para decidir por chave de API, o cargo precisa da permissão de aprovar pelo agente.",
+    policyAgentForbidden:
+      "Para mudar políticas por chave de API, o cargo precisa da permissão de configurar pelo agente.",
   },
   validation: {
     slug: "Use letras minúsculas, números e hífen",
@@ -56,5 +63,6 @@ export const errorMessages = {
     reservedName: "Esse nome é reservado",
     configOrEnabled: "Envie config ou enabled",
     tokenRequired: "Envie accessToken ou refreshToken",
+    policyPath: "Use um caminho com pontos, como amount ou customer.id",
   },
 };

@@ -1,8 +1,10 @@
 import {
   type BulkUpdateView,
   contextSearchSchema,
+  createPolicySchema,
   fail,
   type ListMemoriesInput,
+  listApprovalsSchema,
   MEMORY_FOLDER_NONE,
   type MemoryListToolInput,
   type MemoryUpdateToolInput,
@@ -15,10 +17,12 @@ import {
   ok,
   type Result,
   readSecretSchema,
+  recordIdSchema,
   skillFileSchema,
   skillSlugSchema,
   skillWriteSchema,
   type TeamPermission,
+  updatePolicyToolSchema,
   type Visibility,
 } from "@runelay/shared";
 import { z } from "zod";
@@ -45,6 +49,10 @@ import {
   resolveMemoryFolder,
 } from "@/modules/memory-folders/services/memory-folder.service";
 import { ensurePermission } from "@/modules/organizations/services/permission.service";
+import { POLICY_WRITE_ACCESS } from "@/modules/policies/constants/policy.constants";
+import { getApproval, listApprovals } from "@/modules/policies/services/approval.service";
+import { ensureGovernance } from "@/modules/policies/services/governance-access.service";
+import { createPolicy, deletePolicy, listPolicies, updatePolicy } from "@/modules/policies/services/policy.service";
 import { listGrantedSecrets, readGrantedSecret } from "@/modules/secrets/services/secret.service";
 import {
   deleteSkill,
@@ -159,6 +167,17 @@ const updateMemories = (
 
 const privateImport = (items: { visibility?: Visibility }[]): Visibility | undefined =>
   items.some(({ visibility }) => visibility === "private") ? "private" : undefined;
+
+const policyWrite = <T>(
+  { organizationId, viewerId }: GatewayCaller,
+  allowWrites: boolean,
+  method: string,
+  run: () => Result<T>,
+) =>
+  writeOnly(allowWrites, method, () => {
+    const allowed = ensureGovernance(organizationId, viewerId, true, POLICY_WRITE_ACCESS);
+    return allowed.error ? allowed : run();
+  });
 
 const listSecrets = ({ organizationId, apiKeyId }: GatewayCaller) =>
   apiKeyId ? listGrantedSecrets(organizationId, apiKeyId) : fail("FORBIDDEN", CODEMODE_MESSAGES.secretListNeedsKey);
@@ -285,6 +304,43 @@ export const runelayNamespace = (caller: GatewayCaller, { allowWrites = false }:
       z.object({}),
       () => [runelay, LIST_SECRETS_TOOL],
       () => listSecrets(caller),
+    ),
+    list_policies: trackedMethod(
+      caller,
+      z.object({}),
+      () => [runelay, "list_policies"],
+      () => listPolicies(organizationId),
+    ),
+    create_policy: trackedMethod(
+      caller,
+      createPolicySchema,
+      () => [runelay, "create_policy"],
+      (input) => policyWrite(caller, allowWrites, "create_policy", () => createPolicy(organizationId, input, viewerId)),
+    ),
+    update_policy: trackedMethod(
+      caller,
+      updatePolicyToolSchema,
+      () => [runelay, "update_policy"],
+      ({ id, ...fields }) =>
+        policyWrite(caller, allowWrites, "update_policy", () => updatePolicy(organizationId, id, fields)),
+    ),
+    delete_policy: trackedMethod(
+      caller,
+      recordIdSchema,
+      () => [runelay, "delete_policy"],
+      ({ id }) => policyWrite(caller, allowWrites, "delete_policy", () => deletePolicy(organizationId, id)),
+    ),
+    list_approvals: trackedMethod(
+      caller,
+      listApprovalsSchema,
+      () => [runelay, "list_approvals"],
+      (input) => listApprovals(organizationId, viewerId, input),
+    ),
+    read_approval: trackedMethod(
+      caller,
+      recordIdSchema,
+      () => [runelay, "read_approval"],
+      ({ id }) => getApproval(organizationId, viewerId, id),
     ),
     list_connections: trackedMethod(
       caller,

@@ -11,6 +11,8 @@ import {
   LockIcon,
   MagicWand01Icon,
   PlugSocketIcon,
+  PolicyIcon,
+  SecurityCheckIcon,
   ServerStack01Icon,
   Settings01Icon,
   SlidersHorizontalIcon,
@@ -92,13 +94,14 @@ export const NAV_CATEGORIES: NavCategory[] = [
     label: "layout.nav.access",
     icon: Key01Icon,
     link: linkOptions({ to: "/api-keys" }),
-    paths: ["/api-keys", "/setup"],
+    paths: ["/api-keys", "/setup", "/approvals"],
     sections: [
       {
         label: "layout.nav.agents",
         items: [
           { label: "layout.nav.apiKeys", icon: Key01Icon, link: linkOptions({ to: "/api-keys" }) },
           { label: "layout.nav.setupAgents", icon: ComputerTerminal01Icon, link: linkOptions({ to: "/setup" }) },
+          { label: "layout.nav.approvals", icon: SecurityCheckIcon, link: linkOptions({ to: "/approvals" }) },
         ],
       },
     ],
@@ -138,6 +141,7 @@ export const SETTINGS_CATEGORY = {
           icon: Building03Icon,
           link: linkOptions({ to: "/settings/organization" }),
         },
+        { label: "layout.nav.policies", icon: PolicyIcon, link: linkOptions({ to: "/settings/policies" }) },
         {
           label: "layout.nav.preferences",
           icon: SlidersHorizontalIcon,

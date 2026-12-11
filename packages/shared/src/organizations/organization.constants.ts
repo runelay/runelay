@@ -21,6 +21,10 @@ export const TEAM_PERMISSIONS = [
   "skills.write",
   "skills.delete",
   "apiKeys.manage",
+  "policies.manage",
+  "approvals.decide",
+  "policies.agent",
+  "approvals.agent",
 ] as const;
 
 export type TeamPermission = (typeof TEAM_PERMISSIONS)[number];
@@ -35,7 +39,13 @@ export const SENSITIVE_PERMISSIONS: readonly TeamPermission[] = [
   "memories.pin",
   "skills.delete",
   "apiKeys.manage",
+  "policies.manage",
+  "approvals.decide",
+  "policies.agent",
+  "approvals.agent",
 ];
+
+export const AGENT_GOVERNANCE_PERMISSIONS: readonly TeamPermission[] = ["policies.agent", "approvals.agent"];
 
 export const TEAM_PERMISSION_GROUPS = [
   { id: "team", permissions: ["members.invite", "members.manage", "roles.manage", "organization.settings"] },
@@ -61,6 +71,10 @@ export const TEAM_PERMISSION_GROUPS = [
     ],
   },
   { id: "access", permissions: ["apiKeys.manage"] },
+  {
+    id: "governance",
+    permissions: ["policies.manage", "approvals.decide", "policies.agent", "approvals.agent"],
+  },
 ] as const satisfies readonly { id: string; permissions: readonly TeamPermission[] }[];
 
 export const BUILT_IN_ROLES = ["owner", "admin", "member"] as const;
@@ -69,7 +83,7 @@ export type BuiltInRole = (typeof BUILT_IN_ROLES)[number];
 
 export const BUILT_IN_ROLE_PERMISSIONS: Record<BuiltInRole, readonly TeamPermission[]> = {
   owner: TEAM_PERMISSIONS,
-  admin: TEAM_PERMISSIONS,
+  admin: TEAM_PERMISSIONS.filter((permission) => !AGENT_GOVERNANCE_PERMISSIONS.includes(permission)),
   member: [
     "connections.create",
     "connections.edit",
