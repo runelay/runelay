@@ -15,6 +15,11 @@
 
 - The setup guide command is now `npx -y runelay setup <server>`.
 
+### Self-hosted
+
+- Self-hosted runelay is free: every feature works without a license key. The gateway no longer refuses tool calls, and teams (invitations, roles), private context, visibility and bulk actions are always available.
+- Removed the `/license` paywall, the License settings page, the team upsells, `GET`/`POST /v1/system/license`, the `RUNELAY_LICENSE` variable, the `LICENSE_REQUIRED`/`LICENSE_INVALID` errors and the desktop `runelay://activate` link. A key stored by an earlier version stays in the `settings` table, unused.
+
 ## v1.1.12
 
 ### Desktop
