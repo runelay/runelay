@@ -232,4 +232,18 @@ export const MIGRATIONS = [
   "CREATE INDEX IF NOT EXISTS tool_approvals_status ON tool_approvals (organization_id, status, created_at)",
   "CREATE INDEX IF NOT EXISTS tool_approvals_key ON tool_approvals (organization_id, source, tool, args_hash)",
   "ALTER TABLE tool_approvals ADD COLUMN decided_by_api_key_id TEXT",
+  "ALTER TABLE sources ADD COLUMN cache_ttl_seconds INTEGER",
+  "ALTER TABLE tool_calls ADD COLUMN cached INTEGER",
+  `CREATE TABLE IF NOT EXISTS tool_cache (
+    organization_id TEXT NOT NULL,
+    key TEXT NOT NULL,
+    source TEXT NOT NULL,
+    tool TEXT NOT NULL,
+    value TEXT NOT NULL,
+    expires_at TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (${SQL_NOW}),
+    PRIMARY KEY (organization_id, key)
+  )`,
+  "CREATE INDEX IF NOT EXISTS tool_cache_source ON tool_cache (organization_id, source)",
+  "CREATE INDEX IF NOT EXISTS tool_cache_expires ON tool_cache (organization_id, expires_at)",
 ];

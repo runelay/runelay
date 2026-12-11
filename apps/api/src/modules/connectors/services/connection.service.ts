@@ -10,6 +10,7 @@ import {
   updateStatus,
 } from "@/modules/sources/repositories/source.repository";
 import type { Source, SourceKey } from "@/modules/sources/types/source.types";
+import { clearToolCache } from "@/modules/tool-cache/services/tool-cache.service";
 
 const live = new Map<string, Connection>();
 
@@ -25,6 +26,7 @@ const open = (source: Source): Promise<Result<Connection>> => {
 export const disconnectSource = async (key: SourceKey): Promise<void> => {
   const connection = live.get(liveKey(key));
   live.delete(liveKey(key));
+  clearToolCache(key);
   await connection?.close().catch(() => {});
 };
 

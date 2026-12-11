@@ -64,4 +64,5 @@ export const ORGANIZATION_DATA_TABLES = [
   "user_secret_grants",
   "tool_policies",
   "tool_approvals",
+  "tool_cache",
 ] as const;

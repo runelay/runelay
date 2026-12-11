@@ -1,5 +1,5 @@
 import { ApiIcon, ComputerTerminal01Icon } from "@hugeicons/core-free-icons";
-import type { GoogleService, SourceKind, SourceStatus } from "@runelay/shared";
+import type { CacheTtlSeconds, GoogleService, SourceKind, SourceStatus } from "@runelay/shared";
 import type { MessageKey } from "@/lib/i18n";
 import type { DraftKind } from "@/modules/sources/schemas/source-draft.schema";
 
@@ -15,6 +15,14 @@ export const STATUS_DOT: Record<SourceStatus, string> = {
   error: "bg-destructive",
   needs_auth: "bg-warning",
   idle: "bg-muted-foreground/40",
+};
+
+export const CACHE_TTL_LABEL: Record<CacheTtlSeconds, MessageKey> = {
+  0: "sources.cache.off",
+  60: "sources.cache.oneMinute",
+  300: "sources.cache.fiveMinutes",
+  3600: "sources.cache.oneHour",
+  86400: "sources.cache.oneDay",
 };
 
 export const KIND_LABEL: Record<SourceKind, MessageKey> = {

@@ -30,6 +30,15 @@ export const sourcesMessages: MessagesShape<typeof ptBR> = {
   },
   loginOn: "signed in {date}",
   back: "Connectors",
+  cache: {
+    label: "Read cache",
+    hint: "Repeats identical reads without calling the service again. Any write on this connection clears the cache.",
+    off: "Off",
+    oneMinute: "1 min",
+    fiveMinutes: "5 min",
+    oneHour: "1 h",
+    oneDay: "24 h",
+  },
   rename: {
     action: "Rename",
     title: "Rename {name}",

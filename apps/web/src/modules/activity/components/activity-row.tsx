@@ -37,6 +37,11 @@ export function ActivityRow({ call, icon, slowestMs }: ActivityRowProps) {
             {t("activity.list.failed")}
           </span>
         )}
+        {call.cached && (
+          <span className="shrink-0 rounded-md bg-muted px-1.5 py-px font-sans text-[10.5px] font-medium text-muted-foreground">
+            {t("activity.list.cached")}
+          </span>
+        )}
       </span>
       <span className="col-start-2 row-start-2 min-w-0 sm:col-start-auto sm:row-start-auto">
         {call.keyId ? (

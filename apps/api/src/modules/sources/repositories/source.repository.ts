@@ -32,7 +32,7 @@ const COLUMNS =
 const VIEW_SELECT = `SELECT s.name, s.config, s.oauth, s.status, s.error, s.tool_count AS toolCount, s.enabled,
     s.connected_at AS connectedAt, s.updated_at AS updatedAt, json_extract(catalog.value, '$.icon') AS icon,
     json_extract(catalog.value, '$.auth') AS auth, json_extract(catalog.value, '$.tokenUrl') AS tokenUrl,
-    s.owner_user_id AS ownerId, ${visibilityColumn("s")},
+    s.owner_user_id AS ownerId, ${visibilityColumn("s")}, COALESCE(s.cache_ttl_seconds, 0) AS cacheTtlSeconds,
     (SELECT json_group_array(slug) FROM (
       SELECT sc.slug FROM source_context sc
       JOIN memories m ON m.organization_id = sc.organization_id AND m.slug = sc.slug
@@ -308,6 +308,13 @@ export const markConnected = ({ organizationId, name }: SourceKey) =>
       .run(organizationId, name),
   );
 
+export const updateCacheTtl = ({ organizationId, name }: SourceKey, ttlSeconds: number) =>
+  write(() =>
+    db
+      .query("UPDATE sources SET cache_ttl_seconds = ? WHERE organization_id = ? AND name = ?")
+      .run(ttlSeconds || null, organizationId, name),
+  );
+
 export const updateEnabled = ({ organizationId, name }: SourceKey, enabled: boolean) =>
   write(() =>
     db
@@ -357,6 +364,7 @@ export const deleteSource = ({ organizationId, name }: SourceKey) =>
     db.transaction(() => {
       db.query("DELETE FROM sources WHERE organization_id = ? AND name = ?").run(organizationId, name);
       db.query("DELETE FROM source_context WHERE organization_id = ? AND source_name = ?").run(organizationId, name);
+      db.query("DELETE FROM tool_cache WHERE organization_id = ? AND source = ?").run(organizationId, name);
     }),
   );
 

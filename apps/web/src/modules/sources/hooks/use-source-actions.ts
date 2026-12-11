@@ -1,4 +1,4 @@
-import type { McpRemoteConfig, SourceView } from "@runelay/shared";
+import type { CacheTtlSeconds, McpRemoteConfig, SourceView } from "@runelay/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { translate, translateError } from "@/lib/i18n";
 import { openPendingTab, sendTab } from "@/lib/oauth-tab";
@@ -40,6 +40,29 @@ export const useSourceActions = (name: string) => {
       toast(translateError(error), "error");
     },
     onSettled: refreshSummary,
+  });
+
+  const cache = useMutation({
+    mutationFn: (cacheTtlSeconds: CacheTtlSeconds) => updateSource(name, { cacheTtlSeconds }),
+    onMutate: (cacheTtlSeconds) => {
+      const detail = queryClient.getQueryData<SourceView>(["sources", name]);
+      if (detail) queryClient.setQueryData(["sources", name], { ...detail, cacheTtlSeconds });
+      return {
+        detail,
+        list: patchList((sources) =>
+          sources.map((source) => (source.name === name ? { ...source, cacheTtlSeconds } : source)),
+        ),
+      };
+    },
+    onSuccess: (updated) => {
+      replaceInList(updated);
+      queryClient.setQueryData(["sources", name], updated);
+    },
+    onError: (error, _ttl, previous) => {
+      if (previous?.list) queryClient.setQueryData(sourcesQuery.queryKey, previous.list);
+      if (previous?.detail) queryClient.setQueryData(["sources", name], previous.detail);
+      toast(translateError(error), "error");
+    },
   });
 
   const remove = useMutation({
@@ -107,5 +130,5 @@ export const useSourceActions = (name: string) => {
     },
   });
 
-  return { toggle, remove, test, login, startLogin, saveToken };
+  return { toggle, cache, remove, test, login, startLogin, saveToken };
 };

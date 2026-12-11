@@ -30,6 +30,7 @@ import { useCan } from "@/modules/teams/hooks/use-can";
 import { GoogleOAuthClientForm } from "./google-oauth-client-form";
 import { GoogleSourcePanel } from "./google-source-panel";
 import { RenameSourceDialog } from "./rename-source-dialog";
+import { SourceCacheRow } from "./source-cache-row";
 import { SourceConnectButton } from "./source-connect-button";
 import { SourceContextSection } from "./source-context-section";
 import { SourceEditor } from "./source-editor";
@@ -184,6 +185,7 @@ export function SourceDetail({ source, oauthError }: SourceDetailProps) {
         value={source.visibility}
         onChange={(next) => visibility.mutate({ names: [name], visibility: next })}
       />
+      <SourceCacheRow source={source} />
       <SourceContextSection source={source} />
 
       {config.kind === "google" ? (
