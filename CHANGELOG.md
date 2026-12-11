@@ -1,5 +1,15 @@
 # Changelog
 
+## v1.2.1
+
+### Desktop
+
+- The app reports its real version. Since v1.1.12 it said 1.1.11, so "Buscar atualizações…" kept offering an update that was already installed. The release build now stamps the version from the tag.
+
+### Docker
+
+- `ghcr.io/runelay/runelay:latest` points to this release, so `curl -fsSL runelay.com/install | sh` installs the free self-hosted version.
+
 ## v1.2.0
 
 ### CLI
