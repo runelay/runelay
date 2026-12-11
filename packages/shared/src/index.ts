@@ -22,6 +22,8 @@ export * from "./organizations/organization.schema";
 export type * from "./organizations/organization.types";
 export * from "./pagination/pagination.schema";
 export type * from "./pagination/pagination.types";
+export * from "./policies/policy.schema";
+export type * from "./policies/policy.types";
 export * from "./result/errors.constants";
 export * from "./result/result";
 export type * from "./result/result.types";
