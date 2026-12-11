@@ -1,6 +1,11 @@
 # Changelog
 
-## Unreleased
+## v1.2.4
+
+### Community catalog
+
+- Anyone can submit a remote MCP server to the catalog, from runelay.com/integrations/submit or with a pull request that adds one JSON file to `catalog/community/`. Approved servers show up in a new "Comunidade" / "Community" section of the connectors catalog.
+- Every submission is tested live in review: the server must answer and its login type must match what was declared.
 
 ### Telemetry
 
