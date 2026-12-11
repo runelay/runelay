@@ -8,8 +8,140 @@
   "private": true,
   "type": "module",
   "main": "main.js",
+  "scripts": {
+    "server": "node scripts/build-server.js",
+    "start": "npm run server && electron .",
+    "dist:mac": "npm run server -- --all --platform=darwin && electron-builder --mac --arm64 --x64 --publish never",
+    "dist:linux": "npm run server -- --all --platform=linux && electron-builder --linux --arm64 --x64 --publish never",
+    "dist:win": "npm run server -- --all --platform=win32 && electron-builder --win --x64 --publish never"
+  },
   "dependencies": {
     "electron-updater": "^6.8.11"
+  },
+  "devDependencies": {
+    "electron": "^42.11.16",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.runelay.desktop",
+    "productName": "runelay",
+    "compression": "maximum",
+    "electronLanguages": ["en", "en-US", "pt-BR", "pt_BR", "pt-PT", "pt_PT"],
+    "artifactName": "runelay-${os}-${arch}.${ext}",
+    "protocols": [
+      {
+        "name": "runelay",
+        "schemes": [
+          "runelay"
+        ]
+      }
+    ],
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "runelay",
+        "repo": "runelay"
+      }
+    ],
+    "files": [
+      "main.js",
+      "update.js",
+      "auto-update.js",
+      "update-key.js",
+      "skills-sync.js",
+      "agent-key.js",
+      "server-guard.js",
+      "server-choice.js",
+      "server-url.js",
+      "preload.cjs",
+      "chooser/**/*",
+      "tray/**/*",
+      "build/icon.png",
+      "build/trayTemplate.png",
+      "build/trayTemplate@2x.png",
+      "package.json"
+    ],
+    "mac": {
+      "category": "public.app-category.developer-tools",
+      "icon": "build/icon.png",
+      "target": [
+        "dmg",
+        "zip"
+      ],
+      "identity": "-",
+      "hardenedRuntime": true,
+      "gatekeeperAssess": false,
+      "entitlements": "build/entitlements.mac.plist",
+      "entitlementsInherit": "build/entitlements.mac.plist",
+      "extraResources": [
+        {
+          "from": "resources/${arch}/runelay-server",
+          "to": "runelay-server"
+        },
+        {
+          "from": "../apps/web/dist",
+          "to": "web"
+        }
+      ]
+    },
+    "dmg": {
+      "title": "runelay",
+      "background": "build/background.png",
+      "iconSize": 100,
+      "window": {
+        "width": 540,
+        "height": 380
+      },
+      "contents": [
+        {
+          "x": 150,
+          "y": 190
+        },
+        {
+          "x": 390,
+          "y": 190,
+          "type": "link",
+          "path": "/Applications"
+        }
+      ]
+    },
+    "linux": {
+      "category": "Development",
+      "icon": "build/icon.png",
+      "target": [
+        "AppImage"
+      ],
+      "extraResources": [
+        {
+          "from": "resources/${arch}/runelay-server",
+          "to": "runelay-server"
+        },
+        {
+          "from": "../apps/web/dist",
+          "to": "web"
+        }
+      ]
+    },
+    "win": {
+      "icon": "build/icon.png",
+      "target": [
+        "nsis"
+      ],
+      "extraResources": [
+        {
+          "from": "resources/${arch}/runelay-server.exe",
+          "to": "runelay-server.exe"
+        },
+        {
+          "from": "../apps/web/dist",
+          "to": "web"
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false
+    }
   },
   "overrides": {
     "minimatch@>=7.0.0 <11.0.1": "^11.0.1",
