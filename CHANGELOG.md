@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.2.5
+
+### Simplified Chinese
+
+- The web panel and the desktop app speak Simplified Chinese (zh-CN), picked automatically from the browser or system language or in Settings → Preferences.
+- The desktop app's native menus, dialogs and notifications now follow the selected language (pt-BR, English or Chinese) instead of always Portuguese.
+
 ## v1.2.4
 
 ### Community catalog
