@@ -26,7 +26,7 @@
     "appId": "com.runelay.desktop",
     "productName": "runelay",
     "compression": "maximum",
-    "electronLanguages": ["en", "en-US", "pt-BR", "pt_BR", "pt-PT", "pt_PT"],
+    "electronLanguages": ["en", "en-US", "pt-BR", "pt_BR", "pt-PT", "pt_PT", "zh-CN", "zh_CN"],
     "artifactName": "runelay-${os}-${arch}.${ext}",
     "protocols": [
       {
@@ -53,6 +53,7 @@
       "server-guard.js",
       "server-choice.js",
       "server-url.js",
+      "native-text.js",
       "preload.cjs",
       "chooser/**/*",
       "tray/**/*",
