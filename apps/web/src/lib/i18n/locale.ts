@@ -3,14 +3,19 @@ import { runPageTransition } from "@/lib/page-transition";
 import { readStorage, writeStorage } from "@/lib/storage";
 import { loadDictionary } from "./dictionary";
 
-export type Locale = "pt-BR" | "en";
+export type Locale = "pt-BR" | "en" | "zh-CN";
 
-export const LOCALES: Locale[] = ["pt-BR", "en"];
+export const LOCALES: Locale[] = ["pt-BR", "en", "zh-CN"];
 
 const STORAGE_KEY = "runelay-locale";
 const listeners = new Set<() => void>();
 
-const detectLocale = (): Locale => (navigator.language.toLowerCase().startsWith("pt") ? "pt-BR" : "en");
+const detectLocale = (): Locale => {
+  const language = navigator.language.toLowerCase();
+  if (language.startsWith("pt")) return "pt-BR";
+  if (language.startsWith("zh")) return "zh-CN";
+  return "en";
+};
 
 const storedLocale = (): Locale => {
   const value = readStorage(STORAGE_KEY);

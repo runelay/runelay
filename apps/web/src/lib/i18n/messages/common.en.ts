@@ -5,6 +5,7 @@ export const commonMessages: MessagesShape<typeof ptBR> = {
   languages: {
     "pt-BR": "PT-BR",
     en: "EN-US",
+    "zh-CN": "ZH-CN",
   },
   actions: {
     cancel: "Cancel",

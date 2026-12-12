@@ -49,7 +49,11 @@ const createTranslator = (locale: Locale): Translator =>
     locale,
   });
 
-const TRANSLATORS: Record<Locale, Translator> = { "pt-BR": createTranslator("pt-BR"), en: createTranslator("en") };
+const TRANSLATORS: Record<Locale, Translator> = {
+  "pt-BR": createTranslator("pt-BR"),
+  en: createTranslator("en"),
+  "zh-CN": createTranslator("zh-CN"),
+};
 
 export const translate = (key: MessageKey, values?: MessageValues) => TRANSLATORS[getLocale()](key, values);
 

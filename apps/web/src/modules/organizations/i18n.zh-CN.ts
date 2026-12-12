@@ -1,0 +1,46 @@
+import type { MessagesShape } from "@/lib/i18n/define-messages";
+import type { organizationsMessages as ptBR } from "./i18n.pt-BR";
+
+export const organizationsMessages: MessagesShape<typeof ptBR> = {
+  switcher: {
+    heading: "组织",
+    create: "新建组织",
+    switched: "已切换到 {name}。",
+  },
+  create: {
+    title: "新建组织",
+    description: "每个组织的连接器、技能和记忆相互独立。",
+    name: "名称",
+    slug: "标识符",
+    slugHint: "会显示在 URL 和 CLI 中。",
+    submit: "创建组织",
+    submitting: "正在创建",
+    created: "已创建 {name}。",
+  },
+  settings: {
+    title: "组织",
+    name: "名称",
+    nameSaved: "名称已保存。",
+    editName: "更改名称",
+    saveName: "保存名称",
+    cancel: "取消",
+    slug: "标识符",
+    uploadLogo: "上传图片",
+    changeLogo: "更换图片",
+    logoUpdated: "图片已更新。",
+    logoRemoved: "图片已移除。",
+    removeLogoTitle: "移除图片？",
+    removeLogoDescription: "组织将恢复显示名称首字母。",
+    remove: "移除",
+    dangerTitle: "危险操作",
+    deleteLabel: "删除组织",
+    deleteDescription: "将移除其连接、API 密钥、记忆和技能。",
+    deleteOnlyOne: "这是你唯一的组织。请先创建另一个组织再删除。",
+    deleteTitle: "删除 {name}？",
+    deleteWarning: "此组织的连接、API 密钥、记忆、技能和历史记录都将被移除。此操作无法撤销。",
+    deleteConfirmLabel: "输入 {name} 以确认",
+    deleteSubmit: "删除",
+    deleting: "正在删除",
+    deleted: "已删除 {name}。",
+  },
+};
