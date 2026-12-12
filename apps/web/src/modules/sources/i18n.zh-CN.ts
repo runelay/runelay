@@ -79,7 +79,8 @@ export const sourcesMessages: MessagesShape<typeof ptBR> = {
     addOAuthClient: "使用我自己的 OAuth 客户端",
     oauthClientHint: "适用于不支持自动注册的服务，例如 Google。请在该服务中使用以下重定向 URL 创建 OAuth 客户端：",
     oauthClientSecretHint: "加密存储。留空则保留当前值，客户端没有 secret 时也可留空。",
-    oauthClientScopesHint: "可选。每行一个 scope。留空时，登录将请求服务器公布的所有 scope。更改 scope 后需要重新登录。",
+    oauthClientScopesHint:
+      "可选。每行一个 scope。留空时，登录将请求服务器公布的所有 scope。更改 scope 后需要重新登录。",
   },
   add: {
     title: "新建连接",

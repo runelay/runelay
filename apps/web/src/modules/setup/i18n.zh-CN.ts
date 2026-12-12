@@ -53,7 +53,8 @@ export const setupMessages: MessagesShape<typeof ptBR> = {
   steps: {
     desktop: {
       title: "让 runelay 始终运行",
-      description: "只有在应用运行时，智能体才能找到 runelay。开启此选项后，它会随电脑启动，关闭窗口时会保留在托盘中而不是退出。",
+      description:
+        "只有在应用运行时，智能体才能找到 runelay。开启此选项后，它会随电脑启动，关闭窗口时会保留在托盘中而不是退出。",
       doneSummary: "随电脑启动。",
     },
     agents: {
@@ -151,7 +152,8 @@ export const setupMessages: MessagesShape<typeof ptBR> = {
     },
     accounts: {
       title: "连接我的账号",
-      description: "Linear、GitHub、Notion 等账号只需在这里连接一次，即可在所有智能体中使用。登录信息安全地保存在 runelay 中。",
+      description:
+        "Linear、GitHub、Notion 等账号只需在这里连接一次，即可在所有智能体中使用。登录信息安全地保存在 runelay 中。",
       afterMigrate: {
         one: "第 1 步已从你的智能体中导入 {count} 个账号。请在这里连接其余尚未接入的账号。",
         other: "第 1 步已从你的智能体中导入 {count} 个账号。请在这里连接其余尚未接入的账号。",
