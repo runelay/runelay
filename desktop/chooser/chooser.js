@@ -53,27 +53,68 @@ const MESSAGES = {
     switchSubtitle: "Pick a server you already use or connect another one.",
     cancel: "Cancel",
   },
+  "zh-CN": {
+    title: "runelay 要在哪里运行？",
+    subtitle: "之后可以在“服务器”菜单中添加更多服务器并切换。",
+    localTitle: "在这台电脑上运行",
+    localDescription: "服务器直接在本机运行，无需任何配置。",
+    remoteTitle: "连接到服务器",
+    remoteDescription: "使用已在其他机器或云端运行的 runelay。",
+    cloudTitle: "runelay cloud",
+    cloudDescription: "只需输入名称即可打开你的云端工作区。",
+    slugPlaceholder: "your-workspace",
+    slugLabel: "工作区名称",
+    invalidSlug: "只能使用字母、数字和连字符，与工作区地址中的一致。",
+    placeholder: "https://runelay.example.com",
+    urlLabel: "服务器地址",
+    continue: "继续",
+    connecting: "正在连接…",
+    starting: "正在启动…",
+    successLocal: "已就绪",
+    successRemote: "已连接",
+    localName: "这台电脑",
+    failed: "出了点问题，请重试。",
+    addTitle: "添加服务器",
+    addSubtitle: "runelay 将重启并连接到该服务器。其他服务器仍保留在“服务器”菜单中。",
+    switchTitle: "切换服务器",
+    switchSubtitle: "选择一个已使用的服务器，或连接新的服务器。",
+    cancel: "取消",
+  },
 };
 
-const SERVER_ERRORS_EN = {
-  "Endereço inválido. Use algo como https://runelay.exemplo.com.":
-    "Invalid address. Use something like https://runelay.example.com.",
-  "Use https. Endereço http só vale para localhost, 127.0.0.1 ou .ts.net.":
-    "Use https. Plain http only works for localhost, 127.0.0.1 or .ts.net.",
-  "Não achei um servidor runelay nesse endereço. Confira o endereço e se o servidor está no ar.":
-    "No runelay server found at that address. Check the address and that the server is up.",
-  "Pedido inválido.": "Invalid request.",
-  "Servidor não encontrado.": "Server not found.",
-  "Já tem um pedido igual esperando resposta.": "A request like this is already waiting for an answer.",
-  "Cancelado.": "Cancelled.",
+const SERVER_ERRORS = {
+  en: {
+    "Endereço inválido. Use algo como https://runelay.exemplo.com.":
+      "Invalid address. Use something like https://runelay.example.com.",
+    "Use https. Endereço http só vale para localhost, 127.0.0.1 ou .ts.net.":
+      "Use https. Plain http only works for localhost, 127.0.0.1 or .ts.net.",
+    "Não achei um servidor runelay nesse endereço. Confira o endereço e se o servidor está no ar.":
+      "No runelay server found at that address. Check the address and that the server is up.",
+    "Pedido inválido.": "Invalid request.",
+    "Servidor não encontrado.": "Server not found.",
+    "Já tem um pedido igual esperando resposta.": "A request like this is already waiting for an answer.",
+    "Cancelado.": "Cancelled.",
+  },
+  "zh-CN": {
+    "Endereço inválido. Use algo como https://runelay.exemplo.com.": "地址无效。请使用类似 https://runelay.example.com 的地址。",
+    "Use https. Endereço http só vale para localhost, 127.0.0.1 ou .ts.net.":
+      "请使用 https。http 地址仅适用于 localhost、127.0.0.1 或 .ts.net。",
+    "Não achei um servidor runelay nesse endereço. Confira o endereço e se o servidor está no ar.":
+      "该地址上没有找到 runelay 服务器。请检查地址以及服务器是否在线。",
+    "Pedido inválido.": "请求无效。",
+    "Servidor não encontrado.": "未找到服务器。",
+    "Já tem um pedido igual esperando resposta.": "已有相同的请求正在等待响应。",
+    "Cancelado.": "已取消。",
+  },
 };
 
 const CLOUD_DOMAIN = "runelay.cloud";
 const SLUG_PATTERN = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 
-const locale = navigator.language.toLowerCase().startsWith("pt") ? "pt-BR" : "en";
+const language = navigator.language.toLowerCase();
+const locale = language.startsWith("pt") ? "pt-BR" : language.startsWith("zh") ? "zh-CN" : "en";
 const text = MESSAGES[locale];
-const serverError = (message) => (locale === "en" ? (SERVER_ERRORS_EN[message] ?? message) : message);
+const serverError = (message) => SERVER_ERRORS[locale]?.[message] ?? message;
 
 const local = document.getElementById("local");
 const options = document.querySelector(".options");

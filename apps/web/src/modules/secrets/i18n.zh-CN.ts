@@ -1,0 +1,46 @@
+import type { MessagesShape } from "@/lib/i18n/define-messages";
+import type { secretsMessages as ptBR } from "./i18n.pt-BR";
+
+export const secretsMessages: MessagesShape<typeof ptBR> = {
+  title: "机密",
+  description:
+    "智能体需要直接使用的值，例如测试环境的登录信息。在服务器上加密存储，不出现在搜索和简报中，只有你授权的密钥能在 execute_write 中读取。",
+  newSecret: "新建机密",
+  empty: "还没有机密。",
+  meta: "更新于 {updated}",
+  keys: {
+    none: "没有密钥可以读取",
+    one: "{count} 个密钥可以读取",
+    other: "{count} 个密钥可以读取",
+  },
+  edit: "编辑",
+  delete: "删除",
+  deleteTitle: "删除 {name}？",
+  deleteDescription: "读取此机密的智能体将立即无法再获取它的值。",
+  deleted: "已删除 {name}。",
+  form: {
+    createTitle: "新建机密",
+    createDescription: "保存后，该值将不再显示，包括对你自己。",
+    editTitle: "编辑 {name}",
+    editDescription: "值留空则保留当前值。",
+    name: "名称",
+    nameHint: "智能体通过 runelay.read_secret({ name }) 读取它。",
+    renameHint: "仍在使用旧名称的智能体将无法找到它。",
+    namePlaceholder: "staging-login",
+    value: "值",
+    valueHint: "只写：该值永远不会再显示。",
+    newValue: "新值",
+    keys: "可读取的密钥",
+    keysHint: "只有这些密钥可以读取该值，每次读取都会显示在对应密钥的活动中。",
+    noKeys: "请先创建一个 API 密钥。",
+    noKeySelected: "未选择密钥",
+    keysMore: "+{count}",
+    searchKeys: "搜索密钥",
+    nothingFound: "未找到密钥。",
+    keysSelected: { one: "已选择 {count} 个密钥", other: "已选择 {count} 个密钥" },
+    unnamedKey: "未命名",
+    submit: "保存",
+    created: "机密已创建。",
+    saved: "机密已保存。",
+  },
+};

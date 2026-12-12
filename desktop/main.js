@@ -39,6 +39,7 @@ import { canUpdateInPlace, createAutoUpdate, hasDeveloperId, updateText } from "
 import { createSkillSync, skillDirectories } from "./skills-sync.js";
 import { fetchExpectedHash, findUpdate, sha256File } from "./update.js";
 import { UPDATE_PUBLIC_KEY } from "./update-key.js";
+import { nativeText } from "./native-text.js";
 
 const PREFERRED_PORT = 4312;
 const PORT_ATTEMPTS = 20;
@@ -62,7 +63,7 @@ const HIDDEN_FLAG = "--hidden";
 const UPDATE_FIRST_CHECK_MS = 15_000;
 const UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
 const TRAY_ICON_SIZE = { win32: 16, linux: 22 };
-const TRAY_PLACE = process.platform === "darwin" ? "na barra de menus" : "na bandeja do sistema";
+const TRAY_PLACE = process.platform === "darwin" ? "menuBar" : "systemTray";
 const PANEL_WIDTH = 360;
 const PANEL_MIN_HEIGHT = 160;
 const PANEL_MAX_HEIGHT = 1200;
@@ -81,7 +82,7 @@ const PANEL_RECENT_CALLS = 3;
 const PANEL_CATALOG_ICONS = 3;
 const PANEL_SEARCH_LIMIT = 5;
 const PANEL_LOCALE_MS = 500;
-const PANEL_LOCALES = ["pt-BR", "en"];
+const PANEL_LOCALES = ["pt-BR", "en", "zh-CN"];
 const PANEL_ITEMS = Object.freeze({
   memory: { path: "/memory/", pattern: /^[a-z0-9]+(?:-[a-z0-9]+)*$/ },
   skill: { path: "/skills/", pattern: /^[a-z0-9]+(?:[-:][a-z0-9]+)*$/ },
@@ -686,7 +687,7 @@ const hostOf = (url) => {
 const confirmAction = async ({ message, detail, confirmLabel }) => {
   const { response } = await messageBox({
     type: "warning",
-    buttons: ["Cancelar", confirmLabel],
+    buttons: [text().cancel, confirmLabel],
     defaultId: 0,
     cancelId: 0,
     noLink: true,
@@ -697,35 +698,32 @@ const confirmAction = async ({ message, detail, confirmLabel }) => {
 };
 
 const organizationText = (organization) =>
-  organization?.name ? `a organização "${organization.name}"` : "uma organização sem nome";
+  organization?.name ? text().organization(organization.name) : text().unnamedOrganization;
 
 const confirmSetup = (organization) => {
   const target = organizationText(organization);
   if (isLocalActive())
     return confirmAction({
-      message: "Conectar os agentes deste computador ao runelay?",
-      detail: `O runelay vai importar as contas, memórias e skills dos seus agentes para ${target} no servidor deste computador e apontar os agentes para ele.`,
-      confirmLabel: "Conectar",
+      message: text().setupLocal.message,
+      detail: text().setupLocal.detail(target),
+      confirmLabel: text().setupLocal.confirm,
     });
   const host = hostOf(activeUrl());
   return confirmAction({
-    message: `Enviar as credenciais dos seus agentes para ${target} em ${host}?`,
-    detail: `O runelay vai enviar para ${target} em ${host} os tokens de login (OAuth) do Codex, Claude Code e Grok, as suas memórias, skills e instruções, e apontar os agentes deste computador para essa organização. Quem administra essa organização passa a ver esses dados. Só continue se essa é a sua organização e você confia em ${host}.`,
-    confirmLabel: "Enviar",
+    message: text().setupRemote.message(target, host),
+    detail: text().setupRemote.detail(target, host),
+    confirmLabel: text().setupRemote.confirm,
   });
 };
 
 const confirmAgentKey = (organization, changed) => {
   const target = organizationText(organization);
   const host = hostOf(activeUrl());
+  const copy = changed ? text().keyChange : text().keyUse;
   return confirmAction({
-    message: changed
-      ? `Trocar a organização deste computador para ${target} em ${host}?`
-      : `Usar a chave de ${target} em ${host} neste computador?`,
-    detail: changed
-      ? `A chave salva hoje é de outra organização. Se continuar, a sincronização de skills e os próximos envios dos seus agentes passam a ir para ${target}. Só continue se foi você que pediu essa troca.`
-      : `A sincronização de skills e os próximos envios dos seus agentes vão para ${target}. Só continue se essa é a sua organização.`,
-    confirmLabel: changed ? "Trocar organização" : "Usar chave",
+    message: copy.message(target, host),
+    detail: copy.detail(target),
+    confirmLabel: copy.confirm,
   });
 };
 
@@ -756,7 +754,7 @@ const activateServer = async (id) => {
 };
 
 const serverMenu = () => ({
-  label: "Servidor",
+  label: text().menu.server,
   submenu: [
     ...config.servers.map((entry) => ({
       label: entry.name,
@@ -765,8 +763,8 @@ const serverMenu = () => ({
       click: () => activateServer(entry.id),
     })),
     { type: "separator" },
-    { label: "Conectar ao runelay cloud…", click: () => openServerChooser("add", "cloud") },
-    { label: "Adicionar servidor…", click: () => openServerChooser("add", "remote") },
+    { label: text().menu.connectCloud, click: () => openServerChooser("add", "cloud") },
+    { label: text().menu.addServer, click: () => openServerChooser("add", "remote") },
   ],
 });
 
@@ -779,7 +777,7 @@ function buildMenu() {
         label: app.name,
         submenu: [
           { role: "about" },
-          { label: "Buscar atualizações…", click: () => checkForUpdates(true) },
+          { label: text().menu.checkUpdates, click: () => checkForUpdates(true) },
           ...restartItems(),
           { type: "separator" },
           ...servers,
@@ -801,10 +799,10 @@ function buildMenu() {
   }
   return Menu.buildFromTemplate([
     {
-      label: "Arquivo",
+      label: text().menu.file,
       submenu: [
         ...servers,
-        { label: "Buscar atualizações…", click: () => checkForUpdates(true) },
+        { label: text().menu.checkUpdates, click: () => checkForUpdates(true) },
         ...restartItems(),
         { type: "separator" },
         { role: "quit" },
@@ -835,7 +833,7 @@ const serverGuard = createServerGuard({
   cooldown: { error: ERRORS.cooldown },
 });
 
-const requestOrigin = (local) => (local ? "" : ` Pedido feito pela página de ${hostOf(activeOrigin)}.`);
+const requestOrigin = (local) => (local ? "" : text().requestOrigin(hostOf(activeOrigin)));
 
 const registerBridge = () => {
   ipcMain.handle(
@@ -855,9 +853,9 @@ const registerBridge = () => {
       if (result.error) return { error: result.error, id: null };
       if (findByUrl(result.url)) return { error: ERRORS.duplicate, id: null };
       const approved = await confirmAction({
-        message: `Adicionar o servidor ${hostOf(result.url)}?`,
-        detail: `Endereço completo: ${result.url}. Só adicione servidores em que você confia: quem controla o servidor vê o que os seus agentes enviam para ele.${requestOrigin(local)}`,
-        confirmLabel: "Adicionar",
+        message: text().addServer.message(hostOf(result.url)),
+        detail: `${text().addServer.detail(result.url)}${requestOrigin(local)}`,
+        confirmLabel: text().addServer.confirm,
       });
       if (!approved) {
         cancel();
@@ -875,13 +873,11 @@ const registerBridge = () => {
       if (!target) return { error: ERRORS.notFound };
       if (id === config.active) return { error: null };
       const approved = await confirmAction({
-        message: `Trocar para ${target.name}?`,
+        message: text().switchServer.message(target.name),
         detail: `${
-          target.kind === "local"
-            ? "O runelay vai reiniciar usando o servidor deste computador."
-            : `O runelay vai reiniciar conectado a ${target.url}. As páginas desse servidor passam a aparecer nesta janela.`
+          target.kind === "local" ? text().switchServer.local : text().switchServer.remote(target.url)
         }${requestOrigin(local)}`,
-        confirmLabel: "Trocar",
+        confirmLabel: text().switchServer.confirm,
       });
       if (!approved) {
         cancel();
@@ -901,9 +897,9 @@ const registerBridge = () => {
       if (!name) return { error: ERRORS.invalidName };
       if (!local) {
         const approved = await confirmAction({
-          message: `Renomear ${target.name} para ${name}?`,
-          detail: `Servidor: ${target.url}.${requestOrigin(local)}`,
-          confirmLabel: "Renomear",
+          message: text().renameServer.message(target.name, name),
+          detail: `${text().renameServer.detail(target.url)}${requestOrigin(local)}`,
+          confirmLabel: text().renameServer.confirm,
         });
         if (!approved) {
           cancel();
@@ -924,9 +920,9 @@ const registerBridge = () => {
       if (id === config.active) return { error: ERRORS.removeActive };
       if (!local) {
         const approved = await confirmAction({
-          message: `Remover o servidor ${target.name}?`,
-          detail: `Servidor: ${target.url}. Ele sai da lista deste computador; nada é apagado no servidor.${requestOrigin(local)}`,
-          confirmLabel: "Remover",
+          message: text().removeServer.message(target.name),
+          detail: `${text().removeServer.detail(target.url)}${requestOrigin(local)}`,
+          confirmLabel: text().removeServer.confirm,
         });
         if (!approved) {
           cancel();
@@ -1181,13 +1177,12 @@ const askPlaintextSecrets = async () => {
   if (plaintextAllowed()) return true;
   const { response } = await dialog.showMessageBox({
     type: "warning",
-    buttons: ["Sair", "Guardar sem criptografia"],
+    buttons: [text().plaintext.quit, text().plaintext.store],
     defaultId: 0,
     cancelId: 0,
     noLink: true,
-    message: "O cofre de senhas do sistema não está disponível",
-    detail:
-      "Sem um cofre (por exemplo, GNOME Keyring ou KWallet), a chave que protege os seus tokens fica num arquivo sem criptografia, ao lado dos dados. Quem copiar a pasta do runelay leva os dois. Instale ou destrave um cofre e abra de novo, ou continue mesmo assim.",
+    message: text().plaintext.message,
+    detail: text().plaintext.detail,
   });
   if (response !== 1) return false;
   writePrefs({ allowPlaintextSecrets: true });
@@ -1370,12 +1365,12 @@ const promptRemoteFailure = async (_event, code, _description, failedUrl, isMain
   window.show();
   const { response } = await dialog.showMessageBox(window, {
     type: "warning",
-    buttons: ["Tentar de novo", "Trocar servidor", "Sair"],
+    buttons: [text().unreachable.retry, text().unreachable.switch, text().unreachable.quit],
     defaultId: 0,
     cancelId: 2,
     noLink: true,
-    message: "Não consegui falar com o servidor",
-    detail: `${activeServer().name} (${home}) não respondeu. Confira se o servidor está no ar ou troque para outro servidor.`,
+    message: text().unreachable.message,
+    detail: text().unreachable.detail(activeServer().name, home),
   });
   failurePromptOpen = false;
   if (response === 0) return window?.loadURL(retryTarget(failedUrl)).catch(() => null);
@@ -1482,7 +1477,7 @@ const trayIcon = () =>
         height: TRAY_ICON_SIZE[process.platform] ?? 22,
       });
 
-const formatTime = (date) => date.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+const formatTime = (date) => text().time(date);
 
 const skillSyncState = () => {
   if (!config?.syncSkills) return "off";
@@ -1503,7 +1498,7 @@ const skillSyncSnapshot = () => ({
 
 const skillMenuItems = () => [
   {
-    label: "Sincronizar skills",
+    label: text().menu.syncSkills,
     type: "checkbox",
     checked: Boolean(config?.syncSkills),
     click: (item) => setSkillSync(item.checked),
@@ -1512,11 +1507,12 @@ const skillMenuItems = () => [
 ];
 
 const skillStatusLabel = () => {
-  if (!config?.syncSkills) return "Sincronização de skills desligada";
-  if (skillStatus?.missingKey) return "Skills: abra o runelay e use Conectar meus agentes";
-  if (skillStatus?.ok) return `Skills sincronizadas às ${formatTime(skillStatus.at)}`;
-  if (skillStatus) return `Falha ao sincronizar skills às ${formatTime(skillStatus.at)}`;
-  return skillSync?.watching() ? "Skills: aguardando mudanças" : "Skills: nenhuma pasta encontrada";
+  const copy = text().skills;
+  if (!config?.syncSkills) return copy.off;
+  if (skillStatus?.missingKey) return copy.missingKey;
+  if (skillStatus?.ok) return copy.synced(formatTime(skillStatus.at));
+  if (skillStatus) return copy.failed(formatTime(skillStatus.at));
+  return skillSync?.watching() ? copy.watching : copy.noFolders;
 };
 
 const prefersHiddenDock = () => process.platform === "darwin" && Boolean(tray) && readPrefs().hideDock === true;
@@ -1551,7 +1547,7 @@ const dockMenuItems = () =>
   process.platform === "darwin"
     ? [
         {
-          label: "Mostrar no Dock",
+          label: text().menu.showInDock,
           type: "checkbox",
           checked: !prefersHiddenDock(),
           click: (item) => setDockVisible(item.checked),
@@ -1562,14 +1558,14 @@ const dockMenuItems = () =>
 
 const trayMenu = () =>
   Menu.buildFromTemplate([
-    { label: "Abrir runelay", click: () => showWindow() },
-    { label: "Buscar atualizações…", click: () => checkForUpdates(true) },
+    { label: text().menu.openApp, click: () => showWindow() },
+    { label: text().menu.checkUpdates, click: () => checkForUpdates(true) },
     ...restartItems(),
     { type: "separator" },
     ...skillMenuItems(),
     { type: "separator" },
     ...dockMenuItems(),
-    { label: "Sair", click: () => app.quit() },
+    { label: text().menu.quit, click: () => app.quit() },
   ]);
 
 const refreshTrayMenu = () => {
@@ -1689,10 +1685,14 @@ const panelRequest = async (path, { method = "GET", body, signal } = {}) => {
   }
 };
 
-const systemLocale = () =>
-  (app.getPreferredSystemLanguages()[0] ?? app.getLocale()).toLowerCase().startsWith("pt") ? "pt-BR" : "en";
+const systemLocale = () => {
+  const language = (app.getPreferredSystemLanguages()[0] ?? app.getLocale()).toLowerCase();
+  return language.startsWith("pt") ? "pt-BR" : language.startsWith("zh") ? "zh-CN" : "en";
+};
 
 const knownLocale = () => readPrefs().panelLocale ?? systemLocale();
+
+const text = () => nativeText(knownLocale());
 
 const storedLocale = async () => {
   if (!window || window.isDestroyed() || !isInternal(window.webContents.getURL())) return null;
@@ -1971,9 +1971,9 @@ const setSkillSync = (enabled) => {
 const notifyBackground = () => {
   if (readPrefs().backgroundNoticeShown || !Notification.isSupported()) return;
   writePrefs({ backgroundNoticeShown: true });
-  const body = isLocalActive()
-    ? `O runelay continua rodando em segundo plano para os seus agentes. Para sair de vez, use Sair no ícone ${TRAY_PLACE}.`
-    : `O runelay continua aberto no ícone ${TRAY_PLACE}. Para sair de vez, use Sair nesse ícone.`;
+  const copy = text();
+  const place = copy.trayPlace[TRAY_PLACE];
+  const body = isLocalActive() ? copy.background.local(place) : copy.background.remote(place);
   new Notification({ title: "runelay", body }).show();
 };
 
@@ -1982,20 +1982,13 @@ const messageBox = (options) =>
 
 const RELEASES_PAGE = "https://github.com/runelay/runelay/releases/latest";
 
-const UPDATE_ERRORS = {
-  unsigned: "Esta versão do runelay não tem a chave para conferir atualizações.",
-  missing_manifest: "A versão nova não tem o manifesto assinado.",
-  bad_signature: "A assinatura do manifesto da versão nova não confere.",
-  missing_hash: "O manifesto assinado não cita o instalador desta plataforma.",
-  mismatch: "O instalador baixado não confere com o manifesto assinado e foi apagado.",
-};
-
 const openReleasePage = async (update, reason) => {
+  const copy = text();
   const { response } = await messageBox({
     type: "warning",
-    message: "Não dá para instalar esta atualização automaticamente",
-    detail: `${UPDATE_ERRORS[reason] ?? reason} Baixe a versão ${update.version} pela página oficial de releases.`,
-    buttons: ["Abrir a página de releases", "Agora não"],
+    message: copy.releasePage.message,
+    detail: copy.releasePage.detail(copy.updateErrors[reason] ?? reason, update.version),
+    buttons: [copy.releasePage.open, copy.releasePage.notNow],
     defaultId: 0,
     cancelId: 1,
   });
@@ -2005,13 +1998,13 @@ const openReleasePage = async (update, reason) => {
 const verifyInstaller = async (file, hash) => {
   if ((await sha256File(file)) === hash) return;
   rmSync(file, { force: true });
-  throw new Error(UPDATE_ERRORS.mismatch);
+  throw new Error(text().updateErrors.mismatch);
 };
 
 const downloadInstaller = async ({ fileName, url }) => {
   const target = join(app.getPath("downloads"), fileName);
   const response = await fetch(url);
-  if (!response.ok || !response.body) throw new Error(`Download respondeu ${response.status}`);
+  if (!response.ok || !response.body) throw new Error(text().downloadFailed(response.status));
   const total = Number(response.headers.get("content-length")) || 0;
   let received = 0;
   const progress = async function* (source) {
@@ -2038,8 +2031,8 @@ const openInstaller = async (file) => {
     shell.showItemInFolder(file);
     await messageBox({
       type: "info",
-      message: "A versão nova foi baixada",
-      detail: `Feche o runelay e abra o arquivo novo:\n${file}`,
+      message: text().downloaded.message,
+      detail: text().downloaded.detail(file),
     });
     return;
   }
@@ -2048,9 +2041,9 @@ const openInstaller = async (file) => {
   if (process.platform === "win32") return app.quit();
   const { response } = await messageBox({
     type: "info",
-    message: "O instalador abriu",
-    detail: "Feche o runelay, arraste o runelay novo para Aplicativos e abra de novo.",
-    buttons: ["Fechar o runelay", "Depois"],
+    message: text().installerOpened.message,
+    detail: text().installerOpened.detail,
+    buttons: [text().installerOpened.close, text().installerOpened.later],
     defaultId: 0,
     cancelId: 1,
   });
@@ -2064,15 +2057,15 @@ const checkForUpdate = async (manual = false, note = "") => {
   try {
     const update = await findUpdate({ current: app.getVersion(), platform: process.platform, arch: process.arch });
     if (!update) {
-      if (manual) await messageBox({ type: "info", message: `Você já está na versão mais recente (${app.getVersion()}).` });
+      if (manual) await messageBox({ type: "info", message: text().latest(app.getVersion()) });
       return;
     }
     if (!manual && readPrefs().skippedUpdate === update.version) return;
     const { response } = await messageBox({
       type: "info",
-      message: `runelay ${update.version} disponível`,
-      detail: `${note ? `${note} ` : ""}Você está na ${app.getVersion()}. O instalador vai para a pasta Downloads e abre em seguida.`,
-      buttons: ["Baixar e instalar", "Agora não", "Pular esta versão"],
+      message: text().available.message(update.version),
+      detail: `${note ? `${note} ` : ""}${text().available.detail(app.getVersion())}`,
+      buttons: [text().available.download, text().available.notNow, text().available.skip],
       defaultId: 0,
       cancelId: 1,
     });
@@ -2084,13 +2077,13 @@ const checkForUpdate = async (manual = false, note = "") => {
     if (expected.error) return openReleasePage(update, expected.error);
     downloading = true;
     if ((!window || window.isDestroyed()) && Notification.isSupported()) {
-      new Notification({ title: `Baixando o runelay ${update.version}…`, body: "O instalador abre quando terminar." }).show();
+      new Notification({ title: text().downloading.title(update.version), body: text().downloading.body }).show();
     }
     const file = await downloadInstaller(update);
     await verifyInstaller(file, expected.hash);
     await openInstaller(file);
   } catch (error) {
-    if (manual || downloading) dialog.showErrorBox("Não consegui atualizar", error instanceof Error ? error.message : String(error));
+    if (manual || downloading) dialog.showErrorBox(text().updateFailed, error instanceof Error ? error.message : String(error));
   } finally {
     updateBusy = false;
   }
@@ -2189,7 +2182,7 @@ const scheduleUpdateChecks = () => {
 };
 
 const fail = (message) => {
-  dialog.showErrorBox("runelay não abriu", message);
+  dialog.showErrorBox(text().startFailed, message);
   app.quit();
 };
 
@@ -2206,7 +2199,7 @@ const openRemote = async (hidden) => {
 const openLocal = async (hidden) => {
   const port = await pickLocalPort();
   if (!port) {
-    return fail(`As portas ${PREFERRED_PORT} a ${PREFERRED_PORT + PORT_ATTEMPTS - 1} estão ocupadas. Feche o que estiver usando uma delas e abra de novo.`);
+    return fail(text().portsBusy(PREFERRED_PORT, PREFERRED_PORT + PORT_ATTEMPTS - 1));
   }
   if (port !== PREFERRED_PORT) log(`porta ${PREFERRED_PORT} ocupada; servidor local em ${port}`);
   localPort = port;
@@ -2215,12 +2208,12 @@ const openLocal = async (hidden) => {
   try {
     secrets = await loadSecrets();
   } catch {
-    return fail("Não consegui ler a chave do runelay no cofre do sistema (Keychain). Abra de novo e permita o acesso quando o sistema pedir.");
+    return fail(text().keychainFailed);
   }
   if (!secrets) return app.quit();
   startServer(secrets);
   if (!(await waitForServer())) {
-    return fail(`O servidor não subiu. Veja o log em ${join(app.getPath("userData"), "server.log")}.`);
+    return fail(text().serverDown(join(app.getPath("userData"), "server.log")));
   }
   writePrefs({ localPort });
   publishLocalUrl();
@@ -2241,13 +2234,16 @@ const protocolUrlIn = (argv) => argv.find((arg) => arg.startsWith(`${PROTOCOL}:/
 
 const confirmConnect = (url) =>
   confirmAction({
-    message: `Conectar ao servidor ${hostOf(url)}?`,
-    detail: `Um link pediu para conectar o runelay a ${url}. Só continue se você confia nesse servidor: quem controla o servidor vê o que os seus agentes enviam para ele. O runelay vai reiniciar conectado a ele.`,
-    confirmLabel: "Conectar",
+    message: text().connect.message(hostOf(url)),
+    detail: text().connect.detail(url),
+    confirmLabel: text().connect.confirm,
   });
 
-const showConnectError = (error) =>
-  messageBox({ type: "error", message: "Não deu para conectar a esse servidor", detail: error });
+const showConnectError = (error) => {
+  const copy = text();
+  const key = Object.keys(ERRORS).find((name) => ERRORS[name] === error);
+  return messageBox({ type: "error", message: copy.connectFailed, detail: copy.connectErrors[key] ?? error });
+};
 
 const remoteFromLink = async (url) => {
   const result = await resolveRemoteUrl(url);

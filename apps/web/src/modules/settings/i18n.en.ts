@@ -54,6 +54,7 @@ export const settingsMessages: MessagesShape<typeof ptBR> = {
     languageNames: {
       "pt-BR": "Português (Brasil)",
       en: "English (US)",
+      "zh-CN": "简体中文",
     },
   },
   profile: {

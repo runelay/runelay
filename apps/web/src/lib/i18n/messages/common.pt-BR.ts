@@ -2,6 +2,7 @@ export const commonMessages = {
   languages: {
     "pt-BR": "PT-BR",
     en: "EN-US",
+    "zh-CN": "ZH-CN",
   },
   actions: {
     cancel: "Cancelar",

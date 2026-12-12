@@ -6,6 +6,7 @@ export type Dictionary = typeof dictionary;
 const LOADERS: Record<Locale, () => Promise<{ dictionary: Dictionary }>> = {
   "pt-BR": () => import("./dictionary.pt-BR"),
   en: () => import("./dictionary.en"),
+  "zh-CN": () => import("./dictionary.zh-CN"),
 };
 
 export const DICTIONARIES: Partial<Record<Locale, Dictionary>> = {};

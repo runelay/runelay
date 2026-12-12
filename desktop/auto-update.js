@@ -52,6 +52,30 @@ export const UPDATE_TEXT = {
       mac_signature: "A atualização automática falhou. No macOS ela só funciona com o app assinado com Developer ID.",
     },
   },
+  "zh-CN": {
+    restart: (version) => `重启以更新（v${version}）`,
+    readyTitle: (version) => `runelay ${version} 已就绪`,
+    readyBody: "重启 runelay 以完成更新。",
+    restartNow: "立即重启",
+    later: "稍后",
+    downloading: (version) => `正在下载 runelay ${version}`,
+    downloadingDetail: "将在后台下载，可以安装时会通知你。",
+    latest: (version) => `已是最新版本（${version}）。`,
+    fallbackTitle: "此更新无法自动安装",
+    fallbackDetail: (version) => `请前往官方发布页面下载 ${version} 版本。`,
+    openReleases: "打开发布页面",
+    notNow: "暂不",
+    reasons: {
+      unsigned: "此版本的 runelay 没有用于验证更新的密钥。",
+      missing_manifest: "新版本缺少签名清单。",
+      bad_signature: "新版本清单的签名不匹配。",
+      missing_hash: "签名清单中没有此平台的更新。",
+      mismatch: "下载的更新与签名清单不匹配。",
+      manifest_unreachable: "无法获取新版本的签名清单。",
+      updater_failed: "自动更新失败。",
+      mac_signature: "自动更新失败。在 macOS 上原地更新需要使用 Developer ID 签名的应用。",
+    },
+  },
 };
 
 export const updateText = (locale) => UPDATE_TEXT[locale] ?? UPDATE_TEXT.en;

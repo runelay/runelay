@@ -183,6 +183,8 @@ test("Developer ID is read from the codesign authority chain", async () => {
 test("update texts exist in English and Brazilian Portuguese", () => {
   expect(updateText("en").restart("9.0.0")).toBe("Restart to update (v9.0.0)");
   expect(updateText("pt-BR").restart("9.0.0")).toBe("Reiniciar para atualizar (v9.0.0)");
+  expect(updateText("zh-CN").restart("9.0.0")).toBe("重启以更新（v9.0.0）");
   expect(updateText("fr").restart("9.0.0")).toBe("Restart to update (v9.0.0)");
   expect(Object.keys(updateText("pt-BR").reasons)).toEqual(Object.keys(updateText("en").reasons));
+  expect(Object.keys(updateText("zh-CN").reasons)).toEqual(Object.keys(updateText("en").reasons));
 });

@@ -1,10 +1,11 @@
 import { FlagBr } from "@/components/ui/display/flag-br";
+import { FlagCn } from "@/components/ui/display/flag-cn";
 import { FlagUs } from "@/components/ui/display/flag-us";
 import { SegmentedControl } from "@/components/ui/display/segmented-control";
 import { LOCALES, type Locale, setLocale, useT } from "@/lib/i18n";
 import { SettingsRow } from "./settings-row";
 
-const FLAGS: Record<Locale, typeof FlagBr> = { "pt-BR": FlagBr, en: FlagUs };
+const FLAGS: Record<Locale, typeof FlagBr> = { "pt-BR": FlagBr, en: FlagUs, "zh-CN": FlagCn };
 
 export function LanguageSetting() {
   const t = useT();
