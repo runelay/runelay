@@ -13,14 +13,14 @@
     "catalog:check": "bun src/scripts/catalog-build.ts --check"
   },
   "dependencies": {
-    "@better-auth/api-key": "1.7.29",
+    "@better-auth/api-key": "1.7.30",
     "@hono/bun": "^1.0.1",
     "@hono/zod-validator": "^0.9.1",
     "@jitl/quickjs-wasmfile-release-sync": "0.32.0",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "@runelay/shared": "workspace:*",
-    "better-auth": "1.7.29",
-    "hono": "^4.13.22",
+    "better-auth": "1.7.30",
+    "hono": "^5.0.0",
     "quickjs-emscripten": "^0.32.0",
     "zod": "^4.6.7"
   }
