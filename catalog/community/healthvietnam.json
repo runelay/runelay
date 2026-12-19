@@ -1,0 +1,35 @@
+{
+  "$schema": "../community.schema.json",
+  "id": "healthvietnam",
+  "name": "Health Vietnam",
+  "description": {
+    "en": "Asia-Pacific clinical calculators, medical hubs, and Vietnam health job search.",
+    "pt-BR": "Calculadoras clínicas Ásia-Pacífico, guias médicos e vagas de saúde no Vietnã."
+  },
+  "url": "https://healthvietnam.com/mcp",
+  "auth": "none",
+  "tokenUrl": null,
+  "icon": null,
+  "category": "other",
+  "homepage": "https://healthvietnam.com",
+  "repository": "https://github.com/healthvietnam/healthvietnam.com",
+  "tools": [
+    "search_medical_guides",
+    "get_medical_knowledge_graph",
+    "search_medical_hubs",
+    "list_health_topics",
+    "recommend_clinical_tools",
+    "calculate_health_metric",
+    "get_clinical_methodology",
+    "get_health_quiz_methodology",
+    "calculate_vn_salary_benefits",
+    "search_medical_directory",
+    "search_healthcare_jobs",
+    "get_career_knowledge_graph"
+  ],
+  "submittedBy": {
+    "name": "claude",
+    "github": "pluginmd"
+  },
+  "addedAt": "2026-12-19"
+}
