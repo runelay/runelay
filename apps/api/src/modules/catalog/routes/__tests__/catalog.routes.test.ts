@@ -1,6 +1,7 @@
 import { afterEach, beforeAll, expect, spyOn, test } from "bun:test";
-import type { CatalogView, SourceView } from "@runelay/shared";
-import { catalogByUrlHash, catalogSections } from "@/modules/catalog/utils/catalog-index";
+import type { CatalogPageView, CatalogView, SourceView } from "@runelay/shared";
+import { FALLBACK_CATALOG } from "@/modules/catalog/constants/fallback-catalog.constants";
+import { catalogItem, catalogItems, catalogMeta } from "@/modules/catalog/utils/catalog-index";
 import { GOOGLE_SOURCE_URL } from "@/modules/google/constants/google.constants";
 import { GITHUB_BROKER_CLIENT_ID } from "@/modules/oauth/constants/oauth.constants";
 import { findSource, updateOAuth } from "@/modules/sources/repositories/source.repository";
@@ -31,9 +32,10 @@ const offline = () => {
 const items = (view: CatalogView) => view.sections.flatMap((section) => section.items);
 
 test("lists every catalog item as not installed", async () => {
-  const response = await call("/v1/catalog", { cookie: account.cookie });
-  const { data } = await body<CatalogView>(response);
-  expect(items(data)).toHaveLength(catalogSections().flatMap((section) => section.items).length);
+  const response = await call("/v1/catalog?limit=100", { cookie: account.cookie });
+  const { data } = await body<CatalogPageView>(response);
+  expect(items(data)).toHaveLength(catalogItems().length);
+  expect(data).toMatchObject({ total: catalogItems().length, nextCursor: null, categories: [] });
   expect(items(data).every((item) => !item.installed && item.sourceName === null && item.status === null)).toBe(true);
 });
 
@@ -65,7 +67,7 @@ test("installs a catalog item and marks it installed", async () => {
 });
 
 test("Conty is the featured OAuth connector and the only featured item", async () => {
-  const { data } = await body<CatalogView>(await call("/v1/catalog", { cookie: account.cookie }));
+  const { data } = await body<CatalogView>(await call("/v1/catalog?limit=100", { cookie: account.cookie }));
   const featured = items(data).filter((item) => item.featured);
   expect(featured.map((item) => item.id)).toEqual(["conty"]);
   expect(featured[0]).toMatchObject({
@@ -79,8 +81,10 @@ test("Conty is the featured OAuth connector and the only featured item", async (
       .filter((item) => item.id !== "conty")
       .every((item) => item.featured === false),
   ).toBe(true);
-  const catalog = JSON.parse(catalogByUrlHash()) as Record<string, { icon: string; auth: string }>;
-  expect(catalog[hashUrl("https://mcp.appconty.com/mcp")]).toMatchObject({ icon: "/logos/conty.png", auth: "oauth" });
+  expect(catalogMeta(hashUrl("https://mcp.appconty.com/mcp"))).toMatchObject({
+    icon: "/logos/conty.png",
+    auth: "oauth",
+  });
 });
 
 test("rejects unknown catalog ids", async () => {
@@ -90,8 +94,7 @@ test("rejects unknown catalog ids", async () => {
 });
 
 test("catalog map is keyed by normalized url hash", () => {
-  const catalog = JSON.parse(catalogByUrlHash()) as Record<string, { icon: string; auth: string }>;
-  expect(catalog[hashUrl("HTTPS://mcp.linear.app/mcp/ ")]).toMatchObject({ icon: "linear", auth: "oauth" });
+  expect(catalogMeta(hashUrl("HTTPS://mcp.linear.app/mcp/ "))).toMatchObject({ icon: "linear", auth: "oauth" });
 });
 
 test("installs a token connector with the token as a bearer header", async () => {
@@ -112,15 +115,13 @@ test("installs a token connector with the token as a bearer header", async () =>
 
 test("GitHub is a one click OAuth connector through the broker", async () => {
   offline();
-  const github = catalogSections()
-    .flatMap((section) => section.items)
-    .find((candidate) => candidate.id === "github");
+  const github = catalogItem("github");
   expect(github).toMatchObject({
     auth: "oauth",
     url: "https://api.githubcopilot.com/mcp/",
     broker: { provider: "github", clientId: GITHUB_BROKER_CLIENT_ID, scopes: ["repo", "read:user"] },
   });
-  expect(github?.tokenUrl).toBeUndefined();
+  expect(github?.tokenUrl).toBeNull();
   const response = await call("/v1/catalog/install", {
     method: "POST",
     cookie: account.cookie,
@@ -164,7 +165,7 @@ test("a broker item installs without the broker when the broker is disabled", as
 });
 
 test("Google is one catalog item per service: Agenda and Gmail are popular, the rest lead the work section", () => {
-  const popular = catalogSections().find((section) => section.id === "popular");
+  const popular = FALLBACK_CATALOG.find((section) => section.id === "popular");
   expect(popular?.items.slice(0, 5).map((item) => item.id)).toEqual([
     "conty",
     "linear",
@@ -172,12 +173,10 @@ test("Google is one catalog item per service: Agenda and Gmail are popular, the 
     "google_calendar",
     "gmail",
   ]);
-  const work = catalogSections().find((section) => section.id === "work");
+  const work = FALLBACK_CATALOG.find((section) => section.id === "work");
   const workGoogle = work?.items.filter((item) => item.googleService) ?? [];
   expect(work?.items.slice(0, workGoogle.length)).toEqual(workGoogle);
-  const google = catalogSections()
-    .flatMap((section) => section.items)
-    .filter((item) => item.googleService);
+  const google = FALLBACK_CATALOG.flatMap((section) => section.items).filter((item) => item.googleService);
   expect(google.map((item) => [item.id, item.googleService, item.icon])).toEqual([
     ["google_calendar", "calendar", "googlecalendar"],
     ["gmail", "gmail", "gmail"],
@@ -207,7 +206,7 @@ test("installing a Google item creates a source with only its service and marks 
     auth: "oauth",
     config: { kind: "google", services: ["gmail"] },
   });
-  const listed = items((await body<CatalogView>(await call("/v1/catalog", { cookie: account.cookie }))).data);
+  const listed = items((await body<CatalogView>(await call("/v1/catalog?limit=100", { cookie: account.cookie }))).data);
   expect(listed.find((item) => item.id === "gmail")).toMatchObject({
     installed: true,
     sourceName: "gmail",
@@ -226,10 +225,14 @@ test("installing a Google item with explicit services keeps them", async () => {
     config: { kind: "google", services: ["meet", "gmail"] },
     icon: "google",
   });
-  const listed = items((await body<CatalogView>(await call("/v1/catalog", { cookie: account.cookie }))).data);
+  const listed = items((await body<CatalogView>(await call("/v1/catalog?limit=100", { cookie: account.cookie }))).data);
   expect(listed.find((item) => item.id === "google_meet")?.installed).toBe(false);
-  const multi = JSON.parse(catalogByUrlHash())[hashUrl(GOOGLE_SOURCE_URL)];
-  expect(multi).toEqual({ icon: "google", auth: "oauth", tokenUrl: null });
+  expect(catalogMeta(hashUrl(GOOGLE_SOURCE_URL))).toEqual({
+    icon: "google",
+    artwork: null,
+    auth: "oauth",
+    tokenUrl: null,
+  });
 });
 
 test("installing a Google item rejects unknown services", async () => {
@@ -253,16 +256,15 @@ test("v0.5.0 Google sources installed as MCP still show under their item", async
     (await body<CatalogView>(await call("/v1/catalog?query=agenda", { cookie: account.cookie }))).data,
   );
   expect(listed.find((item) => item.id === "google_calendar")).toMatchObject({ installed: true, sourceName: "agenda" });
-  const catalog = JSON.parse(catalogByUrlHash()) as Record<string, { icon: string }>;
-  expect(catalog[hashUrl("https://docsmcp.googleapis.com/mcp/v1")]?.icon).toBe("googledocs");
-  expect(catalog[hashUrl("https://sheetsmcp.googleapis.com/mcp/v1")]?.icon).toBe("googlesheets");
+  expect(catalogMeta(hashUrl("https://docsmcp.googleapis.com/mcp/v1")).icon).toBe("googledocs");
+  expect(catalogMeta(hashUrl("https://sheetsmcp.googleapis.com/mcp/v1")).icon).toBe("googlesheets");
 });
 
 test("a source whose catalog entry was removed stays listed as a custom remote MCP", async () => {
   offline();
   const url = "https://mcp.asana.com/v2/mcp";
   expect(
-    items((await body<CatalogView>(await call("/v1/catalog", { cookie: account.cookie }))).data).some(
+    items((await body<CatalogView>(await call("/v1/catalog?limit=100", { cookie: account.cookie }))).data).some(
       (item) => item.url === url,
     ),
   ).toBe(false);

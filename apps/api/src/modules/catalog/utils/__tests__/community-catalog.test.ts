@@ -1,14 +1,14 @@
 import { describe, expect, test } from "bun:test";
 import { join } from "node:path";
 import { communityEntrySchema, communityJsonSchema, isPublicHttpsUrl } from "@runelay/shared";
-import { BUILT_IN_CATALOG } from "@/modules/catalog/constants/catalog.constants";
-import { catalogSections } from "@/modules/catalog/utils/catalog-index";
+import { FALLBACK_CATALOG } from "@/modules/catalog/constants/fallback-catalog.constants";
 import {
   communitySections,
   normalizeCatalogUrl,
   validateCommunityFiles,
 } from "@/modules/catalog/utils/community-catalog";
 import { readCommunityFiles, readRegularFile } from "@/modules/catalog/utils/community-files";
+import { FALLBACK_SECTIONS } from "@/modules/catalog/utils/fallback-catalog";
 import { builtInCatalog, communityEntry, communityFile } from "./fixtures";
 
 const root = join(import.meta.dir, "../../../../../../..");
@@ -175,12 +175,13 @@ describe("communitySections", () => {
 
 describe("committed catalog files", () => {
   test("catalog/community is valid and ships in the catalog", () => {
-    const catalog = validateCommunityFiles(readCommunityFiles(join(root, "catalog/community")), BUILT_IN_CATALOG);
+    const catalog = validateCommunityFiles(readCommunityFiles(join(root, "catalog/community")), FALLBACK_CATALOG);
     expect(catalog.errors).toEqual([]);
-    expect(catalogSections().slice(0, BUILT_IN_CATALOG.length)).toEqual(BUILT_IN_CATALOG);
+    const idsOf = (sections: readonly { id: string; items: { id: string }[] }[]) =>
+      sections.map(({ id, items }) => [id, items.map((item) => item.id)]);
+    expect(idsOf(FALLBACK_SECTIONS.slice(0, FALLBACK_CATALOG.length))).toEqual(idsOf(FALLBACK_CATALOG));
     expect(
-      catalogSections()
-        .slice(BUILT_IN_CATALOG.length)
+      FALLBACK_SECTIONS.slice(FALLBACK_CATALOG.length)
         .flatMap((section) => section.items.map((item) => item.id))
         .toSorted(),
     ).toEqual(catalog.entries.map((entry) => entry.id).toSorted());

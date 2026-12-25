@@ -4,13 +4,13 @@ import { join } from "node:path";
 process.env.RUNELAY_SECRET ||= "catalog-build-placeholder-secret-0123456789";
 
 const { communityJsonSchema } = await import("@runelay/shared");
-const { BUILT_IN_CATALOG } = await import("@/modules/catalog/constants/catalog.constants");
+const { FALLBACK_CATALOG } = await import("@/modules/catalog/constants/fallback-catalog.constants");
 const { validateCommunityFiles } = await import("@/modules/catalog/utils/community-catalog");
 const { readCommunityFiles, readRegularFile } = await import("@/modules/catalog/utils/community-files");
 
 const root = join(import.meta.dir, "../../../..");
 const check = process.argv.includes("--check");
-const catalog = validateCommunityFiles(readCommunityFiles(join(root, "catalog/community")), BUILT_IN_CATALOG);
+const catalog = validateCommunityFiles(readCommunityFiles(join(root, "catalog/community")), FALLBACK_CATALOG);
 for (const error of catalog.errors) console.error(error);
 if (catalog.errors.length > 0) process.exit(1);
 

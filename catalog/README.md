@@ -14,6 +14,6 @@ To be accepted, a server needs:
 
 ## How the list reaches a server
 
-Approved connectors live in runelay cloud, at `https://runelay.cloud/v1/catalog/community`. Every runelay server reads that list at most every 10 minutes and keeps the last one in its database.
+Approved connectors join the full catalog at `https://runelay.cloud/v1/catalog/public`. Every runelay server reads it at most every 10 minutes and keeps the last copy in its database.
 
-The files in `community/` are the starting list, embedded when the API is built (`apps/api/src/modules/catalog/utils/community-embed.ts`). They are used only until the first successful read, or always with `RUNELAY_COMMUNITY_CATALOG=0`. `community.schema.json` describes their format, and `bun run catalog:build` regenerates it after a change to the entry schema.
+The files in `community/` are part of the fallback list, embedded when the API is built (`apps/api/src/modules/catalog/utils/community-embed.ts`). They are used only until the first successful read, or always with `RUNELAY_COMMUNITY_CATALOG=0`. `community.schema.json` describes their format, and `bun run catalog:build` regenerates it after a change to the entry schema.

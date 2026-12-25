@@ -1,5 +1,5 @@
 import { type CommunityEntry, communityEntrySchema } from "@runelay/shared";
-import type { CatalogEntry, CatalogSection } from "@/modules/catalog/types/catalog.types";
+import type { FallbackEntry, FallbackSection } from "@/modules/catalog/types/catalog.types";
 
 export interface CommunityFile {
   name: string;
@@ -14,7 +14,7 @@ export interface CommunityCatalog {
 
 export const normalizeCatalogUrl = (url: string) => url.trim().replace(/\/+$/, "").toLowerCase();
 
-const takenBy = (items: readonly Pick<CatalogEntry, "id" | "url">[]) => ({
+const takenBy = (items: readonly Pick<FallbackEntry, "id" | "url">[]) => ({
   ids: new Set(items.map((item) => item.id)),
   urls: new Set(items.map((item) => normalizeCatalogUrl(item.url))),
 });
@@ -29,7 +29,7 @@ const parseJson = (content: string): { value: unknown } | null => {
 
 export const validateCommunityFiles = (
   files: readonly CommunityFile[],
-  builtIn: readonly CatalogSection[],
+  builtIn: readonly FallbackSection[],
 ): CommunityCatalog => {
   const reserved = takenBy(builtIn.flatMap((section) => section.items));
   const communityUrls = new Map<string, string>();
@@ -77,7 +77,7 @@ export const validateCommunityFiles = (
   };
 };
 
-const toCatalogEntry = (entry: CommunityEntry): CatalogEntry => ({
+const toCatalogEntry = (entry: CommunityEntry): FallbackEntry => ({
   id: entry.id,
   name: entry.name,
   description: entry.description["pt-BR"],
@@ -94,10 +94,10 @@ const pickKnown = (candidate: unknown) =>
 
 export const communitySections = (
   generated: readonly unknown[],
-  builtIn: readonly CatalogSection[],
-): CatalogSection[] => {
+  builtIn: readonly FallbackSection[],
+): FallbackSection[] => {
   const taken = takenBy(builtIn.flatMap((section) => section.items));
-  const items: CatalogEntry[] = [];
+  const items: FallbackEntry[] = [];
   for (const candidate of generated) {
     const result = communityEntrySchema.safeParse(pickKnown(candidate));
     if (!result.success) continue;

@@ -1,12 +1,12 @@
 import type { GoogleService } from "@runelay/shared";
 import { env } from "@/config/env";
-import type { CatalogEntry, CatalogSection } from "@/modules/catalog/types/catalog.types";
+import type { FallbackEntry, FallbackSection } from "@/modules/catalog/types/catalog.types";
 import { GOOGLE_SOURCE_URL } from "@/modules/google/constants/google.constants";
 import { GITHUB_BROKER_CLIENT_ID } from "@/modules/oauth/constants/oauth.constants";
 
 const GITHUB_CLIENT_ID = env.RUNELAY_GITHUB_CLIENT_ID || GITHUB_BROKER_CLIENT_ID;
 
-export const BUILT_IN_CATALOG: CatalogSection[] = [
+export const FALLBACK_CATALOG: FallbackSection[] = [
   {
     id: "popular",
     title: "Populares",
@@ -312,7 +312,7 @@ export const BUILT_IN_CATALOG: CatalogSection[] = [
 ];
 
 const GOOGLE_CATALOG_URLS: Partial<Record<GoogleService, string>> = Object.fromEntries(
-  BUILT_IN_CATALOG.flatMap((section) => section.items).flatMap((item) =>
+  FALLBACK_CATALOG.flatMap((section) => section.items).flatMap((item) =>
     item.googleService ? [[item.googleService, item.url]] : [],
   ),
 );
@@ -322,7 +322,7 @@ export const googleSourceUrl = (services: GoogleService[]) => {
   return (only && rest.length === 0 && GOOGLE_CATALOG_URLS[only]) || GOOGLE_SOURCE_URL;
 };
 
-export const MULTI_SERVICE_GOOGLE: Pick<CatalogEntry, "url" | "icon" | "auth" | "tokenUrl"> = {
+export const MULTI_SERVICE_GOOGLE: Pick<FallbackEntry, "url" | "icon" | "auth" | "tokenUrl"> = {
   url: GOOGLE_SOURCE_URL,
   icon: "google",
   auth: "oauth",
