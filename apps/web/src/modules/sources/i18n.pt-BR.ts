@@ -76,6 +76,7 @@ export const sourcesMessages = {
   pause: "Pausar {name}",
   activate: "Ativar {name}",
   loginFailed: "O login falhou: {error}",
+  unsafeLogin: "Não abrimos o login: o servidor mandou um endereço que não é seguro.",
   pasteToken: "Colar token",
   changeToken: "Trocar token",
   login: "Fazer login",

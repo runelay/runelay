@@ -1,3 +1,4 @@
+import type { CatalogArtwork } from "@runelay/shared";
 import { useState } from "react";
 import { MonogramTile } from "@/components/ui/display/monogram-tile";
 import { cn } from "@/lib/utils";
@@ -6,6 +7,7 @@ import { FULL_BLEED_ICONS, SIMPLE_ICONS_URL } from "@/modules/catalog/constants/
 interface ConnectorIconProps {
   name: string;
   icon: string | null;
+  artwork?: CatalogArtwork | null;
   size?: "sm" | "md" | "lg";
 }
 
@@ -15,67 +17,47 @@ const SIZES = {
   lg: { tile: "size-12 rounded-xl", image: "size-7", monogram: "size-12 rounded-xl text-[16px]" },
 };
 
-export function ConnectorIcon({ name, icon, size = "md" }: ConnectorIconProps) {
-  const [failed, setFailed] = useState(false);
+const artworkOf = (icon: string | null): CatalogArtwork | null => {
+  if (!icon) return null;
+  if (FULL_BLEED_ICONS.has(icon)) return { light: icon, dark: icon, style: "tile" };
+  if (icon.startsWith("/")) return { light: icon, dark: icon, style: "silhouette" };
+  if (icon.startsWith("https://")) return { light: icon, dark: icon, style: "mark" };
+  return { light: `${SIMPLE_ICONS_URL}/${icon}/111111`, dark: `${SIMPLE_ICONS_URL}/${icon}/eeeeee`, style: "mark" };
+};
+
+export function ConnectorIcon({ name, icon, artwork, size = "md" }: ConnectorIconProps) {
+  const [failed, setFailed] = useState<string | null>(null);
   const sizes = SIZES[size];
+  const art = artwork ?? artworkOf(icon);
 
-  if (!icon || failed) return <MonogramTile label={name} className={sizes.monogram} />;
+  if (!art || failed === art.light) return <MonogramTile label={name} className={sizes.monogram} />;
 
-  if (FULL_BLEED_ICONS.has(icon))
-    return (
-      <img
-        src={icon}
-        alt=""
-        aria-hidden
-        loading="lazy"
-        onError={() => setFailed(true)}
-        className={cn("shrink-0 object-cover", sizes.tile)}
-      />
-    );
-
-  if (icon.startsWith("https://"))
-    return (
-      <span aria-hidden className={cn("flex shrink-0 items-center justify-center bg-muted", sizes.tile)}>
-        <img
-          src={icon}
-          alt=""
-          loading="lazy"
-          referrerPolicy="no-referrer"
-          onError={() => setFailed(true)}
-          className={cn("object-contain", sizes.image)}
-        />
-      </span>
-    );
-
-  if (icon.startsWith("/"))
-    return (
-      <span aria-hidden className={cn("flex shrink-0 items-center justify-center bg-muted", sizes.tile)}>
-        <span
-          className={cn("bg-foreground", sizes.image)}
-          style={{
-            mask: `url(${icon}) center / contain no-repeat`,
-            WebkitMask: `url(${icon}) center / contain no-repeat`,
-          }}
-        />
-      </span>
-    );
+  const tile = art.style === "tile";
+  const image = cn(
+    tile ? "size-full object-cover" : cn("object-contain", sizes.image),
+    art.style === "silhouette" && "brightness-0 dark:invert",
+  );
+  const shared = {
+    alt: "",
+    loading: "lazy",
+    decoding: "async",
+    referrerPolicy: "no-referrer",
+    onError: () => setFailed(art.light),
+  } as const;
 
   return (
-    <span aria-hidden className={cn("flex shrink-0 items-center justify-center bg-muted", sizes.tile)}>
-      <img
-        src={`${SIMPLE_ICONS_URL}/${icon}/111111`}
-        alt=""
-        loading="lazy"
-        onError={() => setFailed(true)}
-        className={cn("dark:hidden", sizes.image)}
-      />
-      <img
-        src={`${SIMPLE_ICONS_URL}/${icon}/eeeeee`}
-        alt=""
-        loading="lazy"
-        onError={() => setFailed(true)}
-        className={cn("hidden dark:block", sizes.image)}
-      />
+    <span
+      aria-hidden
+      className={cn("flex shrink-0 items-center justify-center overflow-hidden", !tile && "bg-muted", sizes.tile)}
+    >
+      {art.light === art.dark ? (
+        <img {...shared} src={art.light} alt="" className={image} />
+      ) : (
+        <>
+          <img {...shared} src={art.light} alt="" className={cn(image, "dark:hidden")} />
+          <img {...shared} src={art.dark} alt="" className={cn(image, "hidden dark:block")} />
+        </>
+      )}
     </span>
   );
 }

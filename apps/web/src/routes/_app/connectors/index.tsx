@@ -1,8 +1,8 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { FadeIn } from "@/components/ui/display/fade-in";
 import { PageHeader } from "@/components/ui/display/page-header";
-import { SearchField } from "@/components/ui/form/search-field";
 import { useT } from "@/lib/i18n";
+import { getLocale } from "@/lib/i18n/locale";
 import { type RawSearch, searchEnum, searchString, searchValidator } from "@/lib/search-params";
 import { catalogQuery } from "@/modules/catalog/api/catalog.api";
 import { AddConnectorMenu } from "@/modules/catalog/components/add-connector-menu";
@@ -15,13 +15,15 @@ import { sourcesQuery } from "@/modules/sources/api/sources.api";
 const validateSearch = searchValidator((search: RawSearch) => ({
   tab: searchEnum(["catalog", "installed"], search.tab),
   query: searchString(search.query),
+  category: searchString(search.category),
+  section: searchString(search.section),
 }));
 
 export const Route = createFileRoute("/_app/connectors/")({
   validateSearch,
   loaderDeps: ({ search }) => search,
-  loader: ({ context, deps: { tab = "catalog", query = "" } }) => {
-    if (tab === "catalog") void context.queryClient.prefetchQuery(catalogQuery(query));
+  loader: ({ context, deps: { tab = "catalog", ...filter } }) => {
+    if (tab === "catalog") void context.queryClient.prefetchInfiniteQuery(catalogQuery(filter, getLocale()));
     else void context.queryClient.prefetchQuery(sourcesQuery);
   },
   component: ConnectorsPage,
@@ -29,7 +31,7 @@ export const Route = createFileRoute("/_app/connectors/")({
 
 function ConnectorsPage() {
   const t = useT();
-  const { tab = "catalog", query = "" } = Route.useSearch();
+  const { tab = "catalog", ...filter } = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
 
   return (
@@ -44,14 +46,16 @@ function ConnectorsPage() {
           </div>
         }
       />
-      {tab === "catalog" && (
-        <SearchField
-          value={query}
-          placeholder={t("catalog.search")}
-          onSearch={(value) => navigate({ search: (prev) => ({ ...prev, query: value || undefined }), replace: true })}
-        />
-      )}
-      <FadeIn key={tab}>{tab === "catalog" ? <CatalogView query={query} /> : <InstalledView />}</FadeIn>
+      <FadeIn key={tab}>
+        {tab === "catalog" ? (
+          <CatalogView
+            filter={filter}
+            onChange={(next) => navigate({ search: (prev) => ({ ...prev, ...next }), replace: true })}
+          />
+        ) : (
+          <InstalledView />
+        )}
+      </FadeIn>
     </section>
   );
 }

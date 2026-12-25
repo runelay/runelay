@@ -1,7 +1,7 @@
 /// <reference types="bun" />
 import { afterAll, beforeEach, describe, expect, spyOn, test } from "bun:test";
-import type { CatalogAuth, CatalogConnectorView, CatalogView } from "@runelay/shared";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { CatalogAuth, CatalogConnectorView, CatalogPageView } from "@runelay/shared";
+import { type InfiniteData, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, createRootRoute, createRouter, RouterContextProvider } from "@tanstack/react-router";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
@@ -18,6 +18,7 @@ let closed = 0;
 let blocked = false;
 let authorizationUrl: string | null = LOGIN_URL;
 let failing = "";
+let installedAs = "acme";
 let tab = { opener: {}, location: { href: "" }, close: () => closed++ };
 
 const define = (key: string, value: unknown) =>
@@ -43,7 +44,7 @@ define("fetch", async (path: string) => {
   if (path === failing)
     return Response.json({ data: null, error: { code: "INTERNAL", message: "offline", status: 500 } }, { status: 500 });
   if (path === "/v1/catalog/install")
-    return Response.json({ data: { name: "acme", status: "ok", error: null }, error: null });
+    return Response.json({ data: { name: installedAs, status: "ok", error: null }, error: null });
   return Response.json({ data: { authorizationUrl }, error: null });
 });
 
@@ -51,6 +52,7 @@ const { useCatalogActions } = await import("../use-catalog-actions");
 const toastSpy = spyOn(await import("@/lib/toast"), "toast").mockImplementation(() => {});
 
 const INSTALL = "/v1/catalog/install";
+const CATALOG = ["catalog", {}, "en"];
 const OAUTH = "/v1/sources/acme/oauth";
 
 const connectorWith = (auth: CatalogAuth): CatalogConnectorView => ({
@@ -59,8 +61,13 @@ const connectorWith = (auth: CatalogAuth): CatalogConnectorView => ({
   description: "",
   url: "https://acme.example/mcp",
   icon: null,
+  artwork: null,
   auth,
   tokenUrl: null,
+  category: null,
+  origin: "official",
+  homepage: null,
+  tokenAlternative: false,
   featured: false,
   installed: false,
   sourceName: null,
@@ -92,13 +99,22 @@ const renderActions = (client: QueryClient, connector: CatalogConnectorView) => 
 const run = async (auth: CatalogAuth, action: "startInstall" | "startReconnect" = "startInstall") => {
   const client = new QueryClient();
   const connector = connectorWith(auth);
-  client.setQueryData<CatalogView>(["catalog", ""], {
-    sections: [{ id: "popular", title: "", items: [connector] }],
+  client.setQueryData<InfiniteData<CatalogPageView>>(CATALOG, {
+    pages: [
+      {
+        sections: [{ id: "popular", title: "", total: 1, items: [connector] }],
+        categories: [],
+        total: 1,
+        nextCursor: null,
+      },
+    ],
+    pageParams: [0],
   });
   renderActions(client, connector)[action]();
   const [mutation] = client.getMutationCache().getAll();
   while (mutation?.state.status === "pending") await Bun.sleep(1);
-  const installed = client.getQueryData<CatalogView>(["catalog", ""])?.sections[0]?.items[0]?.installed;
+  const installed =
+    client.getQueryData<InfiniteData<CatalogPageView>>(CATALOG)?.pages[0]?.sections[0]?.items[0]?.installed;
   client.clear();
   return { status: mutation?.state.status, installed };
 };
@@ -112,6 +128,7 @@ beforeEach(() => {
   blocked = false;
   authorizationUrl = LOGIN_URL;
   failing = "";
+  installedAs = "acme";
   tab = { opener: {}, location: { href: "" }, close: () => closed++ };
 });
 
@@ -136,6 +153,20 @@ describe("catalog install", () => {
     expect(requests).toEqual([INSTALL, OAUTH]);
     expect(tab.location.href).toBe(LOGIN_URL);
     expect(assigned).toEqual([]);
+  });
+
+  test("signs in with the name the server gave the connection", async () => {
+    installedAs = "acme_2";
+    await run("oauth");
+    expect(requests).toEqual([INSTALL, "/v1/sources/acme_2/oauth"]);
+  });
+
+  test("refuses a login address that is not https and closes the new tab", async () => {
+    authorizationUrl = "ms-settings:foo";
+    expect(await run("oauth")).toEqual({ status: "error", installed: false });
+    expect(tab.location.href).toBe("");
+    expect(assigned).toEqual([]);
+    expect(closed).toBe(1);
   });
 
   test("stays on the page when no login is needed and the popup is blocked", async () => {

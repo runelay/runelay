@@ -5,8 +5,8 @@ import { useState } from "react";
 import { Button } from "@/components/ui/action/button";
 import { useT } from "@/lib/i18n";
 import { INSTALL_MUTATION_KEY, useCatalogActions } from "@/modules/catalog/hooks/use-catalog-actions";
-import { TokenDialog } from "@/modules/sources/components/token-dialog";
 import { InstallConnectorButton } from "./install-connector-button";
+import { InstallConnectorDialog } from "./install-connector-dialog";
 import { InstalledConnectorMenu } from "./installed-connector-menu";
 
 interface CatalogItemActionsProps {
@@ -20,8 +20,15 @@ export function CatalogItemActions({ connector, prominent = false }: CatalogItem
   const installing = useIsMutating({ mutationKey: INSTALL_MUTATION_KEY }) > 0;
   const needsLogin = connector.installed && connector.status === "needs_auth";
   const [asking, setAsking] = useState(false);
+  const [newAccount, setNewAccount] = useState(false);
   const state = needsLogin ? "login" : connector.installed ? "installed" : "available";
-  const onInstall = () => (connector.auth === "api_key" ? setAsking(true) : actions.startInstall());
+
+  const ask = (another: boolean) => {
+    actions.install.reset();
+    setNewAccount(another);
+    setAsking(true);
+  };
+  const useToken = connector.tokenAlternative ? () => ask(false) : undefined;
 
   return (
     <>
@@ -45,27 +52,32 @@ export function CatalogItemActions({ connector, prominent = false }: CatalogItem
               {t("catalog.finishLogin")}
             </Button>
           )}
-          {state !== "available" && <InstalledConnectorMenu connector={connector} actions={actions} />}
-          {state === "available" &&
-            (prominent ? (
-              <Button size="sm" disabled={installing} onClick={onInstall}>
-                {t("catalog.featured.connect")}
-              </Button>
-            ) : (
-              <InstallConnectorButton name={connector.name} pending={installing} onInstall={onInstall} />
-            ))}
+          {state === "available" ? (
+            <InstallConnectorButton
+              name={connector.name}
+              pending={installing}
+              prominent={prominent}
+              onInstall={() => (connector.auth === "api_key" ? ask(false) : actions.startInstall())}
+              onUseToken={useToken}
+            />
+          ) : (
+            <InstalledConnectorMenu
+              connector={connector}
+              actions={actions}
+              onUseToken={needsLogin ? useToken : undefined}
+              onAddKeyAccount={() => ask(true)}
+            />
+          )}
         </m.div>
       </AnimatePresence>
-      <TokenDialog
-        name={connector.name}
-        tokenUrl={connector.tokenUrl}
+      <InstallConnectorDialog
+        connector={connector}
         open={asking}
+        newAccount={newAccount}
         pending={actions.install.isPending}
+        error={actions.install.error}
         onOpenChange={setAsking}
-        onSubmit={(token) => {
-          setAsking(false);
-          actions.startInstall(token);
-        }}
+        onSubmit={(options) => actions.startInstall(options, () => setAsking(false))}
       />
     </>
   );

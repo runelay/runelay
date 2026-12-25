@@ -23,7 +23,7 @@ export function ReconnectBanner() {
         >
           <Link
             to="/connectors/reconnect"
-            className="group flex items-center gap-3 rounded-xl bg-card px-4 py-3 text-sm shadow-xs outline-none transition-colors duration-200 hover:bg-card/70 focus-visible:ring-2 focus-visible:ring-ring/25"
+            className="group flex items-center gap-3 rounded-xl bg-muted/60 dark:bg-card px-4 py-3 text-sm outline-none transition-colors duration-200 hover:bg-muted dark:hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring/25"
           >
             <span className="size-2 shrink-0 rounded-full bg-warning" />
             <span className="flex-1">

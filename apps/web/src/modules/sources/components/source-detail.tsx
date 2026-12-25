@@ -21,6 +21,7 @@ import { AddAccountDialog } from "@/modules/catalog/components/add-account-dialo
 import { ConnectorIcon } from "@/modules/catalog/components/connector-icon";
 import { addSourceAccount, type SourceToolsFilter } from "@/modules/sources/api/sources.api";
 import { STATUS_LABEL } from "@/modules/sources/constants/source.constants";
+import { useCanDeleteSource } from "@/modules/sources/hooks/use-can-delete-source";
 import { useSourceActions } from "@/modules/sources/hooks/use-source-actions";
 import { isAgentLocal } from "@/modules/sources/utils/agent-local";
 import { PrivateBadge } from "@/modules/teams/components/private-badge";
@@ -53,7 +54,7 @@ export function SourceDetail({ source, oauthError, filter, onFilterChange }: Sou
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const confirmAfterCloseRef = useRef(false);
   const canEdit = useCan("connections.edit");
-  const canDelete = useCan("connections.delete");
+  const canDelete = useCanDeleteSource(source);
   const canCreate = useCan("connections.create");
   const canAddAccount =
     config.kind === "google" ||
@@ -76,7 +77,7 @@ export function SourceDetail({ source, oauthError, filter, onFilterChange }: Sou
 
       <header className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <div className="flex min-w-0 flex-1 items-center gap-3">
-          <ConnectorIcon name={name} icon={source.icon} />
+          <ConnectorIcon name={name} icon={source.icon} artwork={source.artwork} />
           <div className="flex min-w-0 flex-col">
             <div className="flex items-center gap-2">
               <h1 className="truncate text-lg font-semibold">{name}</h1>

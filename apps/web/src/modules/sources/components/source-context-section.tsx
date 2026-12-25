@@ -1,9 +1,11 @@
-import { Brain02Icon, Cancel01Icon, Link04Icon, MagicWand01Icon } from "@hugeicons/core-free-icons";
+import { Cancel01Icon, Link04Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import type { SourceView } from "@runelay/shared";
 import { Link } from "@tanstack/react-router";
 import { AnimatePresence, m } from "motion/react";
 import { type ReactNode, useState } from "react";
+import { PanelSkillsIcon } from "@/components/layout/panel-icons";
+import { RailBookIcon } from "@/components/layout/rail-icons";
 import { Button } from "@/components/ui/action/button";
 import { UI_SPRING } from "@/components/ui/display/spring";
 import { useT } from "@/lib/i18n";
@@ -76,7 +78,7 @@ export function SourceContextSection({ source }: SourceContextSectionProps) {
             {memories.map((slug) => (
               <ContextChip
                 key={`memory:${slug}`}
-                icon={Brain02Icon}
+                icon={RailBookIcon}
                 removeLabel={t("teams.context.unlink", { name: slug })}
                 onRemove={() => unlink({ memories: [slug] })}
               >
@@ -88,7 +90,7 @@ export function SourceContextSection({ source }: SourceContextSectionProps) {
             {skills.map((slug) => (
               <ContextChip
                 key={`skill:${slug}`}
-                icon={MagicWand01Icon}
+                icon={PanelSkillsIcon}
                 removeLabel={t("teams.context.unlink", { name: slug })}
                 onRemove={() => unlink({ skills: [slug] })}
               >

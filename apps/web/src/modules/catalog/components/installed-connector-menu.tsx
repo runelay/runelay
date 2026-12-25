@@ -1,5 +1,6 @@
 import {
   Delete02Icon,
+  Key01Icon,
   LinkSquare01Icon,
   MoreHorizontalIcon,
   RefreshIcon,
@@ -7,6 +8,7 @@ import {
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { CatalogConnectorView } from "@runelay/shared";
+import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/action/button";
@@ -17,16 +19,27 @@ import { DropdownMenuSeparator } from "@/components/ui/overlay/dropdown-menu-sep
 import { useT } from "@/lib/i18n";
 import { installConnector } from "@/modules/catalog/api/catalog.api";
 import type { useCatalogActions } from "@/modules/catalog/hooks/use-catalog-actions";
+import { sourcesQuery } from "@/modules/sources/api/sources.api";
+import { useCanDeleteSource } from "@/modules/sources/hooks/use-can-delete-source";
 import { AddAccountDialog } from "./add-account-dialog";
 
 interface InstalledConnectorMenuProps {
   connector: CatalogConnectorView;
   actions: ReturnType<typeof useCatalogActions>;
+  onUseToken?: () => void;
+  onAddKeyAccount: () => void;
 }
 
-export function InstalledConnectorMenu({ connector, actions }: InstalledConnectorMenuProps) {
+export function InstalledConnectorMenu({
+  connector,
+  actions,
+  onUseToken,
+  onAddKeyAccount,
+}: InstalledConnectorMenuProps) {
   const t = useT();
   const navigate = useNavigate();
+  const { data: sources } = useQuery(sourcesQuery);
+  const canDelete = useCanDeleteSource(sources?.find((source) => source.name === actions.sourceName));
   const [open, setOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [adding, setAdding] = useState(false);
@@ -67,22 +80,34 @@ export function InstalledConnectorMenu({ connector, actions }: InstalledConnecto
             {t("catalog.reconnect")}
           </DropdownMenuItem>
         )}
-        {connector.auth === "oauth" && (
-          <DropdownMenuItem icon={UserAdd01Icon} onSelect={() => setAdding(true)}>
+        {onUseToken && (
+          <DropdownMenuItem icon={Key01Icon} onSelect={onUseToken}>
+            {t("catalog.useToken")}
+          </DropdownMenuItem>
+        )}
+        {connector.auth !== "none" && (
+          <DropdownMenuItem
+            icon={UserAdd01Icon}
+            onSelect={() => (connector.auth === "oauth" ? setAdding(true) : onAddKeyAccount())}
+          >
             {t("catalog.addAccount.action")}
           </DropdownMenuItem>
         )}
-        <DropdownMenuSeparator />
-        <DropdownMenuItem
-          icon={Delete02Icon}
-          destructive
-          onSelect={() => {
-            keepFocusRef.current = true;
-            setOpen(false);
-          }}
-        >
-          {t("catalog.remove")}
-        </DropdownMenuItem>
+        {canDelete && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              icon={Delete02Icon}
+              destructive
+              onSelect={() => {
+                keepFocusRef.current = true;
+                setOpen(false);
+              }}
+            >
+              {t("catalog.remove")}
+            </DropdownMenuItem>
+          </>
+        )}
       </DropdownMenu>
       <ConfirmPopover
         open={confirming}
@@ -98,7 +123,7 @@ export function InstalledConnectorMenu({ connector, actions }: InstalledConnecto
           key={actions.sourceName}
           name={connector.name}
           sourceName={actions.sourceName}
-          createAccount={(name) => installConnector(connector.id, undefined, name)}
+          createAccount={(name) => installConnector(connector.id, { name })}
           open={adding}
           onOpenChange={setAdding}
         />

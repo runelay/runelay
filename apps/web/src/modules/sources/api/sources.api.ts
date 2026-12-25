@@ -16,6 +16,8 @@ import type {
 } from "@runelay/shared";
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import { api } from "@/lib/api-client";
+import { translate } from "@/lib/i18n";
+import { isLoginUrl } from "@/lib/login-url";
 
 export const sourcesQuery = queryOptions({
   queryKey: ["sources"],
@@ -85,8 +87,11 @@ export const testSource = (name: string) => api.post<SourceView>(`/sources/${enc
 export const addSourceAccount = (source: string, name: string) =>
   api.post<SourceView>(`/sources/${encodeURIComponent(source)}/accounts`, { name });
 
-export const startSourceOAuth = (name: string) =>
-  api.post<OAuthStartView>(`/sources/${encodeURIComponent(name)}/oauth`);
+export const startSourceOAuth = async (name: string) => {
+  const start = await api.post<OAuthStartView>(`/sources/${encodeURIComponent(name)}/oauth`);
+  if (start.authorizationUrl && !isLoginUrl(start.authorizationUrl)) throw new Error(translate("sources.unsafeLogin"));
+  return start;
+};
 
 export const importSources = (input: ImportSourcesInput) => api.post<ImportView>("/sources/import", input);
 

@@ -11,11 +11,11 @@ import { ConfirmPopover } from "@/components/ui/overlay/confirm-popover";
 import { useT } from "@/lib/i18n";
 import { ConnectorIcon } from "@/modules/catalog/components/connector-icon";
 import { KIND_LABEL, STATUS_LABEL } from "@/modules/sources/constants/source.constants";
+import { useCanDeleteSource } from "@/modules/sources/hooks/use-can-delete-source";
 import { useSourceActions } from "@/modules/sources/hooks/use-source-actions";
 import { isAgentLocal } from "@/modules/sources/utils/agent-local";
 import { sourceTarget } from "@/modules/sources/utils/source-target";
 import { PrivateBadge } from "@/modules/teams/components/private-badge";
-import { useCan } from "@/modules/teams/hooks/use-can";
 import { GoogleSourceSummary } from "./google-source-summary";
 import { SourceConnectButton } from "./source-connect-button";
 import { SourceStatusDot } from "./source-status-dot";
@@ -31,11 +31,11 @@ export function SourceCard({ source, selected = false, onSelectedChange }: Sourc
   const { name, config, status, error, toolCount, enabled } = source;
   const { toggle, remove, test } = useSourceActions(name);
   const [confirming, setConfirming] = useState(false);
-  const canDelete = useCan("connections.delete");
+  const canDelete = useCanDeleteSource(source);
   const local = isAgentLocal(source);
 
   return (
-    <div className="flex flex-col gap-2 rounded-xl bg-card p-4 shadow-xs sm:p-5">
+    <div className="flex flex-col gap-2 rounded-xl bg-muted/60 dark:bg-card p-4 sm:p-5">
       <div className="flex items-center gap-3">
         <AnimatePresence initial={false}>
           {onSelectedChange && (
@@ -56,7 +56,7 @@ export function SourceCard({ source, selected = false, onSelectedChange }: Sourc
           )}
         </AnimatePresence>
         <SourceStatusDot status={status} enabled={enabled} local={local} />
-        <ConnectorIcon name={name} icon={source.icon} />
+        <ConnectorIcon name={name} icon={source.icon} artwork={source.artwork} />
         <div className="flex min-w-0 flex-1 flex-col">
           <div className="flex items-center gap-2">
             <Link
