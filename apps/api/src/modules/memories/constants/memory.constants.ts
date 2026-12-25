@@ -5,7 +5,7 @@ export const MEMORY_LIST_COLUMNS = `m.slug, m.name, m.description, m.type, m.pin
   m.updated_at AS updatedAt,
   ${visibilityColumn("m")},
   (SELECT COUNT(*) FROM memory_links l WHERE l.organization_id = m.organization_id AND l.from_slug = m.slug) AS linkCount,
-  (SELECT COUNT(*) FROM memory_links l
+  (SELECT COUNT(*) FROM memory_links l INDEXED BY memory_links_to
     JOIN memories f ON f.organization_id = l.organization_id AND f.slug = l.from_slug
     WHERE l.organization_id = m.organization_id AND l.to_slug = m.slug
       AND ${memoryVisibleTo("f")}) AS backlinkCount`;
@@ -42,3 +42,5 @@ export const MEMORY_PIN_FORBIDDEN_MESSAGE = "Seu cargo não permite fixar memór
 
 export const MEMORY_PIN_API_KEY_MESSAGE =
   "Chaves de API não fixam nem desafixam memórias: use o painel, para que um agente não plante instruções para os outros.";
+
+export const MEMORY_SEARCH_MATCH_DELETE_LIMIT = 5;
