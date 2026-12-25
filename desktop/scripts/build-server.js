@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
+import { SERVER_BUILD_FLAGS } from "./server-flags.js";
 
 const root = join(import.meta.dirname, "..", "..");
 const platform = process.argv.find((arg) => arg.startsWith("--platform="))?.slice(11) ?? process.platform;
@@ -13,10 +14,7 @@ for (const arch of arches) {
     "bun",
     [
       "build",
-      "--compile",
-      "--minify",
-      "--bytecode",
-      "--format=esm",
+      ...SERVER_BUILD_FLAGS,
       `--target=bun-${bunOs}-${arch}`,
       join("desktop", "scripts", "entry.ts"),
       join("apps", "api", "src", "modules", "gateway", "sandbox", "sandbox.worker.ts"),
