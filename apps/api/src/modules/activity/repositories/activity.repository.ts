@@ -24,6 +24,7 @@ import type {
   TrackedItem,
 } from "@/modules/activity/types/activity.types";
 import { inHiddenFolder, memoryVisibleTo } from "@/modules/memory-folders/utils/folder-access";
+import { readableBy } from "@/modules/secrets/utils/secret-access";
 import { likePattern } from "@/shared/utils/like-pattern";
 
 const TRACKED_ITEM_SQL: Record<string, string> = {
@@ -70,6 +71,7 @@ export const recordToolCall = ({
   source,
   tool,
   itemBefore = null,
+  sharedSecret,
   ok,
   cached,
   durationMs,
@@ -79,8 +81,8 @@ export const recordToolCall = ({
     return db
       .query(
         `INSERT INTO tool_calls (organization_id, api_key_id, caller_user_id, source, tool, ok, cached, duration_ms,
-           folder_id, private_owner_id)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           folder_id, private_owner_id, secret_id)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         organizationId,
@@ -92,7 +94,10 @@ export const recordToolCall = ({
         cached ? 1 : null,
         Math.round(durationMs),
         itemNow?.folderId ?? itemBefore?.folderId ?? null,
-        (itemNow ?? itemBefore)?.privateOwnerId ?? (isPrivateCall(source, tool) ? (callerUserId ?? NOBODY) : null),
+        sharedSecret?.creatorId ??
+          (itemNow ?? itemBefore)?.privateOwnerId ??
+          (isPrivateCall(source, tool) ? (callerUserId ?? NOBODY) : null),
+        sharedSecret?.id ?? null,
       );
   }, "STORAGE_FAILED");
 
@@ -105,8 +110,13 @@ const ownedByOther = (table: string, alias: string, column: string, viewer: stri
      AND owned.${column} = ${alias}.${column === "name" ? "source" : "tool"}
      AND owned.owner_user_id IS NOT NULL AND owned.owner_user_id IS NOT ${viewer})`;
 
+const seesSharedSecret = (alias: string, viewer: string) =>
+  `EXISTS (SELECT 1 FROM user_secrets shared WHERE shared.organization_id = ${alias}.organization_id
+     AND shared.id = ${alias}.secret_id AND ${readableBy("shared", viewer)})`;
+
 export const hiddenCall = (alias: string, viewer: string) =>
-  `((${alias}.private_owner_id IS NOT NULL AND ${alias}.private_owner_id IS NOT ${viewer})
+  `((${alias}.private_owner_id IS NOT NULL AND ${alias}.private_owner_id IS NOT ${viewer}
+      AND NOT ${seesSharedSecret(alias, viewer)})
     OR (${alias}.source = '${RESERVED_SOURCES.memories}' AND (${inHiddenFolder(alias, viewer)}
       OR EXISTS (SELECT 1 FROM memories owned WHERE owned.organization_id = ${alias}.organization_id
         AND owned.slug = ${alias}.tool AND NOT ${memoryVisibleTo("owned", viewer)})))
@@ -174,10 +184,10 @@ export const summarizeActivity = (
     const rows = db
       .query<ActivityBucketRow, [string, string, string | null]>(
         `WITH buckets AS MATERIALIZED (
-           SELECT organization_id, folder_id, private_owner_id, substr(created_at, 1, 10) AS day, source, tool,
+           SELECT organization_id, folder_id, private_owner_id, secret_id, substr(created_at, 1, 10) AS day, source, tool,
              COUNT(*) AS calls, SUM(ok = 0) AS errors, SUM(duration_ms) AS durationMs, MAX(created_at) AS lastUsedAt
            FROM tool_calls WHERE organization_id = ?1 AND created_at >= ?2
-           GROUP BY day, source, tool, folder_id, private_owner_id
+           GROUP BY day, source, tool, folder_id, private_owner_id, secret_id
          )
          SELECT day, source, tool, calls, errors, durationMs, lastUsedAt FROM buckets
          WHERE NOT ${hiddenCall("buckets", "?3")}`,
@@ -223,7 +233,7 @@ export const findOnboardingProgress = (organizationId: string): Result<Onboardin
              EXISTS (SELECT 1 FROM sources WHERE organization_id = ?1) AS source,
              EXISTS (SELECT 1 FROM apikey WHERE referenceId = ?1) AS api_key,
              EXISTS (SELECT 1 FROM tool_calls WHERE organization_id = ?1
-               AND NOT (source = '${RESERVED_SOURCES.runelay}' AND tool LIKE 'reveal\\_secret:%' ESCAPE '\\')) AS agent)`,
+               AND NOT (source = '${RESERVED_SOURCES.runelay}' AND (tool LIKE 'reveal\\_secret:%' ESCAPE '\\' OR secret_id IS NOT NULL))) AS agent)`,
         )
         .get(organizationId),
     "STORAGE_FAILED",

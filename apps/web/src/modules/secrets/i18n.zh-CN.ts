@@ -15,6 +15,7 @@ export const secretsMessages: MessagesShape<typeof ptBR> = {
     database: "数据库",
     ssh: "SSH 密钥",
     note: "安全笔记",
+    card: "银行卡",
   },
   fieldLabels: {
     username: "用户名",
@@ -22,6 +23,10 @@ export const secretsMessages: MessagesShape<typeof ptBR> = {
     host: "地址",
     port: "端口",
     database: "数据库",
+    cardholder: "持卡人姓名",
+    number: "卡号",
+    expiry: "有效期",
+    securityCode: "安全码",
   },
   typeHints: {
     key: "令牌或密钥",
@@ -30,6 +35,7 @@ export const secretsMessages: MessagesShape<typeof ptBR> = {
     database: "主机和密码",
     ssh: "私钥",
     note: "自由文本",
+    card: "卡号、有效期和安全码",
   },
   list: {
     label: "机密列表",

@@ -30,7 +30,7 @@ import {
   updateVaultRow,
   vaultNameTaken,
 } from "@/modules/secrets/repositories/secret-vault.repository";
-import { dropUnreadableSecretRequests } from "@/modules/secrets/services/secret-request-cleanup.service";
+import { dropLostSecretAccess } from "@/modules/secrets/services/secret-access-cleanup.service";
 import type { SecretVaultRow } from "@/modules/secrets/types/secret-vault.types";
 
 const ACCESS_MESSAGES = { roles: SECRET_VAULT_ROLES_MESSAGE, ownRole: SECRET_VAULT_OWN_ROLE_MESSAGE };
@@ -136,7 +136,7 @@ export const updateSecretVault = (
   if (unlocked.error) return unlocked;
   const updated = updateVaultRow(organizationId, id, input);
   if (updated.error) return updated;
-  const dropped = input.access ? dropUnreadableSecretRequests(organizationId) : ok(null);
+  const dropped = input.access ? dropLostSecretAccess(organizationId) : ok(null);
   return dropped.error ? dropped : viewOf(organizationId, viewerId, id);
 };
 

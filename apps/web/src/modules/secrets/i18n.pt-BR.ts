@@ -12,6 +12,7 @@ export const secretsMessages = {
     database: "Banco de dados",
     ssh: "Chave SSH",
     note: "Nota segura",
+    card: "Cartão",
   },
   fieldLabels: {
     username: "Usuário",
@@ -19,6 +20,10 @@ export const secretsMessages = {
     host: "Endereço",
     port: "Porta",
     database: "Banco",
+    cardholder: "Nome no cartão",
+    number: "Número",
+    expiry: "Validade",
+    securityCode: "Código de segurança",
   },
   typeHints: {
     key: "Token ou chave",
@@ -27,6 +32,7 @@ export const secretsMessages = {
     database: "Endereço e senha",
     ssh: "Chave privada",
     note: "Texto livre",
+    card: "Número, validade e código",
   },
   list: {
     label: "Lista de segredos",

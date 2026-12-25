@@ -16,9 +16,14 @@ export const SECRET_VAULT_ACCESS_MAX = 200;
 
 export const PERSONAL_VAULT = "personal";
 
-export const SECRET_TYPES = ["key", "env", "login", "database", "ssh", "note"] as const;
+export const SECRET_TYPES = ["key", "env", "login", "database", "ssh", "note", "card"] as const;
 
-export const SECRET_FIELD_TYPES = ["env", "login", "database"] as const satisfies (typeof SECRET_TYPES)[number][];
+export const SECRET_FIELD_TYPES = [
+  "env",
+  "login",
+  "database",
+  "card",
+] as const satisfies (typeof SECRET_TYPES)[number][];
 
 export const DEFAULT_SECRET_TYPE = "key" satisfies (typeof SECRET_TYPES)[number];
 

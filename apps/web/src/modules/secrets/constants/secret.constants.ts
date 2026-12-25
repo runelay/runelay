@@ -1,5 +1,6 @@
 import {
   ComputerTerminal01Icon,
+  CreditCardIcon,
   DatabaseIcon,
   FingerPrintIcon,
   FlashIcon,
@@ -20,6 +21,7 @@ export const SECRET_TYPE_ICON: Record<SecretType, IconSvgElement> = {
   database: DatabaseIcon,
   ssh: ComputerTerminal01Icon,
   note: Note01Icon,
+  card: CreditCardIcon,
 };
 
 export const SECRET_TYPE_COLOR: Record<SecretType, MemoryFolderColor> = {
@@ -29,6 +31,7 @@ export const SECRET_TYPE_COLOR: Record<SecretType, MemoryFolderColor> = {
   database: "purple",
   ssh: "gray",
   note: "yellow",
+  card: "orange",
 };
 
 export const SECRET_APPROVAL_ICON: Record<SecretApproval, IconSvgElement> = {
@@ -47,6 +50,7 @@ export const SECRET_PRESET_FIELDS: Partial<Record<SecretType, readonly string[]>
   env: [""],
   login: ["username", "password"],
   database: ["host", "port", "database", "username", "password"],
+  card: ["cardholder", "number", "expiry", "securityCode"],
 };
 
 const CREDENTIAL_LABELS: Record<string, MessageKey> = {
@@ -61,5 +65,11 @@ export const SECRET_FIELD_LABELS: Partial<Record<SecretType, Record<string, Mess
     host: "secrets.fieldLabels.host",
     port: "secrets.fieldLabels.port",
     database: "secrets.fieldLabels.database",
+  },
+  card: {
+    cardholder: "secrets.fieldLabels.cardholder",
+    number: "secrets.fieldLabels.number",
+    expiry: "secrets.fieldLabels.expiry",
+    securityCode: "secrets.fieldLabels.securityCode",
   },
 };

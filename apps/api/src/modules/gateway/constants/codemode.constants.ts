@@ -105,13 +105,13 @@ export const RUNELAY_METHODS: Record<string, { description: string; signature: s
     description:
       'Names of the secrets granted to this API key, with the vault ("personal" or a shared vault), the type, the field names in fields (null for a single value), the last change in updatedAt and whether a read asks the user first in approval. Never returns values; works in plain execute. Read a value with read_secret inside execute_write.',
     signature:
-      '(): Result<Array<{ name: string; vault: string; type: "key" | "env" | "login" | "database" | "ssh" | "note"; fields: string[] | null; approval: "always" | "hour" | "never"; updatedAt: string }>>',
+      '(): Result<Array<{ name: string; vault: string; type: "key" | "env" | "login" | "database" | "ssh" | "note" | "card"; fields: string[] | null; approval: "always" | "hour" | "never"; updatedAt: string }>>',
   },
   create_secret: {
     description:
-      'Save a credential the user gives you, or one you generate for them (a password, token, .env, login), in their runelay secrets. Always use this instead of writing credentials to memories, skills or files, and never echo the value back. type "env", "login" and "database" take fields; the others take value. vault is a shared vault name; leave it out for the personal vault. Only creates: an existing name returns ALREADY_EXISTS and only the user can change, move or delete it in the dashboard. This API key can then read it with read_secret, after the user approves. Only inside execute_write.',
+      'Save a credential the user gives you, or one you generate for them (a password, token, .env, login), in their runelay secrets. Always use this instead of writing credentials to memories, skills or files, and never echo the value back. type "env", "login", "database" and "card" (cardholder, number, expiry, securityCode) take fields; the others take value. vault is a shared vault name; leave it out for the personal vault. Only creates: an existing name returns ALREADY_EXISTS and only the user can change, move or delete it in the dashboard. This API key can then read it with read_secret, after the user approves. Only inside execute_write.',
     signature:
-      '(args: { name: string; type?: "key" | "env" | "login" | "database" | "ssh" | "note"; value?: string; fields?: { name: string; value: string }[]; vault?: string }): Result<{ name: string; vault: string; type: string }>',
+      '(args: { name: string; type?: "key" | "env" | "login" | "database" | "ssh" | "note" | "card"; value?: string; fields?: { name: string; value: string }[]; vault?: string }): Result<{ name: string; vault: string; type: string }>',
   },
   list_policies: {
     description:

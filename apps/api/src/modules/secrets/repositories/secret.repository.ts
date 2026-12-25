@@ -11,6 +11,7 @@ import {
 import { db } from "@/db/connection";
 import { SECRET_VIEW_SELECT, SECRET_VISIBLE } from "@/modules/secrets/constants/secret.constants";
 import { deleteSecretRequests, dropLiveRequests } from "@/modules/secrets/repositories/secret-request.repository";
+import { deleteDeadShares } from "@/modules/secrets/repositories/secret-share.repository";
 import type {
   GrantedSecretRow,
   NewSecretRow,
@@ -206,6 +207,12 @@ export const updateSecretRow = (
           organizationId,
           id,
         );
+      if (sealed !== undefined)
+        db.query("UPDATE secret_shares SET outdated = 1 WHERE organization_id = ? AND secret_id = ?").run(
+          organizationId,
+          id,
+        );
+      if (move) deleteDeadShares(organizationId);
       if (apiKeyIds) replaceOwnGrants(organizationId, viewerId, id, apiKeyIds);
       if (move) deleteUnreadableGrants(organizationId, id);
       return dropLiveRequests(organizationId, id, drop === "all" ? null : drop);
@@ -218,6 +225,7 @@ export const deleteSecretRow = (organizationId: string, id: string): Result<stri
     db.transaction(() => {
       db.query("DELETE FROM user_secrets WHERE organization_id = ? AND id = ?").run(organizationId, id);
       db.query("DELETE FROM user_secret_grants WHERE organization_id = ? AND secret_id = ?").run(organizationId, id);
+      deleteDeadShares(organizationId);
       return deleteSecretRequests(organizationId, id);
     }),
     "STORAGE_FAILED",

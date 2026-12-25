@@ -16,6 +16,8 @@ const sweep = (now: number) => {
   }
 };
 
+export const resetRateLimits = () => windows.clear();
+
 export const trackedRateLimitKeys = () => windows.size;
 
 export const consumeRateLimit = (key: string, limit: number, now = Date.now()) => {

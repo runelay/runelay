@@ -10,6 +10,7 @@ export interface ToolCallRecord {
   source: string;
   tool: string;
   itemBefore?: TrackedItem | null;
+  sharedSecret?: { id: string; creatorId: string };
   ok: boolean;
   cached?: boolean;
   durationMs: number;

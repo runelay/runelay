@@ -32,6 +32,7 @@ export const PUBLIC_PATH_PREFIXES = [
   "/v1/cli/auth",
   "/v1/invitations/",
   "/v1/google/files/",
+  "/v1/shares/",
 ] as const;
 
 export const LARGE_BODY_PATH = /^\/v1\/(memories\/import|sources\/import|skills)(\/|$)/;
@@ -41,12 +42,17 @@ export const REDACTED_SEGMENT = ":redacted";
 export const SECRET_PATHS = [
   /^(\/v1\/invitations\/)[^/]+/,
   /^(\/v1\/google\/files\/)[^/]+/,
+  /^(\/v1\/shares\/)[^/]+/,
+  /^(\/v1\/secrets\/[^/]+\/shares\/)[^/]+/,
+  /^(\/s\/)[^/]+/,
   /^(\/v1\/cli\/auth\/requests\/)[^/]+/,
   /^(\/v1\/cli\/auth\/)(?!approve$|requests\/)[^/]+/,
 ];
 
 export const TOKEN_LIKE_SEGMENT =
   /^(?=.*\d)(?=.*[A-Za-z])[A-Za-z0-9_-]{32,}$|^[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_.-]{16,}$/;
+
+export const SHARE_PAGE_PREFIX = "/s/";
 
 export const HSTS_VALUE = "max-age=63072000; includeSubDomains";
 

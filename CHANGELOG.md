@@ -37,6 +37,10 @@
 - `runelay.add_connection` checks the input, the address and the name before asking, and uses the approvals only when every secret it needs is approved.
 - Changing the value, the keys or the approval of a secret cancels its open requests and authorizations.
 - `/v1/secrets/requests` lists, shows, approves and denies your requests, and `/v1/secrets/requests/stream` is a WebSocket that says when they change. API keys get `403` on all of them.
+- Share a secret by link. The browser encrypts a copy and the key stays in the part of the link that is never sent, so the server only stores content it cannot read. A link lasts 1 hour, 1 day, 7 days or 30 days, can open only once, and is erased when it expires, is cancelled or its only opening is used.
+- `POST`, `GET` and `DELETE /v1/secrets/:id/shares` create, list and cancel links, only from an unlocked panel session of someone who can see the value (listing and cancelling need no unlock). API keys and agents get `403`. Whoever manages the vault sees and cancels every link of its secrets.
+- A link stops working when the secret is deleted, or when its creator leaves the organization or loses access to the vault. `PATCH /v1/settings/sharing` turns links off for the organization and cancels the active ones.
+- New secret type: card, with name, number, expiry and security code.
 
 ### Connectors
 
