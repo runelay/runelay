@@ -16,6 +16,7 @@ import { SecretFrame } from "@/modules/secrets/components/secret-frame";
 import { SecretListPane } from "@/modules/secrets/components/secret-list-pane";
 import { SecretTypeTile } from "@/modules/secrets/components/secret-type-tile";
 import { SecretVaultTile } from "@/modules/secrets/components/secret-vault-tile";
+import { SecretsSkeleton } from "@/modules/secrets/components/secrets-skeleton";
 import { vaultParam } from "@/modules/secrets/utils/secret-cache";
 
 const validateSearch = searchValidator((search: RawSearch) => ({
@@ -33,6 +34,7 @@ export const Route = createFileRoute("/_app/secrets/")({
     void queryClient.prefetchQuery(ownApiKeysQuery());
     void queryClient.prefetchInfiniteQuery(secretsQuery(deps));
   },
+  pendingComponent: SecretsSkeleton,
   errorComponent: RouteError,
   component: SecretsPage,
 });

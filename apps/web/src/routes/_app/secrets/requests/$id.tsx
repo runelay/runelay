@@ -9,18 +9,10 @@ import { SecretRequestSkeleton } from "@/modules/secrets/components/secret-reque
 
 export const Route = createFileRoute("/_app/secrets/requests/$id")({
   loader: ({ context, params }) => context.queryClient.ensureQueryData(secretRequestQuery(params.id)),
-  pendingComponent: SecretRequestPending,
+  pendingComponent: SecretRequestSkeleton,
   errorComponent: SecretRequestFailed,
   component: SecretRequestPage,
 });
-
-function SecretRequestPending() {
-  return (
-    <div className="flex flex-1 items-center justify-center p-5">
-      <SecretRequestSkeleton />
-    </div>
-  );
-}
 
 function SecretRequestFailed(props: ErrorComponentProps) {
   if (props.error instanceof ApiError && props.error.status === 404) return <SecretRequestGone />;

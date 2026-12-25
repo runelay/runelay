@@ -8,7 +8,6 @@ import { Button } from "@/components/ui/action/button";
 import { LoadMoreSentinel } from "@/components/ui/data/load-more-sentinel";
 import { EmptyState } from "@/components/ui/display/empty-state";
 import { FadeIn } from "@/components/ui/display/fade-in";
-import { Skeleton } from "@/components/ui/display/skeleton";
 import { UI_SPRING } from "@/components/ui/display/spring";
 import { Checkbox } from "@/components/ui/form/checkbox";
 import { useT } from "@/lib/i18n";
@@ -18,8 +17,7 @@ import { memoryFoldersQuery } from "@/modules/memory/api/memory-folders.api";
 import { findFolder } from "@/modules/memory/utils/memory-folders";
 import { MemoryBulkBar } from "./memory-bulk-bar";
 import { MemoryRow } from "./memory-row";
-
-const PLACEHOLDERS = [0, 1, 2, 3, 4, 5];
+import { MemoryRowsSkeleton } from "./memory-rows-skeleton";
 
 interface MemoryListProps {
   filter: MemoryListFilter;
@@ -39,15 +37,7 @@ export function MemoryList({ filter, selecting: selectingProp, onSelectingChange
     placeholderData: keepPreviousData,
   });
 
-  if (isPending) {
-    return (
-      <div className="flex flex-col gap-2" aria-busy="true">
-        {PLACEHOLDERS.map((item) => (
-          <Skeleton key={item} className="h-16 rounded-xl bg-muted/60" />
-        ))}
-      </div>
-    );
-  }
+  if (isPending) return <MemoryRowsSkeleton />;
 
   const memories = data?.pages.flatMap((page) => page.items) ?? [];
   const chosen = selected.filter((slug) => memories.some((memory) => memory.slug === slug));

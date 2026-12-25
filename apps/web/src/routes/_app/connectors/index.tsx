@@ -7,6 +7,7 @@ import { type RawSearch, searchEnum, searchString, searchValidator } from "@/lib
 import { catalogQuery } from "@/modules/catalog/api/catalog.api";
 import { AddConnectorMenu } from "@/modules/catalog/components/add-connector-menu";
 import { CatalogView } from "@/modules/catalog/components/catalog-view";
+import { ConnectorsSkeleton } from "@/modules/catalog/components/connectors-skeleton";
 import { InstalledView } from "@/modules/catalog/components/installed-view";
 import { RefreshSourcesButton } from "@/modules/catalog/components/refresh-sources-button";
 import { CONNECTOR_TITLE } from "@/modules/catalog/constants/catalog.constants";
@@ -26,6 +27,7 @@ export const Route = createFileRoute("/_app/connectors/")({
     if (tab === "catalog") void context.queryClient.prefetchInfiniteQuery(catalogQuery(filter, getLocale()));
     else void context.queryClient.prefetchQuery(sourcesQuery);
   },
+  pendingComponent: ConnectorsSkeleton,
   component: ConnectorsPage,
 });
 

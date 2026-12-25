@@ -1,11 +1,11 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { ListSkeleton } from "@/components/ui/display/list-skeleton";
 import { RouteError } from "@/components/ui/display/route-error";
 import { finishOAuthTab } from "@/lib/oauth-tab";
 import { type RawSearch, searchEnum, searchString, searchValidator } from "@/lib/search-params";
 import { sourceQuery, sourceToolsQuery } from "@/modules/sources/api/sources.api";
 import { SourceDetail } from "@/modules/sources/components/source-detail";
+import { SourceDetailSkeleton } from "@/modules/sources/components/source-detail-skeleton";
 
 const validateSearch = searchValidator((search: RawSearch) => ({
   oauth: searchEnum(["done"], search.oauth),
@@ -25,7 +25,7 @@ export const Route = createFileRoute("/_app/connectors/$name")({
     if (source.enabled && source.status === "ok")
       void context.queryClient.prefetchInfiniteQuery(sourceToolsQuery(params.name, deps));
   },
-  pendingComponent: ListSkeleton,
+  pendingComponent: SourceDetailSkeleton,
   errorComponent: RouteError,
   component: ConnectorPage,
 });

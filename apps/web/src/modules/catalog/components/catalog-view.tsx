@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { type CatalogFilter, catalogQuery } from "@/modules/catalog/api/catalog.api";
 import { mergeSections, previewSections } from "@/modules/catalog/utils/catalog-pages";
 import { CatalogHeading } from "./catalog-heading";
+import { CatalogPageSkeleton } from "./catalog-page-skeleton";
 import { CatalogSection } from "./catalog-section";
 import { CatalogSkeleton } from "./catalog-skeleton";
 import { CatalogToolbar } from "./catalog-toolbar";
@@ -54,9 +55,7 @@ export function CatalogView({ filter, onChange }: CatalogViewProps) {
     <div className="flex flex-col gap-5">
       <CatalogToolbar filter={filter} categories={pages[0]?.categories ?? []} onChange={onChange} />
       {isPending ? (
-        <div className="-mx-3">
-          <CatalogSkeleton rows={10} titled />
-        </div>
+        <CatalogPageSkeleton preview={preview} />
       ) : !data ? (
         <EmptyState
           icon={Alert02Icon}

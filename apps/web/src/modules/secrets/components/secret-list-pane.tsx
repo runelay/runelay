@@ -6,7 +6,6 @@ import { useState } from "react";
 import { Button } from "@/components/ui/action/button";
 import { IconAction } from "@/components/ui/action/icon-action";
 import { LoadMoreSentinel } from "@/components/ui/data/load-more-sentinel";
-import { Skeleton } from "@/components/ui/display/skeleton";
 import { UI_SPRING } from "@/components/ui/display/spring";
 import { SearchField } from "@/components/ui/form/search-field";
 import { useT } from "@/lib/i18n";
@@ -15,6 +14,7 @@ import type { SecretListFilter } from "@/modules/secrets/api/secrets.api";
 import { groupByVault } from "@/modules/secrets/utils/group-by-vault";
 import { SecretGroupHeading } from "./secret-group-heading";
 import { SecretListItem } from "./secret-list-item";
+import { SecretRowsSkeleton } from "./secret-rows-skeleton";
 import { SecretTypeFilter } from "./secret-type-filter";
 import { SecretVaultDialog } from "./secret-vault-dialog";
 
@@ -29,8 +29,6 @@ interface SecretListPaneProps {
   onTypeChange: (type?: SecretType) => void;
   onCreate?: () => void;
 }
-
-const PLACEHOLDERS = [0, 1, 2, 3, 4, 5, 6];
 
 export function SecretListPane({
   filter,
@@ -76,17 +74,7 @@ export function SecretListPane({
       </header>
       <div className="no-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-2 pb-[calc(max(0.75rem,env(safe-area-inset-bottom))+var(--island-space,0px))]">
         {list.isPending ? (
-          <div className="flex flex-col gap-px pt-2" aria-busy="true">
-            {PLACEHOLDERS.map((item) => (
-              <div key={item} className="flex h-11 items-center gap-2.5 px-2">
-                <Skeleton className="size-7.5 rounded-md" />
-                <div className="flex flex-1 flex-col gap-1.5">
-                  <Skeleton className="h-2.5 w-2/3" />
-                  <Skeleton className="h-2 w-1/3" />
-                </div>
-              </div>
-            ))}
-          </div>
+          <SecretRowsSkeleton />
         ) : list.isError && !list.data ? (
           <div role="alert" className="m-auto flex flex-col items-center gap-3 p-6 text-center">
             <p className="text-[13px] text-muted-foreground">{t("secrets.loadFailed")}</p>

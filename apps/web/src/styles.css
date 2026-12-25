@@ -61,6 +61,7 @@
   --shadow-xl: var(--elevation-xl);
   --animate-drain: drain linear both;
   --animate-shake: shake 0.4s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+  --animate-shimmer: shimmer 1.5s ease-in-out infinite;
 }
 
 :root,
@@ -402,6 +403,15 @@
   }
   to {
     stroke-dasharray: 0 1;
+  }
+}
+
+@keyframes shimmer {
+  from {
+    translate: -100% 0;
+  }
+  to {
+    translate: 100% 0;
   }
 }
 

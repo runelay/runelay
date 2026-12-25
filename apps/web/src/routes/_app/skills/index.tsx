@@ -7,6 +7,7 @@ import { type RawSearch, searchEnum, searchString, searchValidator } from "@/lib
 import { skillsQuery } from "@/modules/skills/api/skills.api";
 import { AddSkillDialog } from "@/modules/skills/components/add-skill-dialog";
 import { SkillList } from "@/modules/skills/components/skill-list";
+import { SkillsPageSkeleton } from "@/modules/skills/components/skills-page-skeleton";
 import { SkillsTotal } from "@/modules/skills/components/skills-total";
 import { VisibilityFilter } from "@/modules/teams/components/visibility-filter";
 import { VISIBILITY_VALUES } from "@/modules/teams/constants/teams.constants";
@@ -23,6 +24,7 @@ export const Route = createFileRoute("/_app/skills/")({
   loader: ({ context, deps: { query = "", visibility } }) => {
     void context.queryClient.prefetchInfiniteQuery(skillsQuery(query, visibility));
   },
+  pendingComponent: SkillsPageSkeleton,
   component: SkillsPage,
 });
 

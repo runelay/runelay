@@ -1,25 +1,33 @@
 import { Skeleton } from "@/components/ui/display/skeleton";
+import { BONE_WIDTHS } from "@/components/ui/display/skeleton.constants";
+import { SkeletonScreen } from "@/components/ui/display/skeleton-screen";
+import { TextBone } from "@/components/ui/display/text-bone";
+import { cn } from "@/lib/utils";
 
 interface CatalogSkeletonProps {
-  rows?: number;
   titled?: boolean;
 }
 
-export function CatalogSkeleton({ rows = 6, titled = false }: CatalogSkeletonProps) {
+export function CatalogSkeleton({ titled = false }: CatalogSkeletonProps) {
   return (
-    <div className="flex flex-col gap-1" aria-busy="true">
-      {titled && <Skeleton className="mx-3 my-1.5 h-4 w-36" />}
+    <SkeletonScreen className="flex flex-col gap-1">
+      {titled && (
+        <div className="flex min-h-7 items-center px-3 text-[13px]">
+          <TextBone className="w-36" />
+        </div>
+      )}
       <div className="grid gap-x-2 md:grid-cols-2">
-        {Array.from({ length: rows }, (_, row) => row).map((row) => (
-          <div key={row} className="flex min-h-16 items-center gap-3 px-3 py-2.5">
+        {BONE_WIDTHS.map(({ title, detail }) => (
+          <div key={title} className="flex min-h-16 items-center gap-3 px-3 py-2.5">
             <Skeleton className="size-9 shrink-0 rounded-lg" />
-            <div className="flex min-w-0 flex-1 flex-col gap-2">
-              <Skeleton className="h-3 w-28" />
-              <Skeleton className="h-3 w-4/5 bg-muted/60" />
+            <div className="flex min-w-0 flex-1 flex-col">
+              <TextBone className={cn("text-[13px]", title)} />
+              <TextBone className={cn("text-[12px]", detail)} />
             </div>
+            <Skeleton className="size-8 shrink-0 rounded-lg" />
           </div>
         ))}
       </div>
-    </div>
+    </SkeletonScreen>
   );
 }

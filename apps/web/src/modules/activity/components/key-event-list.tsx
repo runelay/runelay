@@ -10,8 +10,8 @@ import { apiKeyActivityQuery, type KeyActivityFilter } from "@/modules/api-keys/
 import { ConnectorIcon } from "@/modules/catalog/components/connector-icon";
 import { sourcesQuery } from "@/modules/sources/api/sources.api";
 import { ActivityDays } from "./activity-days";
-import { ActivityListSkeleton } from "./activity-list-skeleton";
 import { ActivityRow } from "./activity-row";
+import { ActivityRowsSkeleton } from "./activity-rows-skeleton";
 
 interface KeyEventListProps {
   keyId: string;
@@ -32,7 +32,7 @@ export function KeyEventList({ keyId, filter }: KeyEventListProps) {
   });
   const filtered = Object.values(filter).some(Boolean);
 
-  if (isPending) return <ActivityListSkeleton />;
+  if (isPending) return <ActivityRowsSkeleton />;
 
   const events = data?.pages.flatMap((page) => page.items) ?? [];
 

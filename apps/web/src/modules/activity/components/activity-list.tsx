@@ -7,8 +7,8 @@ import { type ActivityCallsFilter, activityCallsQuery } from "@/modules/activity
 import { ConnectorIcon } from "@/modules/catalog/components/connector-icon";
 import { sourcesQuery } from "@/modules/sources/api/sources.api";
 import { ActivityDays } from "./activity-days";
-import { ActivityListSkeleton } from "./activity-list-skeleton";
 import { ActivityRow } from "./activity-row";
+import { ActivityRowsSkeleton } from "./activity-rows-skeleton";
 import { AgentChip } from "./agent-chip";
 import { RemovedKeyChip } from "./removed-key-chip";
 
@@ -25,7 +25,7 @@ export function ActivityList({ filter, filtered }: ActivityListProps) {
     placeholderData: keepPreviousData,
   });
 
-  if (isPending) return <ActivityListSkeleton />;
+  if (isPending) return <ActivityRowsSkeleton />;
 
   const calls = data?.pages.flatMap((page) => page.items) ?? [];
 

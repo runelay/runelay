@@ -6,7 +6,6 @@ import { StaggerIn } from "@/components/layout/stagger-in";
 import { StaggerItem } from "@/components/layout/stagger-item";
 import { Button } from "@/components/ui/action/button";
 import { EmptyState } from "@/components/ui/display/empty-state";
-import { Skeleton } from "@/components/ui/display/skeleton";
 import { UI_REDUCED_MOTION, UI_SPRING } from "@/components/ui/display/spring";
 import { translateError, useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -15,13 +14,12 @@ import { MEMBER_GRID } from "@/modules/teams/constants/teams.constants";
 import { teamEntryKey } from "@/modules/teams/hooks/use-invitation-actions";
 import { InviteRow } from "./invite-row";
 import { MemberRow } from "./member-row";
+import { MemberRowsSkeleton } from "./member-rows-skeleton";
 
 interface MemberTableProps {
   me: MeView;
   filter: TeamFilter;
 }
-
-const SKELETON_ROWS = ["a", "b", "c"];
 
 export function MemberTable({ me, filter }: MemberTableProps) {
   const t = useT();
@@ -49,20 +47,7 @@ export function MemberTable({ me, filter }: MemberTableProps) {
       </div>
     );
 
-  if (!entries)
-    return (
-      <div className="flex flex-col gap-1 rounded-xl bg-muted/60 dark:bg-card p-1.5">
-        {SKELETON_ROWS.map((row) => (
-          <div key={row} className="flex items-center gap-3 px-3 py-2.5">
-            <Skeleton className="size-8 rounded-full" />
-            <div className="flex flex-1 flex-col gap-1.5">
-              <Skeleton className="h-3 w-40" />
-              <Skeleton className="h-3 w-56" />
-            </div>
-          </div>
-        ))}
-      </div>
-    );
+  if (!entries) return <MemberRowsSkeleton />;
 
   if (entries.length === 0)
     return (

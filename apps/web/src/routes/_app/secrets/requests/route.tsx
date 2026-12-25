@@ -8,9 +8,11 @@ import { secretRequestQuery, secretRequestsQuery } from "@/modules/secrets/api/s
 import { SecretEmpty } from "@/modules/secrets/components/secret-empty";
 import { SecretFrame } from "@/modules/secrets/components/secret-frame";
 import { SecretRequestList } from "@/modules/secrets/components/secret-request-list";
+import { SecretRequestsSkeleton } from "@/modules/secrets/components/secret-requests-skeleton";
 
 export const Route = createFileRoute("/_app/secrets/requests")({
   loader: ({ context }) => context.queryClient.ensureQueryData(secretRequestsQuery),
+  pendingComponent: SecretRequestsSkeleton,
   errorComponent: RouteError,
   component: SecretRequestsLayout,
 });

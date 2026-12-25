@@ -1,6 +1,10 @@
 # Changelog
 
-## v1.4.0
+## Unreleased
+
+### Panel
+
+- Every page shows its own skeleton right after you click, in the shape of the screen that is coming, instead of keeping the previous page until the new one is ready. When the data arrives, the skeleton dissolves into it.
 
 ### Agents
 
@@ -23,6 +27,7 @@
 - Calls of a private connection stay hidden from other members after it is deleted. The history of someone else's key shows only the kind of item it reached, and `runelay status` no longer counts other members' private connections and skills.
 - Tokens from Google and GitHub sign-in are no longer stored, and the ones already stored are erased when the server starts.
 - Secret requests from `add_connection` say whether the new connection will be shared or private (an approval for one does not cover the other), and approval requests show the address of the connection.
+- An OpenAPI connection only calls the address it was configured with. An operation whose path resolves to another host or port is refused before anything is sent, so the connection's credentials never leave for an address you did not choose.
 
 ### Secrets
 
@@ -38,6 +43,8 @@
 - Connectors with an OpenAPI address, more than one field, a key in the address or in the query, and username and password install from the catalog. When the API address comes from the vendor's specification, you confirm it before the key is stored.
 - `GET /v1/catalog` answers in pages (`cursor`, `limit`) and filters by `query`, `category`, `section` and `locale`. `GET /v1/catalog/:id` describes what a connector asks for.
 - Installing a connector never replaces a connection that has the same name and another address: the new one gets a numbered name.
+
+## v1.4.0
 
 ### Desktop
 

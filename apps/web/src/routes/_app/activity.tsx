@@ -16,8 +16,8 @@ import {
   eventFilterOf,
 } from "@/modules/activity/components/activity-filters";
 import { ActivityList } from "@/modules/activity/components/activity-list";
+import { ActivitySkeleton } from "@/modules/activity/components/activity-skeleton";
 import { ActivityStats, STATS_RANGE_DAYS } from "@/modules/activity/components/activity-stats";
-import { ActivityStatsSkeleton } from "@/modules/activity/components/activity-stats-skeleton";
 import { KeyActivityHeading } from "@/modules/activity/components/key-activity-heading";
 import { KeyActivityStats } from "@/modules/activity/components/key-activity-stats";
 import { KeyEventList } from "@/modules/activity/components/key-event-list";
@@ -69,7 +69,7 @@ export const Route = createFileRoute("/_app/activity")({
       context.queryClient.ensureQueryData(apiKeysQuery),
     ]);
   },
-  pendingComponent: ActivityStatsSkeleton,
+  pendingComponent: ActivitySkeleton,
   errorComponent: RouteError,
   component: ActivityPage,
 });

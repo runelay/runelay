@@ -4,7 +4,6 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { Button } from "@/components/ui/action/button";
-import { ListSkeleton } from "@/components/ui/display/list-skeleton";
 import { PageFrame } from "@/components/ui/display/page-frame";
 import { RouteError } from "@/components/ui/display/route-error";
 import { SegmentedControl } from "@/components/ui/display/segmented-control";
@@ -15,6 +14,7 @@ import { approvalsQuery } from "@/modules/approvals/api/approvals.api";
 import { ApprovalList } from "@/modules/approvals/components/approval-list";
 import { policiesQuery } from "@/modules/policies/api/policies.api";
 import { AgentGovernanceSetting } from "@/modules/policies/components/agent-governance-setting";
+import { PoliciesSkeleton } from "@/modules/policies/components/policies-skeleton";
 import { PolicyDialog } from "@/modules/policies/components/policy-dialog";
 import { PolicyList } from "@/modules/policies/components/policy-list";
 import { agentSettingsQuery } from "@/modules/settings/api/agent-settings.api";
@@ -40,7 +40,7 @@ export const Route = createFileRoute("/_app/settings/policies")({
       context.queryClient.prefetchQuery(agentSettingsQuery),
     ]);
   },
-  pendingComponent: ListSkeleton,
+  pendingComponent: PoliciesSkeleton,
   errorComponent: RouteError,
   component: PoliciesPage,
 });

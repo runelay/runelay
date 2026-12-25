@@ -1,4 +1,5 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
+import { AppShellSkeleton } from "@/components/layout/app-shell-skeleton";
 import { apiKeysQuery } from "@/modules/api-keys/api/api-keys.api";
 import { meQuery } from "@/modules/auth/api/session.api";
 import { onboardingQuery } from "@/modules/onboarding/api/onboarding.api";
@@ -18,4 +19,5 @@ export const Route = createFileRoute("/")({
       (me !== null && readSetupMarks(me.organization.id).includes("agents"));
     throw redirect({ to: me && onboarding && !agentsReady ? "/setup" : "/overview" });
   },
+  pendingComponent: AppShellSkeleton,
 });

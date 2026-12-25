@@ -13,12 +13,9 @@ import { CommandDialog } from "@/modules/search/components/command-dialog";
 import { SetupCelebrationDialog } from "@/modules/setup/components/setup-celebration-dialog";
 import { IconRail } from "./icon-rail";
 import { MobileTopBar } from "./mobile-top-bar";
+import { COLLAPSED_GAP, COLLAPSED_KEY, PANEL_WIDTH } from "./panel.constants";
 import { RouteTransition } from "./route-transition";
 import { SidePanel } from "./side-panel";
-
-const PANEL_WIDTH = 248;
-const COLLAPSED_GAP = 8;
-const COLLAPSED_KEY = "runelay-panel-collapsed";
 
 export function AppShell() {
   const t = useT();

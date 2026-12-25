@@ -4,6 +4,7 @@ import { AnimatePresence, m } from "motion/react";
 import { type FormEvent, type ReactNode, useState } from "react";
 import { LogoMark } from "@/components/brand/logo-mark";
 import { Button } from "@/components/ui/action/button";
+import { skeletonOnScreen } from "@/components/ui/display/skeleton-fade";
 import { Field } from "@/components/ui/form/field";
 import { Input } from "@/components/ui/form/input";
 import { authClient } from "@/lib/auth-client";
@@ -108,7 +109,7 @@ export function LoginForm({
   return (
     <m.form
       onSubmit={submit}
-      initial={{ opacity: 0, y: 8 }}
+      initial={skeletonOnScreen() ? false : { opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3, ease: EASE_OUT }}
       className="flex w-full max-w-sm flex-col gap-6"
