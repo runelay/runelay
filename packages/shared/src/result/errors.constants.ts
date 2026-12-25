@@ -80,6 +80,7 @@ export const ERROR_CATALOG = {
   },
   SHARE_UNAVAILABLE: { status: 404, message: "Este link não está mais disponível." },
   SHARE_LINKS_DISABLED: { status: 403, message: "Links de compartilhamento estão desligados nesta organização." },
+  SHARE_UNREACHABLE: { status: 502, message: "Não deu para abrir este link a partir do seu servidor." },
   SHARE_LIMIT_REACHED: {
     status: 409,
     message: "Este segredo já tem 20 links ativos. Cancele um para criar outro.",

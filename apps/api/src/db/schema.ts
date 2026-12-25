@@ -412,6 +412,7 @@ export const MIGRATIONS = [
     vault_id TEXT,
     type TEXT NOT NULL DEFAULT 'key' CHECK (type IN ('key', 'env', 'login', 'database', 'ssh', 'note', 'card')),
     field_names TEXT,
+    received_from TEXT,
     PRIMARY KEY (organization_id, id)
   )`,
   `INSERT INTO user_secrets_next
@@ -424,24 +425,29 @@ export const MIGRATIONS = [
    WHERE vault_id IS NULL`,
   `CREATE UNIQUE INDEX user_secrets_vault_name ON user_secrets (organization_id, vault_id, name)
    WHERE vault_id IS NOT NULL`,
-  `CREATE TABLE IF NOT EXISTS secret_shares (
+  `CREATE TABLE IF NOT EXISTS item_shares (
     organization_id TEXT NOT NULL,
     id TEXT NOT NULL PRIMARY KEY,
-    secret_id TEXT NOT NULL,
+    kind TEXT NOT NULL CHECK (kind IN ('secret', 'memory', 'skill')),
+    item_id TEXT NOT NULL,
     creator_id TEXT NOT NULL,
     access_hash TEXT NOT NULL,
-    ciphertext TEXT,
     nonce TEXT NOT NULL,
     one_time INTEGER NOT NULL CHECK (one_time IN (0, 1)),
     outdated INTEGER NOT NULL DEFAULT 0 CHECK (outdated IN (0, 1)),
+    size INTEGER NOT NULL,
     created_at TEXT NOT NULL,
-    expires_at TEXT NOT NULL,
-    opened_at TEXT
+    expires_at TEXT,
+    opened_at TEXT,
+    ciphertext TEXT
   )`,
-  "CREATE INDEX IF NOT EXISTS secret_shares_secret ON secret_shares (organization_id, secret_id)",
+  "CREATE INDEX IF NOT EXISTS item_shares_item ON item_shares (organization_id, kind, item_id)",
   `CREATE TABLE IF NOT EXISTS organization_share_settings (
     organization_id TEXT NOT NULL PRIMARY KEY,
-    secret_links INTEGER NOT NULL CHECK (secret_links IN (0, 1))
+    share_links INTEGER NOT NULL CHECK (share_links IN (0, 1))
   )`,
-  "ALTER TABLE tool_calls ADD COLUMN secret_id TEXT",
+  "ALTER TABLE tool_calls ADD COLUMN shared_kind TEXT",
+  "ALTER TABLE tool_calls ADD COLUMN shared_id TEXT",
+  "ALTER TABLE memories ADD COLUMN received_from TEXT",
+  "ALTER TABLE skills ADD COLUMN received_from TEXT",
 ];

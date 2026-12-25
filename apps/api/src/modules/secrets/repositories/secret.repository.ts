@@ -11,7 +11,6 @@ import {
 import { db } from "@/db/connection";
 import { SECRET_VIEW_SELECT, SECRET_VISIBLE } from "@/modules/secrets/constants/secret.constants";
 import { deleteSecretRequests, dropLiveRequests } from "@/modules/secrets/repositories/secret-request.repository";
-import { deleteDeadShares } from "@/modules/secrets/repositories/secret-share.repository";
 import type {
   GrantedSecretRow,
   NewSecretRow,
@@ -21,6 +20,7 @@ import type {
   SecretViewRow,
 } from "@/modules/secrets/types/secret.types";
 import { readableBy } from "@/modules/secrets/utils/secret-access";
+import { deleteDeadShares } from "@/modules/shares/repositories/share.repository";
 import { SQL_NOW } from "@/shared/constants/sql.constants";
 import { likePattern } from "@/shared/utils/like-pattern";
 
@@ -155,13 +155,14 @@ export const countOrganizationKeys = (organizationId: string, apiKeyIds: string[
 
 export const insertSecret = (
   organizationId: string,
-  { id, name, type, sealed, fieldNames, vaultId, ownerId, apiKeyIds, approval }: NewSecretRow,
+  { id, name, type, sealed, fieldNames, vaultId, ownerId, apiKeyIds, approval, receivedFrom }: NewSecretRow,
 ): Result<null> =>
   attemptSync(
     db.transaction(() => {
       db.query(
-        `INSERT INTO user_secrets (organization_id, id, name, type, sealed, field_names, vault_id, owner_id, approval)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO user_secrets (organization_id, id, name, type, sealed, field_names, vault_id, owner_id, approval,
+           received_from)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       ).run(
         organizationId,
         id,
@@ -172,6 +173,7 @@ export const insertSecret = (
         vaultId,
         ownerId,
         approval,
+        receivedFrom ?? null,
       );
       insertGrants(organizationId, id, apiKeyIds);
       return null;
@@ -208,10 +210,9 @@ export const updateSecretRow = (
           id,
         );
       if (sealed !== undefined)
-        db.query("UPDATE secret_shares SET outdated = 1 WHERE organization_id = ? AND secret_id = ?").run(
-          organizationId,
-          id,
-        );
+        db.query(
+          "UPDATE item_shares SET outdated = 1 WHERE organization_id = ? AND kind = 'secret' AND item_id = ?",
+        ).run(organizationId, id);
       if (move) deleteDeadShares(organizationId);
       if (apiKeyIds) replaceOwnGrants(organizationId, viewerId, id, apiKeyIds);
       if (move) deleteUnreadableGrants(organizationId, id);

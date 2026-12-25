@@ -46,6 +46,7 @@ import {
   inHiddenFolder,
   memoryVisibleTo,
 } from "@/modules/memory-folders/utils/folder-access";
+import { deleteDeadShares } from "@/modules/shares/repositories/share.repository";
 import { QUOTA_MESSAGES } from "@/shared/constants/quota.constants";
 import { SQL_NOW } from "@/shared/constants/sql.constants";
 import { quotasEnabled, withinQuota } from "@/shared/quota";
@@ -194,7 +195,7 @@ export const findMemory = (
     () =>
       db
         .query<MemoryDetailRow, (string | null)[]>(
-          `SELECT ${MEMORY_LIST_COLUMNS}, m.body, m.created_at AS createdAt,
+          `SELECT ${MEMORY_LIST_COLUMNS}, m.body, m.received_from AS receivedFrom, m.created_at AS createdAt,
              (SELECT json_group_array(to_slug) FROM (
                SELECT to_slug FROM memory_links WHERE organization_id = m.organization_id AND from_slug = m.slug
                ORDER BY to_slug)) AS links,
@@ -305,8 +306,8 @@ export const insertMemory = (
       const inserted = db
         .query(
           `INSERT INTO memories (organization_id, slug, name, description, type, body, pinned, created_at,
-             owner_user_id, folder_id)
-           VALUES (?, ?, ?, ?, ?, ?, ?, COALESCE(?, ${SQL_NOW}), ?, ?)
+             owner_user_id, folder_id, received_from)
+           VALUES (?, ?, ?, ?, ?, ?, ?, COALESCE(?, ${SQL_NOW}), ?, ?, ?)
            ON CONFLICT(organization_id, slug) DO NOTHING`,
         )
         .run(
@@ -320,6 +321,7 @@ export const insertMemory = (
           createdAt,
           ownerId,
           input.folderId ?? null,
+          input.receivedFrom ?? null,
         );
       if (!inserted.changes) return false;
       syncDerived(organizationId, input, false);
@@ -368,6 +370,7 @@ export const updateMemoryRow = (
       if (!updated) return false;
       if (owner === null) releasePrivateCalls(organizationId, "memories", [slug], viewerId);
       syncDerived(organizationId, updated);
+      if (owner !== undefined || input.folderId !== undefined) deleteDeadShares(organizationId);
       return true;
     }),
     "STORAGE_FAILED",
@@ -411,6 +414,7 @@ export const deleteMemoryRow = (organizationId: string, slug: string, viewerId: 
       db.query("DELETE FROM memory_links WHERE organization_id = ? AND from_slug = ?").run(organizationId, slug);
       db.query("DELETE FROM memory_versions WHERE organization_id = ? AND slug = ?").run(organizationId, slug);
       deleteSearchRow(organizationId, slug);
+      deleteDeadShares(organizationId);
       return true;
     }),
     "STORAGE_FAILED",
@@ -450,6 +454,7 @@ export const deleteMemoryRows = (
       } else {
         db.query(`DELETE FROM memories_fts WHERE organization_id = ? AND slug ${bySlug}`).run(organizationId, targets);
       }
+      deleteDeadShares(organizationId);
       return removed.length;
     }),
     "STORAGE_FAILED",
@@ -581,13 +586,16 @@ export const moveMemoriesToFolder = (
   viewerId: string | null = null,
 ): Result<number> =>
   attemptSync(
-    () =>
-      db
+    db.transaction(() => {
+      const { changes } = db
         .query(
           `UPDATE memories SET folder_id = ?
            WHERE organization_id = ? AND slug IN (SELECT value FROM json_each(?)) AND ${memoryVisibleTo("memories")}`,
         )
-        .run(folderId, organizationId, JSON.stringify(slugs), viewerId).changes,
+        .run(folderId, organizationId, JSON.stringify(slugs), viewerId);
+      deleteDeadShares(organizationId);
+      return changes;
+    }),
     "STORAGE_FAILED",
   );
 
@@ -610,6 +618,7 @@ export const updateMemoriesOwner = (
         .all(ownerId, organizationId, JSON.stringify(slugs), viewerId, viewerId, ownerId)
         .map(({ slug }) => slug);
       if (ownerId === null) releasePrivateCalls(organizationId, "memories", changed, viewerId);
+      deleteDeadShares(organizationId);
       return changed.length;
     }),
     "STORAGE_FAILED",

@@ -62,14 +62,14 @@ const inScope = (userColumn: string) => `($seesEveryone = 1 OR ${isOwn(userColum
 const usageSql = (groupBy: ActivityUsageGroup) => {
   const { callId, outputId, name, image, join } = GROUPS[groupBy];
   return `WITH buckets AS MATERIALIZED (
-      SELECT organization_id, folder_id, private_owner_id, secret_id, source, tool, COALESCE(${callId}, '') AS entity,
+      SELECT organization_id, folder_id, private_owner_id, shared_kind, shared_id, source, tool, COALESCE(${callId}, '') AS entity,
         SUM(created_at >= $start) AS calls,
         SUM(created_at >= $start AND ok = 0) AS errors,
         SUM(created_at < $start) AS previous,
         MAX(CASE WHEN created_at >= $start THEN created_at END) AS lastUsedAt
       FROM tool_calls
-      WHERE organization_id = $organizationId AND created_at >= $previousStart AND secret_id IS NULL AND ${inScope("caller_user_id")}
-      GROUP BY source, tool, entity, folder_id, private_owner_id, secret_id
+      WHERE organization_id = $organizationId AND created_at >= $previousStart AND shared_kind IS NULL AND ${inScope("caller_user_id")}
+      GROUP BY source, tool, entity, folder_id, private_owner_id, shared_kind, shared_id
     ),
     visible AS (
       SELECT entity, SUM(calls) AS calls, SUM(errors) AS errors, SUM(previous) AS previous,

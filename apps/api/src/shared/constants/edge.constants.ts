@@ -43,7 +43,7 @@ export const SECRET_PATHS = [
   /^(\/v1\/invitations\/)[^/]+/,
   /^(\/v1\/google\/files\/)[^/]+/,
   /^(\/v1\/shares\/)[^/]+/,
-  /^(\/v1\/secrets\/[^/]+\/shares\/)[^/]+/,
+  /^(\/v1\/(?:secrets|memories|skills)\/[^/]+\/shares\/)[^/]+/,
   /^(\/s\/)[^/]+/,
   /^(\/v1\/cli\/auth\/requests\/)[^/]+/,
   /^(\/v1\/cli\/auth\/)(?!approve$|requests\/)[^/]+/,

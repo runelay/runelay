@@ -74,6 +74,6 @@ export const ORGANIZATION_DATA_TABLES = [
   "tool_cache",
   "member_agent_settings",
   "organization_agent_settings",
-  "secret_shares",
+  "item_shares",
   "organization_share_settings",
 ] as const;

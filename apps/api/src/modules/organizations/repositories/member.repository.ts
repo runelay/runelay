@@ -1,7 +1,7 @@
 import { attemptSync, type MemberView, type OrganizationRole, ok, type Result } from "@runelay/shared";
 import { db } from "@/db/connection";
 import { roleNameColumn } from "@/modules/organizations/repositories/role.repository";
-import { deleteDeadShares } from "@/modules/secrets/repositories/secret-share.repository";
+import { deleteDeadShares } from "@/modules/shares/repositories/share.repository";
 import { SQL_NOW } from "@/shared/constants/sql.constants";
 
 const MEMBER_SELECT = `SELECT m.id, m.userId, u.name, u.email, u.image, m.role, ${roleNameColumn("m.role", "r.name")}, m.createdAt

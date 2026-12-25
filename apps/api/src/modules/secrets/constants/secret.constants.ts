@@ -33,7 +33,7 @@ export const SECRET_VISIBLE = `s.organization_id = ?1 AND ${readableBy("s", "?2"
 
 export const SECRET_VIEW_SELECT = `SELECT s.id, s.name, s.type, s.field_names AS fieldNames, s.vault_id AS vaultId,
     v.name AS vaultName, ${secretLevel("s", "?2")} AS level,
-    s.approval, s.owner_id AS ownerId, s.created_at AS createdAt, s.updated_at AS updatedAt,
+    s.approval, s.owner_id AS ownerId, s.received_from AS receivedFrom, s.created_at AS createdAt, s.updated_at AS updatedAt,
     (SELECT json_group_array(g.api_key_id) FROM user_secret_grants g
      JOIN apikey k ON k.id = g.api_key_id AND k.referenceId = g.organization_id
      JOIN api_key_owners o ON o.key_id = g.api_key_id AND o.user_id = ?2

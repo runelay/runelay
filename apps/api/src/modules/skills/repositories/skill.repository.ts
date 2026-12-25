@@ -21,6 +21,7 @@ import {
 import { env } from "@/config/env";
 import { db } from "@/db/connection";
 import { releasePrivateCalls } from "@/modules/activity/repositories/activity.repository";
+import { deleteDeadShares } from "@/modules/shares/repositories/share.repository";
 import { SKILL_LIST_COLUMNS } from "@/modules/skills/constants/skill.constants";
 import type { SkillContent, SkillDetailRow, SkillListRow, StoredSkillRow } from "@/modules/skills/types/skill.types";
 import { QUOTA_MESSAGES } from "@/shared/constants/quota.constants";
@@ -135,7 +136,7 @@ export const findSkill = (organizationId: string, slug: string, viewerId: string
     () =>
       db
         .query<SkillDetailRow, [string, string, string | null]>(
-          `SELECT ${SKILL_LIST_COLUMNS}, s.body, s.created_at AS createdAt,
+          `SELECT ${SKILL_LIST_COLUMNS}, s.body, s.received_from AS receivedFrom, s.created_at AS createdAt,
              (SELECT json_group_array(json_object('path', path, 'size', size)) FROM (
                SELECT path, size FROM skill_files WHERE organization_id = s.organization_id AND skill_slug = s.slug
                ORDER BY path)) AS files
@@ -161,7 +162,7 @@ export const exportSkills = (
   attemptSync(() => {
     const placeholders = slugs.map(() => "?").join(", ");
     const rows = db
-      .query<Omit<SkillDetailRow, "files">, SQLQueryBindings[]>(
+      .query<Omit<SkillDetailRow, "files" | "receivedFrom">, SQLQueryBindings[]>(
         `SELECT ${SKILL_LIST_COLUMNS}, s.body, s.created_at AS createdAt
          FROM skills s WHERE s.organization_id = ? AND s.slug IN (${placeholders}) AND ${visibleTo("s")}
          ORDER BY s.slug`,
@@ -253,11 +254,20 @@ export const insertSkill = (
     db.transaction(() => {
       const inserted = db
         .query(
-          `INSERT INTO skills (organization_id, slug, name, description, body, enabled, owner_user_id)
-           VALUES (?, ?, ?, ?, ?, ?, ?)
+          `INSERT INTO skills (organization_id, slug, name, description, body, enabled, owner_user_id, received_from)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)
            ON CONFLICT(organization_id, slug) DO NOTHING`,
         )
-        .run(organizationId, input.slug, input.name, input.description, input.body, input.enabled ? 1 : 0, ownerId);
+        .run(
+          organizationId,
+          input.slug,
+          input.name,
+          input.description,
+          input.body,
+          input.enabled ? 1 : 0,
+          ownerId,
+          input.receivedFrom ?? null,
+        );
       if (!inserted.changes) return false;
       replaceFiles(organizationId, input.slug, input.files);
       syncSearch(organizationId, input, false);
@@ -304,6 +314,7 @@ export const updateSkillRow = (
       if (owner === null) releasePrivateCalls(organizationId, "skills", [slug], viewerId);
       if (input.files) replaceFiles(organizationId, slug, input.files);
       syncSearch(organizationId, updated);
+      if (owner !== undefined) deleteDeadShares(organizationId);
       return true;
     }),
     "STORAGE_FAILED",
@@ -329,6 +340,7 @@ export const deleteSkillRow = (organizationId: string, slug: string, viewerId: s
         organizationId,
         slug,
       );
+      deleteDeadShares(organizationId);
       return removed.changes;
     }),
     "STORAGE_FAILED",

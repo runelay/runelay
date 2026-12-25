@@ -1,5 +1,5 @@
-import { shareIdSchema, sharePayloadSchema, shareSecretSchema } from "./secret-share.schema";
-import type { SharePayload } from "./secret-share.types";
+import { SHARE_PAYLOADS, shareIdSchema, shareSecretSchema } from "./share.schema";
+import type { ShareKind, SharePayload } from "./share.types";
 
 const FORMAT = "runelay-share:v1";
 const SHARE_PATH = /^\/s\/([^/]+)\/?$/;
@@ -49,22 +49,25 @@ const encryptionKey = async (key: string) =>
 const accessBytes = async (key: string): Promise<Bytes> =>
   new Uint8Array(await crypto.subtle.deriveBits(hkdf("access"), await importKey(key), 256));
 
-const cipher = (id: string, nonce: Bytes) => ({
+const cipher = (kind: ShareKind, id: string, nonce: Bytes) => ({
   name: "AES-GCM",
   iv: nonce,
-  additionalData: utf8(`${FORMAT}:${id}`),
+  additionalData: utf8(`${FORMAT}:${kind}:${id}`),
 });
 
 export const canShare = () => typeof crypto !== "undefined" && crypto.subtle !== undefined;
 
-export const sealShare = async (payload: SharePayload): Promise<SealedShare> => {
+export const sealShare = async <Kind extends ShareKind>(
+  kind: Kind,
+  payload: SharePayload<Kind>,
+): Promise<SealedShare> => {
   const id = encode(random(16));
   const key = encode(random(32));
   const nonce = random(12);
   const sealed = await crypto.subtle.encrypt(
-    cipher(id, nonce),
+    cipher(kind, id, nonce),
     await encryptionKey(key),
-    utf8(JSON.stringify(sharePayloadSchema.parse(payload))),
+    utf8(JSON.stringify(SHARE_PAYLOADS[kind].parse(payload))),
   );
   const hash = await crypto.subtle.digest("SHA-256", await accessBytes(key));
   return {
@@ -78,13 +81,18 @@ export const sealShare = async (payload: SharePayload): Promise<SealedShare> => 
 
 export const shareAccess = async (key: string) => encode(await accessBytes(key));
 
-export const openShare = async (
+export const openShare = async <Kind extends ShareKind>(
   { id, key }: ShareKey,
+  kind: Kind,
   { ciphertext, nonce }: { ciphertext: string; nonce: string },
-): Promise<SharePayload | null> => {
+): Promise<SharePayload<Kind> | null> => {
   try {
-    const opened = await crypto.subtle.decrypt(cipher(id, decode(nonce)), await encryptionKey(key), decode(ciphertext));
-    return sharePayloadSchema.parse(JSON.parse(new TextDecoder().decode(opened)));
+    const opened = await crypto.subtle.decrypt(
+      cipher(kind, id, decode(nonce)),
+      await encryptionKey(key),
+      decode(ciphertext),
+    );
+    return SHARE_PAYLOADS[kind].parse(JSON.parse(new TextDecoder().decode(opened))) as SharePayload<Kind>;
   } catch {
     return null;
   }

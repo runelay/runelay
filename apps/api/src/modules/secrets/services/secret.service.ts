@@ -142,7 +142,7 @@ const contentPatch = (
 export const createSecret = (
   organizationId: string,
   ownerId: string,
-  { name, type, value, fields, vaultId, apiKeyIds, approval }: CreateSecretInput,
+  { name, type, value, fields, vaultId, apiKeyIds, approval, receivedFrom }: CreateSecretInput,
 ): Result<SecretView> => {
   const editable = ensureEditableVault(organizationId, ownerId, vaultId);
   if (editable.error) return editable;
@@ -162,6 +162,7 @@ export const createSecret = (
     ownerId,
     apiKeyIds,
     approval,
+    receivedFrom,
   });
   return inserted.error ? inserted : getSecret(organizationId, ownerId, id);
 };

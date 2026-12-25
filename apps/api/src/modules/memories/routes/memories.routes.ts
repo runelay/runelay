@@ -50,9 +50,10 @@ export const memoriesRoutes = new Hono<AppEnv>()
     if (allowed.error) return respond(c, allowed);
     const visibility = newItemVisibility(c.var, input.visibility);
     if (visibility.error) return respond(c, visibility);
+    const receivedFrom = c.var.authMethod === "session" ? input.receivedFrom : undefined;
     return respond(
       c,
-      createMemory(c.var.organizationId, { ...input, visibility: visibility.data }, null, c.var.viewerId),
+      createMemory(c.var.organizationId, { ...input, visibility: visibility.data, receivedFrom }, null, c.var.viewerId),
       201,
     );
   })

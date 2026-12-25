@@ -1,11 +1,11 @@
 import { beforeAll, beforeEach, expect, spyOn, test } from "bun:test";
-import type { ActivityCallView, OpenedShareView, Page, SecretShareView, ShareSettingsView } from "@runelay/shared";
+import type { ActivityCallView, OpenedShareView, Page, ShareSettingsView, ShareView } from "@runelay/shared";
 import { openShare, type SealedShare, sealShare, shareAccess } from "@runelay/shared/share-crypto";
 import { app } from "@/app";
 import { db } from "@/db/connection";
 import { resetRateLimits } from "@/modules/auth/services/rate-limit.service";
 import { RUNELAY_METHODS } from "@/modules/gateway/constants/codemode.constants";
-import { sweepShares } from "@/modules/secrets/services/secret-share.service";
+import { sweepShares } from "@/modules/shares/services/share.service";
 import { body, call, createApiKey, resetDatabase, signUp, type TestAccount } from "../../../../test/helpers";
 import { ask, type Guarded, protect, secondSession, unlocked } from "../../../../test/protection-helpers";
 import { joinTeam, memberIdOf } from "../../../../test/team-helpers";
@@ -32,7 +32,7 @@ const newItem = async (account: TestAccount, json: Record<string, unknown> = {})
   return created.data;
 };
 
-const seal = () => sealShare({ name: "shared-item", type: "key", value: VALUE });
+const seal = () => sealShare("secret", { name: "shared-item", type: "key", value: VALUE });
 
 const send = (
   account: TestAccount,
@@ -40,7 +40,7 @@ const send = (
   { key: _, ...sealed }: SealedShare,
   token?: string,
   options: object = {},
-) => ask<SecretShareView>(account, "POST", `/v1/secrets/${secretId}/shares`, { ...sealed, ...options }, token);
+) => ask<ShareView>(account, "POST", `/v1/secrets/${secretId}/shares`, { ...sealed, ...options }, token);
 
 const share = async (account: TestAccount, token: string, secretId: string, options: object = {}) => {
   const sealed = await seal();
@@ -62,13 +62,13 @@ const open = async ({ id, key }: { id: string; key: string }, extra: object = {}
 const opens = async (link: { id: string; key: string }) => (await open(link, { confirm: true })).status === 200;
 
 const linksOf = async (account: TestAccount, secretId: string) =>
-  (await ask<SecretShareView[]>(account, "GET", `/v1/secrets/${secretId}/shares`)).data;
+  (await ask<ShareView[]>(account, "GET", `/v1/secrets/${secretId}/shares`)).data;
 
 const stored = (id: string) =>
-  db.query<{ ciphertext: string | null }, [string]>("SELECT ciphertext FROM secret_shares WHERE id = ?").get(id);
+  db.query<{ ciphertext: string | null }, [string]>("SELECT ciphertext FROM item_shares WHERE id = ?").get(id);
 
-const setLinks = (account: TestAccount, secretLinks: boolean, token?: string) =>
-  ask<ShareSettingsView>(account, "PATCH", "/v1/settings/sharing", { secretLinks }, token);
+const setLinks = (account: TestAccount, shareLinks: boolean, token?: string) =>
+  ask<ShareSettingsView>(account, "PATCH", "/v1/settings/sharing", { shareLinks }, token);
 
 const callsOf = async (account: TestAccount) =>
   (await ask<Page<ActivityCallView>>(account, "GET", "/v1/activity/calls?limit=100")).data.items.map(
@@ -97,11 +97,11 @@ test("a link opens the copy and says when it was opened", async () => {
   const item = await newItem(owner);
   const link = await share(owner, ownerToken, item.id);
   expect(link.view).toMatchObject({ id: link.id, status: "active", oneTime: false, outdated: false, openedAt: null });
-  expect(Date.parse(link.view.expiresAt) - Date.parse(link.view.createdAt)).toBe(7 * 86_400_000);
+  expect(Date.parse(link.view.expiresAt ?? "") - Date.parse(link.view.createdAt)).toBe(7 * 86_400_000);
   const response = await open(link);
   expect(response.headers.get("cache-control")).toBe("no-store");
   const { data } = await body<OpenedShareView>(response);
-  expect(data.sealed && (await openShare(link, data.sealed))).toEqual({
+  expect(data.sealed && (await openShare(link, "secret", data.sealed))).toEqual({
     name: "shared-item",
     type: "key",
     value: VALUE,
@@ -127,7 +127,7 @@ test("every refusal is the same answer and burns nothing", async () => {
   const cancelled = await share(owner, ownerToken, item.id);
   await ask(owner, "DELETE", `/v1/secrets/${item.id}/shares/${cancelled.id}`);
   const expired = await share(owner, ownerToken, item.id, { validity: "1h" });
-  db.query("UPDATE secret_shares SET expires_at = '2020-01-01T00:00:00.000Z' WHERE id = ?").run(expired.id);
+  db.query("UPDATE item_shares SET expires_at = '2020-01-01T00:00:00.000Z' WHERE id = ?").run(expired.id);
   const used = await share(owner, ownerToken, item.id, { oneTime: true });
   expect(await opens(used)).toBe(true);
   const refused = [
@@ -149,7 +149,7 @@ test("a one-time link waits for the button, opens once and loses its content", a
   const link = await share(owner, ownerToken, item.id, { oneTime: true });
   for (let peek = 0; peek < 2; peek += 1) {
     const { data } = await body<OpenedShareView>(await open(link));
-    expect(data).toEqual({ oneTime: true, expiresAt: link.view.expiresAt, sealed: null });
+    expect(data).toEqual({ kind: "secret", oneTime: true, expiresAt: link.view.expiresAt, sealed: null });
   }
   expect((await linksOf(owner, item.id))[0]?.openedAt).toBeNull();
   const race = await Promise.all(Array.from({ length: 5 }, () => open(link, { confirm: true })));
@@ -164,7 +164,7 @@ test("content is erased when the link expires or is cancelled", async () => {
     await share(owner, ownerToken, item.id),
     await share(owner, ownerToken, item.id, { validity: "30d" }),
   ];
-  db.query("UPDATE secret_shares SET expires_at = '2020-01-01T00:00:00.000Z' WHERE id = ?").run(expired.id);
+  db.query("UPDATE item_shares SET expires_at = '2020-01-01T00:00:00.000Z' WHERE id = ?").run(expired.id);
   expect(await linksOf(owner, item.id)).toHaveLength(1);
   sweepShares();
   expect(stored(expired.id)).toBeNull();
@@ -212,7 +212,7 @@ test("keys and agents have no way in", async () => {
     await call(path, { method: "POST", bearer, json: sealed }),
     await call(`${path}/${link.id}`, { method: "DELETE", bearer }),
     await call("/v1/settings/sharing", { bearer }),
-    await call("/v1/settings/sharing", { method: "PATCH", bearer, json: { secretLinks: false } }),
+    await call("/v1/settings/sharing", { method: "PATCH", bearer, json: { shareLinks: false } }),
   ])
     expect([response.status, (await body(response)).error?.code]).toEqual([403, "FORBIDDEN"]);
   expect((await call(path)).status).toBe(401);
@@ -296,16 +296,16 @@ test("turning links off needs the permission and the unlock, and cancels everyth
   const item = await newItem(owner);
   const link = await share(editor, editorToken, item.id);
   expect((await ask<ShareSettingsView>(editor, "GET", "/v1/settings/sharing")).data).toEqual({
-    secretLinks: true,
+    shareLinks: true,
     canManage: false,
   });
   expect((await setLinks(editor, false, editorToken)).error?.code).toBe("FORBIDDEN");
   expect((await setLinks(owner, false)).error?.code).toBe("UNLOCK_REQUIRED");
   expect(await opens(link)).toBe(true);
-  expect((await setLinks(owner, false, ownerToken)).data).toEqual({ secretLinks: false, canManage: true });
+  expect((await setLinks(owner, false, ownerToken)).data).toEqual({ shareLinks: false, canManage: true });
   expect([await opens(link), stored(link.id)]).toEqual([false, null]);
   expect((await send(owner, item.id, await seal(), ownerToken)).error?.code).toBe("SHARE_LINKS_DISABLED");
-  expect((await setLinks(owner, true, ownerToken)).data.secretLinks).toBe(true);
+  expect((await setLinks(owner, true, ownerToken)).data.shareLinks).toBe(true);
   expect(await opens(link)).toBe(false);
   await share(owner, ownerToken, item.id);
 });
@@ -322,13 +322,14 @@ test("a repeated id, a malformed body and the 21st link are refused", async () =
     { nonce: "short" },
     { accessHash: "nope" },
     { validity: "1y" },
+    { validity: "none" },
     { ciphertext: "A".repeat(420_001) },
     { key: sealed.key },
   ])
     expect((await send(owner, item.id, sealed, ownerToken, wrong)).status).toBe(400);
   const insert = db.query(
-    `INSERT INTO secret_shares SELECT organization_id, ?, secret_id, creator_id, access_hash, ciphertext, nonce,
-       one_time, outdated, created_at, expires_at, opened_at FROM secret_shares WHERE id = ?`,
+    `INSERT INTO item_shares SELECT organization_id, ?, kind, item_id, creator_id, access_hash, nonce, one_time, outdated,
+       size, created_at, expires_at, opened_at, ciphertext FROM item_shares WHERE id = ?`,
   );
   for (let copy = 1; copy < 20; copy += 1) insert.run(`copy-${item.id}-${copy}`, link.id);
   expect((await send(owner, item.id, sealed, ownerToken)).error?.code).toBe("SHARE_LIMIT_REACHED");

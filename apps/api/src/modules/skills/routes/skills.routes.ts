@@ -54,9 +54,10 @@ export const skillsRoutes = new Hono<AppEnv>()
     if (allowed.error) return respond(c, allowed);
     const visibility = newItemVisibility(c.var, input.visibility);
     if (visibility.error) return respond(c, visibility);
+    const receivedFrom = c.var.authMethod === "session" ? input.receivedFrom : undefined;
     return respond(
       c,
-      createSkill(c.var.organizationId, { ...input, visibility: visibility.data }, c.var.viewerId),
+      createSkill(c.var.organizationId, { ...input, visibility: visibility.data, receivedFrom }, c.var.viewerId),
       201,
     );
   })

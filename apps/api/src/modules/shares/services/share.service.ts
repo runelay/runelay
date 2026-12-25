@@ -1,15 +1,15 @@
 import { createHash } from "node:crypto";
 import {
   attemptSync,
-  type CreateSecretShareInput,
+  type CreateShareInput,
   fail,
   type OpenedShareView,
   ok,
-  openSecretShareSchema,
+  openShareSchema,
   type Result,
-  type SecretShareView,
-  type SecretView,
+  type ShareKind,
   type ShareSettingsView,
+  type ShareView,
 } from "@runelay/shared";
 import { RESERVED_SOURCES } from "@/modules/activity/constants/activity.constants";
 import { recordToolCall } from "@/modules/activity/repositories/activity.repository";
@@ -17,110 +17,116 @@ import { can, ensurePermission } from "@/modules/organizations/services/permissi
 import { requireProtectedUnlock, requireUnlock } from "@/modules/protection/services/unlock.service";
 import type { SessionCaller } from "@/modules/protection/types/protection.types";
 import { sameText } from "@/modules/protection/utils/totp";
-import { SECRET_EDIT_FORBIDDEN_MESSAGE } from "@/modules/secrets/constants/secret.constants";
 import {
   SHARE_SETTINGS_FORBIDDEN_MESSAGE,
   SHARE_SWEEP_MS,
   SHARE_TOOLS,
   SHARE_VALIDITY_MS,
-} from "@/modules/secrets/constants/secret-share.constants";
+} from "@/modules/shares/constants/share.constants";
 import {
-  areSecretLinksOn,
+  areShareLinksOn,
   deleteActiveShare,
   deleteDeadShares,
   insertShare,
   listShareViews,
-  saveSecretLinks,
+  saveShareLinks,
   takeShare,
-} from "@/modules/secrets/repositories/secret-share.repository";
-import { getSecret } from "@/modules/secrets/services/secret.service";
-import type { ShareScope } from "@/modules/secrets/types/secret-share.types";
+} from "@/modules/shares/repositories/share.repository";
+import { findShareable } from "@/modules/shares/services/shareable-item.service";
+import type { ShareableItem, ShareScope } from "@/modules/shares/types/share.types";
 import { describeError } from "@/shared/utils/safe-error";
 
 const recordShare = (
   organizationId: string,
   event: keyof typeof SHARE_TOOLS,
   callerUserId: string | null,
-  secret: { id: string; name: string; creatorId: string },
+  item: { kind: ShareKind; id: string; name: string; creatorId: string },
 ) =>
   recordToolCall({
     organizationId,
     apiKeyId: null,
     callerUserId,
     source: RESERVED_SOURCES.runelay,
-    tool: `${SHARE_TOOLS[event]}:${secret.name}`,
-    sharedSecret: secret,
+    tool: `${SHARE_TOOLS[event](item.kind)}:${item.name}`,
+    sharedItem: item,
     ok: true,
     durationMs: 0,
   });
 
-const scopeOf = (organizationId: string, viewerId: string, secret: SecretView): Result<ShareScope> => {
+const scopeOf = (
+  organizationId: string,
+  viewerId: string,
+  kind: ShareKind,
+  ref: string,
+): Result<{ item: ShareableItem; scope: ShareScope }> => {
+  const item = findShareable(organizationId, viewerId, kind, ref);
+  if (item.error) return item;
   const manages = can(organizationId, viewerId, "roles.manage");
   if (manages.error) return manages;
-  const seesAll = manages.data && secret.vaultId !== null && secret.level === "edit";
-  return ok({ organizationId, secretId: secret.id, viewerId, seesAll });
+  const seesAll = manages.data && !item.data.editable.error;
+  return ok({ item: item.data, scope: { organizationId, kind, itemId: item.data.id, viewerId, seesAll } });
 };
 
-export const createSecretShare = (
+export const createShare = (
   organizationId: string,
   caller: SessionCaller,
-  secretId: string,
-  { validity, ...input }: CreateSecretShareInput,
-): Result<SecretShareView> => {
-  const secret = getSecret(organizationId, caller.userId, secretId);
-  if (secret.error) return secret;
-  if (secret.data.level !== "edit") return fail("FORBIDDEN", SECRET_EDIT_FORBIDDEN_MESSAGE);
-  const enabled = areSecretLinksOn(organizationId);
+  kind: ShareKind,
+  ref: string,
+  { validity, ...input }: CreateShareInput,
+): Result<ShareView> => {
+  const creatorId = caller.userId;
+  const item = findShareable(organizationId, creatorId, kind, ref);
+  if (item.error) return item;
+  if (item.data.editable.error) return item.data.editable;
+  const enabled = areShareLinksOn(organizationId);
   if (enabled.error) return enabled;
   if (!enabled.data) return fail("SHARE_LINKS_DISABLED");
-  const unlocked = requireProtectedUnlock(caller);
+  const unlocked = kind === "secret" ? requireProtectedUnlock(caller) : ok(null);
   if (unlocked.error) return unlocked;
+  const { id: itemId, name } = item.data;
   const now = Date.now();
+  const lasts = SHARE_VALIDITY_MS[validity];
   const inserted = insertShare(organizationId, {
     ...input,
-    secretId,
-    creatorId: caller.userId,
+    kind,
+    itemId,
+    creatorId,
     createdAt: new Date(now).toISOString(),
-    expiresAt: new Date(now + SHARE_VALIDITY_MS[validity]).toISOString(),
+    expiresAt: lasts === null ? null : new Date(now + lasts).toISOString(),
   });
   if (inserted.error) return inserted;
-  recordShare(organizationId, "created", caller.userId, {
-    id: secretId,
-    name: secret.data.name,
-    creatorId: caller.userId,
-  });
-  const shares = listShareViews({ organizationId, secretId, viewerId: caller.userId, seesAll: false });
+  recordShare(organizationId, "created", creatorId, { kind, id: itemId, name, creatorId });
+  const shares = listShareViews({ organizationId, kind, itemId, viewerId: creatorId, seesAll: false });
   if (shares.error) return shares;
   const created = shares.data.find(({ id }) => id === input.id);
   return created ? ok(created) : fail("STORAGE_FAILED");
 };
 
-export const listSecretShares = (
+export const listShares = (
   organizationId: string,
   viewerId: string,
-  secretId: string,
-): Result<SecretShareView[]> => {
-  const secret = getSecret(organizationId, viewerId, secretId);
-  if (secret.error) return secret;
-  const scope = scopeOf(organizationId, viewerId, secret.data);
-  return scope.error ? scope : listShareViews(scope.data);
+  kind: ShareKind,
+  ref: string,
+): Result<ShareView[]> => {
+  const found = scopeOf(organizationId, viewerId, kind, ref);
+  return found.error ? found : listShareViews(found.data.scope);
 };
 
-export const cancelSecretShare = (
+export const cancelShare = (
   organizationId: string,
   viewerId: string,
-  secretId: string,
+  kind: ShareKind,
+  ref: string,
   id: string,
 ): Result<null> => {
-  const secret = getSecret(organizationId, viewerId, secretId);
-  if (secret.error) return secret;
-  const scope = scopeOf(organizationId, viewerId, secret.data);
-  if (scope.error) return scope;
-  const cancelled = deleteActiveShare(scope.data, id);
+  const found = scopeOf(organizationId, viewerId, kind, ref);
+  if (found.error) return found;
+  const { item, scope } = found.data;
+  const cancelled = deleteActiveShare(scope, id);
   if (cancelled.error) return cancelled;
   if (!cancelled.data) return fail("SHARE_UNAVAILABLE");
   const { creatorId } = cancelled.data;
-  recordShare(organizationId, "cancelled", viewerId, { id: secretId, name: secret.data.name, creatorId });
+  recordShare(organizationId, "cancelled", viewerId, { kind, id: item.id, name: item.name, creatorId });
   return ok(null);
 };
 
@@ -129,39 +135,39 @@ const NO_SHARE_HASH = "-".repeat(43);
 const hashAccess = (access: string) =>
   createHash("sha256").update(Buffer.from(access, "base64url")).digest("base64url");
 
-export const openSecretShare = (id: string, body: unknown): Result<OpenedShareView> => {
-  const input = openSecretShareSchema.safeParse(body);
+export const openShareLink = (id: string, body: unknown): Result<OpenedShareView> => {
+  const input = openShareSchema.safeParse(body);
   if (!input.success) return fail("SHARE_UNAVAILABLE");
   const { access, confirm } = input.data;
   const hash = hashAccess(access);
   const taken = takeShare(id, (stored) => sameText(stored ?? NO_SHARE_HASH, hash), confirm);
   if (taken.error) return taken;
   if (!taken.data) return fail("SHARE_UNAVAILABLE");
-  const { organizationId, secretId, secretName, creatorId, ciphertext, nonce, expiresAt } = taken.data;
+  const { organizationId, kind, itemId, itemName, creatorId, ciphertext, nonce, expiresAt } = taken.data;
   const oneTime = taken.data.oneTime === 1;
-  if (oneTime && !confirm) return ok({ oneTime, expiresAt, sealed: null });
-  recordShare(organizationId, "opened", null, { id: secretId, name: secretName, creatorId });
-  return ok({ oneTime, expiresAt, sealed: { ciphertext, nonce } });
+  if (oneTime && !confirm) return ok({ kind, oneTime, expiresAt, sealed: null });
+  recordShare(organizationId, "opened", null, { kind, id: itemId, name: itemName, creatorId });
+  return ok({ kind, oneTime, expiresAt, sealed: { ciphertext, nonce } });
 };
 
 export const describeShareSettings = (organizationId: string, userId: string): Result<ShareSettingsView> => {
-  const enabled = areSecretLinksOn(organizationId);
+  const enabled = areShareLinksOn(organizationId);
   if (enabled.error) return enabled;
   const manages = can(organizationId, userId, "policies.manage");
-  return manages.error ? manages : ok({ secretLinks: enabled.data, canManage: manages.data });
+  return manages.error ? manages : ok({ shareLinks: enabled.data, canManage: manages.data });
 };
 
 export const updateShareSettings = (
   organizationId: string,
   caller: SessionCaller,
-  secretLinks: boolean,
+  shareLinks: boolean,
 ): Result<ShareSettingsView> => {
   const allowed = ensurePermission(organizationId, caller.userId, "policies.manage", SHARE_SETTINGS_FORBIDDEN_MESSAGE);
   if (allowed.error) return allowed;
   const unlocked = requireUnlock(caller);
   if (unlocked.error) return unlocked;
-  const saved = saveSecretLinks(organizationId, secretLinks);
-  return saved.error ? saved : ok({ secretLinks, canManage: true });
+  const saved = saveShareLinks(organizationId, shareLinks);
+  return saved.error ? saved : ok({ shareLinks, canManage: true });
 };
 
 export const sweepShares = () => {

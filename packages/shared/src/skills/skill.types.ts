@@ -43,6 +43,7 @@ export interface SkillFileRefView {
 export interface SkillView extends SkillListItemView {
   body: string;
   files: SkillFileRefView[];
+  receivedFrom: string | null;
   createdAt: string;
 }
 
@@ -51,7 +52,7 @@ export interface SkillFileView {
   content: string;
 }
 
-export interface SkillExportView extends Omit<SkillView, "files"> {
+export interface SkillExportView extends Omit<SkillView, "files" | "receivedFrom"> {
   files: SkillFileView[];
 }
 

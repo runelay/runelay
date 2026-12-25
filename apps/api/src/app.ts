@@ -23,13 +23,9 @@ import { approvalsRoutes } from "@/modules/policies/routes/approvals.routes";
 import { policiesRoutes } from "@/modules/policies/routes/policies.routes";
 import { protectionRoutes } from "@/modules/protection/routes/protection.routes";
 import { secretRequestsRoutes } from "@/modules/secrets/routes/secret-requests.routes";
-import {
-  openSharesRoutes,
-  secretSharesRoutes,
-  shareSettingsRoutes,
-} from "@/modules/secrets/routes/secret-shares.routes";
 import { secretVaultsRoutes } from "@/modules/secrets/routes/secret-vaults.routes";
 import { secretsRoutes } from "@/modules/secrets/routes/secrets.routes";
+import { itemSharesRoutes, shareSettingsRoutes, sharesRoutes } from "@/modules/shares/routes/shares.routes";
 import { skillsRoutes } from "@/modules/skills/routes/skills.routes";
 import { sourcesRoutes } from "@/modules/sources/routes/sources.routes";
 import { systemRoutes } from "@/modules/system/routes/system.routes";
@@ -58,14 +54,16 @@ const v1 = new Hono()
   .route("/cli", cliRoutes)
   .route("/oauth", oauthRoutes)
   .route("/google", googleFilesRoutes)
+  .route("/memories", itemSharesRoutes("memory"))
   .route("/memories", memoriesRoutes)
   .route("/memory-folders", memoryFoldersRoutes)
+  .route("/skills", itemSharesRoutes("skill"))
   .route("/skills", skillsRoutes)
   .route("/secrets/requests", secretRequestsRoutes)
   .route("/secrets/vaults", secretVaultsRoutes)
-  .route("/secrets", secretSharesRoutes)
+  .route("/secrets", itemSharesRoutes("secret"))
   .route("/secrets", secretsRoutes)
-  .route("/shares", openSharesRoutes)
+  .route("/shares", sharesRoutes)
   .route("/protection", protectionRoutes)
   .route("/policies", policiesRoutes)
   .route("/approvals", approvalsRoutes)

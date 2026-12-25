@@ -205,7 +205,9 @@ export const updateRole = async (
     color: input.color ?? current.data.color,
     permissions,
   });
-  return updated.error ? updated : findRoleView(organizationId, id);
+  if (updated.error) return updated;
+  const dropped = dropLostSecretAccess(organizationId);
+  return dropped.error ? dropped : findRoleView(organizationId, id);
 };
 
 export const deleteRole = (organizationId: string, actor: SessionCaller, id: string): Result<{ deleted: true }> => {
