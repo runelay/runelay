@@ -31,7 +31,7 @@ export const overviewMessages = {
   },
   errorRate: {
     title: "Taxa de erro",
-    average: "{ms} ms em média",
+    average: "{duration} em média",
     failed: {
       one: "{count} chamada falhou",
       other: "{count} chamadas falharam",

@@ -14,7 +14,10 @@ interface TopToolsWidgetProps {
 export function TopToolsWidget({ items }: TopToolsWidgetProps) {
   const t = useT();
   const { data: sources } = useQuery(sourcesQuery);
-  const iconOf = (name: string) => sources?.find((source) => source.name === name)?.icon ?? null;
+  const iconOf = (name: string) => {
+    const source = sources?.find((source) => source.name === name);
+    return { icon: source?.icon ?? null, artwork: source?.artwork };
+  };
 
   return (
     <WidgetCard icon={Wrench01Icon} title={t("overview.topTools.title")}>
@@ -29,7 +32,7 @@ export function TopToolsWidget({ items }: TopToolsWidgetProps) {
                 <span className="w-4 shrink-0 text-right text-[12px] text-muted-foreground tabular-nums">
                   {index + 1}
                 </span>
-                <ConnectorIcon name={source} icon={iconOf(source)} size="sm" />
+                <ConnectorIcon name={source} {...iconOf(source)} size="sm" />
                 <span className="min-w-0 flex-1 truncate font-mono text-[12px]">{item.name}</span>
                 <span className="font-medium tabular-nums">{formatNumber(item.calls)}</span>
               </li>

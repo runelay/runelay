@@ -20,16 +20,10 @@ export function InviteRow({ invitation }: InviteRowProps) {
   const name = invitation.label ?? t("teams.invitations.unnamed");
 
   return (
-    <div
-      className={cn(
-        MEMBER_GRID,
-        "group rounded-lg border border-dotted border-muted-foreground/35 px-3 py-2.5",
-        ROW_HOVER,
-      )}
-    >
+    <div className={cn(MEMBER_GRID, "group rounded-lg px-3 py-2.5", ROW_HOVER)}>
       <div className="flex min-w-0 items-center gap-3 opacity-60">
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-dashed border-muted-foreground/50 text-muted-foreground">
-          <HugeiconsIcon icon={Mail01Icon} size={14} strokeWidth={1.6} aria-hidden />
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-foreground/[0.08] text-muted-foreground">
+          <HugeiconsIcon icon={Mail01Icon} size={15} strokeWidth={1.8} aria-hidden />
         </span>
         <div className="flex min-w-0 flex-col">
           <span className={cn("truncate text-[13px] font-medium", !invitation.label && "text-muted-foreground")}>

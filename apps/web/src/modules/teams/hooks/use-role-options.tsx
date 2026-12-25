@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { SelectOption } from "@/components/ui/form/select";
 import { useT } from "@/lib/i18n";
 import { rolesQuery } from "@/modules/teams/api/teams.api";
+import { RoleTile } from "@/modules/teams/components/role-tile";
 import { permissionSummary, roleLabel } from "@/modules/teams/utils/role-label";
 import { usePermissions } from "./use-can";
 
@@ -17,6 +18,7 @@ export const useRoleOptions = (): SelectOption<string>[] => {
       value: role.id,
       label: roleLabel(role.id, role.name, t),
       description: permissionSummary(role.permissions.length, t),
+      icon: <RoleTile icon={role.icon} color={role.color} size="md" />,
       disabled: !role.permissions.every((permission) => mine.includes(permission)),
     }));
 };

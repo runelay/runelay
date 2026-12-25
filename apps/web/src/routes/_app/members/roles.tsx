@@ -42,18 +42,22 @@ function RolesPage() {
   const save = useSaveRole();
   const [collapsed, setCollapsed] = useState(NO_COLLAPSED);
   const [focusName, setFocusName] = useState(false);
+  const [draft, setDraft] = useState(NEW_ROLE);
   const drafting = canManage && selectedId === NEW_ROLE_ID;
   const selected = drafting
-    ? NEW_ROLE
+    ? draft
     : (roles.find((role) => role.id === selectedId || roleKey(role.id) === selectedId) ?? roles[0] ?? NEW_ROLE);
   const selectedKey = roleKey(selected.id);
-  const listed = drafting ? [...roles, NEW_ROLE] : roles;
+  const listed = drafting ? [...roles, draft] : roles;
 
   const select = (id: string, replace = false) => navigate({ search: (prev) => ({ ...prev, role: id }), replace });
 
-  const persist = (form: RoleForm, replace: boolean) => {
+  const persist = (form: RoleForm, replace: boolean, onRefused: () => void) => {
     const draftId = newDraftId();
-    save.mutate({ id: null, draftId, ...form }, { onSuccess: (created) => select(created.id, true) });
+    save.mutate(
+      { id: null, draftId, ...form },
+      { onSuccess: (created) => select(created.id, true), onError: onRefused },
+    );
     select(draftId, replace);
   };
 
@@ -61,6 +65,7 @@ function RolesPage() {
     persist(
       { name: copyRoleName(role, roles, t), icon: role.icon, color: role.color, permissions: role.permissions },
       false,
+      () => select(role.id, true),
     );
 
   const edit = (role: RoleView) => {
@@ -68,8 +73,13 @@ function RolesPage() {
     select(role.id);
   };
 
+  const startDraft = (next: RoleView) => {
+    setDraft(next);
+    select(NEW_ROLE_ID, next !== NEW_ROLE);
+  };
+
   const saveSelected = (form: RoleForm) => {
-    if (drafting) persist(form, true);
+    if (drafting) persist(form, true, () => startDraft({ ...NEW_ROLE, ...form }));
     else save.mutate({ id: selected.id, ...form });
   };
 
@@ -79,8 +89,8 @@ function RolesPage() {
         title={t("teams.rolesPage.title")}
         description={t("teams.rolesPage.description", { name: me.organization.name })}
       />
-      <div className="grid gap-4 lg:grid-cols-[20rem_minmax(0,1fr)] lg:items-start">
-        <div className="-m-1 min-w-0 lg:sticky lg:top-3">
+      <div className="grid gap-4 lg:grid-cols-[288px_minmax(0,1fr)] lg:items-start">
+        <div className="min-w-0 lg:sticky lg:top-3">
           <RoleList
             roles={listed}
             selectedKey={selectedKey}
@@ -89,10 +99,10 @@ function RolesPage() {
             onSelect={(role) => select(role.id)}
             onDuplicate={duplicate}
             onEdit={edit}
-            onCreate={() => select(NEW_ROLE_ID)}
+            onCreate={() => startDraft(NEW_ROLE)}
           />
         </div>
-        <div className="relative rounded-2xl bg-card shadow-xs">
+        <div className="relative min-w-0 lg:pl-5 lg:hairline-l">
           <AnimatePresence mode="wait" initial={false}>
             <m.div
               key={selectedKey}

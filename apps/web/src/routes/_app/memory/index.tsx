@@ -75,6 +75,7 @@ function MemoryPage() {
 
   const actions = (
     <>
+      <HideNamesToggle />
       <SegmentedControl
         label={t("memory.view.label")}
         value={view}
@@ -86,7 +87,6 @@ function MemoryPage() {
           { value: "graph", label: t("memory.view.graph"), icon: NeuralNetworkIcon },
         ]}
       />
-      <HideNamesToggle />
       {canWrite && (
         <Button onClick={() => setCreating(true)} size={view === "graph" ? "default" : "sm"}>
           <HugeiconsIcon icon={Add01Icon} strokeWidth={1.8} />

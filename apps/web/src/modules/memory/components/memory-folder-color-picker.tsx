@@ -2,19 +2,21 @@ import { Tick02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { MEMORY_FOLDER_COLORS, type MemoryFolderColor } from "@runelay/shared";
 import { ToggleGroup } from "radix-ui";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
+import { TILE_CLASS } from "@/components/ui/display/glass-tile";
 import { Popover } from "@/components/ui/overlay/popover";
 import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { FOLDER_COLOR_LABEL, FOLDER_DOT_CLASS } from "@/modules/memory/constants/memory-folder.constants";
+import { FOLDER_COLOR_LABEL } from "@/modules/memory/constants/memory-folder.constants";
 import { MemoryFolderIcon } from "./memory-folder-icon";
 
 interface MemoryFolderColorPickerProps {
   value: MemoryFolderColor;
   onChange: (color: MemoryFolderColor) => void;
+  icon?: ReactNode;
 }
 
-export function MemoryFolderColorPicker({ value, onChange }: MemoryFolderColorPickerProps) {
+export function MemoryFolderColorPicker({ value, onChange, icon }: MemoryFolderColorPickerProps) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const label = `${t("memory.folders.color")}: ${t(FOLDER_COLOR_LABEL[value])}`;
@@ -36,7 +38,7 @@ export function MemoryFolderColorPicker({ value, onChange }: MemoryFolderColorPi
           title={label}
           className="flex size-11 shrink-0 items-center justify-center rounded-md bg-muted/60 outline-none transition-[background-color,box-shadow,scale] duration-200 hover:bg-muted active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-ring/30 sm:size-9 dark:bg-input/40 dark:hover:bg-input/60"
         >
-          <MemoryFolderIcon color={value} className="size-4.5 transition-colors duration-200" />
+          {icon ?? <MemoryFolderIcon color={value} size="md" />}
         </button>
       }
     >
@@ -58,8 +60,8 @@ export function MemoryFolderColorPicker({ value, onChange }: MemoryFolderColorPi
             <span
               aria-hidden
               className={cn(
-                "flex size-6 items-center justify-center rounded-full text-background sm:size-5",
-                FOLDER_DOT_CLASS[color],
+                "flex size-6 items-center justify-center rounded-full tile-glass sm:size-5",
+                TILE_CLASS[color],
               )}
             >
               {color === value && <HugeiconsIcon icon={Tick02Icon} size={13} strokeWidth={2.6} />}

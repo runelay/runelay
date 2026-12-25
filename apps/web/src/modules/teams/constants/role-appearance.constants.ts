@@ -21,7 +21,7 @@ import {
   Wrench01Icon,
 } from "@hugeicons/core-free-icons";
 import type { IconSvgElement } from "@hugeicons/react";
-import type { RoleColor, RoleIcon } from "@runelay/shared";
+import type { BuiltInRole, RoleColor, RoleIcon } from "@runelay/shared";
 import type { MessageKey } from "@/lib/i18n";
 
 export const ROLE_ICON_GLYPH: Record<RoleIcon, IconSvgElement> = {
@@ -70,26 +70,9 @@ export const ROLE_ICON_LABEL: Record<RoleIcon, MessageKey> = {
   heart: "teams.roleIcons.heart",
 };
 
-export const ROLE_TEXT_CLASS: Record<RoleColor, string> = {
-  yellow: "text-folder-yellow",
-  blue: "text-folder-blue",
-  green: "text-folder-green",
-  pink: "text-folder-pink",
-  purple: "text-folder-purple",
-  orange: "text-folder-orange",
-  teal: "text-folder-teal",
-  red: "text-folder-red",
-  gray: "text-folder-gray",
-};
-
-export const ROLE_TINT_CLASS: Record<RoleColor, string> = {
-  yellow: "bg-folder-yellow/15 text-folder-yellow",
-  blue: "bg-folder-blue/15 text-folder-blue",
-  green: "bg-folder-green/15 text-folder-green",
-  pink: "bg-folder-pink/15 text-folder-pink",
-  purple: "bg-folder-purple/15 text-folder-purple",
-  orange: "bg-folder-orange/15 text-folder-orange",
-  teal: "bg-folder-teal/15 text-folder-teal",
-  red: "bg-folder-red/15 text-folder-red",
-  gray: "bg-folder-gray/15 text-folder-gray",
+export const BUILT_IN_ROLE_COLOR: Record<BuiltInRole, RoleColor> = {
+  owner: "yellow",
+  admin: "purple",
+  member: "blue",
+  viewer: "gray",
 };

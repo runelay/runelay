@@ -13,7 +13,9 @@ import { Select } from "@/components/ui/form/select";
 import { Dialog } from "@/components/ui/overlay/dialog";
 import { translateMessage, useT } from "@/lib/i18n";
 import { useCreateInvitation } from "@/modules/teams/hooks/use-invitation-actions";
+import { useRoleAppearance } from "@/modules/teams/hooks/use-role-appearance";
 import { useRoleOptions } from "@/modules/teams/hooks/use-role-options";
+import { RoleTile } from "./role-tile";
 
 const BLOCK_NOTICES = {
   email: "teams.invitations.nameNeedsAccount",
@@ -29,6 +31,7 @@ export function CreateInvitationDialog({ open, onOpenChange }: CreateInvitationD
   const t = useT();
   const options = useRoleOptions();
   const [role, setRole] = useState<string>(DEFAULT_ROLE);
+  const appearance = useRoleAppearance(role);
   const [label, setLabel] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [created, setCreated] = useState<CreatedInvitationView | null>(null);
@@ -84,7 +87,13 @@ export function CreateInvitationDialog({ open, onOpenChange }: CreateInvitationD
           </Field>
           <div className="flex flex-col gap-1.5">
             <span className="text-[13px] font-medium">{t("teams.invitations.role")}</span>
-            <Select label={t("teams.invitations.role")} value={role} onChange={setRole} options={options} />
+            <Select
+              label={t("teams.invitations.role")}
+              value={role}
+              onChange={setRole}
+              options={options}
+              leading={<RoleTile {...appearance} />}
+            />
           </div>
           <div className="flex justify-end">
             <Button type="submit" loading={create.isPending}>

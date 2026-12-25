@@ -1,5 +1,5 @@
-import { Brain02Icon } from "@hugeicons/core-free-icons";
 import type { RecentUsageView } from "@runelay/shared";
+import { RailBookIcon } from "@/components/layout/rail-icons";
 import { useT } from "@/lib/i18n";
 import { RecentUsageRow } from "./recent-usage-row";
 import { WidgetCard } from "./widget-card";
@@ -15,7 +15,7 @@ export function RecentMemoriesWidget({ items, total }: RecentMemoriesWidgetProps
 
   return (
     <WidgetCard
-      icon={Brain02Icon}
+      icon={RailBookIcon}
       title={t("overview.recentMemories.title")}
       meta={total > 0 ? t.plural("overview.recentMemories.accesses", total) : undefined}
     >
@@ -24,7 +24,7 @@ export function RecentMemoriesWidget({ items, total }: RecentMemoriesWidgetProps
       ) : (
         <ul className="flex flex-col gap-0.5 max-h-80 overflow-y-auto overscroll-contain -mr-2 pr-2 [scrollbar-width:thin]">
           {items.map((item) => (
-            <RecentUsageRow key={item.name} item={item} icon={Brain02Icon} color="var(--chart-3)" peak={peak} />
+            <RecentUsageRow key={item.name} item={item} icon={RailBookIcon} color="var(--chart-3)" peak={peak} />
           ))}
         </ul>
       )}

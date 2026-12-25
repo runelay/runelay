@@ -1,8 +1,9 @@
-import { Brain02Icon, CheckmarkSquare02Icon } from "@hugeicons/core-free-icons";
+import { CheckmarkSquare02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { AnimatePresence, m } from "motion/react";
 import { useState } from "react";
+import { RailBookIcon } from "@/components/layout/rail-icons";
 import { Button } from "@/components/ui/action/button";
 import { LoadMoreSentinel } from "@/components/ui/data/load-more-sentinel";
 import { EmptyState } from "@/components/ui/display/empty-state";
@@ -63,7 +64,7 @@ export function MemoryList({ filter, selecting: selectingProp, onSelectingChange
   if (memories.length === 0) {
     return (
       <EmptyState
-        icon={Brain02Icon}
+        icon={RailBookIcon}
         title={filter.query ? t("memory.list.emptyQueryTitle", { query: filter.query }) : t("memory.list.emptyTitle")}
         description={filter.query ? t("memory.list.emptyQueryDescription") : t("memory.list.emptyDescription")}
       />

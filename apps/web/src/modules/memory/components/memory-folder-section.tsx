@@ -2,6 +2,7 @@ import { Add01Icon } from "@hugeicons/core-free-icons";
 import { useQuery } from "@tanstack/react-query";
 import { AnimatePresence, m } from "motion/react";
 import { useState } from "react";
+import { PanelActionRow } from "@/components/layout/panel-action-row";
 import { PanelSection } from "@/components/layout/panel-section";
 import { IconAction } from "@/components/ui/action/icon-action";
 import { UI_SPRING } from "@/components/ui/display/spring";
@@ -22,19 +23,25 @@ export function MemoryFolderSection({ scope, onNavigate }: MemoryFolderSectionPr
   const t = useT();
   const canManage = useCan("folders.manage");
   const [creating, setCreating] = useState(false);
-  const { data: folders = [] } = useQuery(memoryFoldersQuery);
+  const { data } = useQuery(memoryFoldersQuery);
+  const folders = data ?? [];
+  const empty = data?.length === 0;
   const { onMemory, folder: activeFolder } = useActiveMemoryFolder();
   const selected = findFolder(folders, activeFolder);
   const openRoot = selected?.parentId ?? selected?.id;
   const visible = orderFolders(folders).filter((folder) => !folder.parentId || folder.parentId === openRoot);
   const shared = { scope, activeFolder, onMemory, folders, manageable: canManage, onNavigate };
 
+  if (empty && !canManage) return null;
+
   return (
     <PanelSection
       label="memory.folders.label"
       collapsible
+      empty={empty}
       action={
-        canManage && (
+        canManage &&
+        !empty && (
           <IconAction
             icon={Add01Icon}
             label={t("memory.folders.create")}
@@ -44,6 +51,7 @@ export function MemoryFolderSection({ scope, onNavigate }: MemoryFolderSectionPr
         )
       }
     >
+      {empty && <PanelActionRow label={t("memory.folders.createFirst")} onClick={() => setCreating(true)} />}
       <ul className="flex flex-col gap-0.5">
         <AnimatePresence initial={false}>
           {visible.map((folder) => (

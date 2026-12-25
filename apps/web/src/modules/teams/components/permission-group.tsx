@@ -39,7 +39,7 @@ export function PermissionGroup({
   const bodyId = `${baseId}-body`;
 
   return (
-    <section className="rounded-xl bg-foreground/[0.025]">
+    <section className="rounded-xl bg-muted/60 dark:bg-card">
       <div className="flex items-center gap-3 py-1.5 pr-1.5 pl-3.5">
         <Checkbox
           checked={picked === 0 ? false : all ? true : "indeterminate"}

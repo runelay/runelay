@@ -1,7 +1,7 @@
-import { MagicWand01Icon } from "@hugeicons/core-free-icons";
 import type { Visibility } from "@runelay/shared";
 import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
 import { AnimatePresence, m } from "motion/react";
+import { PanelSkillsIcon } from "@/components/layout/panel-icons";
 import { LoadMoreSentinel } from "@/components/ui/data/load-more-sentinel";
 import { EmptyState } from "@/components/ui/display/empty-state";
 import { FadeIn } from "@/components/ui/display/fade-in";
@@ -41,7 +41,7 @@ export function SkillList({ query, visibility }: SkillListProps) {
   if (skills.length === 0) {
     return (
       <EmptyState
-        icon={MagicWand01Icon}
+        icon={PanelSkillsIcon}
         title={query ? t("skills.list.emptyQueryTitle", { query }) : t("skills.list.emptyTitle")}
         description={query ? t("skills.list.emptyQueryDescription") : t("skills.list.emptyDescription")}
       />

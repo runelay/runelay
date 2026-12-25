@@ -1,9 +1,8 @@
-import { HugeiconsIcon } from "@hugeicons/react";
 import type { SelectOption } from "@/components/ui/form/select";
 import { Select } from "@/components/ui/form/select";
 import { cn } from "@/lib/utils";
-import { ROLE_ICON_GLYPH, ROLE_TINT_CLASS } from "@/modules/teams/constants/role-appearance.constants";
 import { useRoleAppearance } from "@/modules/teams/hooks/use-role-appearance";
+import { RoleTile } from "./role-tile";
 
 interface RoleBadgeProps {
   role: string;
@@ -16,13 +15,11 @@ interface RoleBadgeProps {
   className?: string;
 }
 
-const BADGE = "h-6 max-w-full rounded-full px-2 text-[12px] font-medium";
+const BADGE = "h-7 max-w-full gap-2 text-[13px] font-medium";
 
 export function RoleBadge({ role, label, select, className }: RoleBadgeProps) {
   const { icon, color } = useRoleAppearance(role);
-  const glyph = (
-    <HugeiconsIcon icon={ROLE_ICON_GLYPH[icon]} size={13} strokeWidth={1.8} className="shrink-0" aria-hidden />
-  );
+  const tile = <RoleTile icon={icon} color={color} />;
 
   if (select)
     return (
@@ -34,14 +31,18 @@ export function RoleBadge({ role, label, select, className }: RoleBadgeProps) {
         onChange={select.onChange}
         options={select.options}
         placeholder={label}
-        leading={glyph}
-        className={cn(BADGE, ROLE_TINT_CLASS[color], className)}
+        leading={tile}
+        className={cn(
+          BADGE,
+          "-ml-1.5 max-w-[calc(100%+0.375rem)] rounded-md px-1.5 hover:bg-foreground/[0.06]",
+          className,
+        )}
       />
     );
 
   return (
-    <span className={cn("inline-flex min-w-0 items-center gap-1", BADGE, ROLE_TINT_CLASS[color], className)}>
-      {glyph}
+    <span className={cn("inline-flex min-w-0 items-center", BADGE, className)}>
+      {tile}
       <span className="truncate">{label}</span>
     </span>
   );

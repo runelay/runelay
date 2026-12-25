@@ -51,7 +51,7 @@ export function MemberTable({ me, filter }: MemberTableProps) {
 
   if (!entries)
     return (
-      <div className="flex flex-col gap-1 rounded-xl bg-card p-1.5">
+      <div className="flex flex-col gap-1 rounded-xl bg-muted/60 dark:bg-card p-1.5">
         {SKELETON_ROWS.map((row) => (
           <div key={row} className="flex items-center gap-3 px-3 py-2.5">
             <Skeleton className="size-8 rounded-full" />
@@ -77,7 +77,7 @@ export function MemberTable({ me, filter }: MemberTableProps) {
     <div
       aria-busy={isPlaceholderData || undefined}
       className={cn(
-        "flex flex-col rounded-xl bg-card p-1.5 transition-opacity duration-200",
+        "flex flex-col rounded-xl bg-muted/60 dark:bg-card p-1.5 transition-opacity duration-200",
         isPlaceholderData && "opacity-70",
       )}
     >

@@ -1,6 +1,6 @@
 import { Alert02Icon } from "@hugeicons/core-free-icons";
 import type { ActivitySummaryView } from "@runelay/shared";
-import { formatPercent } from "@/lib/format";
+import { formatDuration, formatPercent } from "@/lib/format";
 import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { ErrorDayStrip } from "./error-day-strip";
@@ -19,7 +19,9 @@ export function ErrorRateWidget({ summary }: ErrorRateWidgetProps) {
       icon={Alert02Icon}
       title={t("overview.errorRate.title")}
       meta={
-        summary.averageMs === null ? undefined : t("overview.errorRate.average", { ms: Math.round(summary.averageMs) })
+        summary.averageMs === null
+          ? undefined
+          : t("overview.errorRate.average", { duration: formatDuration(summary.averageMs) })
       }
     >
       <StatValue
