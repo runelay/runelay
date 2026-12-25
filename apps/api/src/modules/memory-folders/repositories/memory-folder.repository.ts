@@ -147,6 +147,15 @@ export const updateFolderRoles = (organizationId: string, id: string, roleIds: s
     return null;
   }, "STORAGE_FAILED");
 
+export const holdsPinnedMemory = (organizationId: string, id: string): Result<boolean> =>
+  attemptSync(
+    () =>
+      db
+        .query("SELECT 1 FROM memories WHERE organization_id = ? AND folder_id = ? AND pinned = 1 LIMIT 1")
+        .get(organizationId, id) !== null,
+    "STORAGE_FAILED",
+  );
+
 export const deleteFolderRow = (
   organizationId: string,
   id: string,

@@ -40,6 +40,7 @@ export interface ImportResultView {
   written: number;
   skipped: string[];
   unchanged: string[];
+  keptPrivate?: string[];
 }
 
 export interface MemoryListItemView {

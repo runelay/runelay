@@ -5,6 +5,7 @@ import {
   fail,
   type ImportedSkillInput,
   type ImportResultView,
+  isSkillFilePath,
   type ListSkillsInput,
   ok,
   type Page,
@@ -175,7 +176,9 @@ export const exportSkills = (
     return rows.map(({ enabled, ...rest }) => ({
       ...rest,
       enabled: enabled === 1,
-      files: files.filter((file) => file.slug === rest.slug).map(({ path, content }) => ({ path, content })),
+      files: files
+        .filter((file) => file.slug === rest.slug && isSkillFilePath(file.path))
+        .map(({ path, content }) => ({ path, content })),
     }));
   }, "STORAGE_FAILED");
 

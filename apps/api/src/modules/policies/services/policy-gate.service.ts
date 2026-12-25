@@ -15,8 +15,16 @@ import {
 import { listActivePolicies } from "@/modules/policies/services/policy.service";
 import { hashArgs } from "@/modules/policies/utils/canonical-json";
 import { firstMatchingPolicy } from "@/modules/policies/utils/match-policy";
+import { listGrantedValues } from "@/modules/secrets/services/secret.service";
+import { redactValues } from "@/shared/utils/redact-values";
 
-export const checkToolPolicy = (caller: GatewayCaller, source: string, tool: string, args: unknown): Result<null> => {
+export const checkToolPolicy = (
+  caller: GatewayCaller,
+  source: string,
+  tool: string,
+  args: unknown,
+  shown: unknown = args,
+): Result<null> => {
   const policies = listActivePolicies(caller.organizationId);
   if (policies.error) return policies;
   const policy = firstMatchingPolicy(policies.data, source, tool, args);
@@ -37,12 +45,14 @@ export const checkToolPolicy = (caller: GatewayCaller, source: string, tool: str
   if (consumed.error) return consumed;
   if (consumed.data) return ok(null);
 
+  const secrets = caller.apiKeyId ? listGrantedValues(caller.organizationId, caller.apiKeyId) : ok([]);
+  if (secrets.error) return secrets;
   const pending = findOrCreatePendingApproval(
     {
       ...key,
       id: crypto.randomUUID(),
       policyId: policy.id,
-      args: JSON.stringify(args ?? {}),
+      args: JSON.stringify(redactValues(shown ?? {}, secrets.data)),
       apiKeyId: caller.apiKeyId,
       expiresAt: new Date(Date.parse(now) + APPROVAL_PENDING_TTL_MS).toISOString(),
     },

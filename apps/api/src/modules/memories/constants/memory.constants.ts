@@ -43,4 +43,9 @@ export const MEMORY_PIN_FORBIDDEN_MESSAGE = "Seu cargo não permite fixar memór
 export const MEMORY_PIN_API_KEY_MESSAGE =
   "Chaves de API não fixam nem desafixam memórias: use o painel, para que um agente não plante instruções para os outros.";
 
+export const MEMORY_PINNED_CONTENT_MESSAGE =
+  "Esta memória está fixada e vale para todos: chaves de API não mudam nem apagam o conteúdo dela. Peça a uma pessoa que edite no painel do runelay.";
+
+export const MEMORY_PINNED_ROLE_MESSAGE = "Esta memória está fixada: só quem pode fixar memórias muda ou apaga.";
+
 export const MEMORY_SEARCH_MATCH_DELETE_LIMIT = 5;

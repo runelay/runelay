@@ -419,7 +419,7 @@ describe("moving a memory between folders with different access", () => {
     team = await makeFolder("Team Only");
     everyone = await makeFolder("Everyone");
     await restrict(as(owner), team.id, ["member", insiderRole]);
-    await makeMemory("shift-open", { folderId: everyone.id, pinned: true });
+    await makeMemory("shift-open", { folderId: everyone.id });
     await makeMemory("shift-loose");
     await makeMemory("shift-closed", { folderId: team.id });
   });
@@ -554,7 +554,7 @@ describe("activity", () => {
       (await send<Page<AuditEventView>>(as(account), `/v1/api-keys/${created.id}/activity`)).data.items.map(
         ({ action }) => action,
       );
-    expect((await history(keeper)).sort()).toEqual(["GET /v1/memories/open-note", "GET /v1/memories/…"]);
+    expect((await history(keeper)).sort()).toEqual(["GET /v1/memories/…", "GET /v1/memories/…"]);
     expect(await history(insider)).toContain("GET /v1/memories/secret-root");
   });
 });

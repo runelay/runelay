@@ -25,6 +25,9 @@ export const POLICY_AGENT_FORBIDDEN_MESSAGE =
 export const APPROVAL_AGENT_FORBIDDEN_MESSAGE =
   "Para decidir por chave de API, o cargo precisa da permissão de aprovar pelo agente.";
 
+export const APPROVAL_OWN_REQUEST_MESSAGE =
+  "Uma chave de API não decide um pedido feito pelo próprio dono da chave: decida no painel do runelay.";
+
 export const POLICY_WRITE_ACCESS: GovernanceAccess = {
   permission: "policies.manage",
   agentPermission: "policies.agent",

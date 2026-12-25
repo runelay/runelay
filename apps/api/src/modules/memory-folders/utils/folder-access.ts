@@ -1,6 +1,4 @@
-import { UNRESTRICTED_ROLES } from "@/modules/organizations/constants/role.constants";
-
-const UNRESTRICTED = UNRESTRICTED_ROLES.map((role) => `'${role}'`).join(", ");
+import { UNRESTRICTED_ROLES_SQL } from "@/modules/organizations/constants/role.constants";
 
 export const effectiveRoleIds = (folder: string) =>
   `COALESCE((SELECT root.role_ids FROM memory_folders root
@@ -9,7 +7,7 @@ export const effectiveRoleIds = (folder: string) =>
 export const folderVisibleTo = (folder: string, viewer = "?") =>
   `(${effectiveRoleIds(folder)} IS NULL OR EXISTS (SELECT 1 FROM member seat
      WHERE seat.organizationId = ${folder}.organization_id AND seat.userId = ${viewer}
-       AND (seat.role IN (${UNRESTRICTED}) OR seat.role IN (SELECT value FROM json_each(${effectiveRoleIds(folder)})))))`;
+       AND (seat.role IN (${UNRESTRICTED_ROLES_SQL}) OR seat.role IN (SELECT value FROM json_each(${effectiveRoleIds(folder)})))))`;
 
 export const inHiddenFolder = (item: string, viewer = "?") =>
   `EXISTS (SELECT 1 FROM memory_folders filed

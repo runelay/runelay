@@ -8,6 +8,7 @@ import {
   APPROVAL_AGENT_FORBIDDEN_MESSAGE,
   POLICY_AGENT_FORBIDDEN_MESSAGE,
 } from "@/modules/policies/constants/policy.constants";
+import { setAgentSettings } from "../../../../test/agent-helpers";
 import { body, call, createApiKey, signUp, type TestAccount } from "../../../../test/helpers";
 import { changeRole, createRole, joinTeam, memberIdOf } from "../../../../test/team-helpers";
 
@@ -66,6 +67,7 @@ beforeAll(async () => {
   owner = await signUp("Aprovações");
   member = await joinTeam(owner, "Membro");
   admin = await joinTeam(owner, "Admin", "admin");
+  await setAgentSettings(owner, { agentGovernance: true });
   key = await createApiKey(owner, "agente");
   adminKey = await createApiKey(admin, "agente-admin");
 });
@@ -354,7 +356,7 @@ describe("deciding and listing approvals", () => {
 
   test("a decision through an API key records the key", async () => {
     const { tool } = fakeTool("stripe", "charge");
-    const keyed = approvalIdOf(await callTrackedTool(callerOf(owner, key.id), tool, { amount: 7 }));
+    const keyed = approvalIdOf(await callTrackedTool(callerOf(member), tool, { amount: 7 }));
     const response = await call(`/v1/approvals/${keyed}/deny`, { method: "POST", bearer: key.key, json: {} });
     expect(response.status).toBe(200);
     expect((await body<ApprovalView>(response)).data).toMatchObject({

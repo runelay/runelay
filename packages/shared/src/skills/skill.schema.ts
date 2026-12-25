@@ -10,15 +10,37 @@ export const skillSlugSchema = z
   .max(120)
   .regex(/^[a-z0-9]+(?:[-:][a-z0-9]+)*$/, "Use letras minúsculas, números, hífen ou dois-pontos");
 
+const SKILL_ENTRY_FILE = "SKILL.MD";
+
+const foldPath = (path: string) => path.normalize("NFKC").replace(/\p{Cf}/gu, "");
+
+const foldSegment = (segment: string) => segment.replace(/[. ]+$/, "");
+
+export const isSkillEntryPath = (path: string) => {
+  const [first = "", ...rest] = foldPath(path)
+    .split("/")
+    .filter((segment) => foldSegment(segment) !== "");
+  const [name = ""] = first.split(":");
+  return rest.length === 0 && foldSegment(name).toUpperCase() === SKILL_ENTRY_FILE;
+};
+
+export const isSkillFilePath = (path: string) => {
+  const segments = foldPath(path).split("/");
+  if (path.includes("\\") || segments.some((segment) => foldSegment(segment) === "")) return false;
+  return foldSegment(segments[0]?.split(":")[0] ?? "").toUpperCase() !== SKILL_ENTRY_FILE;
+};
+
 export const skillFileSchema = z.object({
-  path: z
-    .string()
-    .trim()
-    .min(1)
-    .max(300)
-    .refine((path) => !path.startsWith("/") && !path.split("/").includes(".."), "Caminho inválido"),
+  path: z.string().trim().min(1).max(300).refine(isSkillFilePath, "Caminho inválido"),
   content: z.string().max(500_000),
 });
+
+const isEntryCopy = (file: unknown) =>
+  typeof file === "object" &&
+  file !== null &&
+  "path" in file &&
+  typeof file.path === "string" &&
+  isSkillEntryPath(file.path);
 
 export const SKILL_DOCUMENT_LIMIT = 200_000;
 export const GITHUB_INSTALL_BATCH = 20;
@@ -72,7 +94,15 @@ export const exportSkillsSchema = z.object({
   slugs: z.array(skillSlugSchema).min(1).max(SKILL_EXPORT_LIMIT),
 });
 
-export const importedSkillSchema = createSkillSchema.extend({ updatedAt: pushedAtSchema.optional() });
+export const importedSkillSchema = createSkillSchema.extend({
+  files: z
+    .preprocess(
+      (files) => (Array.isArray(files) ? files.filter((file) => !isEntryCopy(file)) : files),
+      skillFields.files,
+    )
+    .default([]),
+  updatedAt: pushedAtSchema.optional(),
+});
 
 export const importSkillsSchema = z.object({
   skills: z.array(importedSkillSchema).max(500),

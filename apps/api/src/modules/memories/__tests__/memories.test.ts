@@ -262,11 +262,15 @@ describe("memories routes", () => {
       memories: [{ slug: "key-pin", name: "K", type: "project", body: "pushed", pinned: false }],
     });
     expect(imported.status).toBe(200);
-    expect(findMemory(owner.organizationId, "key-pin").data).toMatchObject({ body: "pushed", pinned: true });
+    expect((await body<ImportResultView>(imported)).data.skipped).toEqual(["key-pin"]);
+    expect(findMemory(owner.organizationId, "key-pin", owner.userId).data).toMatchObject({
+      body: "edited",
+      pinned: true,
+    });
     await byKey("POST", "/v1/memories/import", {
       memories: [{ slug: "key-import", name: "I", type: "project", body: "i", pinned: true }],
     });
-    expect(findMemory(owner.organizationId, "key-import").data?.pinned).toBe(false);
+    expect(findMemory(owner.organizationId, "key-import", owner.userId).data?.pinned).toBe(false);
   });
 
   test("deletes a memory with its links, versions and search rows", async () => {

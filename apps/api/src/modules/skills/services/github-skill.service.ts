@@ -5,10 +5,12 @@ import {
   fail,
   type GithubSkillCandidate,
   type InstallGithubSkillsInput,
+  isSkillFilePath,
   ok,
   type Result,
   SKILL_DOCUMENT_LIMIT,
   type SkillInstallView,
+  type Visibility,
 } from "@runelay/shared";
 import { z } from "zod";
 import { env } from "@/config/env";
@@ -202,7 +204,7 @@ const selectSkill = ({ candidates, allCandidates, entries }: Repository, selecto
     if (!path.startsWith(prefix) || nested.some((folder) => path.startsWith(folder))) return false;
     const relative = path.slice(prefix.length);
     return (
-      relative !== ENTRY_FILE &&
+      isSkillFilePath(relative) &&
       relative.length <= 300 &&
       relative.split("/").every((part) => safeSegment(part) && !part.startsWith(".")) &&
       !UNSAFE_FILE_CHARACTERS.test(relative) &&
@@ -251,7 +253,13 @@ const downloadSkill = async (
   return downloaded;
 };
 
-export const installGithubSkill = async (organizationId: string, source: string, selector?: string) => {
+export const installGithubSkill = async (
+  organizationId: string,
+  source: string,
+  selector: string | undefined,
+  visibility: Visibility | undefined,
+  viewerId: string | null,
+) => {
   const signal = AbortSignal.timeout(TIMEOUT_MS);
   const repository = await loadRepository(source, signal);
   if (repository.error) return repository;
@@ -261,7 +269,7 @@ export const installGithubSkill = async (organizationId: string, source: string,
     createDownloadPool(),
     signal,
   );
-  return document.error ? document : installSkillDocument(organizationId, document.data);
+  return document.error ? document : installSkillDocument(organizationId, { ...document.data, visibility }, viewerId);
 };
 
 export const installGithubSkills = async (

@@ -57,5 +57,5 @@ export const memoryFoldersRoutes = new Hono<AppEnv>()
       ),
   )
   .delete("/:id", requirePermission("folders.manage"), (c) =>
-    respond(c, deleteMemoryFolder(c.var.organizationId, c.req.param("id"), c.var.viewerId)),
+    respond(c, deleteMemoryFolder(c.var.organizationId, c.req.param("id"), c.var.viewerId, c.var.authMethod)),
   );

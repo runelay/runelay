@@ -1,6 +1,6 @@
 import { type ApprovalView, fail, type ListApprovalsInput, ok, type Page, type Result } from "@runelay/shared";
 import { can } from "@/modules/organizations/services/permission.service";
-import { APPROVAL_USE_TTL_MS } from "@/modules/policies/constants/policy.constants";
+import { APPROVAL_OWN_REQUEST_MESSAGE, APPROVAL_USE_TTL_MS } from "@/modules/policies/constants/policy.constants";
 import {
   decideApprovalRow,
   expireStaleApprovals,
@@ -8,13 +8,32 @@ import {
   listApprovalRows,
 } from "@/modules/policies/repositories/approval.repository";
 import type { ApprovalDecider, ApprovalRow } from "@/modules/policies/types/policy.types";
+import { findSource } from "@/modules/sources/repositories/source.repository";
+import { sourceOrigin } from "@/modules/sources/utils/source-origin";
 import { pageOf } from "@/shared/utils/page";
 
 const approvalNotFound = () => fail("APPROVAL_NOT_FOUND");
 
 const parseArgs = (args: string): unknown => JSON.parse(args);
 
-export const toApprovalView = ({ args, ...row }: ApprovalRow): ApprovalView => ({ ...row, args: parseArgs(args) });
+const originOf = (organizationId: string, name: string) => {
+  const source = findSource({ organizationId, name });
+  return source.data ? sourceOrigin(source.data.config) : null;
+};
+
+const toApprovalViews = (organizationId: string, rows: ApprovalRow[]): ApprovalView[] => {
+  const names = [...new Set(rows.map(({ source }) => source))];
+  const origins = new Map(names.map((name) => [name, originOf(organizationId, name)]));
+  return rows.map(({ args, ...row }) => {
+    const origin = origins.get(row.source);
+    return { ...row, args: parseArgs(args), ...(origin ? { sourceOrigin: origin } : {}) };
+  });
+};
+
+const approvalViewOf = (organizationId: string, row: ApprovalRow): Result<ApprovalView> => {
+  const [view] = toApprovalViews(organizationId, [row]);
+  return view ? ok(view) : approvalNotFound();
+};
 
 const nowIso = () => new Date().toISOString();
 
@@ -38,7 +57,7 @@ export const listApprovals = (
     limit,
   });
   if (listed.error) return listed;
-  return ok(pageOf(listed.data.rows.map(toApprovalView), listed.data.total, cursor));
+  return ok(pageOf(toApprovalViews(organizationId, listed.data.rows), listed.data.total, cursor));
 };
 
 export const getApproval = (organizationId: string, viewerId: string | null, id: string): Result<ApprovalView> => {
@@ -52,7 +71,7 @@ export const getApproval = (organizationId: string, viewerId: string | null, id:
     if (decider.error) return decider;
     if (!decider.data) return approvalNotFound();
   }
-  return ok(toApprovalView(row.data));
+  return approvalViewOf(organizationId, row.data);
 };
 
 const decide = (
@@ -68,6 +87,8 @@ const decide = (
   const current = findApprovalRow(organizationId, id);
   if (current.error) return current;
   if (!current.data) return approvalNotFound();
+  if (decider.apiKeyId && current.data.requestedBy === decider.userId)
+    return fail("FORBIDDEN", APPROVAL_OWN_REQUEST_MESSAGE);
   if (current.data.status !== "pending") return fail("CONFLICT");
   const expiresAt = status === "approved" ? new Date(Date.parse(now) + APPROVAL_USE_TTL_MS).toISOString() : null;
   const decided = decideApprovalRow(organizationId, id, {
@@ -82,7 +103,7 @@ const decide = (
   if (!decided.data) return fail("CONFLICT");
   const row = findApprovalRow(organizationId, id);
   if (row.error) return row;
-  return row.data ? ok(toApprovalView(row.data)) : approvalNotFound();
+  return row.data ? approvalViewOf(organizationId, row.data) : approvalNotFound();
 };
 
 export const approveApproval = (organizationId: string, id: string, decider: ApprovalDecider) =>

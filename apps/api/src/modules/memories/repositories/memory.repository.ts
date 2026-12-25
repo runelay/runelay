@@ -52,7 +52,7 @@ import { quotasEnabled, withinQuota } from "@/shared/quota";
 import { ftsSlugMatch, toFtsQuery } from "@/shared/utils/fts-query";
 import { pageOf } from "@/shared/utils/page";
 import { isStoredNewer } from "@/shared/utils/stored-newer";
-import { ownerFor } from "@/shared/utils/visibility";
+import { ownerFor, visibilityColumn } from "@/shared/utils/visibility";
 
 const deleteSearchRow = (organizationId: string, slug: string) => {
   db.query("DELETE FROM memories_fts WHERE memories_fts MATCH ? AND organization_id = ? AND slug = ?").run(
@@ -239,6 +239,31 @@ export const memoryExists = (organizationId: string, slug: string, viewerId: str
   );
   return row.error ? row : ok(row.data !== null);
 };
+
+const PINNED_CONTENT_FIELDS = ["name", "description", "type", "body", "folderId", "visibility"] as const;
+
+export const changesPinnedContent = (
+  organizationId: string,
+  slugs: string[],
+  viewerId: string | null,
+  change: UpdateMemoryInput | null,
+): Result<boolean> =>
+  attemptSync(
+    () =>
+      db
+        .query<Pick<MemoryView, (typeof PINNED_CONTENT_FIELDS)[number]>, [string, string, string | null]>(
+          `SELECT name, description, type, body, folder_id AS folderId, ${visibilityColumn("memories")} FROM memories
+           WHERE organization_id = ? AND slug IN (SELECT value FROM json_each(?)) AND pinned = 1
+             AND ${memoryVisibleTo("memories")}`,
+        )
+        .all(organizationId, JSON.stringify(slugs), viewerId)
+        .some(
+          (stored) =>
+            !change ||
+            PINNED_CONTENT_FIELDS.some((field) => change[field] !== undefined && change[field] !== stored[field]),
+        ),
+    "STORAGE_FAILED",
+  );
 
 export const readMemoryBody = (
   organizationId: string,
@@ -652,7 +677,8 @@ export const upsertMemories = (
           continue;
         }
         const exposesPrivate = memory.visibility === "private" && current?.ownerId === null;
-        if (exposesPrivate || isStoredNewer(current?.updatedAt, memory.updatedAt)) {
+        const protectedByPin = current?.pinned === 1 && !canPin;
+        if (exposesPrivate || protectedByPin || isStoredNewer(current?.updatedAt, memory.updatedAt)) {
           skipped.push(memory.slug);
           continue;
         }
