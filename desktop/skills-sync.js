@@ -145,22 +145,28 @@ export const encodeSkill = (skill) => {
 
 export const encodePayload = (items) => `${PAYLOAD_PREFIX}${items.map(({ json }) => json).join(",")}${PAYLOAD_SUFFIX}`;
 
-export const packBatches = (items, targetBytes = PAYLOAD_TARGET_BYTES) => {
-  const fits = ({ bytes }) => PAYLOAD_ENVELOPE_BYTES + bytes <= targetBytes;
-  const batches = [];
+export function* packBatches(items, targetBytes = PAYLOAD_TARGET_BYTES) {
+  const oversized = [];
+  let batch = [];
   let total = 0;
-  for (const item of [...items.filter(fits), ...items.filter((item) => !fits(item))]) {
-    const current = batches.at(-1);
-    if (current && current.length < BATCH_SIZE && total + 1 + item.bytes <= targetBytes) {
-      current.push(item);
-      total += 1 + item.bytes;
+  for (const item of items) {
+    if (PAYLOAD_ENVELOPE_BYTES + item.bytes > targetBytes) {
+      oversized.push(item);
       continue;
     }
-    batches.push([item]);
-    total = PAYLOAD_ENVELOPE_BYTES + item.bytes;
+    if (batch.length > 0 && total + 1 + item.bytes > targetBytes) {
+      yield batch;
+      batch = [];
+    }
+    total = batch.length > 0 ? total + 1 + item.bytes : PAYLOAD_ENVELOPE_BYTES + item.bytes;
+    batch.push(item);
+    if (batch.length < BATCH_SIZE) continue;
+    yield batch;
+    batch = [];
   }
-  return batches;
-};
+  if (batch.length > 0) yield batch;
+  for (const item of oversized) yield [item];
+}
 
 const isSizeRefused = (url, headers, bytes) =>
   new Promise((resolve) => {
@@ -324,11 +330,11 @@ export const createSkillSync = ({ directories, connection, onStatus, log, target
       );
     };
     try {
-      const items = [...batch].flatMap(([key, { directory, name }]) => {
+      const items = batch.entries().flatMap(([key, { directory, name }]) => {
         try {
           const skill = readSkill(directory, name);
           tooLarge.delete(key);
-          if (skill) return { key, ...encodeSkill(skill) };
+          if (skill) return [{ key, ...encodeSkill(skill) }];
           batch.delete(key);
           return [];
         } catch (error) {
