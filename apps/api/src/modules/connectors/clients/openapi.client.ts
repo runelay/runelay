@@ -1,5 +1,9 @@
 import { attempt, attemptSync, fail, type OpenApiConfig, ok, type Result } from "@runelay/shared";
-import { ERROR_BODY_PREVIEW, OPENAPI_VERBS } from "@/modules/connectors/constants/connector.constants";
+import {
+  ERROR_BODY_PREVIEW,
+  OPENAPI_VERBS,
+  OPERATION_ORIGIN_MESSAGE,
+} from "@/modules/connectors/constants/connector.constants";
 import type {
   Connection,
   HttpVerb,
@@ -68,9 +72,10 @@ const callOperation = async (
   args: ToolArgs,
 ): Promise<Result<unknown>> => {
   const { baseUrl, path, verb, parameters, config } = request;
-  const url = new URL(
+  const url = URL.parse(
     baseUrl + path.replace(/\{([^}]+)\}/g, (_, key: string) => encodeURIComponent(String(args[key]))),
   );
+  if (!url || url.origin !== URL.parse(baseUrl)?.origin) return fail("TOOL_FAILED", OPERATION_ORIGIN_MESSAGE);
   const headers: Record<string, string> = { accept: "application/json", ...config.headers };
   for (const [key, value] of Object.entries(config.query)) url.searchParams.set(key, value);
   for (const parameter of parameters) {

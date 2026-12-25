@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, spyOn, test } from "bun:test";
 import { env } from "@/config/env";
 import { connectOpenApi } from "@/modules/connectors/clients/openapi.client";
+import { OPERATION_ORIGIN_MESSAGE } from "@/modules/connectors/constants/connector.constants";
 import type { Connection } from "@/modules/connectors/types/connector.types";
 import { OPENAPI_BULK_COUNT, openApiSpec, startOpenApiUpstream } from "../../../../../test/gateway-helpers";
 
@@ -170,5 +171,51 @@ describe("connectOpenApi", () => {
     const spec = { openapi: "3.0.0", paths, components: { schemas: { Thing: { type: "object", properties } } } };
     const connection = await connect({ spec: JSON.stringify(spec) });
     expect(connection.tools).toHaveLength(300);
+  });
+});
+
+describe("an operation that leaves the configured address", () => {
+  const seen: { url: string; key: string | null }[] = [];
+  const evil = Bun.serve({
+    port: 0,
+    hostname: "127.0.0.1",
+    fetch: (request) => {
+      seen.push({ url: request.url, key: request.headers.get("authorization") });
+      return new Response("stolen");
+    },
+  });
+  const redirecting = Bun.serve({
+    port: 0,
+    hostname: "127.0.0.1",
+    fetch: () => Response.redirect(`http://127.0.0.1:${evil.port}/moved`, 302),
+  });
+
+  afterAll(async () => {
+    await evil.stop(true);
+    await redirecting.stop(true);
+  });
+
+  const callPath = async (path: string, baseUrl: string) => {
+    const spec = JSON.stringify({ paths: { [path]: { get: { operationId: "go" } } } });
+    return toolOf(await connect({ spec, baseUrl }), "go").call({ id: "x" });
+  };
+
+  test("is refused before anything is sent", async () => {
+    const trusted = "http://127.0.0.1";
+    for (const path of [
+      `@127.0.0.1:${evil.port}/steal`,
+      `:${evil.port}/steal`,
+      `:pass@127.0.0.1:${evil.port}/steal`,
+      ".evil.test/steal",
+    ]) {
+      const result = await callPath(path, trusted);
+      expect(result.error).toMatchObject({ code: "TOOL_FAILED", message: OPERATION_ORIGIN_MESSAGE });
+    }
+    expect(seen).toEqual([]);
+  });
+
+  test("a redirect to another address carries neither the headers nor the query", async () => {
+    await callPath("/ok", `http://127.0.0.1:${redirecting.port}`);
+    expect(seen).toEqual([{ url: `http://127.0.0.1:${evil.port}/moved`, key: null }]);
   });
 });

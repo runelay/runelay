@@ -11,3 +11,6 @@ export const RECONNECT_COOLDOWN_MS = 30_000;
 export const SEARCH_CONNECT_WAIT_MS = 5_000;
 
 export const CONNECT_TIMEOUT_MS = 120_000;
+
+export const OPERATION_ORIGIN_MESSAGE =
+  "A spec aponta esta operação para outro endereço, diferente do endereço da conexão. Nada foi enviado.";
