@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/action/button";
 import { Popover } from "@/components/ui/overlay/popover";
 import { translate, translateError, useT } from "@/lib/i18n";
 import { toast } from "@/lib/toast";
+import { cn } from "@/lib/utils";
 import {
   DESKTOP_OPEN_LINK,
   startUpdate,
@@ -16,6 +17,7 @@ import {
 } from "@/modules/system/api/system.api";
 import { ReleaseNotes } from "@/modules/system/components/release-notes";
 import { useDesktopUpdate } from "@/modules/system/hooks/use-desktop-update";
+import { RAIL_TARGET } from "./rail-target";
 
 export function UpdateButton() {
   const t = useT();
@@ -92,15 +94,18 @@ export function UpdateButton() {
           whileTap={{ scale: 0.92 }}
           transition={{ type: "spring", stiffness: 420, damping: 34 }}
           data-sound="open"
-          className="relative flex size-9 items-center justify-center rounded-lg text-muted-foreground transition-colors duration-200 not-disabled:hover:bg-foreground/[0.06] not-disabled:hover:text-foreground disabled:opacity-70"
+          className={cn(
+            RAIL_TARGET,
+            "flex items-center justify-center text-muted-foreground transition-colors duration-200 not-disabled:hover:bg-foreground/[0.06] not-disabled:hover:text-foreground disabled:opacity-70",
+          )}
         >
           <HugeiconsIcon
             icon={busy ? RefreshIcon : Download04Icon}
-            size={16}
-            strokeWidth={1.6}
+            size={20}
+            strokeWidth={1.8}
             className={busy ? "animate-spin" : undefined}
           />
-          {!busy && <span aria-hidden className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-foreground" />}
+          {!busy && <span aria-hidden className="absolute top-1 right-1 size-1.5 rounded-full bg-foreground" />}
         </m.button>
       }
     >

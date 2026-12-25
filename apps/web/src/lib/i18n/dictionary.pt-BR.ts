@@ -12,6 +12,7 @@ import { onboardingMessages } from "@/modules/onboarding/i18n.pt-BR";
 import { organizationsMessages } from "@/modules/organizations/i18n.pt-BR";
 import { overviewMessages } from "@/modules/overview/i18n.pt-BR";
 import { policiesMessages } from "@/modules/policies/i18n.pt-BR";
+import { protectionMessages } from "@/modules/protection/i18n.pt-BR";
 import { reconnectMessages } from "@/modules/reconnect/i18n.pt-BR";
 import { searchMessages } from "@/modules/search/i18n.pt-BR";
 import { secretsMessages } from "@/modules/secrets/i18n.pt-BR";
@@ -37,6 +38,7 @@ export const dictionary = {
   organizations: organizationsMessages,
   overview: overviewMessages,
   policies: policiesMessages,
+  protection: protectionMessages,
   reconnect: reconnectMessages,
   search: searchMessages,
   secrets: secretsMessages,

@@ -16,7 +16,7 @@ export function ListSkeleton({ columns = 1 }: ListSkeletonProps) {
       <Skeleton className="h-9 w-full max-w-sm bg-muted/60" />
       <div className={columns === 2 ? "grid gap-2 md:grid-cols-2" : "flex flex-col gap-2"}>
         {ROWS.map((row) => (
-          <Skeleton key={row} className="h-[68px] rounded-xl bg-card" />
+          <Skeleton key={row} className="h-[68px] rounded-xl bg-muted/60 dark:bg-card" />
         ))}
       </div>
     </div>

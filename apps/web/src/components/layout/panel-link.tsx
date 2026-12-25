@@ -1,10 +1,11 @@
-import { HugeiconsIcon } from "@hugeicons/react";
 import { Link } from "@tanstack/react-router";
 import { m } from "motion/react";
 import { UI_SPRING } from "@/components/ui/display/spring";
 import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { PendingApprovalsCount } from "@/modules/approvals/components/pending-approvals-count";
 import type { NavLinkItem } from "./nav.types";
+import { NavGlyphSwap } from "./nav-glyph-swap";
 import { useLinkActive } from "./use-link-active";
 
 interface PanelLinkProps {
@@ -15,7 +16,7 @@ interface PanelLinkProps {
 
 export function PanelLink({ item, scope, onNavigate }: PanelLinkProps) {
   const t = useT();
-  const active = useLinkActive(item.link, item.exact);
+  const active = useLinkActive(item.link, item.exact, item.alsoActiveOn);
 
   return (
     <Link
@@ -34,13 +35,16 @@ export function PanelLink({ item, scope, onNavigate }: PanelLinkProps) {
           className="absolute inset-0 rounded-md bg-sidebar-active ring-1 ring-border/50"
         />
       )}
-      <HugeiconsIcon
-        icon={item.icon}
-        size={16}
-        strokeWidth={1.5}
-        className={cn("relative transition-colors duration-200", active ? "text-foreground" : "text-muted-foreground")}
-      />
+      <span
+        className={cn(
+          "relative size-5 shrink-0 transition-colors duration-200",
+          active ? "text-foreground" : "text-muted-foreground",
+        )}
+      >
+        <NavGlyphSwap icon={item.icon} activeIcon={item.activeIcon} active={active} size={18} />
+      </span>
       <span className="relative">{t(item.label)}</span>
+      {item.showPendingApprovals && <PendingApprovalsCount />}
     </Link>
   );
 }

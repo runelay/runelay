@@ -7,6 +7,8 @@ import { useT } from "@/lib/i18n";
 import { readStorage, writeStorage } from "@/lib/storage";
 import { cn } from "@/lib/utils";
 import { meQuery } from "@/modules/auth/api/session.api";
+import { ProtectionDialogs } from "@/modules/protection/components/protection-dialogs";
+import { ProtectionIsland } from "@/modules/protection/components/protection-island";
 import { CommandDialog } from "@/modules/search/components/command-dialog";
 import { SetupCelebrationDialog } from "@/modules/setup/components/setup-celebration-dialog";
 import { IconRail } from "./icon-rail";
@@ -82,17 +84,19 @@ export function AppShell() {
 
       <main
         className={cn(
-          "min-w-0 flex-1 bg-background shadow-sm max-lg:rounded-t-xl lg:my-2 lg:mr-2 lg:rounded-xl mac-window:lg:mt-9 mac-window:lg:overflow-y-auto mac-window:lg:shadow-none",
+          "flex min-w-0 flex-1 flex-col bg-background shadow-sm max-lg:rounded-t-xl lg:my-2 lg:mr-2 lg:rounded-xl mac-window:lg:mt-9 mac-window:lg:overflow-y-auto mac-window:lg:shadow-none",
           !collapsed && "mac-window:lg:rounded-l-none",
         )}
       >
         <RouteTransition />
+        <ProtectionIsland />
       </main>
 
       <Sheet open={drawerOpen} onOpenChange={setDrawerOpen} title={t("layout.shell.menu")} side="left" hideHeader>
         <SidePanel scope="drawer" onNavigate={() => setDrawerOpen(false)} />
       </Sheet>
 
+      <ProtectionDialogs />
       <CommandDialog open={searching} onOpenChange={setSearching} />
       <SetupCelebrationDialog key={me.organization.id} organizationId={me.organization.id} />
     </div>

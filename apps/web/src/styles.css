@@ -59,10 +59,12 @@
   --shadow-sm: var(--elevation-sm);
   --shadow-lg: var(--elevation-lg);
   --shadow-xl: var(--elevation-xl);
+  --animate-drain: drain linear both;
   --animate-shake: shake 0.4s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
 }
 
-:root {
+:root,
+.light {
   --background: oklch(0.995 0 0);
   --foreground: oklch(0.17 0.003 260);
   --card: oklch(1 0 0);
@@ -94,6 +96,31 @@
   --folder-teal: oklch(0.66 0.11 195);
   --folder-red: oklch(0.62 0.2 25);
   --folder-gray: oklch(0.64 0.01 260);
+  --tile-yellow-from: oklch(0.69 0.138 70);
+  --tile-yellow-to: oklch(0.563 0.127 61.6);
+  --tile-blue-from: oklch(0.697 0.141 252.1);
+  --tile-blue-to: oklch(0.557 0.184 257.6);
+  --tile-green-from: oklch(0.687 0.142 156.4);
+  --tile-green-to: oklch(0.511 0.124 154.1);
+  --tile-pink-from: oklch(0.717 0.151 6);
+  --tile-pink-to: oklch(0.58 0.192 10.4);
+  --tile-purple-from: oklch(0.713 0.166 293.7);
+  --tile-purple-to: oklch(0.522 0.22 288.2);
+  --tile-orange-from: oklch(0.711 0.152 46.5);
+  --tile-orange-to: oklch(0.561 0.169 40.5);
+  --tile-teal-from: oklch(0.687 0.104 198.2);
+  --tile-teal-to: oklch(0.511 0.085 205.6);
+  --tile-red-from: oklch(0.69 0.174 26.3);
+  --tile-red-to: oklch(0.498 0.181 23.7);
+  --tile-gray-from: oklch(0.707 0.017 257.2);
+  --tile-gray-to: oklch(0.501 0.018 257.2);
+  --tile-glyph: oklch(1 0 0);
+  --tile-highlight: oklch(1 0 0 / 0.35);
+  --tile-rim: oklch(1 0 0 / 0.15);
+  --tile-shade: oklch(0 0 0 / 0.24);
+  --hairline: oklch(0 0 0 / 0.055);
+  --qr-paper: oklch(1 0 0);
+  --qr-ink: oklch(0.2 0 0);
   --border: oklch(0.915 0.002 260);
   --input: oklch(0.9 0.002 260);
   --ring: oklch(0.17 0.003 260);
@@ -165,6 +192,26 @@
   --folder-teal: oklch(0.78 0.1 195);
   --folder-red: oklch(0.7 0.17 25);
   --folder-gray: oklch(0.7 0.01 260);
+  --tile-yellow-from: oklch(0.675 0.138 70);
+  --tile-yellow-to: oklch(0.548 0.127 61.6);
+  --tile-blue-from: oklch(0.682 0.141 252.1);
+  --tile-blue-to: oklch(0.542 0.184 257.6);
+  --tile-green-from: oklch(0.672 0.142 156.4);
+  --tile-green-to: oklch(0.496 0.124 154.1);
+  --tile-pink-from: oklch(0.702 0.151 6);
+  --tile-pink-to: oklch(0.565 0.192 10.4);
+  --tile-purple-from: oklch(0.698 0.166 293.7);
+  --tile-purple-to: oklch(0.507 0.22 288.2);
+  --tile-orange-from: oklch(0.696 0.152 46.5);
+  --tile-orange-to: oklch(0.546 0.169 40.5);
+  --tile-teal-from: oklch(0.672 0.104 198.2);
+  --tile-teal-to: oklch(0.496 0.085 205.6);
+  --tile-red-from: oklch(0.675 0.174 26.3);
+  --tile-red-to: oklch(0.483 0.181 23.7);
+  --tile-gray-from: oklch(0.692 0.017 257.2);
+  --tile-gray-to: oklch(0.486 0.018 257.2);
+  --tile-shade: oklch(0 0 0 / 0.4);
+  --hairline: oklch(1 0 0 / 0.065);
   --border: oklch(0.27 0.003 260);
   --input: oklch(0.3 0.003 260);
   --ring: oklch(0.97 0.001 260);
@@ -193,6 +240,15 @@
   --elevation-sm: 0 0 0 1px oklch(1 0 0 / 0.06);
   --elevation-lg: 0 8px 24px oklch(0 0 0 / 0.5), 0 0 0 1px oklch(1 0 0 / 0.06);
   --elevation-xl: 0 16px 48px oklch(0 0 0 / 0.6), 0 0 0 1px oklch(1 0 0 / 0.08);
+}
+
+:root:has([data-island]):not(:has([data-bottom-bar])) {
+  --island-space: 60px;
+  --island-lift: 60px;
+}
+
+:root:has([data-island="open"]):not(:has([data-bottom-bar])) {
+  --island-lift: 200px;
 }
 
 @layer base {
@@ -238,6 +294,10 @@
   :focus-visible {
     outline: 1.5px solid color-mix(in oklch, var(--ring) 28%, transparent);
     outline-offset: 1px;
+  }
+  :is(li, [data-inset-focus]) :focus-visible {
+    --tw-ring-inset: inset;
+    outline-offset: -1.5px;
   }
   input:focus-visible,
   textarea:focus-visible,
@@ -336,6 +396,15 @@
   }
 }
 
+@keyframes drain {
+  from {
+    stroke-dasharray: 1 1;
+  }
+  to {
+    stroke-dasharray: 0 1;
+  }
+}
+
 @keyframes shake {
   10%,
   90% {
@@ -375,6 +444,44 @@
   &:active:not(:disabled, [aria-disabled="true"]) {
     scale: 0.96;
   }
+}
+
+@utility tile-glass {
+  color: var(--tile-glyph);
+  background-image: linear-gradient(180deg, var(--tile-from), var(--tile-to));
+  box-shadow:
+    inset 0 1px 0 var(--tile-highlight),
+    inset 0 0 0 0.5px var(--tile-rim),
+    0 1px 2px var(--tile-shade);
+
+  & svg {
+    filter: drop-shadow(0 1px 1px oklch(0 0 0 / 0.2));
+  }
+}
+
+@utility tile-glass-lifted {
+  box-shadow:
+    inset 0 1px 0 var(--tile-highlight),
+    inset 0 0 0 0.5px var(--tile-rim),
+    0 6px 16px -6px var(--tile-to);
+}
+
+@utility island-glass {
+  background-color: color-mix(in oklab, var(--popover) 94%, transparent);
+  backdrop-filter: blur(24px) saturate(170%);
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    inset 0 0 0 0.5px var(--glass-edge),
+    0 0 0 1px var(--glass-outline),
+    0 14px 32px -10px oklch(0 0 0 / 0.42);
+}
+
+@utility hairline-t {
+  box-shadow: inset 0 1px 0 var(--hairline);
+}
+
+@utility hairline-l {
+  box-shadow: inset 1px 0 0 var(--hairline);
 }
 
 @utility no-scrollbar {

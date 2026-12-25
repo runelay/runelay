@@ -28,8 +28,6 @@ export const setTheme = (theme: Theme) => {
   runPageTransition(() => applyTheme(current));
 };
 
-export const nextTheme = (theme: Theme): Theme => THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length] ?? "system";
-
 export const useTheme = () =>
   useSyncExternalStore(
     (listener) => {

@@ -3,6 +3,7 @@ import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import { AnimatePresence, m } from "motion/react";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import type { KeyboardEvent, ReactNode } from "react";
+import { GlassTile } from "@/components/ui/display/glass-tile";
 import { useT } from "@/lib/i18n";
 import { cue } from "@/lib/sound";
 import { cn } from "@/lib/utils";
@@ -103,17 +104,10 @@ export function Dialog({
                 >
                   {title === undefined ? null : (
                     <div className={cn("flex min-w-0 items-start gap-3", hideHeader && "sr-only")}>
-                      {icon && (
-                        <span
-                          aria-hidden
-                          className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"
-                        >
-                          <HugeiconsIcon icon={icon} size={18} strokeWidth={1.5} />
-                        </span>
-                      )}
+                      {icon && <GlassTile icon={icon} color="gray" size="md" />}
                       <div className="flex min-w-0 flex-col gap-1">
                         <DialogPrimitive.Title className="text-[15px] font-semibold">{title}</DialogPrimitive.Title>
-                        <DialogPrimitive.Description className="text-[13px] text-muted-foreground">
+                        <DialogPrimitive.Description className="text-[13px] text-pretty text-muted-foreground">
                           {description}
                         </DialogPrimitive.Description>
                       </div>

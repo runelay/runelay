@@ -1,44 +1,79 @@
-import {
-  Activity01Icon,
-  Brain02Icon,
-  Building03Icon,
-  CheckmarkCircle02Icon,
-  ComputerTerminal01Icon,
-  DashboardSquare01Icon,
-  Home01Icon,
-  InformationCircleIcon,
-  Key01Icon,
-  LockIcon,
-  MagicWand01Icon,
-  PlugSocketIcon,
-  PolicyIcon,
-  SecurityCheckIcon,
-  ServerStack01Icon,
-  Settings01Icon,
-  SlidersHorizontalIcon,
-  Store01Icon,
-  UserGroupIcon,
-  UserIcon,
-  UserMultipleIcon,
-  UserShield01Icon,
-} from "@hugeicons/core-free-icons";
 import { linkOptions } from "@tanstack/react-router";
 import type { NavCategory } from "./nav.types";
+import {
+  PanelAboutIcon,
+  PanelAboutSolidIcon,
+  PanelActivityIcon,
+  PanelActivitySolidIcon,
+  PanelCatalogIcon,
+  PanelCatalogSolidIcon,
+  PanelInstalledIcon,
+  PanelInstalledSolidIcon,
+  PanelOrganizationIcon,
+  PanelOrganizationSolidIcon,
+  PanelOverviewIcon,
+  PanelOverviewSolidIcon,
+  PanelPoliciesIcon,
+  PanelPoliciesSolidIcon,
+  PanelPreferencesIcon,
+  PanelPreferencesSolidIcon,
+  PanelProfileIcon,
+  PanelProfileSolidIcon,
+  PanelRolesIcon,
+  PanelRolesSolidIcon,
+  PanelSecurityIcon,
+  PanelSecuritySolidIcon,
+  PanelServerIcon,
+  PanelServerSolidIcon,
+  PanelSetupIcon,
+  PanelSetupSolidIcon,
+  PanelSkillsIcon,
+  PanelSkillsSolidIcon,
+} from "./panel-icons";
+import {
+  RailAppsIcon,
+  RailAppsSolidIcon,
+  RailBookIcon,
+  RailBookSolidIcon,
+  RailHomeIcon,
+  RailHomeSolidIcon,
+  RailKeyIcon,
+  RailKeySolidIcon,
+  RailLockIcon,
+  RailLockSolidIcon,
+  RailSettingsIcon,
+  RailSettingsSolidIcon,
+  RailTeamIcon,
+  RailTeamSolidIcon,
+} from "./rail-icons";
+
+const APPROVALS_PATH = "/approvals";
 
 export const NAV_SEARCH_DEFAULTS: Record<string, string> = { tab: "catalog" };
 
 export const HOME_CATEGORY = {
   id: "home",
   label: "layout.nav.home",
-  icon: Home01Icon,
+  icon: RailHomeIcon,
+  activeIcon: RailHomeSolidIcon,
   link: linkOptions({ to: "/overview" }),
   paths: ["/overview", "/activity"],
   sections: [
     {
       label: "layout.nav.home",
       items: [
-        { label: "layout.nav.overview", icon: DashboardSquare01Icon, link: linkOptions({ to: "/overview" }) },
-        { label: "layout.nav.activity", icon: Activity01Icon, link: linkOptions({ to: "/activity" }) },
+        {
+          label: "layout.nav.overview",
+          icon: PanelOverviewIcon,
+          activeIcon: PanelOverviewSolidIcon,
+          link: linkOptions({ to: "/overview" }),
+        },
+        {
+          label: "layout.nav.activity",
+          icon: PanelActivityIcon,
+          activeIcon: PanelActivitySolidIcon,
+          link: linkOptions({ to: "/activity" }),
+        },
       ],
     },
   ],
@@ -49,9 +84,10 @@ export const NAV_CATEGORIES: NavCategory[] = [
   {
     id: "connections",
     label: "layout.nav.connections",
-    icon: PlugSocketIcon,
+    icon: RailAppsIcon,
+    activeIcon: RailAppsSolidIcon,
     link: linkOptions({ to: "/connectors" }),
-    paths: ["/connectors", "/secrets"],
+    paths: ["/connectors"],
     showInstalled: true,
     sections: [
       {
@@ -59,23 +95,35 @@ export const NAV_CATEGORIES: NavCategory[] = [
         items: [
           {
             label: "layout.nav.catalog",
-            icon: Store01Icon,
+            icon: PanelCatalogIcon,
+            activeIcon: PanelCatalogSolidIcon,
             link: linkOptions({ to: "/connectors", search: { tab: "catalog" } }),
           },
           {
             label: "layout.nav.installed",
-            icon: CheckmarkCircle02Icon,
+            icon: PanelInstalledIcon,
+            activeIcon: PanelInstalledSolidIcon,
             link: linkOptions({ to: "/connectors", search: { tab: "installed" } }),
           },
-          { label: "layout.nav.secrets", icon: LockIcon, link: linkOptions({ to: "/secrets" }) },
         ],
       },
     ],
   },
   {
+    id: "secrets",
+    label: "layout.nav.secrets",
+    icon: RailLockIcon,
+    activeIcon: RailLockSolidIcon,
+    link: linkOptions({ to: "/secrets" }),
+    paths: ["/secrets"],
+    showSecretVaults: true,
+    sections: [],
+  },
+  {
     id: "context",
     label: "layout.nav.context",
-    icon: Brain02Icon,
+    icon: RailBookIcon,
+    activeIcon: RailBookSolidIcon,
     link: linkOptions({ to: "/memory" }),
     paths: ["/memory", "/skills"],
     showMemoryFolders: true,
@@ -83,8 +131,18 @@ export const NAV_CATEGORIES: NavCategory[] = [
       {
         label: "layout.nav.context",
         items: [
-          { label: "layout.nav.memory", icon: Brain02Icon, link: linkOptions({ to: "/memory" }) },
-          { label: "layout.nav.skills", icon: MagicWand01Icon, link: linkOptions({ to: "/skills" }) },
+          {
+            label: "layout.nav.memory",
+            icon: RailBookIcon,
+            activeIcon: RailBookSolidIcon,
+            link: linkOptions({ to: "/memory" }),
+          },
+          {
+            label: "layout.nav.skills",
+            icon: PanelSkillsIcon,
+            activeIcon: PanelSkillsSolidIcon,
+            link: linkOptions({ to: "/skills" }),
+          },
         ],
       },
     ],
@@ -92,16 +150,26 @@ export const NAV_CATEGORIES: NavCategory[] = [
   {
     id: "access",
     label: "layout.nav.access",
-    icon: Key01Icon,
+    icon: RailKeyIcon,
+    activeIcon: RailKeySolidIcon,
     link: linkOptions({ to: "/api-keys" }),
-    paths: ["/api-keys", "/setup", "/approvals"],
+    paths: ["/api-keys", "/setup"],
     sections: [
       {
         label: "layout.nav.agents",
         items: [
-          { label: "layout.nav.apiKeys", icon: Key01Icon, link: linkOptions({ to: "/api-keys" }) },
-          { label: "layout.nav.setupAgents", icon: ComputerTerminal01Icon, link: linkOptions({ to: "/setup" }) },
-          { label: "layout.nav.approvals", icon: SecurityCheckIcon, link: linkOptions({ to: "/approvals" }) },
+          {
+            label: "layout.nav.apiKeys",
+            icon: RailKeyIcon,
+            activeIcon: RailKeySolidIcon,
+            link: linkOptions({ to: "/api-keys" }),
+          },
+          {
+            label: "layout.nav.setupAgents",
+            icon: PanelSetupIcon,
+            activeIcon: PanelSetupSolidIcon,
+            link: linkOptions({ to: "/setup" }),
+          },
         ],
       },
     ],
@@ -109,15 +177,27 @@ export const NAV_CATEGORIES: NavCategory[] = [
   {
     id: "team",
     label: "layout.nav.team",
-    icon: UserGroupIcon,
+    icon: RailTeamIcon,
+    activeIcon: RailTeamSolidIcon,
     link: linkOptions({ to: "/members" }),
     paths: ["/members"],
     sections: [
       {
         label: "layout.nav.team",
         items: [
-          { label: "layout.nav.members", icon: UserMultipleIcon, link: linkOptions({ to: "/members" }), exact: true },
-          { label: "layout.nav.roles", icon: UserShield01Icon, link: linkOptions({ to: "/members/roles" }) },
+          {
+            label: "layout.nav.members",
+            icon: RailTeamIcon,
+            activeIcon: RailTeamSolidIcon,
+            link: linkOptions({ to: "/members" }),
+            exact: true,
+          },
+          {
+            label: "layout.nav.roles",
+            icon: PanelRolesIcon,
+            activeIcon: PanelRolesSolidIcon,
+            link: linkOptions({ to: "/members/roles" }),
+          },
         ],
       },
     ],
@@ -127,27 +207,63 @@ export const NAV_CATEGORIES: NavCategory[] = [
 export const SETTINGS_CATEGORY = {
   id: "settings",
   label: "layout.nav.settings",
-  icon: Settings01Icon,
+  icon: RailSettingsIcon,
+  activeIcon: RailSettingsSolidIcon,
   link: linkOptions({ to: "/settings/server" }),
-  paths: ["/settings"],
+  paths: ["/settings", APPROVALS_PATH],
   sections: [
     {
-      label: "layout.nav.settings",
+      label: "layout.nav.account",
       items: [
-        { label: "layout.nav.server", icon: ServerStack01Icon, link: linkOptions({ to: "/settings/server" }) },
-        { label: "layout.nav.profile", icon: UserIcon, link: linkOptions({ to: "/settings/profile" }) },
         {
-          label: "layout.nav.organization",
-          icon: Building03Icon,
-          link: linkOptions({ to: "/settings/organization" }),
+          label: "layout.nav.profile",
+          icon: PanelProfileIcon,
+          activeIcon: PanelProfileSolidIcon,
+          link: linkOptions({ to: "/settings/profile" }),
         },
-        { label: "layout.nav.policies", icon: PolicyIcon, link: linkOptions({ to: "/settings/policies" }) },
+        {
+          label: "layout.nav.security",
+          icon: PanelSecurityIcon,
+          activeIcon: PanelSecuritySolidIcon,
+          link: linkOptions({ to: "/settings/security" }),
+        },
         {
           label: "layout.nav.preferences",
-          icon: SlidersHorizontalIcon,
+          icon: PanelPreferencesIcon,
+          activeIcon: PanelPreferencesSolidIcon,
           link: linkOptions({ to: "/settings/preferences" }),
         },
-        { label: "layout.nav.about", icon: InformationCircleIcon, link: linkOptions({ to: "/settings/about" }) },
+      ],
+    },
+    {
+      label: "layout.nav.workspace",
+      items: [
+        {
+          label: "layout.nav.organization",
+          icon: PanelOrganizationIcon,
+          activeIcon: PanelOrganizationSolidIcon,
+          link: linkOptions({ to: "/settings/organization" }),
+        },
+        {
+          label: "layout.nav.policies",
+          icon: PanelPoliciesIcon,
+          activeIcon: PanelPoliciesSolidIcon,
+          link: linkOptions({ to: "/settings/policies" }),
+          alsoActiveOn: APPROVALS_PATH,
+          showPendingApprovals: true,
+        },
+        {
+          label: "layout.nav.server",
+          icon: PanelServerIcon,
+          activeIcon: PanelServerSolidIcon,
+          link: linkOptions({ to: "/settings/server" }),
+        },
+        {
+          label: "layout.nav.about",
+          icon: PanelAboutIcon,
+          activeIcon: PanelAboutSolidIcon,
+          link: linkOptions({ to: "/settings/about" }),
+        },
       ],
     },
   ],
