@@ -1,6 +1,8 @@
 import { Link04Icon } from "@hugeicons/core-free-icons";
 import { SECRET_TYPES, type SecretType } from "@runelay/shared";
+import { m } from "motion/react";
 import { GlassTile } from "@/components/ui/display/glass-tile";
+import { UI_SPRING } from "@/components/ui/display/spring";
 import { useT } from "@/lib/i18n";
 import { SecretTypeTile } from "./secret-type-tile";
 
@@ -22,7 +24,9 @@ export function SecretTypePicker({ onPick, onPaste, onImport }: SecretTypePicker
         {SECRET_TYPES.map((type) => (
           <li key={type} className="flex">
             <button type="button" onClick={() => onPick(type)} className={`${OPTION} flex w-full flex-col gap-3 p-3.5`}>
-              <SecretTypeTile type={type} />
+              <m.span layoutId={`secret-type-${type}`} transition={UI_SPRING} className="flex w-fit">
+                <SecretTypeTile type={type} />
+              </m.span>
               <span className="flex flex-col">
                 <span className="text-[13px] font-semibold">{t(`secrets.types.${type}`)}</span>
                 <span className="text-xs text-muted-foreground">{t(`secrets.typeHints.${type}`)}</span>

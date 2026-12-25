@@ -159,7 +159,7 @@ export function SecretDetail({ secret, vaults, onBack, onClose }: SecretDetailPr
           onConfirm={confirmRemove}
         />
       )}
-      {editable && <SecretEditDialog open={editing} onOpenChange={setEditing} secret={secret} />}
+      {editable && <SecretEditDialog open={editing} onOpenChange={setEditing} secret={secret} vaults={vaults} />}
       {shareable && (
         <ShareDialog
           open={sharing}

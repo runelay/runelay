@@ -118,6 +118,9 @@
   --tile-glyph: oklch(1 0 0);
   --tile-highlight: oklch(1 0 0 / 0.35);
   --tile-rim: oklch(1 0 0 / 0.15);
+  --chip-from: oklch(0.916 0.053 88);
+  --chip-to: oklch(0.692 0.087 79);
+  --chip-line: oklch(0.45 0.069 79);
   --tile-shade: oklch(0 0 0 / 0.24);
   --hairline: oklch(0 0 0 / 0.055);
   --lit-from: oklch(1 0 0);
@@ -497,6 +500,25 @@
     inset 0 1px 0 var(--tile-highlight),
     inset 0 0 0 0.5px var(--tile-rim),
     0 15px 38px -9px color-mix(in oklab, var(--tile-to) 55%, transparent);
+}
+
+@utility card-face {
+  position: relative;
+  color: var(--tile-glyph);
+  text-shadow: 0 1px 1px oklch(0 0 0 / 0.3);
+  background-image:
+    linear-gradient(115deg, transparent 32%, oklch(1 0 0 / 0.14) 46%, oklch(1 0 0 / 0.02) 54%, transparent 62%),
+    radial-gradient(
+      120% 140% at 12% 0%,
+      var(--tile-from),
+      var(--tile-to) 40%,
+      color-mix(in oklab, var(--tile-to), black 48%) 80%,
+      color-mix(in oklab, var(--tile-to), black 64%)
+    );
+  box-shadow:
+    inset 0 1px 0 var(--tile-highlight),
+    inset 0 0 0 0.5px var(--tile-rim),
+    0 22px 38px -22px color-mix(in oklab, var(--tile-to) 70%, transparent);
 }
 
 @utility panel-lit {

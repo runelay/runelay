@@ -2,8 +2,9 @@ import type { SharePayload } from "@runelay/shared";
 import { useState } from "react";
 import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { isPlainSecretField } from "@/modules/secrets/constants/secret.constants";
 import { fieldLabelKey } from "@/modules/secrets/utils/secret-fields";
-import { isPlainField, sharedFields } from "@/modules/shares/utils/shared-fields";
+import { sharedFields } from "@/modules/shares/utils/shared-fields";
 import { SharedValueRow } from "./shared-value-row";
 
 const SINGLE_LABEL = { ssh: "secrets.detail.privateKey", note: "secrets.detail.noteText" } as const;
@@ -50,7 +51,7 @@ export function SharedSecretCard({ payload, className }: SharedSecretCardProps) 
           field={name || undefined}
           label={labelOf(name)}
           value={value}
-          plain={isPlainField(type, name)}
+          plain={isPlainSecretField(type, name)}
           shown={shown.includes(name)}
           onToggle={() => toggle(name)}
         />

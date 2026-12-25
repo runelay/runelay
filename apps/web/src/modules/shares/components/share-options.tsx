@@ -1,9 +1,9 @@
 import { Clock01Icon, RepeatOne01Icon, UnfoldMoreIcon } from "@hugeicons/core-free-icons";
 import { SHARE_VALIDITIES, type ShareKind, type ShareValidity } from "@runelay/shared";
+import { OptionRow } from "@/components/ui/form/option-row";
 import { Select } from "@/components/ui/form/select";
 import { Switch } from "@/components/ui/form/switch";
 import { useT } from "@/lib/i18n";
-import { ShareOptionRow } from "./share-option-row";
 
 interface ShareOptionsProps {
   kind: ShareKind;
@@ -19,10 +19,10 @@ export function ShareOptions({ kind, oneTime, validity, onOneTimeChange, onValid
 
   return (
     <div className="rounded-xl bg-foreground/[0.04] [&>*+*]:hairline-t">
-      <ShareOptionRow icon={RepeatOne01Icon} label={t("shares.oneTime")}>
+      <OptionRow icon={RepeatOne01Icon} label={t("shares.oneTime")}>
         <Switch checked={oneTime} onCheckedChange={onOneTimeChange} label={t("shares.oneTime")} />
-      </ShareOptionRow>
-      <ShareOptionRow icon={Clock01Icon} label={t("shares.validity")}>
+      </OptionRow>
+      <OptionRow icon={Clock01Icon} label={t("shares.validity")}>
         <Select
           label={`${t("shares.validity")}: ${t(`shares.validities.${validity}`)}`}
           value={validity}
@@ -33,7 +33,7 @@ export function ShareOptions({ kind, oneTime, validity, onOneTimeChange, onValid
           className="h-10 w-auto gap-1.5 rounded-lg bg-foreground/[0.07] pr-2 pl-3 text-sm font-medium hover:bg-foreground/[0.1] sm:h-8.5 dark:bg-foreground/[0.07] dark:hover:bg-foreground/[0.1]"
           menuClassName="w-44"
         />
-      </ShareOptionRow>
+      </OptionRow>
     </div>
   );
 }

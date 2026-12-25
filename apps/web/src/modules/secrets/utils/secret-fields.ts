@@ -32,18 +32,16 @@ export const fieldLabelKey = (type: SecretType, name: string) => {
   return labels && Object.hasOwn(labels, name) ? labels[name] : undefined;
 };
 
-export const initialFields = (type: SecretType, secret?: SecretView) =>
-  secret
-    ? (secret.fieldNames ?? []).map((name) => fieldDraft(name, "", true))
-    : (SECRET_PRESET_FIELDS[type] ?? []).map((name) => ({
-        ...fieldDraft(name),
-        preset: Boolean(fieldLabelKey(type, name)),
-      }));
+export const initialFields = (type: SecretType, secret?: SecretView): FieldDraft[] => {
+  const stored = secret?.fieldNames ?? [];
+  const labelled = (SECRET_PRESET_FIELDS[type] ?? []).filter((name) => fieldLabelKey(type, name));
+  const preset = labelled.map((name) => ({ ...fieldDraft(name, "", stored.includes(name)), preset: true }));
+  const extra = stored.filter((name) => !labelled.includes(name)).map((name) => fieldDraft(name, "", true));
+  const all = [...preset, ...extra];
+  return all.length > 0 ? all : [fieldDraft()];
+};
 
 export const savedFields = (fields: FieldDraft[]) => fields.filter(({ stored, value }) => stored || value !== "");
-
-export const skippedFields = (fields: FieldDraft[]) =>
-  fields.filter(({ stored, name, value }) => !stored && name !== "" && value === "").length;
 
 const storedValue = (type: SecretType, name: string, value: string) =>
   type === "card" ? storedCardValue(name, value) : value;
@@ -62,4 +60,16 @@ export const fieldIssue = (fields: FieldDraft[]): FieldIssue | null => {
   if (new Set(saved.map(({ name }) => name)).size < saved.length) return "duplicate";
   if (saved.some(({ value }) => value.length > SECRET_VALUE_MAX)) return "tooLong";
   return saved.reduce((total, { value }) => total + value.length, 0) > SECRET_FIELDS_TOTAL_MAX ? "total" : null;
+};
+
+export const issueField = (fields: FieldDraft[], issue: FieldIssue) => {
+  const saved = savedFields(fields);
+  const found: Partial<Record<FieldIssue, FieldDraft | undefined>> = {
+    none: fields[0],
+    name: saved.find(({ name }) => name === ""),
+    invalid: saved.find(({ name }) => !SECRET_FIELD_NAME_PATTERN.test(name)),
+    duplicate: saved.find(({ name }, index) => saved.findIndex((field) => field.name === name) < index),
+    tooLong: saved.find(({ value }) => value.length > SECRET_VALUE_MAX),
+  };
+  return found[issue]?.key;
 };

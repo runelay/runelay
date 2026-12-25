@@ -36,6 +36,25 @@ export const formatCardNumber = (value: string) => {
   return parts.join(" ");
 };
 
+export interface PreviewPart {
+  at: number;
+  text: string;
+  typed: boolean;
+}
+
+export const previewCardNumber = (value: string): PreviewPart[] => {
+  const digits = digitsOf(value).slice(0, CARD_DIGITS_MAX);
+  const brand = cardBrand(digits);
+  const length = Math.max(digits.length, (brand && FULL_LENGTH[brand]) || CARD_LENGTH);
+  const shape = formatCardNumber(digits.padEnd(length, "0"));
+  const filled = formatCardNumber(digits).length;
+  const parts = [
+    { at: 0, text: shape.slice(0, filled), typed: true },
+    { at: filled, text: shape.slice(filled).replace(/\d/g, "•"), typed: false },
+  ];
+  return parts.filter(({ text }) => text);
+};
+
 export const formatExpiry = (value: string) => {
   const digits = digitsOf(value).slice(0, 4);
   return digits.length > 2 ? `${digits.slice(0, 2)}/${digits.slice(2)}` : digits;

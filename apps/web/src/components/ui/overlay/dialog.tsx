@@ -104,7 +104,8 @@ export function Dialog({
               >
                 <div
                   className={cn(
-                    "flex shrink-0 items-start justify-between gap-4",
+                    "flex shrink-0 justify-between gap-4",
+                    description ? "items-start" : "items-center",
                     hideHeader && "justify-end",
                     hideHeader && !hideClose && "-mb-2",
                     hideHeader && hideClose && "sr-only",

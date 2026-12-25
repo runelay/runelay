@@ -1,12 +1,11 @@
-import { ArrowDown01Icon } from "@hugeicons/core-free-icons";
+import { UnfoldMoreIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { SecretVaultView } from "@runelay/shared";
 import { useState } from "react";
 import { Popover } from "@/components/ui/overlay/popover";
 import { useT } from "@/lib/i18n";
-import { cn } from "@/lib/utils";
+import { ROW_SELECT } from "@/modules/secrets/constants/secret.constants";
 import { SecretVaultOptions } from "./secret-vault-options";
-import { SecretVaultTile } from "./secret-vault-tile";
 
 interface SecretVaultPickerProps {
   vaults: SecretVaultView[];
@@ -30,22 +29,17 @@ export function SecretVaultPicker({ vaults, value, onChange }: SecretVaultPicker
       open={open}
       onOpenChange={setOpen}
       fitViewport
-      className="w-(--radix-popover-trigger-width) min-w-60"
+      align="end"
+      className="w-64"
       trigger={
         <button
           type="button"
           aria-label={`${t("secrets.vaults.field")}: ${name}`}
           data-sound="tap"
-          className="flex h-11 w-full min-w-0 items-center gap-2 rounded-md bg-muted/60 px-2.5 text-left text-base outline-none transition-[background-color,box-shadow] duration-200 hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/30 sm:h-9 md:text-sm dark:bg-input/40 dark:hover:bg-input/60"
+          className={ROW_SELECT}
         >
-          <SecretVaultTile color={current?.color} />
-          <span className="min-w-0 flex-1 truncate">{name}</span>
-          <HugeiconsIcon
-            icon={ArrowDown01Icon}
-            size={14}
-            strokeWidth={1.8}
-            className={cn("shrink-0 transition-transform duration-200", open && "rotate-180")}
-          />
+          <span className="truncate">{name}</span>
+          <HugeiconsIcon icon={UnfoldMoreIcon} size={14} strokeWidth={1.8} className="shrink-0 text-muted-foreground" />
         </button>
       }
     >

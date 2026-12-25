@@ -47,11 +47,21 @@ export const SECRET_APPROVAL_COLOR: Record<SecretApproval, MemoryFolderColor> = 
 };
 
 export const SECRET_PRESET_FIELDS: Partial<Record<SecretType, readonly string[]>> = {
-  env: [""],
   login: ["username", "password"],
   database: ["host", "port", "database", "username", "password"],
-  card: ["cardholder", "number", "expiry", "securityCode"],
+  card: ["number", "cardholder", "expiry", "securityCode"],
 };
+
+const PLAIN_FIELDS: Partial<Record<SecretType, readonly string[]>> = {
+  login: ["username"],
+  database: ["host", "port", "database", "username"],
+  card: ["cardholder"],
+};
+
+export const isPlainSecretField = (type: SecretType, name: string) => PLAIN_FIELDS[type]?.includes(name) ?? false;
+
+export const ROW_SELECT =
+  "flex h-11 w-auto min-w-0 items-center gap-1.5 rounded-lg bg-transparent pr-2 pl-3 text-sm font-medium outline-none transition-colors duration-150 hover:bg-foreground/[0.06] focus-visible:ring-2 focus-visible:ring-ring/30 data-[state=open]:bg-foreground/[0.06] sm:h-8.5 dark:bg-transparent dark:hover:bg-foreground/[0.06]";
 
 const CREDENTIAL_LABELS: Record<string, MessageKey> = {
   username: "secrets.fieldLabels.username",

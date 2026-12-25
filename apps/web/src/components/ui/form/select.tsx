@@ -100,7 +100,9 @@ export function Select<T extends string>({
             <span className="flex min-w-0 flex-col">
               <span className="truncate">{option.label}</span>
               {option.description && (
-                <span className="truncate text-[12px] font-normal text-muted-foreground">{option.description}</span>
+                <span className="text-[12px] font-normal whitespace-normal text-pretty text-muted-foreground">
+                  {option.description}
+                </span>
               )}
             </span>
           </span>

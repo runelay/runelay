@@ -5,7 +5,7 @@ import { AnimatedHeight } from "@/components/layout/animated-height";
 import { Button } from "@/components/ui/action/button";
 import { Dialog } from "@/components/ui/overlay/dialog";
 import { useT } from "@/lib/i18n";
-import { useSecretActions } from "@/modules/secrets/hooks/use-secret-actions";
+import { isNameTaken, useSecretActions } from "@/modules/secrets/hooks/use-secret-actions";
 import { parseEnv } from "@/modules/secrets/utils/parse-env";
 import { type FieldDraft, fieldDraft } from "@/modules/secrets/utils/secret-fields";
 import { SecretEnvPaste } from "./secret-env-paste";
@@ -52,6 +52,8 @@ export function SecretCreateDialog({
     if (fields.length > 0) setStep({ name: "form", type: "env", fields });
   };
 
+  const takenName = isNameTaken(create.error) ? create.variables?.name : undefined;
+
   const save = (type: SecretType, { fields, ...values }: SecretFormValues) =>
     create.mutate(
       { ...values, type, ...(fields && { fields: fields.map(({ name, value = "" }) => ({ name, value })) }) },
@@ -63,13 +65,11 @@ export function SecretCreateDialog({
       },
     );
 
+  const card = step.name === "form" && step.type === "card";
   const heading = {
     type: { title: t("secrets.create.typeTitle"), description: t("secrets.create.typeDescription") },
     paste: { title: t("secrets.create.pasteTitle"), description: t("secrets.create.pasteDescription") },
-    form: {
-      title: t("secrets.form.createTitle", { type: step.name === "form" ? t(`secrets.types.${step.type}`) : "" }),
-      description: t("secrets.form.createDescription"),
-    },
+    form: { title: t(card ? "secrets.form.newCard" : "secrets.newSecret"), description: undefined },
   }[step.name];
 
   return (
@@ -78,19 +78,34 @@ export function SecretCreateDialog({
       onOpenChange={close}
       title={heading.title}
       description={heading.description}
-      contentClassName="sm:max-w-lg"
+      hideHeader={step.name === "form" && !card}
+      contentClassName={
+        step.name === "form" ? "gap-3 border-0 p-4 panel-lit sm:max-w-100" : "border-0 panel-lit sm:max-w-lg"
+      }
+      bodyClassName={step.name === "form" ? "-mx-4 px-4" : undefined}
       footer={
         step.name === "type" ? undefined : (
-          <div className="flex justify-between gap-2 pt-1">
-            <Button variant="glass" onClick={back} disabled={create.isPending} className="h-11 sm:h-8">
+          <div className="flex gap-2">
+            <Button variant="glass" onClick={back} disabled={create.isPending} className="h-11 px-4.5 text-sm sm:h-10">
               {t("secrets.create.back")}
             </Button>
             {step.name === "form" ? (
-              <Button key="save" type="submit" form={id} loading={create.isPending} className="h-11 sm:h-8">
+              <Button
+                key="save"
+                type="submit"
+                form={id}
+                loading={create.isPending}
+                className="h-11 flex-1 text-sm font-semibold sm:h-10"
+              >
                 {t("secrets.form.submit")}
               </Button>
             ) : (
-              <Button key="next" onClick={readEnv} disabled={!parseEnv(envText).fields.length} className="h-11 sm:h-8">
+              <Button
+                key="next"
+                onClick={readEnv}
+                disabled={!parseEnv(envText).fields.length}
+                className="h-11 flex-1 text-sm font-semibold sm:h-10"
+              >
                 {t("secrets.create.next")}
               </Button>
             )}
@@ -100,7 +115,7 @@ export function SecretCreateDialog({
     >
       <div className="-mx-1 -mt-1">
         <AnimatedHeight>
-          <AnimatePresence initial={false} mode="wait">
+          <AnimatePresence initial={false} mode="popLayout">
             <m.div
               key={step.name}
               initial={{ opacity: 0, x: 10 }}
@@ -124,6 +139,7 @@ export function SecretCreateDialog({
                   fields={step.fields}
                   vaultId={vaultId}
                   vaults={vaults}
+                  takenName={takenName}
                   onSubmit={(values) => save(step.type, values)}
                 />
               )}

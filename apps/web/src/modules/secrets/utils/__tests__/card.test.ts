@@ -1,6 +1,14 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
-import { cardBrand, formatCardNumber, formatExpiry, looksMistyped, shownCardValue, storedCardValue } from "../card";
+import {
+  cardBrand,
+  formatCardNumber,
+  formatExpiry,
+  looksMistyped,
+  previewCardNumber,
+  shownCardValue,
+  storedCardValue,
+} from "../card";
 
 describe("card", () => {
   test.each([
@@ -41,4 +49,12 @@ describe("card", () => {
     expect(shownCardValue("number", "4111111111111111")).toBe("4111 1111 1111 1111");
     expect(shownCardValue("number", "virtual-4111")).toBe("virtual-4111");
   });
+});
+
+test("the preview fills the number over the dots", () => {
+  const shown = (value: string) => previewCardNumber(value).map(({ text }) => text);
+  expect(shown("")).toEqual(["•••• •••• •••• ••••"]);
+  expect(shown("41111")).toEqual(["4111 1", "••• •••• ••••"]);
+  expect(shown("3782 82")).toEqual(["3782 82", "•••• •••••"]);
+  expect(shown("4111 1111 1111 1111")).toEqual(["4111 1111 1111 1111"]);
 });
