@@ -38,7 +38,6 @@ export const memoryMessages = {
     name: "Nome",
     slug: "Identificador",
     slugHint: "Outras memórias citam com [[identificador]].",
-    slugPlaceholder: "deploy-de-sexta",
     description: "Descrição",
     descriptionHint: "Uma linha. É o que o agente lê antes de abrir.",
     type: "Tipo",
@@ -46,6 +45,9 @@ export const memoryMessages = {
     bodyPlaceholder: "Markdown. Use [[outra-memoria]] para ligar.",
   },
   create: {
+    editSlug: "Editar identificador",
+    fallbackSlug: "memoria",
+    slugTaken: "Já existe uma memória com este identificador.",
     title: "Nova memória",
     description: "Todos os agentes da organização passam a ler esta memória.",
     submit: "Criar memória",

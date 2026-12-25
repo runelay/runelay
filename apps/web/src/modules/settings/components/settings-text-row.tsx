@@ -57,8 +57,6 @@ export function SettingsTextRow({
           onKeyDown={undo}
           aria-invalid={(changed && !next) || undefined}
           autoComplete="off"
-          data-1p-ignore
-          data-lpignore="true"
           spellCheck={false}
           className="h-11 min-w-0 flex-1 bg-background sm:h-8"
         />

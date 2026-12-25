@@ -6,11 +6,11 @@ import { Field } from "@/components/ui/form/field";
 import { Input } from "@/components/ui/form/input";
 import { Dialog } from "@/components/ui/overlay/dialog";
 import { translate, translateError, translateMessage, useT } from "@/lib/i18n";
+import { slugify } from "@/lib/slugify";
 import { toast } from "@/lib/toast";
 import { fetchMe } from "@/modules/auth/api/session.api";
 import { createOrganization } from "@/modules/organizations/api/organizations.api";
 import { useResetOrganizationData } from "@/modules/organizations/hooks/use-switch-organization";
-import { slugify } from "@/modules/organizations/utils/slugify";
 
 interface CreateOrganizationDialogProps {
   open: boolean;
