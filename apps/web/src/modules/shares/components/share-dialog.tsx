@@ -57,6 +57,8 @@ export function ShareDialog({
 
   const leave = () => {
     reset();
+    setOneTime(secret);
+    setValidity(DEFAULT_SHARE_VALIDITY);
     setCopied(false);
     setLeaving(false);
     onOpenChange(false);
