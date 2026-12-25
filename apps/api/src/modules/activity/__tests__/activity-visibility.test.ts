@@ -2,7 +2,11 @@ import { beforeAll, expect, test } from "bun:test";
 import type { ActivityCallView, ActivitySummaryView, Page } from "@runelay/shared";
 import { db } from "@/db/connection";
 import { MIGRATIONS } from "@/db/schema";
-import { recordToolCall } from "@/modules/activity/repositories/activity.repository";
+import {
+  listActivityCalls,
+  recordToolCall,
+  summarizeActivity,
+} from "@/modules/activity/repositories/activity.repository";
 import { updateSourceOwner, upsertSource } from "@/modules/sources/repositories/source.repository";
 import { connectGateway } from "../../../../test/gateway-helpers";
 import { body, call, createApiKey, signUp, type TestAccount } from "../../../../test/helpers";
@@ -137,4 +141,31 @@ test("the migration marks the earlier calls of items that are private", async ()
   db.run(MIGRATIONS.find((sql) => sql.startsWith("UPDATE tool_calls SET private_owner_id")) ?? "");
   await remove("/v1/memories/old-private");
   expect(await namesIn(teammate)).not.toContain("old-private");
+});
+
+test("secret calls without a caller are hidden from everyone, old and new", async () => {
+  const account = await signUp("Orphan calls");
+  const insert = (tool: string, source = "runelay") =>
+    db
+      .query("INSERT INTO tool_calls (organization_id, source, tool, ok, duration_ms) VALUES (?, ?, ?, 1, 1)")
+      .run(account.organizationId, source, tool);
+  insert("read_secret:old-orphan");
+  insert("readXsecret:other");
+  insert("list_secrets");
+  db.run(MIGRATIONS.findLast((sql) => sql.startsWith("UPDATE tool_calls SET private_owner_id = ''")) ?? "");
+  recordToolCall({
+    organizationId: account.organizationId,
+    apiKeyId: null,
+    callerUserId: null,
+    source: "runelay",
+    tool: "read_secret:new-orphan",
+    ok: true,
+    durationMs: 1,
+  });
+  for (const viewer of [account.userId, null]) {
+    const calls = listActivityCalls(account.organizationId, { cursor: 0, limit: 50 }, viewer);
+    expect(calls.data?.items.map(({ tool }) => tool).sort()).toEqual(["list_secrets", "readXsecret:other"]);
+    expect(calls.data?.total).toBe(2);
+    expect(summarizeActivity(account.organizationId, 7, viewer).data?.calls).toBe(2);
+  }
 });

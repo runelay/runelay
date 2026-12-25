@@ -10,7 +10,13 @@ import {
   type Result,
 } from "@runelay/shared";
 import { db } from "@/db/connection";
-import { DAY_MS, RANKING_LIMIT, RESERVED_SOURCES } from "@/modules/activity/constants/activity.constants";
+import {
+  DAY_MS,
+  NOBODY,
+  PRIVATE_CALL_PREFIXES,
+  RANKING_LIMIT,
+  RESERVED_SOURCES,
+} from "@/modules/activity/constants/activity.constants";
 import type {
   ActivityBucketRow,
   OnboardingRow,
@@ -27,11 +33,15 @@ const TRACKED_ITEM_SQL: Record<string, string> = {
     WHERE organization_id = ? AND slug = ?`,
 };
 
+const TRACKED_CONNECTION_SQL = `SELECT NULL AS folderId, owner_user_id AS privateOwnerId FROM sources
+  WHERE organization_id = ? AND name = ?`;
+
 export const trackedItemOf = (organizationId: string, source: string, tool: string): TrackedItem | null => {
+  if (source === RESERVED_SOURCES.runelay) return null;
   const sql = TRACKED_ITEM_SQL[source];
-  if (!sql) return null;
   const item = attemptSync(
-    () => db.query<TrackedItem, [string, string]>(sql).get(organizationId, tool),
+    () =>
+      db.query<TrackedItem, [string, string]>(sql ?? TRACKED_CONNECTION_SQL).get(organizationId, sql ? tool : source),
     "STORAGE_FAILED",
   );
   return item.data;
@@ -49,6 +59,9 @@ export const releasePrivateCalls = (
        WHERE organization_id = ? AND source = ? AND private_owner_id = ? AND tool IN (SELECT value FROM json_each(?))`,
     )
     .run(organizationId, source, ownerId, JSON.stringify(slugs));
+
+const isPrivateCall = (source: string, tool: string) =>
+  source === RESERVED_SOURCES.runelay && PRIVATE_CALL_PREFIXES.some((prefix) => tool.startsWith(prefix));
 
 export const recordToolCall = ({
   organizationId,
@@ -79,7 +92,7 @@ export const recordToolCall = ({
         cached ? 1 : null,
         Math.round(durationMs),
         itemNow?.folderId ?? itemBefore?.folderId ?? null,
-        (itemNow ?? itemBefore)?.privateOwnerId ?? null,
+        (itemNow ?? itemBefore)?.privateOwnerId ?? (isPrivateCall(source, tool) ? (callerUserId ?? NOBODY) : null),
       );
   }, "STORAGE_FAILED");
 
@@ -209,7 +222,8 @@ export const findOnboardingProgress = (organizationId: string): Result<Onboardin
           `SELECT source, api_key, agent, source + api_key + agent AS completed FROM (SELECT
              EXISTS (SELECT 1 FROM sources WHERE organization_id = ?1) AS source,
              EXISTS (SELECT 1 FROM apikey WHERE referenceId = ?1) AS api_key,
-             EXISTS (SELECT 1 FROM tool_calls WHERE organization_id = ?1) AS agent)`,
+             EXISTS (SELECT 1 FROM tool_calls WHERE organization_id = ?1
+               AND NOT (source = '${RESERVED_SOURCES.runelay}' AND tool LIKE 'reveal\\_secret:%' ESCAPE '\\')) AS agent)`,
         )
         .get(organizationId),
     "STORAGE_FAILED",
