@@ -35,7 +35,7 @@ export function SharedSecretCard({ payload }: { payload: SharePayload<"secret"> 
     <section
       ref={hideWhenAway}
       aria-label={payload.name}
-      className="mt-6.5 w-full overflow-hidden rounded-[20px] panel-lit [&>*+*]:hairline-t"
+      className="mt-6.5 w-full overflow-hidden rounded-xl panel-lit [&>*+*]:hairline-t"
     >
       {sharedFields(payload).map(({ name, value }) => (
         <SharedValueRow

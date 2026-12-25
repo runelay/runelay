@@ -63,7 +63,7 @@ export function ShareDialog({ open, onOpenChange, target, tile, read }: ShareDia
       leading={tile}
       title={t(link ? "shares.ready" : "shares.action")}
       description={target.name}
-      contentClassName="gap-4.5 rounded-3xl border-0 p-4.5 panel-lit sm:max-w-98"
+      contentClassName="gap-4.5 rounded-xl border-0 p-4.5 panel-lit sm:max-w-98"
       bodyClassName="-mx-4.5 -mb-4.5 px-4.5 pb-4.5"
     >
       <AnimatedHeight>
@@ -89,7 +89,7 @@ export function ShareDialog({ open, onOpenChange, target, tile, read }: ShareDia
                 <Button
                   loading={creating}
                   onClick={start}
-                  className="mt-4.5 h-11 rounded-xl text-sm font-semibold sm:h-10.5"
+                  className="mt-4.5 h-11 text-sm font-semibold sm:h-10.5"
                 >
                   {t("shares.create")}
                 </Button>

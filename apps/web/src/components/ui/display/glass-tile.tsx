@@ -28,7 +28,7 @@ const SIZE: Record<GlassTileSize, { className: string; icon: number }> = {
   picker: { className: "size-9 rounded-[10px] tile-glass", icon: 22 },
   panel: { className: "size-11 rounded-xl tile-glass tile-glass-lifted", icon: 25 },
   lg: { className: "size-13 rounded-xl tile-glass tile-glass-lifted", icon: 30 },
-  hero: { className: "size-19 rounded-[21px] tile-glass tile-glass-hero", icon: 43 },
+  hero: { className: "size-16 rounded-xl tile-glass tile-glass-hero", icon: 36 },
 };
 
 const isSolid = (icon: IconSvgElement) => icon.every(([, { stroke }]) => stroke === undefined);

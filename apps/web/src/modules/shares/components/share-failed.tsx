@@ -27,7 +27,7 @@ export function ShareFailed({ retryAt, busy }: ShareFailedProps) {
         loading={busy}
         disabled={seconds > 0}
         onClick={retryOpening}
-        className="mt-6.5 h-11 w-full rounded-xl text-sm sm:h-10.5"
+        className="mt-6.5 h-11 w-full text-sm sm:h-10.5"
       >
         {t("shares.page.retry")}
       </Button>

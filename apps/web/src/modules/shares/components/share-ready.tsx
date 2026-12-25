@@ -41,7 +41,7 @@ export function ShareReady({ link, copied, leaving, onCopied, onLeave }: ShareRe
           {failed ? link.url : maskedLink(link.url)}
         </span>
       </div>
-      <Button cue={false} onClick={copy} autoFocus className="h-11 rounded-xl text-sm font-semibold sm:h-10.5">
+      <Button cue={false} onClick={copy} autoFocus className="h-11 text-sm font-semibold sm:h-10.5">
         <HugeiconsIcon icon={copied ? Tick02Icon : Copy01Icon} size={17} strokeWidth={1.8} />
         {t(copied ? "shares.copied" : "shares.copy")}
       </Button>

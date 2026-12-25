@@ -9,11 +9,11 @@ export function ShareProtectionOffer() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center gap-3 rounded-2xl bg-foreground/[0.04] px-3.5 py-4 text-sm">
+      <div className="flex items-center gap-3 rounded-xl bg-foreground/[0.04] px-3.5 py-4 text-sm">
         <HugeiconsIcon icon={SquareLock02Icon} size={18} strokeWidth={1.6} className="shrink-0 text-muted-foreground" />
         {t("shares.protect")}
       </div>
-      <Button onClick={() => void askSetup()} className="h-11 rounded-xl text-sm font-semibold sm:h-10.5">
+      <Button onClick={() => void askSetup()} className="h-11 text-sm font-semibold sm:h-10.5">
         {t("protection.off.action")}
       </Button>
     </div>

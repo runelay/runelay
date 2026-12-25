@@ -18,7 +18,7 @@ export function ShareOptions({ kind, oneTime, validity, onOneTimeChange, onValid
   const validities = SHARE_VALIDITIES.filter((value) => value !== "none" || kind !== "secret");
 
   return (
-    <div className="rounded-2xl bg-foreground/[0.04] [&>*+*]:hairline-t">
+    <div className="rounded-xl bg-foreground/[0.04] [&>*+*]:hairline-t">
       <ShareOptionRow icon={RepeatOne01Icon} label={t("shares.oneTime")}>
         <Switch checked={oneTime} onCheckedChange={onOneTimeChange} label={t("shares.oneTime")} />
       </ShareOptionRow>

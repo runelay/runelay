@@ -25,7 +25,7 @@ export function ShareWaiting({ expiresAt, busy }: ShareWaitingProps) {
       <Button
         loading={busy}
         onClick={confirmOpening}
-        className="mt-6.5 h-11 w-full rounded-xl text-sm font-semibold sm:h-10.5"
+        className="mt-6.5 h-11 w-full text-sm font-semibold sm:h-10.5"
       >
         {t("shares.page.see")}
       </Button>

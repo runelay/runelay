@@ -24,7 +24,7 @@ export function ShareLinkGroup({ title, shares, myId, onCancel }: ShareLinkGroup
           className="overflow-hidden"
         >
           <h3 className="px-1 pt-5 pb-2 text-[12.5px] text-muted-foreground">{title}</h3>
-          <ul className="overflow-hidden rounded-2xl bg-foreground/[0.04] [&>*+*]:hairline-t">
+          <ul className="overflow-hidden rounded-xl bg-foreground/[0.04] [&>*+*]:hairline-t">
             <AnimatePresence initial={false}>
               {shares.map((share) => (
                 <m.li
