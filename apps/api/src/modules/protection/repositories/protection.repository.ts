@@ -165,5 +165,13 @@ export const findPasswordHash = (userId: string): string | null =>
     )
     .get(userId)?.password ?? null;
 
+export const replacePasswordHash = (userId: string, previous: string, next: string) =>
+  db
+    .query(
+      `UPDATE "account" SET password = ?, updatedAt = ?
+       WHERE userId = ? AND providerId = 'credential' AND password = ?`,
+    )
+    .run(next, new Date().toISOString(), userId, previous).changes > 0;
+
 export const findUserEmail = (userId: string): string =>
   db.query<{ email: string }, [string]>(`SELECT email FROM "user" WHERE id = ?`).get(userId)?.email ?? "";

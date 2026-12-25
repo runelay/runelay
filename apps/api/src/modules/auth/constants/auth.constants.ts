@@ -12,6 +12,10 @@ export const CLOUD_COOKIE_OPTIONS = {
   defaultCookieAttributes: { secure: true, path: "/" },
 } as const;
 
+export const PASSWORD_KEYS_MESSAGE = "A senha só muda no painel, com login. Chaves de API não têm acesso.";
+
+export const PASSWORD_MISSING_MESSAGE = "Esta conta não entra com senha neste servidor.";
+
 export const SIGNUP_CLOSED_MESSAGE = "Os cadastros estão fechados. Peça acesso a quem administra este runelay.";
 
 export const PERSONAL_ORGANIZATION_NAME = "Pessoal";
@@ -28,7 +32,6 @@ export const PUBLIC_AUTH_ROUTES = [
   /^\/callback\/[a-z0-9-]+$/,
   /^\/sign-out$/,
   /^\/update-user$/,
-  /^\/change-password$/,
   /^\/revoke-other-sessions$/,
   /^\/verify-email$/,
   /^\/ok$/,

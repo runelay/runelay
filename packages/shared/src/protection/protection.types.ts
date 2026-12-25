@@ -31,6 +31,7 @@ export interface ProtectionDeviceView {
 
 export interface ProtectionView {
   enabledAt: string | null;
+  hasPassword: boolean;
   methods: ProtectionMethod[];
   devices: ProtectionDeviceView[];
   recoveryLeft: number;

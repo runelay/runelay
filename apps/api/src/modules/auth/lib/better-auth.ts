@@ -1,5 +1,5 @@
 import { apiKey } from "@better-auth/api-key";
-import { INVITE_TOKEN_HEADER, updateProfileSchema } from "@runelay/shared";
+import { INVITE_TOKEN_HEADER, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, updateProfileSchema } from "@runelay/shared";
 import { betterAuth } from "better-auth";
 import { APIError } from "better-auth/api";
 import { organization } from "better-auth/plugins/organization";
@@ -60,7 +60,11 @@ export const createAuth = () =>
     onAPIError: { throw: true },
     rateLimit: { enabled: false },
     advanced: env.RUNELAY_CLOUD_MODE ? CLOUD_COOKIE_OPTIONS : {},
-    emailAndPassword: { enabled: true },
+    emailAndPassword: {
+      enabled: true,
+      minPasswordLength: PASSWORD_MIN_LENGTH,
+      maxPasswordLength: PASSWORD_MAX_LENGTH,
+    },
     socialProviders: {
       ...(env.GITHUB_CLIENT_ID &&
         env.GITHUB_CLIENT_SECRET && {

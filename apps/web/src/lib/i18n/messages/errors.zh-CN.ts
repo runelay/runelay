@@ -36,6 +36,7 @@ export const errorMessages: MessagesShape<typeof ptBR> = {
     CLI_AUTH_NOT_FOUND: "此代码已过期或已被使用。请在终端中重新运行 runelay login。",
     CLI_AUTH_RATE_LIMITED: "此地址的登录请求过多，请等待一分钟。",
     LOGIN_LOCKED: "此账号的登录尝试次数过多，请等待几分钟后重试。",
+    PASSWORD_INCORRECT: "当前密码不正确。",
     PAYLOAD_TOO_LARGE: "请求体超出了此服务器的限制。",
     QUOTA_EXCEEDED: "组织已达到套餐上限。",
     API_KEY_REQUIRED: "此操作仅支持使用 API 密钥。",

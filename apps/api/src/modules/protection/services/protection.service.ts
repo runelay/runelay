@@ -115,12 +115,14 @@ const viewOf = (userId: string): ProtectionView => {
   const row = findProtectionRow(userId);
   const devices = listDeviceViews(userId);
   const now = nowIso();
+  const hasPassword = Boolean(findPasswordHash(userId));
   return {
     enabledAt: row?.enabledAt ?? null,
+    hasPassword,
     methods: [...(row?.totpSealed ? (["totp"] as const) : []), ...(devices.length ? (["device"] as const) : [])],
     devices,
     recoveryLeft: listRecoveryHashes(userId).length,
-    setupProof: findPasswordHash(userId) ? "password" : "log",
+    setupProof: hasPassword ? "password" : "log",
     lockedUntil: row?.lockedUntil && row.lockedUntil > now ? row.lockedUntil : null,
   };
 };

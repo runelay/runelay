@@ -21,6 +21,7 @@
 - A connector refuses `.`, `..` and an empty or blank path value, also percent-encoded, before sending the request.
 - Logging in to a shared connection always needs its owner, an admin or permission to share connections, also before the first login. A new connection created, installed from the catalog, imported or added by an agent for someone without that permission now starts private to them, so they can log in with their own account. Asking for a shared one still works, and existing connections keep their visibility. A catalog install takes the next free name when the team already shares that connector.
 - You can always delete a private connection you own, in the panel, by API or through your agent, without permission to delete connections. Shared ones still need it.
+- Changing the password (`POST /v1/auth/change-password`) always signs out every other session and keeps the current one. A protected account unlocks first, wrong attempts count towards the same lockout as sign-in, and API keys get `403`. `GET /v1/protection` says in `hasPassword` whether the account signs in with a password on this server.
 - The authorization page of a connector must use `https`, or `http` on this machine.
 - Failed logins lock the account for the address they came from, so someone else's attempts no longer lock you out. A higher limit per account still covers attempts from many addresses.
 - Renaming a connection keeps the policies and open approvals written for its exact name.

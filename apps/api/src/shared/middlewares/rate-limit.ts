@@ -10,8 +10,8 @@ import { clientIp, rateLimitIp } from "@/shared/utils/client-ip";
 export const rejectTooMany = (c: Context, code: ErrorCode, retryAfter: number) => {
   c.header("retry-after", String(retryAfter));
   if (!c.req.path.startsWith(AUTH_PATH_PREFIX)) return respondError(c, code);
-  const { message } = appError(code);
-  return c.json({ code, message }, 429);
+  const error = appError(code);
+  return c.json({ data: null, error, code, message: error.message }, 429);
 };
 
 export const limitKeys = (c: Context, limits: [string, number][]): Response | null => {

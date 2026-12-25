@@ -33,6 +33,7 @@ export const errorMessages = {
     CLI_AUTH_NOT_FOUND: "Esse código expirou ou já foi usado. Rode runelay login de novo no terminal.",
     CLI_AUTH_RATE_LIMITED: "Muitos pedidos de login deste endereço. Espere um minuto.",
     LOGIN_LOCKED: "Muitas tentativas de login nesta conta. Espere alguns minutos e tente de novo.",
+    PASSWORD_INCORRECT: "A senha atual não confere.",
     PAYLOAD_TOO_LARGE: "O corpo da requisição passou do limite deste servidor.",
     QUOTA_EXCEEDED: "A organização chegou ao limite do plano.",
     API_KEY_REQUIRED: "Essa ação só vale para uma chave de API.",

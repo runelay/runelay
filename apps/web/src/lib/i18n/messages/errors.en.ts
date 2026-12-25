@@ -36,6 +36,7 @@ export const errorMessages: MessagesShape<typeof ptBR> = {
     CLI_AUTH_NOT_FOUND: "This code expired or was already used. Run runelay login again in the terminal.",
     CLI_AUTH_RATE_LIMITED: "Too many sign-in requests from this address. Wait a minute.",
     LOGIN_LOCKED: "Too many sign-in attempts on this account. Wait a few minutes and try again.",
+    PASSWORD_INCORRECT: "That is not your current password.",
     PAYLOAD_TOO_LARGE: "The request body is over this server's limit.",
     QUOTA_EXCEEDED: "The organization reached its plan limit.",
     API_KEY_REQUIRED: "This action only works with an API key.",

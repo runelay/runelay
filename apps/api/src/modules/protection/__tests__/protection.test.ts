@@ -109,6 +109,7 @@ describe("first setup", () => {
       methods: [],
       devices: [],
       recoveryLeft: 0,
+      hasPassword: true,
       setupProof: "password",
       lockedUntil: null,
     });

@@ -43,6 +43,7 @@ export const ERROR_CATALOG = {
     status: 429,
     message: "Muitas tentativas de login nesta conta. Espere alguns minutos e tente de novo.",
   },
+  PASSWORD_INCORRECT: { status: 403, message: "A senha atual não confere." },
   PAYLOAD_TOO_LARGE: { status: 413, message: "O corpo da requisição passou do limite deste servidor." },
   QUOTA_EXCEEDED: { status: 403, message: "A organização chegou ao limite do plano." },
   CLI_AUTH_RATE_LIMITED: { status: 429, message: "Muitos pedidos de login deste endereço. Espere um minuto." },

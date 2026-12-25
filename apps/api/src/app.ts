@@ -7,6 +7,7 @@ import { activityRoutes, onboardingRoutes, toolsRoutes } from "@/modules/activit
 import { agentSettingsRoutes } from "@/modules/agent-settings/routes/agent-settings.routes";
 import { apiKeysRoutes } from "@/modules/api-keys/routes/api-keys.routes";
 import { authRoutes } from "@/modules/auth/routes/auth.routes";
+import { passwordRoutes } from "@/modules/auth/routes/password.routes";
 import { catalogRoutes } from "@/modules/catalog/routes/catalog.routes";
 import { cliRoutes } from "@/modules/cli/routes/cli.routes";
 import { contextRoutes } from "@/modules/context/routes/context.routes";
@@ -37,6 +38,7 @@ import { securityHeaders } from "@/shared/middlewares/security-headers";
 import { describeError } from "@/shared/utils/safe-error";
 
 const v1 = new Hono()
+  .route("/auth/change-password", passwordRoutes)
   .route("/", authRoutes)
   .route("/me", meRoutes)
   .route("/organizations/members", membersRoutes)

@@ -81,10 +81,9 @@ export const credentialJsonOnly = createMiddleware(async (c, next) => {
   return next();
 });
 
-export const loginLockout = createMiddleware(async (c, next) => {
-  if (c.req.method !== "POST") return next();
-  const account = await accountOf(c.req.raw);
-  if (!account) return rejectInput(c, 400);
+type LoginAttempt = { response: Response; outcome: "refused" | "accepted" | "skipped" };
+
+export const limitLogin = async (c: Context, account: string, attempt: () => Promise<LoginAttempt>) => {
   const address = clientIp(c);
   const pair = `${account}|${address ? rateLimitIp(address) : "unknown"}`;
   const retryAfter = Math.max(lockedFor(pair), lockedFor(account));
@@ -95,18 +94,30 @@ export const loginLockout = createMiddleware(async (c, next) => {
     if (!reserveAttempt(account, LOGIN_LOCKOUT.maxInFlight * LOGIN_LOCKOUT.accountFactor))
       return rejectTooMany(c, "LOGIN_LOCKED", LOGIN_LOCKOUT.inFlightRetryAfterSeconds);
     try {
-      await next();
-      if (c.res.status === 401) {
+      const { response, outcome } = await attempt();
+      if (outcome === "refused") {
         recordLoginFailure(pair);
         recordLoginFailure(account, Date.now(), env.RUNELAY_LOGIN_MAX_FAILURES * LOGIN_LOCKOUT.accountFactor);
-      } else if (c.res.ok) {
+      } else if (outcome === "accepted") {
         clearLoginFailures(pair);
         clearLoginFailures(account);
       }
+      return response;
     } finally {
       releaseAttempt(account);
     }
   } finally {
     releaseAttempt(pair);
   }
+};
+
+export const loginLockout = createMiddleware(async (c, next) => {
+  if (c.req.method !== "POST") return next();
+  const account = await accountOf(c.req.raw);
+  if (!account) return rejectInput(c, 400);
+  return limitLogin(c, account, async () => {
+    await next();
+    const outcome = c.res.status === 401 ? "refused" : c.res.ok ? "accepted" : "skipped";
+    return { response: c.res, outcome };
+  });
 });
