@@ -1,4 +1,6 @@
 import { attempt, fail, ok, type Result } from "@runelay/shared";
+import { DOT_SEGMENT_MESSAGE } from "@/modules/connectors/constants/connector.constants";
+import { hasBlankSegment, hasDotSegment } from "@/modules/connectors/utils/dot-segments";
 import { GOOGLE_ERROR_PREVIEW } from "@/modules/google/constants/google.constants";
 import type { GoogleApi, GoogleRawResponse, GoogleRequest } from "@/modules/google/types/google.types";
 import { googleFetch } from "@/modules/google/utils/google-fetch";
@@ -30,6 +32,8 @@ const buildUrl = ({ url, query }: GoogleRequest) => {
 export const createGoogleApi =
   (token: () => Promise<Result<string>>): GoogleApi =>
   async <T>(request: GoogleRequest): Promise<Result<T>> => {
+    const path = request.url.split("?")[0] ?? "";
+    if (hasBlankSegment(path) || hasDotSegment(path)) return fail("INVALID_INPUT", DOT_SEGMENT_MESSAGE);
     const access = await token();
     if (access.error) return access;
     const headers: Record<string, string> = {

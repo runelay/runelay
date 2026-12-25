@@ -1,5 +1,5 @@
 import type { z } from "zod";
-import type { CatalogAuth } from "../catalog/catalog.types";
+import type { CatalogArtwork, CatalogAuth } from "../catalog/catalog.types";
 import type { Page } from "../pagination/pagination.types";
 import type { Visibility } from "../visibility/visibility.types";
 import type {
@@ -87,6 +87,7 @@ export interface SourceView {
   connectedAt: string | null;
   updatedAt: string;
   icon: string | null;
+  artwork: CatalogArtwork | null;
   auth: CatalogAuth | null;
   tokenUrl: string | null;
   oauthClientId: string | null;

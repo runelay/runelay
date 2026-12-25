@@ -11,6 +11,9 @@ import {
   storeCachedValue,
 } from "@/modules/tool-cache/repositories/tool-cache.repository";
 import type { ToolCacheLookup } from "@/modules/tool-cache/types/tool-cache.types";
+import { seal, unseal } from "@/shared/crypto";
+
+const sealContext = (organizationId: string, key: string) => ({ table: "tool_cache", row: key, organizationId });
 
 export const toolCacheKey = (caller: GatewayCaller, tool: Tool, args: ToolArgs) =>
   hashArgs([caller.organizationId, tool.source, tool.name, caller.viewerId ?? "", args ?? {}]);
@@ -21,8 +24,9 @@ export const lookupToolCache = (caller: GatewayCaller, tool: Tool, args: ToolArg
     const ttlSeconds = findCacheTtl(caller.organizationId, tool.source);
     if (ttlSeconds <= 0) return null;
     const key = toolCacheKey(caller, tool, args);
-    const value = findCachedValue(caller.organizationId, key, new Date().toISOString());
-    return { key, ttlSeconds, hit: value === null ? null : { value: JSON.parse(value) as unknown } };
+    const sealed = findCachedValue(caller.organizationId, key, new Date().toISOString());
+    const value = sealed === null ? null : unseal<unknown>(sealed, sealContext(caller.organizationId, key));
+    return { key, ttlSeconds, hit: value === null || value.error ? null : { value: value.data } };
   }, "STORAGE_FAILED");
   return lookup.data ?? null;
 };
@@ -39,8 +43,8 @@ export const settleToolCache = (
     return;
   }
   if (!lookup) return;
-  const value = JSON.stringify(result.data ?? null);
-  if (Buffer.byteLength(value) > TOOL_CACHE_MAX_BYTES) return;
+  const value = result.data ?? null;
+  if (Buffer.byteLength(JSON.stringify(value)) > TOOL_CACHE_MAX_BYTES) return;
   const now = Date.now();
   attemptSync(
     () =>
@@ -49,7 +53,7 @@ export const settleToolCache = (
         key: lookup.key,
         source: tool.source,
         tool: tool.name,
-        value,
+        value: seal(value, sealContext(caller.organizationId, lookup.key)),
         expiresAt: new Date(now + lookup.ttlSeconds * 1000).toISOString(),
         createdAt: new Date(now).toISOString(),
       }),

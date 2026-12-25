@@ -2,6 +2,7 @@ import { auth } from "@modelcontextprotocol/sdk/client/auth.js";
 import { attempt, fail, type McpRemoteConfig, type OAuthStartView, ok, type Result } from "@runelay/shared";
 import { connectSource } from "@/modules/connectors/services/connection.service";
 import { completeGoogleLogin, startGoogleLogin } from "@/modules/google/services/google-auth.service";
+import { UNSAFE_AUTHORIZE_MESSAGE } from "@/modules/oauth/constants/oauth.constants";
 import { createOAuthFetch, createOAuthProvider } from "@/modules/oauth/providers/oauth-client.provider";
 import { consumeLoginState } from "@/modules/oauth/utils/login-state";
 import { brokerEnabled, relayCallbackUrl } from "@/modules/oauth/utils/oauth-broker";
@@ -9,6 +10,13 @@ import { findSource, updateOAuth } from "@/modules/sources/repositories/source.r
 import type { Source, SourceKey } from "@/modules/sources/types/source.types";
 
 const REDIRECT_REFUSED = /redirect[\s_-]?ur[il]/i;
+
+const LOOPBACK_HOST = /^(?:localhost|127(?:\.\d{1,3}){3}|\[::1\])$/;
+
+const isSafeAuthorizeUrl = (address: string) => {
+  const url = URL.parse(address);
+  return url?.protocol === "https:" || (url?.protocol === "http:" && LOOPBACK_HOST.test(url.hostname));
+};
 
 const runMcpLogin = async (key: SourceKey, config: McpRemoteConfig, relay: boolean, userId: string | null) => {
   let authorizationUrl: string | null = null;
@@ -23,7 +31,9 @@ const runMcpLogin = async (key: SourceKey, config: McpRemoteConfig, relay: boole
     () => auth(provider, { serverUrl: config.url, fetchFn: createOAuthFetch(key) }),
     "OAUTH_FAILED",
   );
-  return result.error ? result : ok<OAuthStartView>({ authorizationUrl });
+  if (result.error) return result;
+  if (authorizationUrl && !isSafeAuthorizeUrl(authorizationUrl)) return fail("OAUTH_FAILED", UNSAFE_AUTHORIZE_MESSAGE);
+  return ok<OAuthStartView>({ authorizationUrl });
 };
 
 const startMcpLogin = async (
@@ -119,6 +129,7 @@ export const completeLogin = async (
   const exchanged = await exchange.finally(() => exchanging.delete(exchangeKey(key)));
   updateOAuth(key, { verifier: undefined });
   if (exchanged.error) return exchanged;
+  if (!source.data.enabled) return ok(null);
   const connected = await connectSource(key);
   return connected.error ? connected : ok(null);
 };

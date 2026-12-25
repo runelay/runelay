@@ -8,6 +8,9 @@ export const MCP_CLIENT_METADATA_PATH = "/mcp/client.json";
 
 export const OAUTH_CLIENT_NAME = "runelay";
 
+export const UNSAFE_AUTHORIZE_MESSAGE =
+  "A página de login informada por este serviço não usa https, então o runelay não a abre.";
+
 export const OAUTH_DONE_PATH = "/connectors";
 
 export const GOOGLE_BROKER_CLIENT_ID = "725636211525-j02smeaju1ti2oh3oospev37m3l3o7jl.apps.googleusercontent.com";

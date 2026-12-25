@@ -14,7 +14,7 @@ import { withQueryFaultAsync } from "../../../../../test/db-fault-helpers";
 const actor: SourceActor = { viewerId: "viewer", role: "owner", authMethod: "session" };
 const configOf = (host: string) => ({ kind: "mcp" as const, url: `https://${host}/mcp`, headers: {} });
 const isBatchedRead = (sql: string) => sql.includes("name IN (SELECT value FROM json_each(?)) AND status = 'ok'");
-const isViewRead = (sql: string) => sql.includes("LEFT JOIN json_each(?) catalog");
+const isViewRead = (sql: string) => sql.includes("s.url_hash AS urlHash");
 
 let lookups = Promise.withResolvers<void>();
 let lookup: ReturnType<typeof spyOn>;

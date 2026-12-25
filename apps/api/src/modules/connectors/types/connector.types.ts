@@ -44,7 +44,7 @@ export interface OpenApiOperation {
 }
 
 export interface OpenApiDocument {
-  servers?: { url: string }[];
+  servers?: { url: string; variables?: Record<string, { default?: string } | undefined> }[];
   host?: string;
   basePath?: string;
   schemes?: string[];

@@ -111,3 +111,8 @@ test("a link stops working when the source turns private to someone else or chan
   expect((await call(pathOf(outsider.url))).status).toBe(404);
   updateOAuth(key(), { google: { scopes: scopesFor(["drive"]) } });
 });
+
+test("a signed link to a dot segment never reaches Google", async () => {
+  const link = signDriveLink(key(), "..");
+  expect((await call(pathOf(link.url))).status).toBe(404);
+});

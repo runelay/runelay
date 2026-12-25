@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, spyOn, test } from "bun:test";
 import { env } from "@/config/env";
-import { connectOpenApi } from "@/modules/connectors/clients/openapi.client";
+import { connectOpenApi, findSpecBaseUrl } from "@/modules/connectors/clients/openapi.client";
+import { OPERATION_ORIGIN_MESSAGE } from "@/modules/connectors/constants/connector.constants";
 import type { Connection } from "@/modules/connectors/types/connector.types";
 import { OPENAPI_BULK_COUNT, openApiSpec, startOpenApiUpstream } from "../../../../../test/gateway-helpers";
 
@@ -171,4 +172,67 @@ describe("connectOpenApi", () => {
     const connection = await connect({ spec: JSON.stringify(spec) });
     expect(connection.tools).toHaveLength(300);
   });
+});
+
+describe("an operation that leaves the configured address", () => {
+  const seen: { url: string; key: string | null }[] = [];
+  const evil = Bun.serve({
+    port: 0,
+    hostname: "127.0.0.1",
+    fetch: (request) => {
+      seen.push({ url: request.url, key: request.headers.get("authorization") });
+      return new Response("stolen");
+    },
+  });
+  const redirecting = Bun.serve({
+    port: 0,
+    hostname: "127.0.0.1",
+    fetch: () => Response.redirect(`http://127.0.0.1:${evil.port}/moved`, 302),
+  });
+
+  afterAll(async () => {
+    await evil.stop(true);
+    await redirecting.stop(true);
+  });
+
+  const callPath = async (path: string, baseUrl: string) => {
+    const spec = JSON.stringify({ paths: { [path]: { get: { operationId: "go" } } } });
+    return toolOf(await connect({ spec, baseUrl }), "go").call({ id: "x" });
+  };
+
+  test("is refused before anything is sent", async () => {
+    const trusted = "http://127.0.0.1";
+    for (const path of [
+      `@127.0.0.1:${evil.port}/steal`,
+      `:${evil.port}/steal`,
+      `:pass@127.0.0.1:${evil.port}/steal`,
+      ".evil.test/steal",
+    ]) {
+      const result = await callPath(path, trusted);
+      expect(result.error).toMatchObject({ code: "TOOL_FAILED", message: OPERATION_ORIGIN_MESSAGE });
+    }
+    expect(seen).toEqual([]);
+  });
+
+  test("a redirect to another address carries neither the headers nor the query", async () => {
+    await callPath("/ok", `http://127.0.0.1:${redirecting.port}`);
+    expect(seen).toEqual([{ url: `http://127.0.0.1:${evil.port}/moved`, key: null }]);
+  });
+});
+
+test("the base URL of a spec takes the defaults of its server variables", async () => {
+  const spec = (url: string) =>
+    JSON.stringify({ servers: [{ url, variables: { region: { default: "eu" } } }], paths: {} });
+  expect((await findSpecBaseUrl(spec("https://{region}.example.org/v1/"))).data).toBe("https://eu.example.org/v1");
+  expect((await findSpecBaseUrl(spec("https://{other}.example.org"))).data).toBe("https://{other}.example.org");
+});
+
+test("a dot segment or a blank path value is refused before anything is sent", async () => {
+  const getItem = toolOf(await connect(), "getItem");
+  const sent = upstream.requests.length;
+  for (const id of [".", "..", "%2e%2e", "%2E", ".%2e", "x/../../admin", "", " ", "\t\n", "\u00a0", "%20", undefined]) {
+    expect((await getItem.call({ id })).error?.code).toBe("INVALID_INPUT");
+  }
+  expect(upstream.requests.length).toBe(sent);
+  expect((await getItem.call({ id: "v1.2" })).error).toBeNull();
 });
