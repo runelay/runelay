@@ -10,8 +10,9 @@
   "main": "main.js",
   "scripts": {
     "server": "node scripts/build-server.js",
-    "start": "npm run server && electron .",
-    "dist:mac": "npm run server -- --all --platform=darwin && electron-builder --mac --arm64 --x64 --publish never && npm run compress:dmg",
+    "native": "node scripts/build-native.js",
+    "start": "npm run server && npm run native && electron .",
+    "dist:mac": "npm run server -- --all --platform=darwin && npm run native && electron-builder --mac --arm64 --x64 --publish never && npm run compress:dmg",
     "compress:dmg": "for f in dist/*.dmg; do hdiutil convert \"$f\" -quiet -format ULMO -o \"$f.lzma.dmg\" && mv \"$f.lzma.dmg\" \"$f\" || exit 1; done",
     "dist:linux": "npm run server -- --all --platform=linux && electron-builder --linux --arm64 --x64 --publish never",
     "dist:win": "npm run server -- --all --platform=win32 && electron-builder --win --x64 --publish never"
@@ -56,15 +57,27 @@
       "server-choice.js",
       "server-url.js",
       "native-text.js",
+      "secret-watcher.js",
+      "secret-approval.js",
+      "approval-window.js",
+      "touch-view.js",
+      "verify-person.js",
       "preload.cjs",
       "chooser/**/*",
       "tray/**/*",
+      "approval/**/*",
       "build/icon.png",
       "build/trayTemplate.png",
       "build/trayTemplate@2x.png",
       "package.json"
     ],
+    "asarUnpack": [
+      "native/*.node"
+    ],
     "mac": {
+      "files": [
+        "native/touch-id.node"
+      ],
       "category": "public.app-category.developer-tools",
       "icon": "build/icon.png",
       "target": [

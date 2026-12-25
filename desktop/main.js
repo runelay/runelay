@@ -24,10 +24,12 @@ import {
   Notification,
   nativeImage,
   nativeTheme,
+  powerMonitor,
   safeStorage,
   screen,
   session,
   shell,
+  systemPreferences,
   Tray,
 } from "electron";
 import { canStoreKey, createAgentKeyChecks, createConfirmGate, keyApproval, readKeyStatus } from "./agent-key.js";
@@ -41,11 +43,17 @@ import { createSkillSync, skillDirectories } from "./skills-sync.js";
 import { fetchExpectedHash, findUpdate, sha256File } from "./update.js";
 import { UPDATE_PUBLIC_KEY } from "./update-key.js";
 import { nativeText } from "./native-text.js";
+import { createApprovalWindow } from "./approval-window.js";
+import { cleanName, createSecretApproval } from "./secret-approval.js";
+import { createSecretWatcher, sessionCookie, streamUrl } from "./secret-watcher.js";
+import { loadTouchView } from "./touch-view.js";
+import { createPersonVerifier } from "./verify-person.js";
 
 const PREFERRED_PORT = 4312;
 const PORT_ATTEMPTS = 20;
 const PORT_PROBE_MS = 400;
 const originFor = (port) => `http://127.0.0.1:${port}`;
+const DESCRIBE_TIMEOUT_MS = 2_000;
 const HEALTH_TIMEOUT_MS = 20_000;
 const PROBE_TIMEOUT_MS = 6_000;
 const STOP_TIMEOUT_MS = 5_000;
@@ -128,6 +136,7 @@ let chooser = null;
 let config = null;
 let home = null;
 let activeOrigin = null;
+let connectedServer = null;
 let failurePromptOpen = false;
 let reconnectAttempt = 0;
 let reconnectTimer = null;
@@ -150,6 +159,9 @@ let panelHeight = 420;
 let panelPlacement = "below";
 let panelHiddenAt = 0;
 let panelSearch = null;
+let approvalWindow = null;
+let secretApproval = null;
+let secretWatcher = null;
 
 const SERVER = process.platform === "win32" ? "runelay-server.exe" : "runelay-server";
 
@@ -742,6 +754,7 @@ const stopServer = () =>
   });
 
 const relaunch = async () => {
+  stopSecretApprovals();
   await stopServer();
   app.relaunch();
   app.exit(0);
@@ -1425,8 +1438,11 @@ const createWindow = async (url) => {
   window.on("closed", () => {
     window = null;
     applyDock();
-    const others = BrowserWindow.getAllWindows().filter((entry) => entry !== panel && !entry.isDestroyed() && entry.isVisible());
-    if (panel && others.length === 0) notifyBackground();
+    const background = [panel, approvalWindow?.current()].filter(Boolean);
+    const others = BrowserWindow.getAllWindows().filter(
+      (entry) => !background.includes(entry) && !entry.isDestroyed() && entry.isVisible(),
+    );
+    if (background.length > 0 && others.length === 0) notifyBackground();
   });
   if (activeServer().kind !== "remote") return window.loadURL(url);
   window.webContents.on("did-fail-load", promptRemoteFailure);
@@ -1564,8 +1580,15 @@ const dockMenuItems = () =>
       ]
     : [];
 
+const approvalMenuItems = () => {
+  const count = secretApproval?.count() ?? 0;
+  if (count === 0) return [];
+  return [{ label: text().approval.menu(count), click: () => secretApproval?.open() }, { type: "separator" }];
+};
+
 const trayMenu = () =>
   Menu.buildFromTemplate([
+    ...approvalMenuItems(),
     { label: text().menu.openApp, click: () => showWindow() },
     { label: text().menu.checkUpdates, click: () => checkForUpdates(true) },
     ...restartItems(),
@@ -1937,6 +1960,137 @@ const registerPanelBridge = () => {
   );
 };
 
+const connectedServerName = () =>
+  connectedServer.kind === "local" ? null : cleanName((findServer(connectedServer.id) ?? connectedServer).name);
+
+const describeApproval = async (item, method) => {
+  const [locale, organizations] = await Promise.all([
+    panelLocale(),
+    panelRequest("/v1/organizations", { signal: AbortSignal.timeout(DESCRIBE_TIMEOUT_MS) }),
+  ]);
+  const copy = nativeText(locale).approval;
+  const single = Array.isArray(organizations.data) && organizations.data.length === 1;
+  return {
+    id: item.id,
+    locale: knownLocale(),
+    material: process.platform === "darwin" ? "native" : "solid",
+    method,
+    title: copy.title,
+    agent: item.agent ?? "",
+    sentence: copy.sentence(item.agent),
+    secret: item.secret ?? copy.unnamedSecret,
+    detail: [copy.meaning[item.approval], single ? null : item.organization, connectedServerName()].filter(Boolean).join(" · "),
+    labels: {
+      deny: copy.deny,
+      openPanel: copy.openPanel,
+      authorize: copy.authorize,
+      waiting: copy.waiting,
+      authorized: copy.authorized,
+    },
+    hints: copy.hints,
+    errors: copy.errors,
+  };
+};
+
+const readSessionCookie = async (origin) =>
+  sessionCookie(await session.defaultSession.cookies.get({ url: streamUrl(origin).replace(/^ws/, "http") }));
+
+const secretSessionChanged = (_event, cookie) => {
+  if (sessionCookie([cookie])) secretWatcher?.sessionChanged();
+};
+
+const wakeSecretWatcher = () => secretWatcher?.wake();
+
+const startSecretApprovals = () => {
+  if (secretWatcher) return;
+  const verifier = createPersonVerifier({
+    systemPreferences,
+    copy: () => text().approval,
+    touchView: loadTouchView({ log }),
+    touchSpot: () => approvalWindow?.touchSpot() ?? null,
+    windowHandle: () => approvalWindow?.handle() ?? null,
+  });
+  approvalWindow = createApprovalWindow({
+    BrowserWindow,
+    screen,
+    platform: process.platform,
+    webPreferences: securePreferences(appFile("approval", "preload.cjs")),
+    page: appFile("approval", "index.html"),
+    background: () => (nativeTheme.shouldUseDarkColors ? "#2c2c2e" : "#f4f4f5"),
+    onClosed: () => secretApproval?.dismiss(),
+  });
+  secretApproval = createSecretApproval({
+    view: approvalWindow,
+    person: {
+      method: verifier.method,
+      confirm: async (options) => {
+        if (options.method === "touchView") approvalWindow.takeKey();
+        approvalWindow.yieldTop(true);
+        try {
+          return await verifier.confirm(options);
+        } finally {
+          approvalWindow.yieldTop(false);
+        }
+      },
+    },
+    describe: describeApproval,
+    sendDecision: async (id, decision) =>
+      (await panelRequest(`/v1/secrets/requests/${encodeURIComponent(id)}/${decision}`, { method: "POST" })).status,
+    onCount: refreshTrayMenu,
+    log,
+  });
+  secretWatcher = createSecretWatcher({
+    origin: () => activeOrigin,
+    readCookie: readSessionCookie,
+    loadRequests: () => panelRequest("/v1/secrets/requests"),
+    onRequests: (items) => secretApproval.update(items),
+  });
+  session.defaultSession.cookies.on("changed", secretSessionChanged);
+  powerMonitor.on("resume", wakeSecretWatcher);
+  powerMonitor.on("unlock-screen", wakeSecretWatcher);
+  secretWatcher.start();
+};
+
+const stopSecretApprovals = () => {
+  if (!secretWatcher) return;
+  session.defaultSession.cookies.off("changed", secretSessionChanged);
+  powerMonitor.off("resume", wakeSecretWatcher);
+  powerMonitor.off("unlock-screen", wakeSecretWatcher);
+  secretWatcher.stop();
+  secretApproval.stop();
+  approvalWindow.close();
+};
+
+const approvalGuard = (handler) => (event, ...args) => {
+  if (!isFromWindow(event, approvalWindow?.current())) throw new Error("forbidden");
+  return handler(...args);
+};
+
+const registerApprovalBridge = () => {
+  ipcMain.handle(
+    "approval:rendered",
+    approvalGuard((id, height, mark) => approvalWindow.rendered(id, height, mark)),
+  );
+  ipcMain.handle(
+    "approval:decide",
+    approvalGuard((id, decision) => secretApproval.decide(id, decision)),
+  );
+  ipcMain.handle(
+    "approval:later",
+    approvalGuard((id) => {
+      secretApproval.dismiss(String(id));
+    }),
+  );
+  ipcMain.handle(
+    "approval:open-panel",
+    approvalGuard(async (id) => {
+      if (!secretApproval.isShown(id)) return;
+      secretApproval.dismiss(id);
+      await openPage(`/secrets/requests/${id}`);
+    }),
+  );
+};
+
 const popTrayMenu = () => tray.popUpContextMenu(trayMenu());
 
 const createTray = () => {
@@ -2226,10 +2380,12 @@ const fail = (message) => {
 };
 
 const openRemote = async (hidden) => {
-  home = activeServer().url;
+  connectedServer = activeServer();
+  home = connectedServer.url;
   activeOrigin = new URL(home).origin;
   createTray();
   startSkillSync();
+  startSecretApprovals();
   if (hidden && tray) return;
   await createWindow(home);
   await completeHandoff();
@@ -2258,8 +2414,10 @@ const openLocal = async (hidden) => {
   publishLocalUrl();
   home = localOrigin;
   activeOrigin = localOrigin;
+  connectedServer = LOCAL_SERVER;
   createTray();
   startSkillSync();
+  startSecretApprovals();
   const entry = await firstScreen(secrets);
   if (hidden) {
     pendingEntry = entry;
@@ -2368,6 +2526,7 @@ app.whenReady().then(async () => {
   registerBridge();
   registerPanelBridge();
   registerChooserBridge();
+  registerApprovalBridge();
   const stored = readConfig();
   config = stored ?? (await configFromLink()) ?? (await chooseServer());
   Menu.setApplicationMenu(buildMenu());
@@ -2394,6 +2553,7 @@ app.on("window-all-closed", () => {
 });
 
 app.on("before-quit", () => {
+  stopSecretApprovals();
   skillSync?.stop();
   unpublishLocalUrl();
   if (server) server.kill();
