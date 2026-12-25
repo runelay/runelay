@@ -50,7 +50,7 @@ import {
 import { hasLiveRequests } from "@/modules/secrets/repositories/secret-request.repository";
 import { notifySecretOwners } from "@/modules/secrets/services/secret-request-hub";
 import { requireEditableVault, requireVault } from "@/modules/secrets/services/secret-vault.service";
-import type { SecretFieldPair, SecretGrant } from "@/modules/secrets/types/secret.types";
+import type { SecretFieldPair, SecretGrant, SecretRowPatch } from "@/modules/secrets/types/secret.types";
 import { seal, unseal } from "@/shared/crypto";
 
 const contextOf = (organizationId: string, id: string) => ({ table: SECRET_TABLE, row: id, organizationId });
@@ -104,15 +104,18 @@ export const listSecrets = (
 
 const changedKeys = (current: string[], next: string[]) => [...new Set(current).symmetricDifference(new Set(next))];
 
+const findContent = <Content>(organizationId: string, id: string): Result<Content> => {
+  const sealed = findSealedSecret(organizationId, id);
+  if (sealed.error) return sealed;
+  return sealed.data === null ? fail("SECRET_NOT_FOUND") : unseal<Content>(sealed.data, contextOf(organizationId, id));
+};
+
 const mergeFields = (
   organizationId: string,
   id: string,
   patches: NonNullable<UpdateSecretInput["fields"]>,
-): Result<SecretFieldPair[]> => {
-  const sealed = findSealedSecret(organizationId, id);
-  if (sealed.error) return sealed;
-  if (sealed.data === null) return fail("SECRET_NOT_FOUND");
-  const stored = unseal<SecretFieldPair[]>(sealed.data, contextOf(organizationId, id));
+): Result<{ fields: SecretFieldPair[]; changed: boolean }> => {
+  const stored = findContent<SecretFieldPair[]>(organizationId, id);
   if (stored.error) return stored;
   const kept = new Map(stored.data);
   const fields: SecretFieldPair[] = [];
@@ -121,28 +124,34 @@ const mergeFields = (
     fields.push([name, value]);
   }
   const total = fields.reduce((length, [, value]) => length + value.length, 0);
-  return total > SECRET_FIELDS_TOTAL_MAX ? fail("INVALID_INPUT", SECRET_FIELDS_TOTAL_MESSAGE) : ok(fields);
+  if (total > SECRET_FIELDS_TOTAL_MAX) return fail("INVALID_INPUT", SECRET_FIELDS_TOTAL_MESSAGE);
+  const changed = fields.length !== kept.size || fields.some(([name, value]) => kept.get(name) !== value);
+  return ok({ fields, changed });
 };
 
 const contentPatch = (
   organizationId: string,
   current: SecretView,
   { value, fields }: UpdateSecretInput,
-): Result<{ sealed?: string; fieldNames?: string[] }> => {
+): Result<Pick<SecretRowPatch, "sealed" | "fieldNames" | "contentChanged">> => {
   const context = contextOf(organizationId, current.id);
-  if (value !== undefined)
-    return current.fieldNames ? fail("INVALID_INPUT", SECRET_VALUE_TYPE_MESSAGE) : ok({ sealed: seal(value, context) });
+  if (value !== undefined) {
+    if (current.fieldNames) return fail("INVALID_INPUT", SECRET_VALUE_TYPE_MESSAGE);
+    const stored = findContent<string>(organizationId, current.id);
+    return ok({ sealed: seal(value, context), contentChanged: stored.error !== null || stored.data !== value });
+  }
   if (!fields) return ok({});
   if (!current.fieldNames) return fail("INVALID_INPUT", SECRET_FIELDS_TYPE_MESSAGE);
   const merged = mergeFields(organizationId, current.id, fields);
   if (merged.error) return merged;
-  return ok({ sealed: seal(merged.data, context), fieldNames: merged.data.map(([name]) => name) });
+  const { fields: pairs, changed } = merged.data;
+  return ok({ sealed: seal(pairs, context), fieldNames: pairs.map(([name]) => name), contentChanged: changed });
 };
 
 export const createSecret = (
   organizationId: string,
   ownerId: string,
-  { name, type, value, fields, vaultId, apiKeyIds, approval }: CreateSecretInput,
+  { name, type, value, fields, vaultId, apiKeyIds, approval, receivedFrom }: CreateSecretInput,
 ): Result<SecretView> => {
   const editable = ensureEditableVault(organizationId, ownerId, vaultId);
   if (editable.error) return editable;
@@ -162,6 +171,7 @@ export const createSecret = (
     ownerId,
     apiKeyIds,
     approval,
+    receivedFrom,
   });
   return inserted.error ? inserted : getSecret(organizationId, ownerId, id);
 };

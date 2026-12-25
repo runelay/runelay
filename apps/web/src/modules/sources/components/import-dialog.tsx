@@ -53,6 +53,7 @@ export function ImportDialog({ open, onOpenChange }: ImportDialogProps) {
       <form onSubmit={submit} className="flex flex-col gap-4">
         <Textarea
           value={config}
+          autoFocus
           onChange={(event) => setConfig(event.target.value)}
           className="min-h-48 font-mono text-xs"
           required

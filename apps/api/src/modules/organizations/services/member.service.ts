@@ -22,7 +22,7 @@ import {
 import { accessOf, ensurePermission } from "@/modules/organizations/services/permission.service";
 import { assignableRole, unlockForRole, withinReach } from "@/modules/organizations/services/role.service";
 import type { InvitationRow, TeamActor } from "@/modules/organizations/types/team.types";
-import { dropUnreadableSecretRequests } from "@/modules/secrets/services/secret-request-cleanup.service";
+import { dropLostSecretAccess } from "@/modules/secrets/services/secret-access-cleanup.service";
 import { notifySecretOwner } from "@/modules/secrets/services/secret-request-hub";
 import { foldText } from "@/shared/utils/fold-text";
 
@@ -86,7 +86,7 @@ export const changeMemberRole = (
   if (unlocked.error) return unlocked;
   const updated = updateMemberRole(organizationId, memberId, role);
   if (updated.error) return updated;
-  const dropped = dropUnreadableSecretRequests(organizationId);
+  const dropped = dropLostSecretAccess(organizationId);
   return dropped.error ? dropped : ok({ ...member.data, role, roleName: assigned.data.name });
 };
 

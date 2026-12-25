@@ -1,6 +1,7 @@
 import { attemptSync, type MemberView, type OrganizationRole, ok, type Result } from "@runelay/shared";
 import { db } from "@/db/connection";
 import { roleNameColumn } from "@/modules/organizations/repositories/role.repository";
+import { deleteDeadShares } from "@/modules/shares/repositories/share.repository";
 import { SQL_NOW } from "@/shared/constants/sql.constants";
 
 const MEMBER_SELECT = `SELECT m.id, m.userId, u.name, u.email, u.image, m.role, ${roleNameColumn("m.role", "r.name")}, m.createdAt
@@ -100,6 +101,7 @@ export const deleteMemberRow = (organizationId: string, memberId: string, userId
         userId,
       );
       db.query("DELETE FROM member WHERE organizationId = ? AND id = ?").run(organizationId, memberId);
+      deleteDeadShares(organizationId);
       return null;
     }),
     "STORAGE_FAILED",

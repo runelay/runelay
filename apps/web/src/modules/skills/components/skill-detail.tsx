@@ -1,12 +1,17 @@
-import { ArrowLeft02Icon } from "@hugeicons/core-free-icons";
+import { ArrowLeft02Icon, Share08Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { SkillView } from "@runelay/shared";
 import { Link } from "@tanstack/react-router";
+import { useState } from "react";
+import { IconAction } from "@/components/ui/action/icon-action";
 import { MonogramTile } from "@/components/ui/display/monogram-tile";
 import { Switch } from "@/components/ui/form/switch";
 import { formatDate } from "@/lib/format";
 import { useT } from "@/lib/i18n";
+import { ShareContentDialog } from "@/modules/shares/components/share-content-dialog";
+import { useCanShare } from "@/modules/shares/hooks/use-can-share";
 import { useSkillToggle } from "@/modules/skills/hooks/use-skill-toggle";
+import { useCan } from "@/modules/teams/hooks/use-can";
 import { SkillBody } from "./skill-body";
 import { SkillFiles } from "./skill-files";
 import { SkillVisibilityRow } from "./skill-visibility-row";
@@ -17,6 +22,8 @@ interface SkillDetailProps {
 
 export function SkillDetail({ skill }: SkillDetailProps) {
   const t = useT();
+  const [sharing, setSharing] = useState(false);
+  const shareable = useCanShare(useCan("skills.write"));
   const toggle = useSkillToggle(skill.slug, skill.name);
 
   return (
@@ -37,8 +44,10 @@ export function SkillDetail({ skill }: SkillDetailProps) {
           <p className="text-[12px] text-muted-foreground/80">
             <span className="font-mono">{skill.slug}</span> ·{" "}
             {t("skills.detail.updatedAt", { date: formatDate(skill.updatedAt) })}
+            {skill.receivedFrom && ` · ${t("shares.receivedFrom", { host: skill.receivedFrom })}`}
           </p>
         </div>
+        {shareable && <IconAction icon={Share08Icon} label={t("shares.action")} onClick={() => setSharing(true)} />}
         <Switch
           checked={skill.enabled}
           disabled={toggle.isPending}
@@ -51,6 +60,16 @@ export function SkillDetail({ skill }: SkillDetailProps) {
       <SkillVisibilityRow skill={skill} />
       <SkillBody key={skill.updatedAt} skill={skill} />
       <SkillFiles slug={skill.slug} files={skill.files} />
+      {shareable && (
+        <ShareContentDialog
+          key={skill.slug}
+          kind="skill"
+          slug={skill.slug}
+          name={skill.name}
+          open={sharing}
+          onOpenChange={setSharing}
+        />
+      )}
     </div>
   );
 }

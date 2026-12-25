@@ -14,6 +14,7 @@ import { startSound } from "@/lib/sound";
 import { toast } from "@/lib/toast";
 import { meQuery } from "@/modules/auth/api/session.api";
 import { watchActiveOrganization } from "@/modules/organizations/utils/watch-active-organization";
+import { isSharePage } from "@/modules/shares/utils/is-share-page";
 import { routeTree } from "@/routeTree.gen";
 import "slot-text/style.css";
 import "@/styles.css";
@@ -52,7 +53,7 @@ if (window.runelayDesktop?.platform === "darwin") document.documentElement.datas
 
 const root = document.getElementById("root");
 if (root) {
-  void queryClient.prefetchQuery(meQuery);
+  if (!isSharePage(window.location.pathname)) void queryClient.prefetchQuery(meQuery);
   await loadDictionary(getLocale());
   createRoot(root).render(
     <StrictMode>

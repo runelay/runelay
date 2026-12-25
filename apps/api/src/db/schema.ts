@@ -400,4 +400,55 @@ export const MIGRATIONS = [
   "ALTER TABLE api_key_owners ADD COLUMN issued_by_key_id TEXT",
   "ALTER TABLE secret_requests ADD COLUMN destination_shared INTEGER",
   "ALTER TABLE cli_auth_requests ADD COLUMN api_key_id TEXT",
+  `CREATE TABLE user_secrets_next (
+    organization_id TEXT NOT NULL,
+    id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    sealed TEXT NOT NULL,
+    owner_id TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (${SQL_NOW}),
+    updated_at TEXT NOT NULL DEFAULT (${SQL_NOW}),
+    approval TEXT NOT NULL DEFAULT 'hour' CHECK (approval IN ('always', 'hour', 'never')),
+    vault_id TEXT,
+    type TEXT NOT NULL DEFAULT 'key' CHECK (type IN ('key', 'env', 'login', 'database', 'ssh', 'note', 'card')),
+    field_names TEXT,
+    received_from TEXT,
+    PRIMARY KEY (organization_id, id)
+  )`,
+  `INSERT INTO user_secrets_next
+     (organization_id, id, name, sealed, owner_id, created_at, updated_at, approval, vault_id, type, field_names)
+   SELECT organization_id, id, name, sealed, owner_id, created_at, updated_at, approval, vault_id, type, field_names
+   FROM user_secrets`,
+  "DROP TABLE user_secrets",
+  "ALTER TABLE user_secrets_next RENAME TO user_secrets",
+  `CREATE UNIQUE INDEX user_secrets_personal_name ON user_secrets (organization_id, owner_id, name)
+   WHERE vault_id IS NULL`,
+  `CREATE UNIQUE INDEX user_secrets_vault_name ON user_secrets (organization_id, vault_id, name)
+   WHERE vault_id IS NOT NULL`,
+  `CREATE TABLE IF NOT EXISTS item_shares (
+    organization_id TEXT NOT NULL,
+    id TEXT NOT NULL PRIMARY KEY,
+    kind TEXT NOT NULL CHECK (kind IN ('secret', 'memory', 'skill')),
+    item_id TEXT NOT NULL,
+    creator_id TEXT NOT NULL,
+    access_hash TEXT NOT NULL,
+    nonce TEXT NOT NULL,
+    one_time INTEGER NOT NULL CHECK (one_time IN (0, 1)),
+    outdated INTEGER NOT NULL DEFAULT 0 CHECK (outdated IN (0, 1)),
+    content_hash TEXT,
+    size INTEGER NOT NULL,
+    created_at TEXT NOT NULL,
+    expires_at TEXT,
+    opened_at TEXT,
+    ciphertext TEXT
+  )`,
+  "CREATE INDEX IF NOT EXISTS item_shares_item ON item_shares (organization_id, kind, item_id)",
+  `CREATE TABLE IF NOT EXISTS organization_share_settings (
+    organization_id TEXT NOT NULL PRIMARY KEY,
+    share_links INTEGER NOT NULL CHECK (share_links IN (0, 1))
+  )`,
+  "ALTER TABLE tool_calls ADD COLUMN shared_kind TEXT",
+  "ALTER TABLE tool_calls ADD COLUMN shared_id TEXT",
+  "ALTER TABLE memories ADD COLUMN received_from TEXT",
+  "ALTER TABLE skills ADD COLUMN received_from TEXT",
 ];

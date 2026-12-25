@@ -1,3 +1,5 @@
+import type { ShareKind } from "@runelay/shared";
+
 export interface TrackedItem {
   folderId: string | null;
   privateOwnerId: string | null;
@@ -10,6 +12,7 @@ export interface ToolCallRecord {
   source: string;
   tool: string;
   itemBefore?: TrackedItem | null;
+  sharedItem?: { kind: ShareKind; id: string; creatorId: string };
   ok: boolean;
   cached?: boolean;
   durationMs: number;

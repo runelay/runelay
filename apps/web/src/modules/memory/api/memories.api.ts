@@ -46,10 +46,12 @@ export const memoriesQuery = ({ query, type, pinned, visibility, folder }: Memor
     getNextPageParam: (page) => page.nextCursor,
   });
 
+export const fetchMemory = (slug: string) => api.get<MemoryView>(`/memories/${encodeURIComponent(slug)}`);
+
 export const memoryQuery = (slug: string) =>
   queryOptions({
     queryKey: ["memories", "detail", slug],
-    queryFn: () => api.get<MemoryView>(`/memories/${encodeURIComponent(slug)}`),
+    queryFn: () => fetchMemory(slug),
   });
 
 export const memoryVersionsQuery = (slug: string) =>

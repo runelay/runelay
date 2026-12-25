@@ -8,9 +8,10 @@ import { IconAction } from "./icon-action";
 interface CopyButtonProps {
   value: string;
   label?: string;
+  className?: string;
 }
 
-export function CopyButton({ value, label }: CopyButtonProps) {
+export function CopyButton({ value, label, className }: CopyButtonProps) {
   const t = useT();
   const [copied, setCopied] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -29,7 +30,7 @@ export function CopyButton({ value, label }: CopyButtonProps) {
       label={copied ? t("common.actions.copied") : (label ?? t("common.actions.copy"))}
       onClick={copy}
       cue={false}
-      className={cn(copied && "text-success not-disabled:hover:text-success")}
+      className={cn(className, copied && "text-success not-disabled:hover:text-success")}
     />
   );
 }

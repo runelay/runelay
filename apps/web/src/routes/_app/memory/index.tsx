@@ -26,6 +26,7 @@ import {
   MEMORY_GRAPH_FRAME,
   MEMORY_VIEWS,
 } from "@/modules/memory/constants/memory.constants";
+import { ImportLinkButton } from "@/modules/shares/components/import-link-button";
 import { VISIBILITY_VALUES } from "@/modules/teams/constants/teams.constants";
 import { useCan } from "@/modules/teams/hooks/use-can";
 
@@ -94,6 +95,7 @@ function MemoryPage() {
           { value: "graph", label: t("memory.view.graph"), icon: NeuralNetworkIcon },
         ]}
       />
+      {canWrite && <ImportLinkButton kind="memory" />}
       {canWrite && (
         <Button onClick={() => setCreating(true)} size={view === "graph" ? "default" : "sm"}>
           <HugeiconsIcon icon={Add01Icon} strokeWidth={1.8} />

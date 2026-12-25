@@ -57,6 +57,7 @@ export interface SecretView {
   apiKeyIds: string[];
   approval: SecretApproval;
   ownerId: string;
+  receivedFrom: string | null;
   createdAt: string;
   updatedAt: string;
 }

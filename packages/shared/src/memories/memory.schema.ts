@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { receivedFromSchema } from "../origin/received-from.schema";
 import { paginationSchema } from "../pagination/pagination.schema";
 import { visibilitySchema } from "../visibility/visibility.schema";
 import { MEMORY_BULK_LIMIT, memoryFolderIdSchema, memoryFolderNameSchema } from "./memory-folder.schema";
@@ -28,6 +29,14 @@ export const createMemorySchema = z.object({
   pinned: memoryFields.pinned.default(false),
   folderId: memoryFields.folderId.optional(),
   visibility: visibilitySchema.optional(),
+  receivedFrom: receivedFromSchema.optional(),
+});
+
+export const memoryPayloadSchema = z.object({
+  name: memoryFields.name,
+  description: memoryFields.description,
+  type: memoryFields.type,
+  body: memoryFields.body,
 });
 
 export const updateMemorySchema = z

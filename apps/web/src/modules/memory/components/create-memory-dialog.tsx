@@ -1,4 +1,10 @@
-import { createMemorySchema, type MemoryFolderView, type MemoryType, type Visibility } from "@runelay/shared";
+import {
+  type CreateMemoryInput,
+  createMemorySchema,
+  type MemoryFolderView,
+  type MemoryType,
+  type Visibility,
+} from "@runelay/shared";
 import { useMutation } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
@@ -13,8 +19,10 @@ import { toast } from "@/lib/toast";
 import { createMemory } from "@/modules/memory/api/memories.api";
 import { MEMORY_TYPE_OPTIONS } from "@/modules/memory/constants/memory.constants";
 import { useMemoryCache } from "@/modules/memory/hooks/use-memory-cache";
+import { createWithFreeSlug, isSlugTaken, memorySlug } from "@/modules/memory/utils/memory-slug";
 import { VisibilityControl } from "@/modules/teams/components/visibility-control";
 import { MemoryFolderPicker } from "./memory-folder-picker";
+import { MemorySlugLine } from "./memory-slug-line";
 
 interface CreateMemoryDialogProps {
   open: boolean;
@@ -24,7 +32,6 @@ interface CreateMemoryDialogProps {
 }
 
 const EMPTY_DRAFT = {
-  slug: "",
   name: "",
   description: "",
   type: "project" as MemoryType,
@@ -39,8 +46,10 @@ export function CreateMemoryDialog({ open, onOpenChange, folders, defaultFolderI
   const storeMemory = useMemoryCache();
   const initialDraft = { ...EMPTY_DRAFT, folderId: defaultFolderId };
   const [draft, setDraft] = useState(initialDraft);
+  const [customSlug, setCustomSlug] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
-  const parsed = createMemorySchema.safeParse(draft);
+  const slug = customSlug ?? (memorySlug(draft.name) || t("memory.create.fallbackSlug"));
+  const parsed = createMemorySchema.safeParse({ ...draft, slug });
   const issueFor = (field: keyof typeof EMPTY_DRAFT) => {
     const message =
       submitted && !parsed.success ? parsed.error.issues.find((issue) => issue.path[0] === field)?.message : undefined;
@@ -53,24 +62,35 @@ export function CreateMemoryDialog({ open, onOpenChange, folders, defaultFolderI
     onOpenChange(next);
     if (next) return;
     setDraft(initialDraft);
+    setCustomSlug(null);
+    create.reset();
     setSubmitted(false);
   };
 
   const create = useMutation({
-    mutationFn: createMemory,
+    mutationFn: ({ input, custom }: { input: CreateMemoryInput; custom: boolean }) =>
+      custom ? createMemory(input) : createWithFreeSlug(input, createMemory),
     onSuccess: (memory) => {
       storeMemory(memory);
       toast(translate("memory.create.created", { name: memory.name }));
       close(false);
       navigate({ to: "/memory/$slug", params: { slug: memory.slug } });
     },
-    onError: (error) => toast(translateError(error), "error"),
+    onError: (error, { custom }) => {
+      if (!custom || !isSlugTaken(error)) toast(translateError(error), "error");
+    },
   });
+
+  const slugTaken =
+    customSlug !== null &&
+    create.variables?.custom &&
+    create.variables.input.slug === customSlug &&
+    isSlugTaken(create.error);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
     setSubmitted(true);
-    if (parsed.success) create.mutate(parsed.data);
+    if (parsed.success) create.mutate({ input: parsed.data, custom: customSlug !== null });
   };
 
   return (
@@ -82,18 +102,16 @@ export function CreateMemoryDialog({ open, onOpenChange, folders, defaultFolderI
       contentClassName="sm:max-w-xl"
     >
       <form onSubmit={submit} className="flex flex-col gap-4">
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="flex flex-col gap-1">
           <Field label={t("memory.fields.name")} error={issueFor("name")}>
             <Input value={draft.name} onChange={(event) => set("name")(event.target.value)} autoFocus />
           </Field>
-          <Field label={t("memory.fields.slug")} hint={t("memory.fields.slugHint")} error={issueFor("slug")}>
-            <Input
-              value={draft.slug}
-              onChange={(event) => set("slug")(event.target.value)}
-              placeholder={t("memory.fields.slugPlaceholder")}
-              className="font-mono"
-            />
-          </Field>
+          <MemorySlugLine
+            slug={slug}
+            named={Boolean(draft.name.trim() || customSlug)}
+            error={slugTaken ? t("memory.create.slugTaken") : undefined}
+            onChange={setCustomSlug}
+          />
         </div>
         <Field
           label={t("memory.fields.description")}

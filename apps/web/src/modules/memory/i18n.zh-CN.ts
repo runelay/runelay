@@ -41,7 +41,6 @@ export const memoryMessages: MessagesShape<typeof ptBR> = {
     name: "名称",
     slug: "标识符",
     slugHint: "其他记忆以 [[identifier]] 的形式引用它。",
-    slugPlaceholder: "friday-deploy",
     description: "描述",
     descriptionHint: "一行即可。智能体会在打开前先读取它。",
     type: "类型",
@@ -49,6 +48,9 @@ export const memoryMessages: MessagesShape<typeof ptBR> = {
     bodyPlaceholder: "Markdown 格式。使用 [[another-memory]] 添加链接。",
   },
   create: {
+    editSlug: "编辑标识符",
+    fallbackSlug: "memory",
+    slugTaken: "已有使用此标识符的记忆。",
     title: "新建记忆",
     description: "组织内的所有智能体都会开始读取这条记忆。",
     submit: "创建记忆",

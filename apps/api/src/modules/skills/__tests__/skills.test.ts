@@ -110,7 +110,7 @@ describe("skills routes", () => {
   test("exports several skills with file contents in one call", async () => {
     const response = await call("/v1/skills/export", {
       method: "POST",
-      bearer: ownerKey,
+      cookie: owner.cookie,
       json: { slugs: ["deploy:prod", "bare", "missing"] },
     });
     const { data } = await body<SkillExportView[]>(response);

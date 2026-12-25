@@ -7,7 +7,10 @@
   "exports": {
     ".": "./src/index.ts",
     "./importers": "./src/importers/parse-client-config.ts",
-    "./frontmatter": "./src/skills/frontmatter.ts"
+    "./frontmatter": "./src/skills/frontmatter.ts",
+    "./share-crypto": "./src/shares/share-crypto.ts",
+    "./share-import": "./src/shares/share-import.ts",
+    "./share-review": "./src/shares/share-review.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"

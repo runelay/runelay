@@ -9,7 +9,8 @@ const HIDDEN_LINK = `EXISTS (
       AND m.slug = source_context.slug AND NOT ${memoryVisibleTo("m")}
   ) OR EXISTS (
     SELECT 1 FROM skills k WHERE source_context.kind = 'skill' AND k.organization_id = source_context.organization_id
-      AND k.slug = source_context.slug AND k.owner_user_id IS NOT NULL AND k.owner_user_id IS NOT ?
+      AND k.slug = source_context.slug
+      AND ((k.owner_user_id IS NOT NULL AND k.owner_user_id IS NOT ?) OR (? AND k.enabled = 0))
   )`;
 
 const BULK_LINK_MINIMUM = 50;
@@ -19,13 +20,14 @@ const visibleKeys = (
   organizationId: string,
   keys: string[],
   viewerId: string | null,
+  condition = "",
 ) => {
   const column = table === "sources" ? "name" : "slug";
   const visible = table === "memories" ? memoryVisibleTo : visibleTo;
   return db
     .query<{ key: string }, [string, string, string | null]>(
       `SELECT t.${column} AS key FROM ${table} t
-       WHERE t.organization_id = ? AND t.${column} IN (SELECT value FROM json_each(?)) AND ${visible("t")}`,
+       WHERE t.organization_id = ? AND t.${column} IN (SELECT value FROM json_each(?)) AND ${visible("t")} ${condition}`,
     )
     .all(organizationId, JSON.stringify(keys), viewerId)
     .map(({ key }) => key);
@@ -35,12 +37,19 @@ export const linkSourceContext = (
   organizationId: string,
   { names, memories, skills, mode }: BulkSourceContextInput,
   viewerId: string | null,
+  onlyEnabled: boolean,
 ): Result<number> =>
   attemptSync(
     db.transaction(() => {
       const sources = visibleKeys("sources", organizationId, names, viewerId);
       const memorySlugs = visibleKeys("memories", organizationId, memories, viewerId);
-      const skillSlugs = visibleKeys("skills", organizationId, skills, viewerId);
+      const skillSlugs = visibleKeys(
+        "skills",
+        organizationId,
+        skills,
+        viewerId,
+        onlyEnabled ? "AND t.enabled = 1" : "",
+      );
       const linkTotal = sources.length * (memorySlugs.length + skillSlugs.length);
       if (mode === "add" && linkTotal >= BULK_LINK_MINIMUM) {
         const insertAll = db.query(
@@ -66,7 +75,7 @@ export const linkSourceContext = (
         "DELETE FROM source_context WHERE organization_id = ? AND source_name = ? AND kind = ? AND slug = ?",
       );
       for (const source of sources) {
-        if (mode === "replace") clear.run(organizationId, source, viewerId, viewerId);
+        if (mode === "replace") clear.run(organizationId, source, viewerId, viewerId, onlyEnabled);
         for (const [kind, slug] of links) (mode === "remove" ? remove : insert).run(organizationId, source, kind, slug);
       }
       return sources.length;

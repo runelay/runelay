@@ -1,15 +1,14 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
-import { createSecretSchema, updateSecretSchema } from "@runelay/shared";
-import { fieldDraft, fieldIssue, fieldLabelKey, fieldPayload, initialFields, skippedFields } from "../secret-fields";
+import { createSecretSchema, type SecretView, updateSecretSchema } from "@runelay/shared";
+import { fieldDraft, fieldIssue, fieldLabelKey, fieldPayload, initialFields, issueField } from "../secret-fields";
 import { finalSecretName, typedSecretName } from "../secret-name";
 
 describe("secret fields", () => {
   test("a stored field without a new value is sent by name only", () => {
     const fields = [fieldDraft("HOST", "", true), fieldDraft("TOKEN", "new", true), fieldDraft("EXTRA", "")];
-    expect(fieldPayload(fields)).toEqual([{ name: "HOST" }, { name: "TOKEN", value: "new" }]);
-    expect(skippedFields(fields)).toBe(1);
-    expect(updateSecretSchema.safeParse({ fields: fieldPayload(fields) }).success).toBe(true);
+    expect(fieldPayload(fields, "login")).toEqual([{ name: "HOST" }, { name: "TOKEN", value: "new" }]);
+    expect(updateSecretSchema.safeParse({ fields: fieldPayload(fields, "login") }).success).toBe(true);
   });
 
   test("labels only the known fields of logins and databases, and sends the raw names", () => {
@@ -19,7 +18,27 @@ describe("secret fields", () => {
     expect(fieldLabelKey("env", "password")).toBeUndefined();
     expect(fieldLabelKey("login", "constructor")).toBeUndefined();
     const fields = initialFields("login").map((field) => ({ ...field, value: "x" }));
-    expect(fieldPayload(fields).map(({ name }) => name)).toEqual(["username", "password"]);
+    expect(fieldPayload(fields, "login").map(({ name }) => name)).toEqual(["username", "password"]);
+  });
+
+  test("editing offers the preset fields that were never saved and keeps the extra ones", () => {
+    const secret = { fieldNames: ["pin", "username"] } as SecretView;
+    expect(initialFields("login", secret).map(({ name, stored, preset }) => [name, stored, preset])).toEqual([
+      ["username", true, true],
+      ["password", false, true],
+      ["pin", true, undefined],
+    ]);
+    expect(fieldPayload(initialFields("login", secret), "login")).toEqual([{ name: "username" }, { name: "pin" }]);
+    expect(initialFields("env")).toHaveLength(1);
+  });
+
+  test("points to the field that has the problem", () => {
+    const fields = [fieldDraft("A", "x"), fieldDraft("", "y"), fieldDraft("A", "z"), fieldDraft("1B", "w")];
+    const keys = fields.map(({ key }) => key);
+    expect(issueField(fields, "name")).toBe(keys[1]);
+    expect(issueField(fields, "duplicate")).toBe(keys[2]);
+    expect(issueField(fields, "none")).toBe(keys[0]);
+    expect(issueField(fields, "total")).toBeUndefined();
   });
 
   test("names what is wrong before the request", () => {

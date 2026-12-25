@@ -1,5 +1,5 @@
 import { ArrowDown01Icon } from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import { type ReactNode, useState } from "react";
 import { buttonVariants } from "@/components/ui/action/button";
 import { DropdownMenu } from "@/components/ui/overlay/dropdown-menu";
@@ -24,7 +24,9 @@ interface SelectProps<T extends string> {
   leading?: ReactNode;
   align?: "start" | "center" | "end";
   disabled?: boolean;
+  indicator?: IconSvgElement;
   className?: string;
+  menuClassName?: string;
 }
 
 const TRIGGER = {
@@ -44,7 +46,9 @@ export function Select<T extends string>({
   leading,
   align = "start",
   disabled = false,
+  indicator = ArrowDown01Icon,
   className,
+  menuClassName,
 }: SelectProps<T>) {
   const [open, setOpen] = useState(false);
   const selected = options.find((option) => option.value === value);
@@ -57,6 +61,7 @@ export function Select<T extends string>({
       className={cn(
         "max-h-(--radix-dropdown-menu-content-available-height) overflow-y-auto overscroll-contain",
         variant === "field" ? "w-(--radix-dropdown-menu-trigger-width)" : "w-60",
+        menuClassName,
       )}
       trigger={
         <button
@@ -73,7 +78,7 @@ export function Select<T extends string>({
             {selected?.label ?? placeholder}
           </span>
           <HugeiconsIcon
-            icon={ArrowDown01Icon}
+            icon={indicator}
             size={14}
             strokeWidth={1.8}
             className={cn("shrink-0 transition-transform duration-200", open && "rotate-180")}
@@ -95,7 +100,9 @@ export function Select<T extends string>({
             <span className="flex min-w-0 flex-col">
               <span className="truncate">{option.label}</span>
               {option.description && (
-                <span className="truncate text-[12px] font-normal text-muted-foreground">{option.description}</span>
+                <span className="text-[12px] font-normal whitespace-normal text-pretty text-muted-foreground">
+                  {option.description}
+                </span>
               )}
             </span>
           </span>

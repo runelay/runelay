@@ -50,17 +50,17 @@ const changeLists = (
   }
 };
 
-const errorText = (error: Error) =>
-  error instanceof ApiError && error.code === "ALREADY_EXISTS"
-    ? translate("secrets.form.nameTaken")
-    : translateError(error);
+export const isNameTaken = (error: unknown) => error instanceof ApiError && error.code === "ALREADY_EXISTS";
+
+const errorText = (error: Error) => (isNameTaken(error) ? translate("secrets.form.nameTaken") : translateError(error));
 
 export const useSecretActions = (secretId = "new") => {
   const queryClient = useQueryClient();
   const shared = { mutationKey: WRITE_KEY, scope: { id: `secret:${secretId}` }, gcTime: 0 };
 
-  const rollback = (error: Error, _input: unknown, previous: Snapshot | undefined) => {
+  const rollback = (error: Error, change: SecretView | SecretChange, previous: Snapshot | undefined) => {
     for (const [key, data] of previous ?? []) queryClient.setQueryData(key, data);
+    if (isNameTaken(error) && "input" in change && change.input.name) return;
     toast(errorText(error), "error");
   };
 
@@ -81,7 +81,9 @@ export const useSecretActions = (secretId = "new") => {
       );
       toast(translate("secrets.form.created"));
     },
-    onError: (error) => toast(errorText(error), "error"),
+    onError: (error) => {
+      if (!isNameTaken(error)) toast(errorText(error), "error");
+    },
     onSettled: refresh,
   });
 

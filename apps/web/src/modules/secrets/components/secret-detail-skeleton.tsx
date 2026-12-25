@@ -1,3 +1,5 @@
+import { canShare } from "@runelay/shared/share-crypto";
+import { ButtonBone } from "@/components/ui/display/button-bone";
 import { IconBone } from "@/components/ui/display/icon-bone";
 import { Skeleton } from "@/components/ui/display/skeleton";
 import { SkeletonScreen } from "@/components/ui/display/skeleton-screen";
@@ -19,6 +21,7 @@ export function SecretDetailSkeleton() {
         subtitle={<TextBone className="w-24" />}
         actions={
           <div className="flex shrink-0 items-center gap-0.5">
+            {canShare() && <ButtonBone label={t("shares.action")} className="mr-1 max-sm:hidden" />}
             <Skeleton className="h-11 w-11 rounded-lg sm:h-8 sm:w-19" />
             <IconBone className={ACTION} />
           </div>

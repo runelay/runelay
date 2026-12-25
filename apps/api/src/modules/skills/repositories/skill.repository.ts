@@ -21,6 +21,7 @@ import {
 import { env } from "@/config/env";
 import { db } from "@/db/connection";
 import { releasePrivateCalls } from "@/modules/activity/repositories/activity.repository";
+import { deleteDeadShares } from "@/modules/shares/repositories/share.repository";
 import { SKILL_LIST_COLUMNS } from "@/modules/skills/constants/skill.constants";
 import type { SkillContent, SkillDetailRow, SkillListRow, StoredSkillRow } from "@/modules/skills/types/skill.types";
 import { QUOTA_MESSAGES } from "@/shared/constants/quota.constants";
@@ -96,6 +97,7 @@ export const listSkills = (
   organizationId: string,
   { query, enabled, visibility, cursor, limit }: ListSkillsInput,
   viewerId: string | null = null,
+  onlyEnabled = false,
 ): Result<Page<SkillListItemView>> => {
   const match = query ? toFtsQuery(query, "AND") : null;
   const params: SQLQueryBindings[] = match ? [organizationId, match, viewerId] : [organizationId, viewerId];
@@ -106,6 +108,7 @@ export const listSkills = (
     ? ["s.organization_id = ?", "skills_fts MATCH ?", visibleTo("s")]
     : ["s.organization_id = ?", visibleTo("s")];
   if (visibility) conditions.push(visibility === "shared" ? "s.owner_user_id IS NULL" : "s.owner_user_id IS NOT NULL");
+  if (onlyEnabled) conditions.push("s.enabled = 1");
   if (enabled !== undefined) {
     conditions.push("s.enabled = ?");
     params.push(enabled ? 1 : 0);
@@ -135,7 +138,7 @@ export const findSkill = (organizationId: string, slug: string, viewerId: string
     () =>
       db
         .query<SkillDetailRow, [string, string, string | null]>(
-          `SELECT ${SKILL_LIST_COLUMNS}, s.body, s.created_at AS createdAt,
+          `SELECT ${SKILL_LIST_COLUMNS}, s.body, s.received_from AS receivedFrom, s.created_at AS createdAt,
              (SELECT json_group_array(json_object('path', path, 'size', size)) FROM (
                SELECT path, size FROM skill_files WHERE organization_id = s.organization_id AND skill_slug = s.slug
                ORDER BY path)) AS files
@@ -157,13 +160,15 @@ export const exportSkills = (
   organizationId: string,
   slugs: string[],
   viewerId: string | null = null,
+  onlyEnabled = false,
 ): Result<SkillExportView[]> =>
   attemptSync(() => {
     const placeholders = slugs.map(() => "?").join(", ");
     const rows = db
-      .query<Omit<SkillDetailRow, "files">, SQLQueryBindings[]>(
+      .query<Omit<SkillDetailRow, "files" | "receivedFrom">, SQLQueryBindings[]>(
         `SELECT ${SKILL_LIST_COLUMNS}, s.body, s.created_at AS createdAt
          FROM skills s WHERE s.organization_id = ? AND s.slug IN (${placeholders}) AND ${visibleTo("s")}
+           ${onlyEnabled ? "AND s.enabled = 1" : ""}
          ORDER BY s.slug`,
       )
       .all(organizationId, ...slugs, viewerId);
@@ -215,6 +220,31 @@ export const skillExists = (organizationId: string, slug: string, viewerId: stri
   return row.error ? row : ok(row.data !== null);
 };
 
+export const isSkillDisabled = (
+  organizationId: string,
+  slug: string,
+  viewerId: string | null = null,
+): Result<boolean> =>
+  attemptSync(
+    () =>
+      db
+        .query(`SELECT 1 FROM skills WHERE organization_id = ? AND slug = ? AND enabled = 0 AND ${visibleTo("skills")}`)
+        .get(organizationId, slug, viewerId) !== null,
+    "STORAGE_FAILED",
+  );
+
+export const listDisabledSlugs = (organizationId: string): Result<Set<string>> =>
+  attemptSync(
+    () =>
+      new Set(
+        db
+          .query<{ slug: string }, [string]>("SELECT slug FROM skills WHERE organization_id = ? AND enabled = 0")
+          .all(organizationId)
+          .map(({ slug }) => slug),
+      ),
+    "STORAGE_FAILED",
+  );
+
 export const upsertSkillFile = (
   organizationId: string,
   slug: string,
@@ -253,11 +283,20 @@ export const insertSkill = (
     db.transaction(() => {
       const inserted = db
         .query(
-          `INSERT INTO skills (organization_id, slug, name, description, body, enabled, owner_user_id)
-           VALUES (?, ?, ?, ?, ?, ?, ?)
+          `INSERT INTO skills (organization_id, slug, name, description, body, enabled, owner_user_id, received_from)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)
            ON CONFLICT(organization_id, slug) DO NOTHING`,
         )
-        .run(organizationId, input.slug, input.name, input.description, input.body, input.enabled ? 1 : 0, ownerId);
+        .run(
+          organizationId,
+          input.slug,
+          input.name,
+          input.description,
+          input.body,
+          input.enabled ? 1 : 0,
+          ownerId,
+          input.receivedFrom ?? null,
+        );
       if (!inserted.changes) return false;
       replaceFiles(organizationId, input.slug, input.files);
       syncSearch(organizationId, input, false);
@@ -304,6 +343,7 @@ export const updateSkillRow = (
       if (owner === null) releasePrivateCalls(organizationId, "skills", [slug], viewerId);
       if (input.files) replaceFiles(organizationId, slug, input.files);
       syncSearch(organizationId, updated);
+      if (owner !== undefined) deleteDeadShares(organizationId);
       return true;
     }),
     "STORAGE_FAILED",
@@ -329,6 +369,7 @@ export const deleteSkillRow = (organizationId: string, slug: string, viewerId: s
         organizationId,
         slug,
       );
+      deleteDeadShares(organizationId);
       return removed.changes;
     }),
     "STORAGE_FAILED",
@@ -341,6 +382,7 @@ export const upsertSkills = (
   organizationId: string,
   skills: ImportedSkillInput[],
   viewerId: string | null = null,
+  onlyEnabled = false,
 ): Result<ImportResultView> =>
   attemptSync(
     db.transaction(() => {
@@ -362,7 +404,8 @@ export const upsertSkills = (
       const unchanged: string[] = [];
       for (const skill of skills) {
         const current = stored.get(organizationId, skill.slug);
-        if (current?.ownerId && current.ownerId !== viewerId) {
+        const isLocked = onlyEnabled && current?.enabled === 0;
+        if (isLocked || (current?.ownerId && current.ownerId !== viewerId)) {
           skipped.push(skill.slug);
           continue;
         }

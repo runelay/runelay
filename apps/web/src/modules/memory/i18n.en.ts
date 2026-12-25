@@ -41,7 +41,6 @@ export const memoryMessages: MessagesShape<typeof ptBR> = {
     name: "Name",
     slug: "Identifier",
     slugHint: "Other memories cite it as [[identifier]].",
-    slugPlaceholder: "friday-deploy",
     description: "Description",
     descriptionHint: "One line. It's what the agent reads before opening it.",
     type: "Type",
@@ -49,6 +48,9 @@ export const memoryMessages: MessagesShape<typeof ptBR> = {
     bodyPlaceholder: "Markdown. Use [[another-memory]] to link.",
   },
   create: {
+    editSlug: "Edit identifier",
+    fallbackSlug: "memory",
+    slugTaken: "A memory with this identifier already exists.",
     title: "New memory",
     description: "Every agent in the organization starts reading this memory.",
     submit: "Create memory",

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { pushedAtSchema } from "../memories/memory.schema";
+import { receivedFromSchema } from "../origin/received-from.schema";
 import { paginationSchema } from "../pagination/pagination.schema";
 import { visibilitySchema } from "../visibility/visibility.schema";
 
@@ -72,6 +73,19 @@ export const createSkillSchema = z.object({
   enabled: skillFields.enabled.default(true),
   files: skillFields.files.default([]),
   visibility: visibilitySchema.optional(),
+  receivedFrom: receivedFromSchema.optional(),
+});
+
+const sameFileKey = (path: string) => foldPath(path).toLowerCase();
+
+export const skillPayloadSchema = z.object({
+  name: skillFields.name,
+  description: skillFields.description,
+  body: skillFields.body,
+  files: skillFields.files.refine(
+    (files) => new Set(files.map(({ path }) => sameFileKey(path))).size === files.length,
+    "Dois arquivos têm o mesmo caminho",
+  ),
 });
 
 export const updateSkillSchema = z

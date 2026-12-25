@@ -51,7 +51,7 @@ import {
 import type { MemberAccess, ResolvedRole, RoleRow } from "@/modules/organizations/types/role.types";
 import { requireUnlock } from "@/modules/protection/services/unlock.service";
 import type { SessionCaller } from "@/modules/protection/types/protection.types";
-import { dropUnreadableSecretRequests } from "@/modules/secrets/services/secret-request-cleanup.service";
+import { dropLostSecretAccess } from "@/modules/secrets/services/secret-access-cleanup.service";
 
 const toView = ({ id, name, icon, color, permissions }: RoleRow, memberCount: number): RoleView => ({
   id,
@@ -205,7 +205,9 @@ export const updateRole = async (
     color: input.color ?? current.data.color,
     permissions,
   });
-  return updated.error ? updated : findRoleView(organizationId, id);
+  if (updated.error) return updated;
+  const dropped = dropLostSecretAccess(organizationId);
+  return dropped.error ? dropped : findRoleView(organizationId, id);
 };
 
 export const deleteRole = (organizationId: string, actor: SessionCaller, id: string): Result<{ deleted: true }> => {
@@ -227,6 +229,6 @@ export const deleteRole = (organizationId: string, actor: SessionCaller, id: str
   if (unlocked.error) return unlocked;
   const deleted = deleteRoleRow(organizationId, id);
   if (deleted.error) return deleted;
-  const dropped = dropUnreadableSecretRequests(organizationId);
+  const dropped = dropLostSecretAccess(organizationId);
   return dropped.error ? dropped : ok({ deleted: true as const });
 };

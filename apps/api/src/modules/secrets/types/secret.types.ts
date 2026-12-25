@@ -92,11 +92,13 @@ export interface NewSecretRow {
   ownerId: string;
   apiKeyIds: string[];
   approval: SecretApproval;
+  receivedFrom?: string;
 }
 
 export interface SecretRowPatch {
   name?: string;
   sealed?: string;
+  contentChanged?: boolean;
   fieldNames?: string[] | null;
   approval?: SecretApproval;
   apiKeyIds?: string[];

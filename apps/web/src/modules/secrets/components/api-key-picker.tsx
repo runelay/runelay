@@ -1,4 +1,4 @@
-import { ArrowDown01Icon } from "@hugeicons/core-free-icons";
+import { UnfoldMoreIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { type ReactNode, useId, useState } from "react";
@@ -9,6 +9,7 @@ import { Popover } from "@/components/ui/overlay/popover";
 import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { ownApiKeysQuery } from "@/modules/api-keys/api/api-keys.api";
+import { ROW_SELECT } from "@/modules/secrets/constants/secret.constants";
 
 export interface PickedApiKey {
   id: string;
@@ -22,7 +23,6 @@ interface ApiKeyPickerProps {
 }
 
 const PLACEHOLDERS = [0, 1, 2, 3];
-const SUMMARY_NAMES = 2;
 
 export function ApiKeyPicker({ value, onToggle, trigger }: ApiKeyPickerProps) {
   const t = useT();
@@ -32,12 +32,13 @@ export function ApiKeyPicker({ value, onToggle, trigger }: ApiKeyPickerProps) {
   const list = useQuery({ ...ownApiKeysQuery(query), enabled: open, placeholderData: keepPreviousData });
   const items = list.data ?? [];
   const label = (name: string | null) => name ?? t("secrets.form.unnamedKey");
-  const names = value
-    .slice(0, SUMMARY_NAMES)
-    .map(({ name }) => label(name))
-    .join(", ");
-  const rest = value.length - SUMMARY_NAMES;
-  const summary = rest > 0 ? `${names} ${t("secrets.form.keysMore", { count: rest })}` : names;
+  const [single] = value;
+  const summary =
+    value.length === 1 && single
+      ? label(single.name)
+      : value.length === 0
+        ? t("secrets.detail.noReaders")
+        : t.plural("secrets.form.agentCount", value.length);
 
   const changeOpen = (next: boolean) => {
     setOpen(next);
@@ -48,24 +49,22 @@ export function ApiKeyPicker({ value, onToggle, trigger }: ApiKeyPickerProps) {
     <Popover
       open={open}
       onOpenChange={changeOpen}
-      align={trigger ? "end" : "start"}
-      className={cn("flex flex-col gap-1.5", trigger ? "w-72" : "w-(--radix-popover-trigger-width)")}
+      align="end"
+      className="flex w-72 flex-col gap-1.5"
       trigger={
         trigger ?? (
           <button
             type="button"
-            aria-label={t("secrets.form.keys")}
+            aria-label={`${t("secrets.form.keys")}: ${summary}`}
             data-sound="tap"
-            className="flex h-11 w-full min-w-0 items-center justify-between sm:h-9 gap-2 rounded-md bg-muted/60 px-3 text-left text-base outline-none transition-[color,background-color,box-shadow] duration-200 ease-[cubic-bezier(0.2,0,0,1)] hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/30 md:text-sm dark:bg-input/40 dark:hover:bg-input/60"
+            className={ROW_SELECT}
           >
-            <span className={cn("truncate", value.length === 0 && "text-muted-foreground")}>
-              {value.length === 0 ? t("secrets.form.noKeySelected") : summary}
-            </span>
+            <span className="truncate">{summary}</span>
             <HugeiconsIcon
-              icon={ArrowDown01Icon}
+              icon={UnfoldMoreIcon}
               size={14}
               strokeWidth={1.8}
-              className={cn("shrink-0 transition-transform duration-200", open && "rotate-180")}
+              className="shrink-0 text-muted-foreground"
             />
           </button>
         )

@@ -114,7 +114,7 @@ describe("search_tools context", () => {
     expect(views.map((view) => view.name)).toEqual(["remote"]);
     expect(views[0]?.context).toEqual({
       memories: ["remote-rules", "teammate-tips"],
-      skills: ["old-flow", "remote-flow"],
+      skills: ["remote-flow"],
     });
   });
 

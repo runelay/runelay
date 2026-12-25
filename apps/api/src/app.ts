@@ -25,16 +25,18 @@ import { protectionRoutes } from "@/modules/protection/routes/protection.routes"
 import { secretRequestsRoutes } from "@/modules/secrets/routes/secret-requests.routes";
 import { secretVaultsRoutes } from "@/modules/secrets/routes/secret-vaults.routes";
 import { secretsRoutes } from "@/modules/secrets/routes/secrets.routes";
+import { itemSharesRoutes, shareSettingsRoutes, sharesRoutes } from "@/modules/shares/routes/shares.routes";
 import { skillsRoutes } from "@/modules/skills/routes/skills.routes";
 import { sourcesRoutes } from "@/modules/sources/routes/sources.routes";
 import { systemRoutes } from "@/modules/system/routes/system.routes";
-import { AUTH_PATH_PREFIX, SIGN_IN_PATH } from "@/shared/constants/edge.constants";
+import { AUTH_PATH_PREFIX, SHARE_PAGE_PREFIX, SIGN_IN_PATH } from "@/shared/constants/edge.constants";
 import { respondError } from "@/shared/http";
 import { accessLog } from "@/shared/middlewares/access-log";
 import { requestBodyLimit } from "@/shared/middlewares/body-limit";
 import { credentialJsonOnly, loginLockout } from "@/shared/middlewares/login-lockout";
+import { noStore } from "@/shared/middlewares/no-store";
 import { publicRateLimit } from "@/shared/middlewares/rate-limit";
-import { securityHeaders } from "@/shared/middlewares/security-headers";
+import { securityHeaders, sharePage } from "@/shared/middlewares/security-headers";
 import { describeError } from "@/shared/utils/safe-error";
 
 const v1 = new Hono()
@@ -52,16 +54,21 @@ const v1 = new Hono()
   .route("/cli", cliRoutes)
   .route("/oauth", oauthRoutes)
   .route("/google", googleFilesRoutes)
+  .route("/memories", itemSharesRoutes("memory"))
   .route("/memories", memoriesRoutes)
   .route("/memory-folders", memoryFoldersRoutes)
+  .route("/skills", itemSharesRoutes("skill"))
   .route("/skills", skillsRoutes)
   .route("/secrets/requests", secretRequestsRoutes)
   .route("/secrets/vaults", secretVaultsRoutes)
+  .route("/secrets", itemSharesRoutes("secret"))
   .route("/secrets", secretsRoutes)
+  .route("/shares", sharesRoutes)
   .route("/protection", protectionRoutes)
   .route("/policies", policiesRoutes)
   .route("/approvals", approvalsRoutes)
   .route("/settings/agents", agentSettingsRoutes)
+  .route("/settings/sharing", shareSettingsRoutes)
   .route("/context", contextRoutes)
   .route("/activity", activityRoutes)
   .route("/onboarding", onboardingRoutes)
@@ -85,6 +92,7 @@ export const app = new Hono()
     if (c.res.ok && !c.res.headers.get("content-type")?.startsWith("text/html"))
       c.header("Cache-Control", "public, max-age=31536000, immutable");
   })
+  .use(`${SHARE_PAGE_PREFIX}*`, noStore, sharePage)
   .use("*", serveStatic({ root: env.WEB_DIST }))
   .get("*", serveStatic({ root: env.WEB_DIST, path: "index.html" }))
   .notFound((c) => respondError(c, "NOT_FOUND"))

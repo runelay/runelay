@@ -14,6 +14,7 @@ import {
 } from "@/modules/memory-folders/constants/memory-folder.constants";
 import type { MemoryFolderRow, MemoryFolderViewRow } from "@/modules/memory-folders/types/memory-folder.types";
 import { effectiveRoleIds, folderVisibleTo } from "@/modules/memory-folders/utils/folder-access";
+import { deleteDeadShares } from "@/modules/shares/repositories/share.repository";
 import { SQL_NOW } from "@/shared/constants/sql.constants";
 
 const toView = ({ roleIds, ...row }: MemoryFolderViewRow): MemoryFolderView => ({
@@ -136,6 +137,7 @@ export const updateFolderRow = (
       organizationId,
       id,
     );
+    if (parentId !== undefined) deleteDeadShares(organizationId);
     return null;
   }, "STORAGE_FAILED");
 
@@ -144,6 +146,7 @@ export const updateFolderRoles = (organizationId: string, id: string, roleIds: s
     db.query(
       `UPDATE memory_folders SET role_ids = ?, updated_at = ${SQL_NOW} WHERE organization_id = ? AND id = ?`,
     ).run(roleIds && JSON.stringify(roleIds), organizationId, id);
+    deleteDeadShares(organizationId);
     return null;
   }, "STORAGE_FAILED");
 
@@ -188,6 +191,7 @@ export const deleteFolderRow = (
         id,
       );
       db.query("DELETE FROM memory_folders WHERE organization_id = ? AND id = ?").run(organizationId, id);
+      deleteDeadShares(organizationId);
       return true;
     }),
     "STORAGE_FAILED",

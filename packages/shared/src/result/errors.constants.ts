@@ -23,6 +23,7 @@ export const ERROR_CATALOG = {
   SECRET_NOT_FOUND: { status: 404, message: "Segredo não encontrado." },
   SECRET_VAULT_NOT_FOUND: { status: 404, message: "Cofre não encontrado." },
   SKILL_NOT_FOUND: { status: 404, message: "Habilidade não encontrada." },
+  SKILL_DISABLED: { status: 403, message: "Esta habilidade está desligada." },
   SKILL_FILE_NOT_FOUND: { status: 404, message: "Arquivo da habilidade não encontrado." },
   CATALOG_ITEM_NOT_FOUND: { status: 404, message: "Conector não está no catálogo." },
   ALREADY_EXISTS: { status: 409, message: "Já existe um item com esse identificador." },
@@ -77,6 +78,13 @@ export const ERROR_CATALOG = {
     status: 403,
     message:
       "Agentes não podem mudar políticas nem decidir aprovações nesta organização. Uma pessoa libera no painel, em Configurações > Políticas.",
+  },
+  SHARE_UNAVAILABLE: { status: 404, message: "Este link não está mais disponível." },
+  SHARE_LINKS_DISABLED: { status: 403, message: "Links de compartilhamento estão desligados nesta organização." },
+  SHARE_UNREACHABLE: { status: 502, message: "Não deu para abrir este link a partir do seu servidor." },
+  SHARE_LIMIT_REACHED: {
+    status: 409,
+    message: "Este segredo já tem 20 links ativos. Cancele um para criar outro.",
   },
   CONFLICT: { status: 409, message: "Este pedido já foi decidido ou expirou." },
 } as const satisfies Record<string, { status: number; message: string }>;

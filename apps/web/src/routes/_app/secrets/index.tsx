@@ -1,4 +1,5 @@
 import { PERSONAL_VAULT, SECRET_TYPES, type SecretView } from "@runelay/shared";
+import { canShare } from "@runelay/shared/share-crypto";
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
@@ -7,6 +8,7 @@ import { RouteError } from "@/components/ui/display/route-error";
 import { useT } from "@/lib/i18n";
 import { type RawSearch, searchEnum, searchString, searchValidator } from "@/lib/search-params";
 import { ownApiKeysQuery } from "@/modules/api-keys/api/api-keys.api";
+import { protectionQuery } from "@/modules/protection/api/protection.api";
 import { secretVaultsQuery } from "@/modules/secrets/api/secret-vaults.api";
 import { secretsQuery } from "@/modules/secrets/api/secrets.api";
 import { SecretCreateDialog } from "@/modules/secrets/components/secret-create-dialog";
@@ -19,6 +21,8 @@ import { SecretTypeTile } from "@/modules/secrets/components/secret-type-tile";
 import { SecretVaultTile } from "@/modules/secrets/components/secret-vault-tile";
 import { SecretsSkeleton } from "@/modules/secrets/components/secrets-skeleton";
 import { vaultParam } from "@/modules/secrets/utils/secret-cache";
+import { shareSettingsQuery } from "@/modules/shares/api/shares.api";
+import { ImportLinkDialog } from "@/modules/shares/components/import-link-dialog";
 
 const validateSearch = searchValidator((search: RawSearch) => ({
   vault: searchString(search.vault),
@@ -33,6 +37,8 @@ export const Route = createFileRoute("/_app/secrets/")({
   loader: ({ context: { queryClient }, deps }) => {
     void queryClient.prefetchQuery(secretVaultsQuery);
     void queryClient.prefetchQuery(ownApiKeysQuery());
+    void queryClient.prefetchQuery(shareSettingsQuery);
+    void queryClient.prefetchQuery(protectionQuery);
     void queryClient.prefetchInfiniteQuery(secretsQuery(deps));
   },
   pendingComponent: SecretsSkeleton,
@@ -45,6 +51,7 @@ function SecretsPage() {
   const navigate = useNavigate({ from: Route.fullPath });
   const { item, ...filter } = Route.useSearch();
   const [creating, setCreating] = useState(false);
+  const [importing, setImporting] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const { data: vaultsView } = useQuery(secretVaultsQuery);
   const list = useInfiniteQuery({
@@ -148,7 +155,16 @@ function SecretsPage() {
         vaultId={vault?.level === "edit" ? vault.id : null}
         vaults={vaults}
         onCreated={showCreated}
+        onImport={
+          canShare()
+            ? () => {
+                setCreating(false);
+                setImporting(true);
+              }
+            : undefined
+        }
       />
+      <ImportLinkDialog kind="secret" open={importing} onOpenChange={setImporting} />
     </div>
   );
 }

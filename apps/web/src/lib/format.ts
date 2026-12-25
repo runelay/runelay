@@ -38,6 +38,12 @@ const bytesFormat = formatters((locale) => new Intl.NumberFormat(locale, { maxim
 const listFormat = formatters((locale) => new Intl.ListFormat(locale, { type: "conjunction" }));
 const relativeFormat = formatters((locale) => new Intl.RelativeTimeFormat(locale, { numeric: "auto", style: "short" }));
 
+const unitFormats = {
+  minute: formatters((locale) => new Intl.NumberFormat(locale, { style: "unit", unit: "minute", unitDisplay: "long" })),
+  hour: formatters((locale) => new Intl.NumberFormat(locale, { style: "unit", unit: "hour", unitDisplay: "long" })),
+  day: formatters((locale) => new Intl.NumberFormat(locale, { style: "unit", unit: "day", unitDisplay: "long" })),
+};
+
 const RELATIVE_UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
   ["day", 86_400_000],
   ["hour", 3_600_000],
@@ -70,6 +76,13 @@ export const formatRelative = (value: string) => {
   const elapsed = new Date(value).getTime() - Date.now();
   const unit = RELATIVE_UNITS.find(([, size]) => Math.abs(elapsed) >= size);
   return unit ? relativeFormat().format(Math.round(elapsed / unit[1]), unit[0]) : relativeFormat().format(0, "second");
+};
+
+export const formatRemaining = (until: string, now = Date.now()) => {
+  const minutes = Math.max(1, Math.ceil((Date.parse(until) - now) / 60_000));
+  const hours = Math.round(minutes / 60);
+  if (minutes < 60) return unitFormats.minute().format(minutes);
+  return hours < 24 ? unitFormats.hour().format(hours) : unitFormats.day().format(Math.round(hours / 24));
 };
 
 export const formatBytes = (size: number) => {

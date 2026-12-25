@@ -38,9 +38,8 @@ import { searchTools } from "@/modules/gateway/services/search.service";
 import { callTrackedTool } from "@/modules/gateway/services/tool-call.service";
 import type { GatewayCaller } from "@/modules/gateway/types/gateway.types";
 import { findMemory, writeMemory } from "@/modules/memories/services/memory.service";
-import { findSkill, findSkillFile, writeSkill, writeSkillFile } from "@/modules/skills/services/skill.service";
-import { listSourceViews } from "@/modules/sources/services/source.service";
-import { redactView } from "@/modules/sources/utils/redact-config";
+import { writeSkill, writeSkillFile } from "@/modules/skills/services/skill.service";
+import { listAgentSources } from "@/modules/sources/services/agent-source-view.service";
 
 const READ_ONLY = { readOnlyHint: true, openWorldHint: false } as const;
 
@@ -115,8 +114,7 @@ export const createGatewayServer = (caller: GatewayCaller, signal?: AbortSignal)
     { description: TOOL_DESCRIPTIONS.listConnections, inputSchema: {}, annotations: READ_ONLY },
     () =>
       track(RESERVED_SOURCES.runelay, "list_connections", () => {
-        const views = listSourceViews(organizationId, undefined, viewerId);
-        return toToolResponse(views.error ? views : ok(views.data.map(redactView)));
+        return toToolResponse(listAgentSources(organizationId, viewerId));
       }),
   );
 
@@ -222,7 +220,7 @@ export const createGatewayServer = (caller: GatewayCaller, signal?: AbortSignal)
   server.registerTool(
     "read_skill",
     { description: TOOL_DESCRIPTIONS.readSkill, inputSchema: { slug: skillSlugSchema }, annotations: READ_ONLY },
-    ({ slug }) => track(RESERVED_SOURCES.skills, slug, () => toToolResponse(findSkill(organizationId, slug, viewerId))),
+    async (input) => toToolResponse(await methods.read_skill(input)),
   );
 
   server.registerTool(
@@ -232,8 +230,7 @@ export const createGatewayServer = (caller: GatewayCaller, signal?: AbortSignal)
       inputSchema: { slug: skillSlugSchema, path: z.string().min(1) },
       annotations: READ_ONLY,
     },
-    ({ slug, path }) =>
-      track(RESERVED_SOURCES.skills, slug, () => toToolResponse(findSkillFile(organizationId, slug, path, viewerId))),
+    async (input) => toToolResponse(await methods.read_skill_file(input)),
   );
 
   server.registerTool(

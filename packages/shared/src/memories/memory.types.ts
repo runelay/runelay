@@ -61,6 +61,7 @@ export interface MemoryView extends MemoryListItemView {
   links: string[];
   backlinks: string[];
   brokenLinks: string[];
+  receivedFrom: string | null;
   createdAt: string;
 }
 

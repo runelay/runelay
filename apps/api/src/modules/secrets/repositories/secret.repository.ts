@@ -20,6 +20,7 @@ import type {
   SecretViewRow,
 } from "@/modules/secrets/types/secret.types";
 import { readableBy } from "@/modules/secrets/utils/secret-access";
+import { deleteDeadShares } from "@/modules/shares/repositories/share.repository";
 import { SQL_NOW } from "@/shared/constants/sql.constants";
 import { likePattern } from "@/shared/utils/like-pattern";
 
@@ -154,13 +155,14 @@ export const countOrganizationKeys = (organizationId: string, apiKeyIds: string[
 
 export const insertSecret = (
   organizationId: string,
-  { id, name, type, sealed, fieldNames, vaultId, ownerId, apiKeyIds, approval }: NewSecretRow,
+  { id, name, type, sealed, fieldNames, vaultId, ownerId, apiKeyIds, approval, receivedFrom }: NewSecretRow,
 ): Result<null> =>
   attemptSync(
     db.transaction(() => {
       db.query(
-        `INSERT INTO user_secrets (organization_id, id, name, type, sealed, field_names, vault_id, owner_id, approval)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO user_secrets (organization_id, id, name, type, sealed, field_names, vault_id, owner_id, approval,
+           received_from)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       ).run(
         organizationId,
         id,
@@ -171,6 +173,7 @@ export const insertSecret = (
         vaultId,
         ownerId,
         approval,
+        receivedFrom ?? null,
       );
       insertGrants(organizationId, id, apiKeyIds);
       return null;
@@ -182,7 +185,7 @@ export const updateSecretRow = (
   organizationId: string,
   viewerId: string,
   id: string,
-  { name, sealed, fieldNames, approval, apiKeyIds, move, touch, drop }: SecretRowPatch,
+  { name, sealed, contentChanged, fieldNames, approval, apiKeyIds, move, touch, drop }: SecretRowPatch,
 ): Result<string[]> =>
   attemptSync(
     db.transaction(() => {
@@ -206,6 +209,11 @@ export const updateSecretRow = (
           organizationId,
           id,
         );
+      if (contentChanged)
+        db.query(
+          "UPDATE item_shares SET outdated = 1 WHERE organization_id = ? AND kind = 'secret' AND item_id = ?",
+        ).run(organizationId, id);
+      if (move) deleteDeadShares(organizationId);
       if (apiKeyIds) replaceOwnGrants(organizationId, viewerId, id, apiKeyIds);
       if (move) deleteUnreadableGrants(organizationId, id);
       return dropLiveRequests(organizationId, id, drop === "all" ? null : drop);
@@ -218,6 +226,7 @@ export const deleteSecretRow = (organizationId: string, id: string): Result<stri
     db.transaction(() => {
       db.query("DELETE FROM user_secrets WHERE organization_id = ? AND id = ?").run(organizationId, id);
       db.query("DELETE FROM user_secret_grants WHERE organization_id = ? AND secret_id = ?").run(organizationId, id);
+      deleteDeadShares(organizationId);
       return deleteSecretRequests(organizationId, id);
     }),
     "STORAGE_FAILED",

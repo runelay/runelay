@@ -17,7 +17,10 @@ import { AgentGovernanceSetting } from "@/modules/policies/components/agent-gove
 import { PoliciesSkeleton } from "@/modules/policies/components/policies-skeleton";
 import { PolicyDialog } from "@/modules/policies/components/policy-dialog";
 import { PolicyList } from "@/modules/policies/components/policy-list";
+import { SecretBox } from "@/modules/secrets/components/secret-box";
 import { agentSettingsQuery } from "@/modules/settings/api/agent-settings.api";
+import { shareSettingsQuery } from "@/modules/shares/api/shares.api";
+import { ShareLinksSetting } from "@/modules/shares/components/share-links-setting";
 import { useCan } from "@/modules/teams/hooks/use-can";
 
 const TABS = ["rules", "requests"] as const;
@@ -38,6 +41,7 @@ export const Route = createFileRoute("/_app/settings/policies")({
     return Promise.all([
       context.queryClient.ensureQueryData(policiesQuery),
       context.queryClient.prefetchQuery(agentSettingsQuery),
+      context.queryClient.prefetchQuery(shareSettingsQuery),
     ]);
   },
   pendingComponent: PoliciesSkeleton,
@@ -67,7 +71,10 @@ function PoliciesPage() {
       title={t("policies.title")}
       description={showsRules ? t("policies.description") : t("approvals.description")}
     >
-      <AgentGovernanceSetting />
+      <SecretBox>
+        <AgentGovernanceSetting />
+        <ShareLinksSetting />
+      </SecretBox>
       <div className="flex min-h-11 items-center justify-between gap-3 sm:min-h-9">
         {showsRules && (
           <SegmentedControl

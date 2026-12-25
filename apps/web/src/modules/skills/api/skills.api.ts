@@ -1,6 +1,8 @@
 import type {
+  CreateSkillInput,
   GithubSkillCandidate,
   Page,
+  SkillExportView,
   SkillFileView,
   SkillInstallView,
   SkillListItemView,
@@ -41,6 +43,13 @@ export const skillFileQuery = (slug: string, path: string) =>
     queryKey: ["skills", "file", slug, path],
     queryFn: () => api.get<SkillFileView>(`/skills/${encodeURIComponent(slug)}/files?${new URLSearchParams({ path })}`),
   });
+
+export const exportSkill = async (slug: string) => {
+  const [skill] = await api.post<SkillExportView[]>("/skills/export", { slugs: [slug] });
+  return skill;
+};
+
+export const createSkill = (input: CreateSkillInput) => api.post<SkillView>("/skills", input);
 
 export const updateSkill = (slug: string, input: UpdateSkillInput) =>
   api.patch<SkillView>(`/skills/${encodeURIComponent(slug)}`, input);

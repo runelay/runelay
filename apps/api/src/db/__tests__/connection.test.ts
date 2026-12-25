@@ -103,3 +103,31 @@ test("existing custom roles receive connections.write once", async () => {
   ]);
   module.db.close();
 });
+
+test("secrets keep every column, index and rule when the card type arrives", async () => {
+  const dir = freshDir();
+  const version = MIGRATIONS.findIndex((sql) => sql.startsWith("CREATE TABLE user_secrets_next"));
+  const old = new Database(join(dir, DATABASE_FILE), { create: true });
+  for (const sql of MIGRATIONS.slice(0, version)) old.run(sql);
+  old.run(`PRAGMA user_version = ${version}`);
+  const insert = old.query(
+    `INSERT INTO user_secrets (organization_id, id, name, sealed, owner_id, created_at, updated_at, approval, vault_id,
+       type, field_names) VALUES ('org', ?, ?, ?, 'ana', '2026-01-01', '2026-02-02', ?, ?, ?, ?)`,
+  );
+  insert.run("one", "token", "v2:a", "never", null, "key", null);
+  insert.run("two", "token", "v2:b", "always", "vault", "login", '["username"]');
+  const columns = "id, name, sealed, owner_id, created_at, updated_at, approval, vault_id, type, field_names";
+  const before = old.query(`SELECT ${columns} FROM user_secrets ORDER BY id`).all();
+  old.close();
+  env.RUNELAY_DATA = dir;
+  const { db } = await loadConnection("secrets-card-type");
+  expect(db.query(`SELECT ${columns} FROM user_secrets ORDER BY id`).all()).toEqual(before);
+  const add = db.query(
+    "INSERT INTO user_secrets (organization_id, id, name, sealed, owner_id, vault_id, type) VALUES ('org', ?, ?, 'x', 'ana', ?, ?)",
+  );
+  add.run("three", "card", null, "card");
+  expect(() => add.run("four", "token", null, "key")).toThrow("UNIQUE");
+  expect(() => add.run("five", "token", "vault", "key")).toThrow("UNIQUE");
+  expect(() => add.run("six", "other", null, "unknown")).toThrow("CHECK");
+  db.close();
+});

@@ -11,7 +11,7 @@ import {
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { m, useReducedMotion } from "motion/react";
-import { type FormEvent, useId, useState } from "react";
+import { type DragEvent, type FormEvent, useId, useRef, useState } from "react";
 import { PanelSkillsIcon } from "@/components/layout/panel-icons";
 import { Button } from "@/components/ui/action/button";
 import { IconAction } from "@/components/ui/action/icon-action";
@@ -23,8 +23,11 @@ import { Input } from "@/components/ui/form/input";
 import { Dialog } from "@/components/ui/overlay/dialog";
 import { ApiError } from "@/lib/api-client";
 import { translateError, useT } from "@/lib/i18n";
+import { SENSITIVE_CLASS } from "@/lib/sensitive";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import { ImportLinkDialog } from "@/modules/shares/components/import-link-dialog";
+import { readShareLink } from "@/modules/shares/utils/read-share-link";
 import { discoverGithubSkills, installGithubSkills, skillQuery, uploadSkill } from "@/modules/skills/api/skills.api";
 import { SkillCandidateList } from "@/modules/skills/components/skill-candidate-list";
 import { VisibilityControl } from "@/modules/teams/components/visibility-control";
@@ -43,10 +46,11 @@ const PANEL_MOTION = {
 export function AddSkillDialog() {
   const t = useT();
   const formId = useId();
+  const linkRef = useRef<HTMLInputElement>(null);
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
-  const [mode, setMode] = useState<"file" | "link">("file");
+  const [mode, setMode] = useState<"file" | "link">("link");
   const [dragging, setDragging] = useState(false);
   const reducedMotion = useReducedMotion();
   const [source, setSource] = useState("");
@@ -54,6 +58,7 @@ export function AddSkillDialog() {
   const [done, setDone] = useState(0);
   const [file, setFile] = useState<File | null>(null);
   const [fileError, setFileError] = useState(false);
+  const [shareLink, setShareLink] = useState<string | null>(null);
   const [visibility, setVisibility] = useState<Visibility>("shared");
 
   const discover = useMutation({
@@ -65,7 +70,7 @@ export function AddSkillDialog() {
 
   const finish = () => {
     setOpen(false);
-    setMode("file");
+    setMode("link");
     setSource("");
     setSelected(NONE_SELECTED);
     setFile(null);
@@ -140,6 +145,7 @@ export function AddSkillDialog() {
       .filter(({ path }) => !existing.has(path))
       .map(({ path, code, message }) => [path, translateError(new ApiError(appError(code, message)))]),
   );
+  const shown = dragging ? "file" : mode;
   const ready = mode === "file" ? file !== null : candidates.length > 0;
   const count = mode === "file" ? 1 : paths.length;
   const installError = mode === "file" ? upload.error : installMany.error;
@@ -147,7 +153,12 @@ export function AddSkillDialog() {
     upload.reset();
     installMany.reset();
   };
+  const openShared = (link: string) => {
+    finish();
+    setShareLink(link);
+  };
   const search = () => {
+    if (readShareLink(source)) return openShared(source.trim());
     setSelected(NONE_SELECTED);
     resetInstall();
     discover.mutate(source.trim());
@@ -160,6 +171,22 @@ export function AddSkillDialog() {
     if (invalid) return;
     setFile(next);
     resetInstall();
+  };
+
+  const dragOver = (event: DragEvent) => {
+    if (!open || !event.dataTransfer.types.includes("Files")) return;
+    event.preventDefault();
+    if (!busy) setDragging(true);
+  };
+
+  const drop = (event: DragEvent) => {
+    setDragging(false);
+    if (!open || !event.dataTransfer.types.includes("Files")) return;
+    event.preventDefault();
+    const [next] = event.dataTransfer.files;
+    if (!next || busy) return;
+    setMode("file");
+    chooseFile(next);
   };
 
   const submit = (event: FormEvent) => {
@@ -175,193 +202,214 @@ export function AddSkillDialog() {
   };
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={setOpen}
-      title={t("skills.add.action")}
-      description={t("skills.add.description")}
-      icon={PanelSkillsIcon}
-      contentClassName="sm:max-w-[30rem] sm:p-6"
-      bodyClassName={cn("sm:-mx-6 sm:px-6", !ready && "sm:-mb-6 sm:pb-6")}
-      footer={
-        ready && (
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
-            <div className="flex shrink-0 flex-col gap-1.5">
-              <span className="text-[13px] font-medium">{t("teams.visibility.label")}</span>
-              <VisibilityControl value={visibility} onChange={setVisibility} />
-            </div>
-            <Button
-              type="submit"
-              form={formId}
-              loading={installing}
-              disabled={!count || discover.isPending}
-              className="w-full sm:ml-auto sm:w-auto"
-              loadingText={
-                mode === "link" && count > GITHUB_INSTALL_BATCH
-                  ? t("skills.add.progress", { done, total: count })
-                  : t("skills.add.installing")
-              }
-            >
-              {count ? t.plural("skills.add.submit", count) : t("skills.add.action")}
-            </Button>
-          </div>
-        )
-      }
-      overlayClassName="bg-background/65 backdrop-blur-[3px]"
-      trigger={
-        <Button size="sm">
-          <HugeiconsIcon icon={Add01Icon} strokeWidth={1.8} />
-          {t("skills.add.action")}
-        </Button>
-      }
+    <section
+      aria-label={t("skills.add.action")}
+      className="contents"
+      onDragOver={dragOver}
+      onDragLeave={(event) => !event.relatedTarget && setDragging(false)}
+      onDrop={drop}
     >
-      <form id={formId} onSubmit={submit} className="flex flex-col gap-4">
-        <SegmentedControl
-          fullWidth
-          label={t("skills.add.method")}
-          value={mode}
-          onChange={(next) => {
-            if (busy || next === mode) return;
-            setMode(next);
-            setFileError(false);
-            resetInstall();
-          }}
-          options={[
-            { value: "file", label: t("skills.add.fileTab"), icon: File01Icon },
-            { value: "link", label: t("skills.add.linkTab"), icon: Link01Icon },
-          ]}
-        />
-        {mode === "file" ? (
-          file ? (
-            <div className="flex items-center gap-3 rounded-xl bg-muted/65 p-3">
-              <GlassTile icon={File01Icon} color="gray" size="md" />
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-[13px] font-medium">{file.name}</p>
-                <p className="mt-0.5 text-xs text-muted-foreground">{Math.max(1, Math.ceil(file.size / 1000))} KB</p>
+      <Dialog
+        open={open}
+        onOpenChange={(next) => {
+          if (next && !file) setMode("link");
+          setOpen(next);
+        }}
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          const panel = event.currentTarget instanceof HTMLElement ? event.currentTarget : null;
+          (linkRef.current ?? panel)?.focus();
+        }}
+        title={t("skills.add.action")}
+        description={t("skills.add.description")}
+        icon={PanelSkillsIcon}
+        contentClassName="sm:max-w-[30rem] sm:p-6"
+        bodyClassName={cn("sm:-mx-6 sm:px-6", !ready && "sm:-mb-6 sm:pb-6")}
+        footer={
+          ready && (
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
+              <div className="flex shrink-0 flex-col gap-1.5">
+                <span className="text-[13px] font-medium">{t("teams.visibility.label")}</span>
+                <VisibilityControl value={visibility} onChange={setVisibility} />
               </div>
-              <IconAction
-                type="button"
-                icon={Cancel01Icon}
-                label={t("skills.add.removeFile")}
-                disabled={busy}
-                onClick={() => {
-                  setFile(null);
-                  setFileError(false);
-                  resetInstall();
-                }}
-              />
-            </div>
-          ) : (
-            <label
-              className={cn(
-                "flex min-h-44 cursor-pointer flex-col items-center justify-center gap-3 rounded-xl bg-muted/45 px-4 py-5 text-center ring-1 ring-border/80 ring-inset transition-[background-color,box-shadow] duration-200 hover:bg-muted/65 focus-within:ring-2 focus-within:ring-ring/30",
-                dragging && "bg-primary/10 ring-2 ring-primary/50",
-              )}
-              onDragOver={(event) => {
-                event.preventDefault();
-                if (!busy && event.dataTransfer.types.includes("Files")) setDragging(true);
-              }}
-              onDragLeave={(event) => {
-                if (event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)) return;
-                setDragging(false);
-              }}
-              onDrop={(event) => {
-                event.preventDefault();
-                setDragging(false);
-                const next = event.dataTransfer.files[0];
-                if (next) chooseFile(next);
-              }}
-            >
-              <input
-                type="file"
-                accept=".md,.markdown,.txt"
-                className="sr-only"
-                disabled={busy}
-                onChange={(event) => {
-                  const next = event.target.files?.[0];
-                  if (next) chooseFile(next);
-                  event.target.value = "";
-                }}
-              />
-              <m.span
-                className="flex text-muted-foreground"
-                animate={{ scale: dragging ? 1.1 : 1, y: dragging ? -2 : 0 }}
-                transition={reducedMotion ? UI_REDUCED_MOTION : UI_SPRING}
+              <Button
+                type="submit"
+                form={formId}
+                loading={installing}
+                disabled={!count || discover.isPending}
+                className="w-full sm:ml-auto sm:w-auto"
+                loadingText={
+                  mode === "link" && count > GITHUB_INSTALL_BATCH
+                    ? t("skills.add.progress", { done, total: count })
+                    : t("skills.add.installing")
+                }
               >
-                <HugeiconsIcon icon={Upload04Icon} size={24} strokeWidth={1.8} aria-hidden />
-              </m.span>
-              <span className="flex flex-col gap-1">
-                <span className="text-sm font-medium">{t(dragging ? "skills.add.dropNow" : "skills.add.upload")}</span>
-                <span className="text-xs text-muted-foreground">{t("skills.add.uploadHint")}</span>
-              </span>
-            </label>
+                {count ? t.plural("skills.add.submit", count) : t("skills.add.action")}
+              </Button>
+            </div>
           )
-        ) : (
-          <>
-            <div className="flex items-end gap-2">
-              <Field label={t("skills.add.source")} className="min-w-0 flex-1">
-                <Input
-                  value={source}
-                  spellCheck={false}
-                  autoComplete="off"
-                  maxLength={500}
-                  placeholder="https://github.com/owner/repo"
-                  className="h-10 rounded-lg"
+        }
+        overlayClassName="bg-background/65 backdrop-blur-[3px]"
+        trigger={
+          <Button size="sm">
+            <HugeiconsIcon icon={Add01Icon} strokeWidth={1.8} />
+            {t("skills.add.action")}
+          </Button>
+        }
+      >
+        <form id={formId} onSubmit={submit} className="flex flex-col gap-4">
+          <SegmentedControl
+            fullWidth
+            label={t("skills.add.method")}
+            value={shown}
+            onChange={(next) => {
+              if (busy || next === mode) return;
+              setMode(next);
+              setFileError(false);
+              resetInstall();
+            }}
+            options={[
+              { value: "link", label: t("skills.add.linkTab"), icon: Link01Icon },
+              { value: "file", label: t("skills.add.fileTab"), icon: File01Icon },
+            ]}
+          />
+          {shown === "file" ? (
+            file ? (
+              <div className="flex h-17 items-center gap-3 rounded-xl bg-foreground/[0.04] px-3">
+                <GlassTile icon={File01Icon} color="gray" size="md" />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[13px] font-medium">{file.name}</p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">{Math.max(1, Math.ceil(file.size / 1000))} KB</p>
+                </div>
+                <IconAction
+                  type="button"
+                  icon={Cancel01Icon}
+                  label={t("skills.add.removeFile")}
                   disabled={busy}
-                  onChange={(event) => {
-                    setSource(event.target.value);
-                    setSelected(NONE_SELECTED);
-                    discover.reset();
+                  onClick={() => {
+                    setFile(null);
+                    setFileError(false);
                     resetInstall();
                   }}
                 />
-              </Field>
-              <Button
-                type="button"
-                size="lg"
-                variant={candidates.length ? "glass" : "default"}
-                className="px-3 sm:px-4"
-                disabled={!source.trim() || installing}
-                loading={discover.isPending}
-                onClick={search}
+              </div>
+            ) : (
+              <label
+                className={cn(
+                  "flex h-17 cursor-pointer items-center gap-3.5 rounded-xl bg-foreground/[0.04] px-4 transition-[background-color,box-shadow] duration-200 hover:bg-foreground/[0.07] focus-within:ring-2 focus-within:ring-ring/30",
+                  dragging && "bg-primary/10 ring-2 ring-primary/50",
+                )}
               >
-                {t("skills.add.discover")}
-              </Button>
-            </div>
-            {discover.error && (
-              <p role="alert" className="text-[13px] text-destructive">
-                {translateError(discover.error)}
-              </p>
-            )}
-            {candidates.length ? (
-              <m.div {...PANEL_MOTION} transition={reducedMotion ? UI_REDUCED_MOTION : UI_SPRING}>
-                <SkillCandidateList
-                  candidates={candidates}
-                  selected={selected}
-                  existing={existing}
-                  failures={failures}
-                  disabled={installing}
-                  onChange={setSelected}
+                <input
+                  type="file"
+                  accept=".md,.markdown,.txt"
+                  className="sr-only"
+                  disabled={busy}
+                  onChange={(event) => {
+                    const next = event.target.files?.[0];
+                    if (next) chooseFile(next);
+                    event.target.value = "";
+                  }}
                 />
-              </m.div>
-            ) : discover.data ? (
-              <p role="status" className="text-[13px] text-muted-foreground">
-                {t("skills.add.empty")}
-              </p>
-            ) : null}
-          </>
-        )}
-        {mode === "file" && fileError && (
-          <p role="alert" className="text-[13px] text-destructive">
-            {t("skills.add.invalidFile")}
-          </p>
-        )}
-        {installError && (
-          <p role="alert" className="text-[13px] text-destructive">
-            {translateError(installError)}
-          </p>
-        )}
-      </form>
-    </Dialog>
+                <m.span
+                  className="flex shrink-0 text-muted-foreground"
+                  animate={{ scale: dragging ? 1.1 : 1, y: dragging ? -2 : 0 }}
+                  transition={reducedMotion ? UI_REDUCED_MOTION : UI_SPRING}
+                >
+                  <HugeiconsIcon icon={Upload04Icon} size={24} strokeWidth={1.8} aria-hidden />
+                </m.span>
+                <span className="flex min-w-0 flex-col gap-0.5">
+                  <span className="text-sm font-medium">
+                    {t(dragging ? "skills.add.dropNow" : "skills.add.upload")}
+                  </span>
+                  <span className="text-xs text-muted-foreground">{t("skills.add.uploadHint")}</span>
+                </span>
+              </label>
+            )
+          ) : (
+            <>
+              <div className="flex h-17 items-end gap-2">
+                <Field label={t("skills.add.source")} className="min-w-0 flex-1">
+                  <Input
+                    ref={linkRef}
+                    value={source}
+                    inputMode="url"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    autoComplete="off"
+                    maxLength={500}
+                    placeholder={t("skills.add.sourcePlaceholder")}
+                    className={cn(SENSITIVE_CLASS, "h-10 rounded-lg")}
+                    disabled={busy}
+                    onPaste={(event) => {
+                      const pasted = event.clipboardData.getData("text").trim();
+                      if (source || !readShareLink(pasted)) return;
+                      event.preventDefault();
+                      openShared(pasted);
+                    }}
+                    onChange={(event) => {
+                      setSource(event.target.value);
+                      setSelected(NONE_SELECTED);
+                      discover.reset();
+                      resetInstall();
+                    }}
+                  />
+                </Field>
+                <Button
+                  type="button"
+                  size="lg"
+                  variant={candidates.length ? "glass" : "default"}
+                  className="h-10 px-3 sm:px-4"
+                  disabled={!source.trim() || installing}
+                  loading={discover.isPending}
+                  onClick={search}
+                >
+                  {t("skills.add.discover")}
+                </Button>
+              </div>
+              {discover.error && (
+                <p role="alert" className="text-[13px] text-destructive">
+                  {translateError(discover.error)}
+                </p>
+              )}
+              {candidates.length ? (
+                <m.div {...PANEL_MOTION} transition={reducedMotion ? UI_REDUCED_MOTION : UI_SPRING}>
+                  <SkillCandidateList
+                    candidates={candidates}
+                    selected={selected}
+                    existing={existing}
+                    failures={failures}
+                    disabled={installing}
+                    onChange={setSelected}
+                  />
+                </m.div>
+              ) : discover.data ? (
+                <p role="status" className="text-[13px] text-muted-foreground">
+                  {t("skills.add.empty")}
+                </p>
+              ) : null}
+            </>
+          )}
+          {mode === "file" && fileError && (
+            <p role="alert" className="text-[13px] text-destructive">
+              {t("skills.add.invalidFile")}
+            </p>
+          )}
+          {installError && (
+            <p role="alert" className="text-[13px] text-destructive">
+              {translateError(installError)}
+            </p>
+          )}
+        </form>
+      </Dialog>
+      {shareLink && (
+        <ImportLinkDialog
+          kind="skill"
+          open
+          initialLink={shareLink}
+          onOpenChange={(next) => !next && setShareLink(null)}
+        />
+      )}
+    </section>
   );
 }

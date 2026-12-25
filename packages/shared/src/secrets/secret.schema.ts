@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { memoryFolderColorSchema } from "../memories/memory-folder.schema";
+import { receivedFromSchema } from "../origin/received-from.schema";
 import { paginationSchema } from "../pagination/pagination.schema";
 
 export const SECRET_VALUE_MAX = 10_000;
@@ -16,9 +17,14 @@ export const SECRET_VAULT_ACCESS_MAX = 200;
 
 export const PERSONAL_VAULT = "personal";
 
-export const SECRET_TYPES = ["key", "env", "login", "database", "ssh", "note"] as const;
+export const SECRET_TYPES = ["key", "env", "login", "database", "ssh", "note", "card"] as const;
 
-export const SECRET_FIELD_TYPES = ["env", "login", "database"] as const satisfies (typeof SECRET_TYPES)[number][];
+export const SECRET_FIELD_TYPES = [
+  "env",
+  "login",
+  "database",
+  "card",
+] as const satisfies (typeof SECRET_TYPES)[number][];
 
 export const DEFAULT_SECRET_TYPE = "key" satisfies (typeof SECRET_TYPES)[number];
 
@@ -95,6 +101,7 @@ export const createSecretSchema = z
     vaultId: secretVaultIdSchema.nullable().default(null),
     apiKeyIds: secretGrantsSchema,
     approval: secretApprovalSchema.default(DEFAULT_SECRET_APPROVAL),
+    receivedFrom: receivedFromSchema.optional(),
   })
   .refine(hasContentForType, "Envie value ou fields, de acordo com o tipo do item");
 
