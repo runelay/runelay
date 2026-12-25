@@ -9,7 +9,7 @@ import {
   type RecentUsageView,
   type Result,
 } from "@runelay/shared";
-import { db } from "@/db/connection";
+import { db, withoutFlush } from "@/db/connection";
 import { DAY_MS, RANKING_LIMIT, RESERVED_SOURCES } from "@/modules/activity/constants/activity.constants";
 import type {
   ActivityBucketRow,
@@ -59,28 +59,31 @@ export const recordToolCall = ({
   itemBefore = null,
   ok,
   cached,
+  disposable,
   durationMs,
 }: ToolCallRecord) =>
   attemptSync(() => {
     const itemNow = trackedItemOf(organizationId, source, tool);
-    return db
-      .query(
-        `INSERT INTO tool_calls (organization_id, api_key_id, caller_user_id, source, tool, ok, cached, duration_ms,
-           folder_id, private_owner_id)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      )
-      .run(
-        organizationId,
-        apiKeyId,
-        callerUserId,
-        source,
-        tool,
-        ok ? 1 : 0,
-        cached ? 1 : null,
-        Math.round(durationMs),
-        itemNow?.folderId ?? itemBefore?.folderId ?? null,
-        (itemNow ?? itemBefore)?.privateOwnerId ?? null,
-      );
+    const insert = () =>
+      db
+        .query(
+          `INSERT INTO tool_calls (organization_id, api_key_id, caller_user_id, source, tool, ok, cached, duration_ms,
+             folder_id, private_owner_id)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        )
+        .run(
+          organizationId,
+          apiKeyId,
+          callerUserId,
+          source,
+          tool,
+          ok ? 1 : 0,
+          cached ? 1 : null,
+          Math.round(durationMs),
+          itemNow?.folderId ?? itemBefore?.folderId ?? null,
+          (itemNow ?? itemBefore)?.privateOwnerId ?? null,
+        );
+    return disposable && ok ? withoutFlush(insert) : insert();
   }, "STORAGE_FAILED");
 
 const RESERVED_SQL = Object.values(RESERVED_SOURCES)

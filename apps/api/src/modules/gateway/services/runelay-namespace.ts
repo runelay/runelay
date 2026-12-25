@@ -102,6 +102,7 @@ export const trackedMethod =
     schema: S,
     label: (input: z.infer<S>) => [source: string, tool: string],
     run: (input: z.infer<S>) => Result<unknown> | Promise<Result<unknown>>,
+    { disposable = false }: { disposable?: boolean } = {},
   ): ToolFn =>
   async (args = {}) => {
     const parsed = schema.safeParse(args);
@@ -118,6 +119,7 @@ export const trackedMethod =
       tool,
       itemBefore,
       ok: !result.error,
+      disposable,
       durationMs: performance.now() - startedAt,
     });
     return result;
@@ -207,12 +209,14 @@ export const runelayNamespace = (caller: GatewayCaller, { allowWrites = false }:
       contextSearchSchema,
       () => [runelay, "search_context"],
       (input) => searchContext(organizationId, input, viewerId),
+      { disposable: true },
     ),
     read_memory: trackedMethod(
       caller,
       z.object({ slug: memorySlugSchema }),
       ({ slug }) => [memories, slug],
       ({ slug }) => findMemory(organizationId, slug, viewerId),
+      { disposable: true },
     ),
     write_memory: trackedMethod(
       caller,
@@ -237,6 +241,7 @@ export const runelayNamespace = (caller: GatewayCaller, { allowWrites = false }:
       memoryListToolSchema,
       () => [memories, "list_memories"],
       (input) => listMemoryPage(caller, input),
+      { disposable: true },
     ),
     update_memory: trackedMethod(
       caller,
@@ -258,12 +263,14 @@ export const runelayNamespace = (caller: GatewayCaller, { allowWrites = false }:
       z.object({ slug: memorySlugSchema }),
       ({ slug }) => [memories, slug],
       ({ slug }) => listMemoryVersions(organizationId, slug, viewerId),
+      { disposable: true },
     ),
     list_folders: trackedMethod(
       caller,
       z.object({}),
       () => [memories, "list_folders"],
       () => listMemoryFolders(organizationId, viewerId),
+      { disposable: true },
     ),
     create_folder: trackedMethod(
       caller,
@@ -279,12 +286,14 @@ export const runelayNamespace = (caller: GatewayCaller, { allowWrites = false }:
       z.object({ slug: skillSlugSchema }),
       ({ slug }) => [skills, slug],
       ({ slug }) => findSkill(organizationId, slug, viewerId),
+      { disposable: true },
     ),
     read_skill_file: trackedMethod(
       caller,
       z.object({ slug: skillSlugSchema, path: z.string().min(1) }),
       ({ slug }) => [skills, slug],
       ({ slug, path }) => findSkillFile(organizationId, slug, path, viewerId),
+      { disposable: true },
     ),
     write_skill: trackedMethod(
       caller,

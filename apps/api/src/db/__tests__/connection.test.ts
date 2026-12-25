@@ -94,3 +94,21 @@ test("existing custom roles receive connections.write once", async () => {
   ]);
   module.db.close();
 });
+
+test("relaxes the flush for one write, restores it on error and keeps transactions intact", async () => {
+  env.RUNELAY_DATA = freshDir();
+  const { db, withoutFlush } = await loadConnection("without-flush");
+  const level = () => db.query<{ synchronous: number }, []>("PRAGMA synchronous").get()?.synchronous;
+  const durable = level();
+  db.run("CREATE TABLE marker (id INTEGER PRIMARY KEY)");
+  expect(withoutFlush(level)).toBe(1);
+  expect(level()).toBe(durable);
+  expect(() => withoutFlush(() => db.run("INSERT INTO missing VALUES (1)"))).toThrow("missing");
+  expect(level()).toBe(durable);
+  db.transaction(() => {
+    expect(withoutFlush(level)).toBe(durable);
+    db.run("INSERT INTO marker VALUES (1)");
+  })();
+  expect(db.query("SELECT id FROM marker").all()).toEqual([{ id: 1 }]);
+  db.close();
+});

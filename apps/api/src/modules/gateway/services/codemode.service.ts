@@ -100,6 +100,7 @@ export const codemodeNamespace = (caller: GatewayCaller, { sources, toolsOf }: C
         }),
       );
     },
+    { disposable: true },
   ),
   describe: trackedMethod(
     caller,
@@ -124,6 +125,7 @@ export const codemodeNamespace = (caller: GatewayCaller, { sources, toolsOf }: C
       if (method && matching.length === 0) return fail("TOOL_NOT_FOUND", CODEMODE_MESSAGES.missingTool(head, method));
       return withResultType(namespaceDeclaration(toIdentifier(source.name), matching.map(toolDeclaration)));
     },
+    { disposable: true },
   ),
 });
 

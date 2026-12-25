@@ -42,6 +42,7 @@
 - The columns of the Usage table sort it: calls, error rate, tokens and last use.
 - The slug of a deleted private memory or skill no longer shows up in the activity of teammates.
 - `GET /v1/activity/usage` returns the same numbers in pages.
+- On Linux and Docker, the usage records of memory and skill reads no longer make each call wait for the disk. A power cut can lose the last few of them. Your content, secret reads, writes, policy changes, connector calls and failed calls are saved as before.
 
 ### Panel
 

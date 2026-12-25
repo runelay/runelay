@@ -29,6 +29,18 @@ export const db = new Database(DATABASE_PATH, { create: true, strict: true });
 db.run("PRAGMA secure_delete = ON");
 db.run("PRAGMA journal_mode = WAL");
 
+const flushesEveryCommit = db.query<{ synchronous: number }, []>("PRAGMA synchronous").get()?.synchronous === 2;
+
+export const withoutFlush = <T>(run: () => T): T => {
+  if (!flushesEveryCommit || db.inTransaction) return run();
+  db.run("PRAGMA synchronous = NORMAL");
+  try {
+    return run();
+  } finally {
+    db.run("PRAGMA synchronous = FULL");
+  }
+};
+
 for (const suffix of DATABASE_SIDECARS) {
   if (existsSync(DATABASE_PATH + suffix)) chmodSync(DATABASE_PATH + suffix, DATABASE_FILE_MODE);
 }

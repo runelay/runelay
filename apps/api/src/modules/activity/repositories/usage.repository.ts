@@ -8,7 +8,7 @@ import {
   type Page,
   type Result,
 } from "@runelay/shared";
-import { db } from "@/db/connection";
+import { db, withoutFlush } from "@/db/connection";
 import { CHARS_PER_TOKEN } from "@/modules/activity/constants/activity.constants";
 import { dayBefore, hiddenCall, round } from "@/modules/activity/repositories/activity.repository";
 import type { AgentOutputRecord, UsageGroupSql, UsageRow, UsageScope } from "@/modules/activity/types/activity.types";
@@ -17,14 +17,16 @@ import { likePattern } from "@/shared/utils/like-pattern";
 export const recordAgentOutput = ({ organizationId, apiKeyId, userId, chars }: AgentOutputRecord) =>
   attemptSync(
     () =>
-      db
-        .query(
-          `INSERT INTO agent_output_usage (organization_id, day, api_key_id, user_id, responses, chars)
-           VALUES (?, ?, ?, ?, 1, ?)
-           ON CONFLICT (organization_id, day, api_key_id, user_id)
-           DO UPDATE SET responses = responses + 1, chars = chars + excluded.chars`,
-        )
-        .run(organizationId, dayBefore(Date.now(), 0), apiKeyId ?? "", userId ?? "", chars),
+      withoutFlush(() =>
+        db
+          .query(
+            `INSERT INTO agent_output_usage (organization_id, day, api_key_id, user_id, responses, chars)
+             VALUES (?, ?, ?, ?, 1, ?)
+             ON CONFLICT (organization_id, day, api_key_id, user_id)
+             DO UPDATE SET responses = responses + 1, chars = chars + excluded.chars`,
+          )
+          .run(organizationId, dayBefore(Date.now(), 0), apiKeyId ?? "", userId ?? "", chars),
+      ),
     "STORAGE_FAILED",
   );
 

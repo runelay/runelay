@@ -12,6 +12,7 @@ export interface ToolCallRecord {
   itemBefore?: TrackedItem | null;
   ok: boolean;
   cached?: boolean;
+  disposable?: boolean;
   durationMs: number;
 }
 

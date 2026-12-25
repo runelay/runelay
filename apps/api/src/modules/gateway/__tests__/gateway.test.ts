@@ -6,6 +6,7 @@ import { PINNED_TRUNCATED } from "@/modules/context/constants/context.constants"
 import { GATEWAY_INSTRUCTIONS_MAX_CHARS } from "@/modules/gateway/constants/gateway.constants";
 import { runCode } from "@/modules/gateway/services/execute.service";
 import { upsertSource } from "@/modules/sources/repositories/source.repository";
+import { withQueryFaultAsync } from "../../../../test/db-fault-helpers";
 import {
   connectGateway,
   OPENAPI_BULK_COUNT,
@@ -296,6 +297,40 @@ describe("execute", () => {
       return [skill.data.files, file.data.content, imported.data.created, connections.data.map(({ name }) => name)];
     `);
     expect(result).toEqual([[{ path: "refs/a.md", size: 2 }], "hi", 1, ["remote", "shop"]]);
+  });
+
+  test("only successful reads of own content skip the disk flush", async () => {
+    const levelNow = () => db.query<{ synchronous: number }, []>("PRAGMA synchronous").get()?.synchronous;
+    const durable = levelNow();
+    const levels = async (code: string) => {
+      const seen: unknown[] = [];
+      await withQueryFaultAsync(
+        (sql) => {
+          if (sql.includes("INSERT INTO tool_calls")) seen.push(levelNow());
+          return false;
+        },
+        () => execute(code, "execute_write"),
+      );
+      return seen;
+    };
+    await execute(
+      'return await runelay.write_memory({ slug: "flush", name: "Flush", description: "d", type: "project", body: "b" });',
+    );
+    expect(
+      await levels('await runelay.search_context({ query: "flush" }); await runelay.read_memory({ slug: "flush" });'),
+    ).toEqual([1, 1]);
+    expect(
+      await levels(`
+        await runelay.read_memory({ slug: "missing-flush" });
+        await runelay.read_secret({ name: "flush" });
+        await runelay.list_secrets({});
+        await runelay.list_policies({});
+        await runelay.update_memory({ slug: "flush", name: "Flushed" });
+        await remote.echo({});
+        await runelay.delete_memory({ slug: "flush" });
+      `),
+    ).toEqual(Array(7).fill(durable));
+    expect(levelNow()).toBe(durable);
   });
 
   test("validates runelay arguments", async () => {
