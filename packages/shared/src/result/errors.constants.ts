@@ -21,6 +21,7 @@ export const ERROR_CATALOG = {
   MEMORY_NOT_FOUND: { status: 404, message: "Memória não encontrada." },
   MEMORY_FOLDER_NOT_FOUND: { status: 404, message: "Pasta não encontrada." },
   SECRET_NOT_FOUND: { status: 404, message: "Segredo não encontrado." },
+  SECRET_VAULT_NOT_FOUND: { status: 404, message: "Cofre não encontrado." },
   SKILL_NOT_FOUND: { status: 404, message: "Habilidade não encontrada." },
   SKILL_FILE_NOT_FOUND: { status: 404, message: "Arquivo da habilidade não encontrado." },
   CATALOG_ITEM_NOT_FOUND: { status: 404, message: "Conector não está no catálogo." },
@@ -60,5 +61,21 @@ export const ERROR_CATALOG = {
   APPROVAL_REQUIRED: { status: 403, message: "Esta chamada precisa de aprovação humana." },
   POLICY_NOT_FOUND: { status: 404, message: "Política não encontrada." },
   APPROVAL_NOT_FOUND: { status: 404, message: "Pedido de aprovação não encontrado." },
+  UNLOCK_REQUIRED: { status: 403, message: "Confirme com o código do autenticador ou com um aparelho confiável." },
+  PROTECTION_REQUIRED: { status: 403, message: "Ative a proteção da conta para continuar." },
+  PROTECTION_PROOF_INVALID: { status: 403, message: "Código ou confirmação inválida." },
+  PROTECTION_LOCKED: { status: 429, message: "Muitas tentativas erradas. Espere 15 minutos e tente de novo." },
+  PROTECTION_DEVICE_NOT_FOUND: { status: 404, message: "Aparelho não encontrado." },
+  SESSION_NOT_FOUND: { status: 404, message: "Sessão não encontrada." },
+  AGENT_SHARING_DISABLED: {
+    status: 403,
+    message:
+      "Chaves de API não compartilham: o que um agente salva fica privado. Uma pessoa pode compartilhar este item no painel, ou liberar em Configurações > Preferências > Agentes.",
+  },
+  AGENT_GOVERNANCE_DISABLED: {
+    status: 403,
+    message:
+      "Agentes não podem mudar políticas nem decidir aprovações nesta organização. Uma pessoa libera no painel, em Configurações > Políticas.",
+  },
   CONFLICT: { status: 409, message: "Este pedido já foi decidido ou expirou." },
 } as const satisfies Record<string, { status: number; message: string }>;

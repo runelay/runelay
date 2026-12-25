@@ -275,7 +275,7 @@ export const MIGRATIONS = [
    WHERE source IN ('memories', 'skills')`,
   "CREATE INDEX IF NOT EXISTS memories_pinned ON memories (organization_id, name, folder_id) WHERE pinned = 1",
   "CREATE INDEX IF NOT EXISTS tool_cache_created ON tool_cache (organization_id, created_at)",
-  `ALTER TABLE user_secrets ADD COLUMN approval TEXT NOT NULL DEFAULT 'never'
+  `ALTER TABLE user_secrets ADD COLUMN approval TEXT NOT NULL DEFAULT 'hour'
    CHECK (approval IN ('always', 'hour', 'never'))`,
   `CREATE TABLE IF NOT EXISTS secret_requests (
     organization_id TEXT NOT NULL,
@@ -290,4 +290,114 @@ export const MIGRATIONS = [
   )`,
   "CREATE INDEX IF NOT EXISTS secret_requests_key ON secret_requests (secret_id, api_key_id, status)",
   "CREATE INDEX IF NOT EXISTS secret_requests_owner ON secret_requests (owner_id, status)",
+  `CREATE TABLE IF NOT EXISTS secret_vaults (
+    organization_id TEXT NOT NULL,
+    id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    color TEXT NOT NULL,
+    created_by TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (${SQL_NOW}),
+    updated_at TEXT NOT NULL DEFAULT (${SQL_NOW}),
+    PRIMARY KEY (organization_id, id)
+  )`,
+  "CREATE UNIQUE INDEX IF NOT EXISTS secret_vaults_name ON secret_vaults (organization_id, name COLLATE NOCASE)",
+  `CREATE TABLE IF NOT EXISTS secret_vault_roles (
+    organization_id TEXT NOT NULL,
+    vault_id TEXT NOT NULL,
+    role_id TEXT NOT NULL,
+    level TEXT NOT NULL CHECK (level IN ('use', 'edit')),
+    PRIMARY KEY (organization_id, vault_id, role_id)
+  )`,
+  "ALTER TABLE user_secrets ADD COLUMN vault_id TEXT",
+  `ALTER TABLE user_secrets ADD COLUMN type TEXT NOT NULL DEFAULT 'key'
+   CHECK (type IN ('key', 'env', 'login', 'database', 'ssh', 'note'))`,
+  "ALTER TABLE user_secrets ADD COLUMN field_names TEXT",
+  "DROP INDEX IF EXISTS user_secrets_name",
+  `CREATE UNIQUE INDEX IF NOT EXISTS user_secrets_personal_name ON user_secrets (organization_id, owner_id, name)
+   WHERE vault_id IS NULL`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS user_secrets_vault_name ON user_secrets (organization_id, vault_id, name)
+   WHERE vault_id IS NOT NULL`,
+  `UPDATE tool_calls SET private_owner_id = caller_user_id
+   WHERE source = 'runelay' AND tool LIKE 'read\\_secret:%' ESCAPE '\\'`,
+  `CREATE TABLE IF NOT EXISTS user_protection (
+    user_id TEXT NOT NULL PRIMARY KEY,
+    enabled_at TEXT,
+    totp_sealed TEXT,
+    totp_last_step INTEGER NOT NULL DEFAULT 0,
+    pending_totp_sealed TEXT,
+    pending_totp_session_id TEXT,
+    pending_totp_expires_at TEXT,
+    failures INTEGER NOT NULL DEFAULT 0,
+    locked_until TEXT
+  )`,
+  `CREATE TABLE IF NOT EXISTS user_devices (
+    id TEXT NOT NULL PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    platform TEXT NOT NULL,
+    public_key TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    last_used_at TEXT,
+    revoked_at TEXT
+  )`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS user_devices_key ON user_devices (user_id, public_key)
+   WHERE revoked_at IS NULL`,
+  `CREATE TABLE IF NOT EXISTS recovery_codes (
+    user_id TEXT NOT NULL,
+    hash TEXT NOT NULL,
+    used_at TEXT,
+    PRIMARY KEY (user_id, hash)
+  )`,
+  `CREATE TABLE IF NOT EXISTS protection_unlocks (
+    token_hash TEXT NOT NULL PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    session_id TEXT NOT NULL,
+    scope TEXT NOT NULL CHECK (scope IN ('full', 'methods', 'setup')),
+    method TEXT NOT NULL,
+    device_id TEXT,
+    expires_at TEXT NOT NULL
+  )`,
+  "CREATE INDEX IF NOT EXISTS protection_unlocks_user ON protection_unlocks (user_id, session_id)",
+  `CREATE TABLE IF NOT EXISTS protection_challenges (
+    id TEXT NOT NULL PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    session_id TEXT NOT NULL,
+    action TEXT NOT NULL,
+    subject_id TEXT,
+    fields TEXT NOT NULL,
+    nonce TEXT NOT NULL,
+    expires_at TEXT NOT NULL,
+    used_at TEXT
+  )`,
+  "CREATE INDEX IF NOT EXISTS protection_challenges_user ON protection_challenges (user_id)",
+  `CREATE TABLE IF NOT EXISTS protection_setup_codes (
+    user_id TEXT NOT NULL PRIMARY KEY,
+    hash TEXT NOT NULL,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL,
+    expires_at TEXT NOT NULL
+  )`,
+  "ALTER TABLE secret_requests ADD COLUMN destination TEXT",
+  `UPDATE tool_calls SET private_owner_id = ''
+   WHERE source = 'runelay' AND private_owner_id IS NULL AND tool LIKE 'read\\_secret:%' ESCAPE '\\'`,
+  "ALTER TABLE protection_unlocks ADD COLUMN recovery_hash TEXT",
+  "DELETE FROM tool_cache",
+  `CREATE TABLE IF NOT EXISTS member_agent_settings (
+    organization_id TEXT NOT NULL,
+    user_id TEXT NOT NULL,
+    items_visibility TEXT NOT NULL CHECK (items_visibility IN ('private', 'shared')),
+    PRIMARY KEY (organization_id, user_id)
+  )`,
+  `CREATE TABLE IF NOT EXISTS organization_agent_settings (
+    organization_id TEXT NOT NULL PRIMARY KEY,
+    governance INTEGER NOT NULL CHECK (governance IN (0, 1))
+  )`,
+  `UPDATE tool_calls SET private_owner_id = (SELECT s.owner_user_id FROM sources s
+     WHERE s.organization_id = tool_calls.organization_id AND s.name = tool_calls.source)
+   WHERE private_owner_id IS NULL AND source NOT IN ('skills', 'memories', 'runelay')
+     AND EXISTS (SELECT 1 FROM sources s WHERE s.organization_id = tool_calls.organization_id
+       AND s.name = tool_calls.source AND s.owner_user_id IS NOT NULL)`,
+  "ALTER TABLE api_key_owners ADD COLUMN issued_by_key_id TEXT",
+  "ALTER TABLE secret_requests ADD COLUMN destination_shared INTEGER",
+  "ALTER TABLE cli_auth_requests ADD COLUMN api_key_id TEXT",
 ];

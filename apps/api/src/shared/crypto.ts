@@ -1,7 +1,13 @@
 import { createCipheriv, createDecipheriv, createHash, hkdfSync, randomBytes } from "node:crypto";
-import { attemptSync, type Result } from "@runelay/shared";
+import { attemptSync, fail, type Result } from "@runelay/shared";
 import { env } from "@/config/env";
-import { HKDF_SALT, SEAL_ALGORITHM, SEAL_PREFIX, SEAL_PURPOSE } from "@/shared/constants/crypto.constants";
+import {
+  HKDF_SALT,
+  SEAL_ALGORITHM,
+  SEAL_PREFIX,
+  SEAL_PURPOSE,
+  UNSEAL_FAILED_MESSAGE,
+} from "@/shared/constants/crypto.constants";
 
 export type SealContext = { table: string; row: string; organizationId: string };
 
@@ -41,10 +47,12 @@ const openWithSecrets = (raw: Buffer, keyOf: (secret: string) => Buffer, aad: Bu
 
 const isLegacySeal = (blob: string) => !blob.startsWith(SEAL_PREFIX);
 
-export const unseal = <T>(blob: string, context: SealContext): Result<T> =>
-  attemptSync(() => {
+export const unseal = <T>(blob: string, context: SealContext): Result<T> => {
+  const opened = attemptSync(() => {
     if (isLegacySeal(blob)) return JSON.parse(openWithSecrets(Buffer.from(blob, "base64"), legacyKey, null)) as T;
     const raw = Buffer.from(blob.slice(SEAL_PREFIX.length), "base64");
     const sealKey = (secret: string) => deriveKey(SEAL_PURPOSE, secret);
     return JSON.parse(openWithSecrets(raw, sealKey, aadOf(context))) as T;
   }, "STORAGE_FAILED");
+  return opened.error ? fail("STORAGE_FAILED", UNSEAL_FAILED_MESSAGE) : opened;
+};
