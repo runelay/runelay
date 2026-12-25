@@ -240,10 +240,10 @@ export const runelayNamespace = (
       caller,
       memoryImportToolSchema,
       () => [memories, "import_memory"],
-      ({ items }) =>
-        permittedWrite(caller, "memories.write", privateImport(items), () =>
-          ok(importMemoryItems(organizationId, items, viewerId)),
-        ),
+      async ({ items }) => {
+        const allowed = await permittedWrite(caller, "memories.write", privateImport(items), () => ok(null));
+        return allowed.error ? allowed : ok(await importMemoryItems(organizationId, items, viewerId));
+      },
     ),
     list_memories: trackedMethod(
       caller,

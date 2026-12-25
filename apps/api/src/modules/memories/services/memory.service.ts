@@ -18,6 +18,7 @@ import type { AuthMethod } from "@/modules/auth/types/auth.types";
 import { searchContext } from "@/modules/context/services/context.service";
 import {
   FOLDER_AMBIGUOUS_MESSAGE,
+  IMPORT_MAX_YIELD_MS,
   MEMORY_MOVE_HIDES_MESSAGE,
   MEMORY_MOVE_OPENS_MESSAGE,
   MEMORY_PIN_FORBIDDEN_MESSAGE,
@@ -252,16 +253,28 @@ const importMemoryItem = (
   return { slug: input.slug, status: exists ? "updated" : "created", ...(similar ? { similar } : {}) };
 };
 
-export const importMemoryItems = (
+export const importMemoryItems = async (
   organizationId: string,
   items: RawMemoryImportItem[],
   viewerId: string | null = null,
-): MemoryImportView => {
-  const results = items.map((item, index): MemoryImportItemView => {
+): Promise<MemoryImportView> => {
+  const importAt = (item: RawMemoryImportItem, index: number): MemoryImportItemView => {
     const size = importSizeQuota(index + 1);
     if (size.error) return { slug: item.slug, status: "failed", error: size.error.message };
+    const allowed = viewerId ? ensurePermission(organizationId, viewerId, "memories.write") : ok(null);
+    if (allowed.error) return { slug: item.slug, status: "failed", error: allowed.error.message };
     return importMemoryItem(organizationId, item, viewerId);
-  });
+  };
+  const results: MemoryImportItemView[] = [];
+  let yieldedMs = 0;
+  for (const [index, item] of items.entries()) {
+    if (index > 0 && yieldedMs < IMPORT_MAX_YIELD_MS) {
+      const pausedAt = performance.now();
+      await new Promise((resolve) => setImmediate(resolve));
+      yieldedMs += performance.now() - pausedAt;
+    }
+    results.push(importAt(item, index));
+  }
   const count = (status: MemoryImportItemView["status"]) => results.filter((item) => item.status === status).length;
   return {
     created: count("created"),

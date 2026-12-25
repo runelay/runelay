@@ -1,0 +1,16 @@
+export const serverEnv = ({ inherited, secrets, dataDir, webDist, origin, port }) => ({
+  HOME: inherited.HOME,
+  USERPROFILE: inherited.USERPROFILE,
+  SYSTEMROOT: inherited.SYSTEMROOT,
+  PATH: inherited.PATH,
+  BUN_CONFIG_MAX_HTTP_REQUESTS: inherited.BUN_CONFIG_MAX_HTTP_REQUESTS || "1024",
+  RUNELAY_SECRET: secrets.secret,
+  RUNELAY_SETUP_TOKEN: secrets.setupToken,
+  RUNELAY_DATA: dataDir,
+  RUNELAY_DESKTOP: "true",
+  RUNELAY_ENABLE_STDIO: "true",
+  WEB_DIST: webDist,
+  PUBLIC_URL: origin,
+  HOST: "127.0.0.1",
+  PORT: String(port),
+});

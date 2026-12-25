@@ -5,10 +5,15 @@ import * as http from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const { mkdirSync, mkdtempSync, rmSync, writeFileSync } = fs;
+const { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } = fs;
 const listeners = new Map();
+let reads = [];
 mock.module("node:fs", () => ({
   ...fs,
+  readFileSync: (path, ...rest) => {
+    reads.push(path);
+    return readFileSync(path, ...rest);
+  },
   watch: (directory, ...rest) => {
     listeners.set(directory, rest.at(-1));
     return Object.assign(new EventEmitter(), { close: () => listeners.delete(directory) });
@@ -124,17 +129,17 @@ test("the default grouping size is exactly 25 MiB of request body", () => {
   const over = { bytes: DEFAULT_TARGET - ENVELOPE_BYTES + 1 };
   const first = { bytes: 1_000 };
   const rest = (offset) => ({ bytes: exact.bytes - first.bytes - 1 + offset });
-  expect(packBatches([over, exact, under])).toEqual([[exact], [under], [over]]);
-  expect(packBatches([first, rest(-1)])).toHaveLength(1);
-  expect(packBatches([first, rest(0)])).toHaveLength(1);
-  expect(packBatches([first, rest(1)])).toHaveLength(2);
+  expect([...packBatches([over, exact, under])]).toEqual([[exact], [under], [over]]);
+  expect([...packBatches([first, rest(-1)])]).toHaveLength(1);
+  expect([...packBatches([first, rest(0)])]).toHaveLength(1);
+  expect([...packBatches([first, rest(1)])]).toHaveLength(2);
 });
 
 test("the grouping size matches the bytes sent, to the byte", () => {
   const first = encodeSkill(skillOfBytes(LIMIT / 2));
   const pair = (offset) => [first, encodeSkill(skillOfBytes(LIMIT / 2 + ENVELOPE_BYTES - 1 + offset))];
   expect([-1, 0, 1].map((offset) => Buffer.byteLength(encodePayload(pair(offset))) - LIMIT)).toEqual([-1, 0, 1]);
-  expect([-1, 0, 1].map((offset) => packBatches(pair(offset), LIMIT).length)).toEqual([1, 1, 2]);
+  expect([-1, 0, 1].map((offset) => [...packBatches(pair(offset), LIMIT)].length)).toEqual([1, 1, 2]);
 });
 
 test("batches measure escaped UTF-8 JSON, keep every skill whole and cap at 20 skills", () => {
@@ -143,7 +148,7 @@ test("batches measure escaped UTF-8 JSON, keep every skill whole and cap at 20 s
     body: "",
     files: index < 9 ? [{ path: "a.md", content: '世"\n'.repeat(700) }] : [],
   }));
-  const batches = packBatches(skills.map(encodeSkill), LIMIT);
+  const batches = [...packBatches(skills.map(encodeSkill), LIMIT)];
   const payloads = batches.map(encodePayload);
   expect(payloads.every((payload) => Buffer.byteLength(payload) <= LIMIT)).toBe(true);
   expect(batches.map(({ length }) => length)).toEqual([5, 20, 20]);
@@ -256,4 +261,17 @@ test("a temporary failure retries only what was not delivered", async () => {
   expect(requests).toHaveLength(3);
   expect(slugsOf(requests[2])).toEqual(slugsOf(requests[1]));
   expect(slugsOf(requests[2])).not.toEqual(slugsOf(requests[0]));
+});
+
+test("only the first batch is read before a failed push, and the rest still syncs on retry", async () => {
+  respond = () => (requests.length === 1 ? 503 : 200);
+  const root = startSync("lazy-read");
+  const names = Array.from({ length: 45 }, (_, index) => `skill-${index}`);
+  for (const name of names) writeSkill(root, name, 0);
+  reads = [];
+  expect(await flush()).toMatchObject({ ok: false, message: "HTTP 503" });
+  expect(reads).toEqual(names.slice(0, 20).map((name) => join(root, name, "SKILL.md")));
+  expect(await flush(60_000)).toMatchObject({ ok: true, count: 45 });
+  expect(requests.map(({ skills }) => skills.length)).toEqual([20, 20, 20, 5]);
+  expect(requests.slice(1).flatMap(slugsOf)).toEqual(names);
 });
