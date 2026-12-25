@@ -1,16 +1,18 @@
 import type { SecretRequestView } from "@runelay/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
 import { useRef } from "react";
 import { AnimatedHeight } from "@/components/layout/animated-height";
 import { Button } from "@/components/ui/action/button";
+import { HostBlock } from "@/components/ui/display/host-block";
 import { translateError, useT } from "@/lib/i18n";
 import { toast } from "@/lib/toast";
 import {
   decideSecretRequest,
   type SecretRequestDecision,
   secretRequestQuery,
+  secretRequestsQuery,
 } from "@/modules/secrets/api/secret-requests.api";
-import { SecretRequestItem } from "./secret-request-item";
 import { SecretRequestMarks } from "./secret-request-marks";
 import { SecretRequestSentence } from "./secret-request-sentence";
 import { SecretRequestSwap } from "./secret-request-swap";
@@ -19,17 +21,23 @@ const TITLE_ID = "secret-request-title";
 
 export function SecretRequestCard({ request }: { request: SecretRequestView }) {
   const t = useT();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const card = useRef<HTMLElement>(null);
   const { queryKey } = secretRequestQuery(request.id);
-  const { status } = request;
+  const { status, destination } = request;
+  const copy = destination ? (`secrets.request.send.${status}` as const) : (`secrets.request.${status}` as const);
   const agent = request.apiKeyName ?? t("secrets.request.unnamedAgent");
+  const sharing = request.destinationShared && (status === "pending" || status === "approved");
+  const names = { agent, secret: request.secretName, host: destination ?? "" };
 
   const decide = useMutation({
     mutationFn: (decision: SecretRequestDecision) => decideSecretRequest(request.id, decision),
     onMutate: () => queryClient.cancelQueries({ queryKey }),
     onSuccess: (decided) => {
       queryClient.setQueryData(queryKey, decided);
+      void queryClient.invalidateQueries({ queryKey: secretRequestsQuery.queryKey });
+      void navigate({ to: "/secrets/requests/$id", params: { id: request.id }, replace: true });
       card.current?.focus();
     },
     onError: (error) => {
@@ -45,18 +53,32 @@ export function SecretRequestCard({ request }: { request: SecretRequestView }) {
       ref={card}
       tabIndex={-1}
       aria-labelledby={TITLE_ID}
-      className="w-full max-w-100 rounded-xl bg-muted shadow-lg outline-none"
+      className="-mx-3 w-[calc(100%+1.5rem)] max-w-106 shrink-0 outline-none"
     >
       <AnimatedHeight>
-        <div className="flex flex-col gap-5 p-5 sm:p-6">
-          <h1 id={TITLE_ID} aria-live="polite" className="text-center text-[17px] font-semibold tracking-[-0.01em]">
-            <SecretRequestSwap state={status}>{t(`secrets.request.${status}.title`)}</SecretRequestSwap>
+        <div className="flex flex-col gap-5 px-3 pb-6">
+          <h1
+            id={TITLE_ID}
+            aria-live="polite"
+            className="text-center text-[17px] font-semibold tracking-[-0.01em] text-balance wrap-anywhere"
+          >
+            <SecretRequestSwap state={status}>
+              <SecretRequestSentence text={t(`${copy}.title`)} names={names} />
+            </SecretRequestSwap>
           </h1>
-          <SecretRequestMarks agent={agent} status={status} />
+          <SecretRequestMarks agent={agent} status={status} sending={Boolean(destination)} />
           <SecretRequestSwap state={status}>
-            <SecretRequestSentence agent={agent} status={status} />
+            <p className="text-center text-[15px] text-balance wrap-anywhere">
+              <SecretRequestSentence text={t(`${copy}.sentence`)} names={names} />
+            </p>
           </SecretRequestSwap>
-          <SecretRequestItem request={request} />
+          {destination && (
+            <HostBlock
+              label={t("secrets.request.destination")}
+              host={destination}
+              note={sharing ? t("secrets.request.destinationShared") : null}
+            />
+          )}
           <div aria-live="polite">
             <SecretRequestSwap state={status}>
               {status === "pending" ? (

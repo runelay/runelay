@@ -1,11 +1,40 @@
-import type { CreateSecretInput, SecretView, UpdateSecretInput } from "@runelay/shared";
-import { queryOptions } from "@tanstack/react-query";
+import type { CreateSecretInput, Page, SecretType, SecretView, UpdateSecretInput } from "@runelay/shared";
+import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import { api } from "@/lib/api-client";
 
-export const secretsQuery = queryOptions({
-  queryKey: ["secrets"],
-  queryFn: () => api.get<SecretView[]>("/secrets"),
-});
+const PAGE_SIZE = 30;
+
+export const SECRETS_KEY = ["secrets"] as const;
+export const SECRET_LISTS_KEY = [...SECRETS_KEY, "list"] as const;
+
+export interface SecretListFilter {
+  vault?: string;
+  q?: string;
+  type?: SecretType;
+}
+
+export const secretsQuery = ({ vault, q, type }: SecretListFilter) =>
+  infiniteQueryOptions({
+    queryKey: [...SECRET_LISTS_KEY, { vault, q, type }],
+    queryFn: ({ pageParam }) =>
+      api.get<Page<SecretView>>(
+        `/secrets?${new URLSearchParams({
+          ...(vault ? { vault } : {}),
+          ...(q ? { q } : {}),
+          ...(type ? { type } : {}),
+          cursor: String(pageParam),
+          limit: String(PAGE_SIZE),
+        })}`,
+      ),
+    initialPageParam: 0,
+    getNextPageParam: (page) => page.nextCursor,
+  });
+
+export const secretQuery = (id: string) =>
+  queryOptions({
+    queryKey: [...SECRETS_KEY, "detail", id],
+    queryFn: () => api.get<SecretView>(`/secrets/${encodeURIComponent(id)}`),
+  });
 
 export const createSecret = (input: CreateSecretInput) => api.post<SecretView>("/secrets", input);
 

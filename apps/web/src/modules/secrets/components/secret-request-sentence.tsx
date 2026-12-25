@@ -1,20 +1,22 @@
-import type { SecretRequestStatus } from "@runelay/shared";
-import { useT } from "@/lib/i18n";
+import { VisibleText } from "@/components/ui/display/visible-text";
 
 interface SecretRequestSentenceProps {
-  agent: string;
-  status: SecretRequestStatus;
+  text: string;
+  names: Record<string, string>;
 }
 
-export function SecretRequestSentence({ agent, status }: SecretRequestSentenceProps) {
-  const t = useT();
-  const [before, after] = t(`secrets.request.${status}.sentence`).split("{agent}");
-
-  return (
-    <p className="text-center text-[15px] text-balance wrap-anywhere">
-      {before}
-      <bdi className="font-semibold">{agent}</bdi>
-      {after}
-    </p>
-  );
+export function SecretRequestSentence({ text, names }: SecretRequestSentenceProps) {
+  return text
+    .split(/(\{\w+\})/)
+    .filter(Boolean)
+    .map((part) => {
+      const name = names[part.slice(1, -1)];
+      return name === undefined ? (
+        part
+      ) : (
+        <bdi key={part} className="font-semibold">
+          <VisibleText text={name} />
+        </bdi>
+      );
+    });
 }

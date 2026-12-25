@@ -1,48 +1,149 @@
-import { Add01Icon } from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
-import { useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
+import { PERSONAL_VAULT, SECRET_TYPES, type SecretView } from "@runelay/shared";
+import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { Button } from "@/components/ui/action/button";
-import { ListSkeleton } from "@/components/ui/display/list-skeleton";
 import { RouteError } from "@/components/ui/display/route-error";
 import { useT } from "@/lib/i18n";
+import { type RawSearch, searchEnum, searchString, searchValidator } from "@/lib/search-params";
 import { ownApiKeysQuery } from "@/modules/api-keys/api/api-keys.api";
+import { secretVaultsQuery } from "@/modules/secrets/api/secret-vaults.api";
 import { secretsQuery } from "@/modules/secrets/api/secrets.api";
-import { SecretDialog } from "@/modules/secrets/components/secret-dialog";
-import { SecretList } from "@/modules/secrets/components/secret-list";
+import { SecretCreateDialog } from "@/modules/secrets/components/secret-create-dialog";
+import { SecretDetailPane } from "@/modules/secrets/components/secret-detail-pane";
+import { SecretEmpty } from "@/modules/secrets/components/secret-empty";
+import { SecretFrame } from "@/modules/secrets/components/secret-frame";
+import { SecretListPane } from "@/modules/secrets/components/secret-list-pane";
+import { SecretTypeTile } from "@/modules/secrets/components/secret-type-tile";
+import { SecretVaultTile } from "@/modules/secrets/components/secret-vault-tile";
+import { vaultParam } from "@/modules/secrets/utils/secret-cache";
+
+const validateSearch = searchValidator((search: RawSearch) => ({
+  vault: searchString(search.vault),
+  q: searchString(search.q),
+  type: searchEnum(SECRET_TYPES, search.type),
+  item: searchString(search.item),
+}));
 
 export const Route = createFileRoute("/_app/secrets/")({
-  loader: ({ context }) =>
-    Promise.all([
-      context.queryClient.ensureQueryData(secretsQuery),
-      context.queryClient.ensureQueryData(ownApiKeysQuery()),
-    ]),
-  pendingComponent: ListSkeleton,
+  validateSearch,
+  loaderDeps: ({ search: { vault, q, type } }) => ({ vault, q, type }),
+  loader: ({ context: { queryClient }, deps }) => {
+    void queryClient.prefetchQuery(secretVaultsQuery);
+    void queryClient.prefetchQuery(ownApiKeysQuery());
+    void queryClient.prefetchInfiniteQuery(secretsQuery(deps));
+  },
   errorComponent: RouteError,
   component: SecretsPage,
 });
 
 function SecretsPage() {
   const t = useT();
-  const { data: secrets } = useSuspenseQuery(secretsQuery);
-  const { data: apiKeys } = useSuspenseQuery(ownApiKeysQuery());
+  const navigate = useNavigate({ from: Route.fullPath });
+  const { item, ...filter } = Route.useSearch();
   const [creating, setCreating] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const { data: vaultsView } = useQuery(secretVaultsQuery);
+  const list = useInfiniteQuery({
+    ...secretsQuery(filter),
+    placeholderData: (previous, query) =>
+      (query?.queryKey[2] as { vault?: string } | undefined)?.vault === filter.vault
+        ? keepPreviousData(previous)
+        : undefined,
+  });
+  const vaults = vaultsView?.vaults ?? [];
+  const vault = vaults.find(({ id }) => id === filter.vault);
+  const personal = filter.vault === PERSONAL_VAULT;
+  const secrets = list.data?.pages.flatMap((page) => page.items) ?? [];
+  const selectedId = item ?? secrets[0]?.id;
+  const filtered = Boolean(filter.q || filter.type);
+  const canCreate = !vault || vault.level === "edit";
+  const openCreate = () => {
+    setAttempt((count) => count + 1);
+    setCreating(true);
+  };
+  const create = canCreate ? openCreate : undefined;
+
+  const select = (id?: string) => navigate({ search: (prev) => ({ ...prev, item: id }), replace: true });
+
+  const showCreated = ({ id, vaultId }: SecretView) =>
+    navigate({ search: { vault: filter.vault && vaultParam(vaultId), item: id }, replace: true });
+
+  const emptyCopy = () => {
+    if (personal)
+      return { title: t("secrets.empty.personalTitle"), description: t("secrets.empty.personalDescription") };
+    if (!vault) return { title: t("secrets.empty.title"), description: t("secrets.empty.description") };
+    return {
+      title: t("secrets.empty.vaultTitle", { name: vault.name }),
+      description: t(canCreate ? "secrets.empty.vaultDescription" : "secrets.empty.readOnlyDescription"),
+    };
+  };
+
+  const emptyIcon = !filter.vault ? (
+    <SecretTypeTile type="key" size="lg" />
+  ) : (
+    <SecretVaultTile color={vault?.color} size="lg" />
+  );
+  const showEmpty = list.isSuccess && !list.isPlaceholderData && secrets.length === 0 && !filtered && !item;
+  const vaultGone = Boolean(filter.vault && !personal && !vault && vaultsView && list.isError);
+
+  if (vaultGone) {
+    return (
+      <div role="alert" className="flex min-h-[60dvh] flex-col items-center justify-center gap-4 p-6 text-center">
+        <div className="flex max-w-xs flex-col gap-1">
+          <h1 className="text-sm font-semibold">{t("secrets.vaults.goneTitle")}</h1>
+          <p className="text-[13px] text-pretty text-muted-foreground">{t("secrets.vaults.goneDescription")}</p>
+        </div>
+        <Button variant="glass" onClick={() => navigate({ search: {}, replace: true })} className="h-11 sm:h-8">
+          {t("secrets.vaults.goneAction")}
+        </Button>
+      </div>
+    );
+  }
 
   return (
-    <section className="flex flex-col gap-5">
-      <header className="flex items-start gap-3">
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <h1 className="text-lg font-semibold">{t("secrets.title")}</h1>
-          <p className="text-[13px] text-muted-foreground">{t("secrets.description")}</p>
-        </div>
-        <Button size="sm" onClick={() => setCreating(true)}>
-          <HugeiconsIcon icon={Add01Icon} strokeWidth={1.8} />
-          {t("secrets.newSecret")}
-        </Button>
-      </header>
-      <SecretList secrets={secrets} apiKeys={apiKeys} />
-      <SecretDialog open={creating} onOpenChange={setCreating} apiKeys={apiKeys} />
-    </section>
+    <div className="contents">
+      <SecretFrame
+        listLabel={t("secrets.list.label")}
+        detailLabel={t("secrets.detail.label")}
+        opened={Boolean(item)}
+        empty={showEmpty ? <SecretEmpty icon={emptyIcon} {...emptyCopy()} onCreate={create} /> : undefined}
+        list={
+          <SecretListPane
+            filter={filter}
+            vault={vault}
+            list={list}
+            secrets={secrets}
+            selectedId={selectedId}
+            opened={Boolean(item)}
+            onSearch={(q) =>
+              navigate({ search: (prev) => ({ ...prev, q: q || undefined, item: undefined }), replace: true })
+            }
+            onTypeChange={(type) => navigate({ search: (prev) => ({ ...prev, type, item: undefined }), replace: true })}
+            onCreate={create}
+          />
+        }
+        detail={
+          selectedId && (
+            <SecretDetailPane
+              key={selectedId}
+              id={selectedId}
+              listed={secrets.find(({ id }) => id === selectedId)}
+              vaults={vaults}
+              onBack={() => select(undefined)}
+              onClose={() => select(undefined)}
+            />
+          )
+        }
+      />
+      <SecretCreateDialog
+        key={attempt}
+        open={creating}
+        onOpenChange={setCreating}
+        vaultId={vault?.level === "edit" ? vault.id : null}
+        vaults={vaults}
+        onCreated={showCreated}
+      />
+    </div>
   );
 }

@@ -1,4 +1,4 @@
-import { Cancel01Icon, Clock01Icon, Key01Icon, Robot01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
+import { Cancel01Icon, Clock01Icon, Globe02Icon, Key01Icon, Robot01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { SecretRequestStatus } from "@runelay/shared";
 import { m } from "motion/react";
@@ -11,6 +11,7 @@ import { ClientLogo } from "@/modules/setup/components/client-logo";
 interface SecretRequestMarksProps {
   agent: string;
   status: SecretRequestStatus;
+  sending: boolean;
 }
 
 const NEUTRAL = "bg-foreground/15 text-foreground";
@@ -24,13 +25,13 @@ const BADGES = {
   expired: { icon: Clock01Icon, tone: NEUTRAL },
 } as const;
 
-export function SecretRequestMarks({ agent, status }: SecretRequestMarksProps) {
+export function SecretRequestMarks({ agent, status, sending }: SecretRequestMarksProps) {
   const logo = agentLogo(agent);
   const { icon, tone } = BADGES[status];
 
   return (
     <div aria-hidden className="flex items-center justify-center">
-      <span className="flex size-16 shrink-0 items-center justify-center rounded-xl bg-card">
+      <span className="flex size-16 shrink-0 items-center justify-center rounded-xl bg-muted dark:bg-card">
         {logo ? (
           <ClientLogo logo={logo} className="size-9" />
         ) : (
@@ -48,9 +49,15 @@ export function SecretRequestMarks({ agent, status }: SecretRequestMarksProps) {
         <HugeiconsIcon icon={icon} size={12} strokeWidth={2.2} />
       </m.span>
       <span className="h-px w-7 bg-foreground/20" />
-      <span className="flex size-16 shrink-0 items-center justify-center rounded-xl bg-app-icon">
-        <LogoMark className="size-9" />
-      </span>
+      {sending ? (
+        <span className="flex size-16 shrink-0 items-center justify-center rounded-xl bg-warning/10 text-warning">
+          <HugeiconsIcon icon={Globe02Icon} size={34} strokeWidth={1.4} />
+        </span>
+      ) : (
+        <span className="flex size-16 shrink-0 items-center justify-center rounded-xl bg-app-icon">
+          <LogoMark className="size-9" />
+        </span>
+      )}
     </div>
   );
 }
