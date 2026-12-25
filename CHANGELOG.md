@@ -5,6 +5,7 @@
 ### Panel
 
 - Every page shows its own skeleton right after you click, in the shape of the screen that is coming, instead of keeping the previous page until the new one is ready. When the data arrives, the skeleton dissolves into it.
+- A new memory gets its identifier from its name, so you no longer type one. You can still edit it, and when the automatic one is taken the next free name is used.
 
 ### Agents
 
