@@ -18,6 +18,7 @@ import { CreateMemoryDialog } from "@/modules/memory/components/create-memory-di
 import { MemoryFilterPopover } from "@/modules/memory/components/memory-filter-popover";
 import { MemoryHealthCard } from "@/modules/memory/components/memory-health-card";
 import { MemoryList } from "@/modules/memory/components/memory-list";
+import { MemoryPageSkeleton } from "@/modules/memory/components/memory-page-skeleton";
 import { MemoryTotal } from "@/modules/memory/components/memory-total";
 import { MEMORY_FILTER_TITLE, MEMORY_FILTER_VALUES, MEMORY_VIEWS } from "@/modules/memory/constants/memory.constants";
 import { VISIBILITY_VALUES } from "@/modules/teams/constants/teams.constants";
@@ -53,6 +54,7 @@ export const Route = createFileRoute("/_app/memory/")({
     void context.queryClient.prefetchQuery(memoryFoldersQuery);
     if (deps.view !== "graph") void context.queryClient.prefetchInfiniteQuery(memoriesQuery(listFilterOf(deps)));
   },
+  pendingComponent: MemoryPageSkeleton,
   component: MemoryPage,
 });
 

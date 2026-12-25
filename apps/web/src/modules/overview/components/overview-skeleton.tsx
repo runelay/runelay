@@ -1,23 +1,118 @@
+import {
+  Alert02Icon,
+  Analytics01Icon,
+  BookOpen01Icon,
+  Brain02Icon,
+  ChartHistogramIcon,
+  PieChartIcon,
+  PlugSocketIcon,
+  Wrench01Icon,
+} from "@hugeicons/core-free-icons";
 import { Skeleton } from "@/components/ui/display/skeleton";
+import { BONE_WIDTHS } from "@/components/ui/display/skeleton.constants";
+import { SkeletonScreen } from "@/components/ui/display/skeleton-screen";
+import { TextBone } from "@/components/ui/display/text-bone";
+import { useT } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
+import { RankedRowsSkeleton } from "./ranked-rows-skeleton";
+import { StatBone } from "./stat-bone";
+import { UsageRowsSkeleton } from "./usage-rows-skeleton";
+import { WidgetCard } from "./widget-card";
+
+const BARS = [
+  "h-[38%]",
+  "h-[52%]",
+  "h-[44%]",
+  "h-[70%]",
+  "h-[61%]",
+  "h-[30%]",
+  "h-[26%]",
+  "h-[56%]",
+  "h-[78%]",
+  "h-[92%]",
+  "h-[66%]",
+  "h-[84%]",
+  "h-[41%]",
+  "h-[35%]",
+];
 
 export function OverviewSkeleton() {
+  const t = useT();
+
   return (
-    <div className="flex flex-col gap-6" aria-busy="true">
-      <div className="flex flex-col gap-2">
-        <Skeleton className="h-7 w-64" />
-        <Skeleton className="h-4 w-48 bg-muted/60" />
+    <SkeletonScreen className="flex flex-col gap-6">
+      <header className="flex flex-col gap-0.5">
+        <TextBone className="w-56 text-xl" />
+        <TextBone className="w-64 text-[13px]" />
+        <div className="mt-1.5 flex min-h-8 items-center gap-2 text-[12px]">
+          <TextBone className="w-80" />
+        </div>
+      </header>
+      <div className="grid gap-3 *:min-w-0 md:grid-cols-3">
+        <WidgetCard icon={Analytics01Icon} title={t("overview.callsWidget.title")}>
+          <StatBone />
+          <Skeleton className="mt-auto h-16 bg-muted/60" />
+        </WidgetCard>
+        <WidgetCard icon={Alert02Icon} title={t("overview.errorRate.title")}>
+          <StatBone />
+          <div className="mt-auto flex flex-col gap-2 text-[11px]">
+            <Skeleton className="h-8 rounded-sm" />
+            <div className="flex justify-between">
+              <TextBone className="w-12" />
+              <TextBone className="w-12" />
+            </div>
+          </div>
+        </WidgetCard>
+        <WidgetCard icon={PlugSocketIcon} title={t("overview.connections.title")}>
+          <StatBone />
+        </WidgetCard>
+        <WidgetCard icon={ChartHistogramIcon} title={t("overview.daily.title")} className="md:col-span-3">
+          <div className="flex flex-col gap-2 text-[11px]">
+            <div className="flex h-56 items-end gap-1 pt-5">
+              {BARS.map((bar) => (
+                <Skeleton key={bar} className={cn("flex-1 rounded-sm", bar)} />
+              ))}
+            </div>
+            <div className="flex justify-between">
+              <TextBone className="w-12" />
+              <TextBone className="w-12" />
+              <TextBone className="w-12" />
+            </div>
+          </div>
+        </WidgetCard>
+        <WidgetCard icon={PieChartIcon} title={t("overview.usageByKind.title")}>
+          <div className="mx-auto aspect-[200/108] w-full max-w-64 overflow-hidden">
+            <Skeleton className="aspect-square rounded-full" />
+          </div>
+          <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-[12px]">
+            <TextBone className="w-24" />
+            <TextBone className="w-20" />
+            <TextBone className="w-20" />
+            <TextBone className="w-24" />
+          </div>
+        </WidgetCard>
+        <WidgetCard icon={PlugSocketIcon} title={t("overview.topConnectors.title")}>
+          <RankedRowsSkeleton />
+        </WidgetCard>
+        <WidgetCard icon={BookOpen01Icon} title={t("overview.recentSkills.title")}>
+          <UsageRowsSkeleton />
+        </WidgetCard>
+        <WidgetCard icon={Wrench01Icon} title={t("overview.topTools.title")} className="md:col-span-2">
+          <ul className="flex flex-col gap-0.5">
+            {BONE_WIDTHS.map(({ title, detail }) => (
+              <li key={title} className="flex min-h-8 items-center gap-3 text-[12px]">
+                <TextBone className="ml-1 w-3" />
+                <Skeleton className="size-5 rounded-[5px]" />
+                <TextBone className={detail} />
+                <TextBone className="ml-auto w-8" />
+              </li>
+            ))}
+          </ul>
+        </WidgetCard>
+        <WidgetCard icon={Brain02Icon} title={t("overview.recentMemories.title")}>
+          <UsageRowsSkeleton />
+        </WidgetCard>
       </div>
-      <div className="grid gap-3 md:grid-cols-3">
-        <Skeleton className="h-44 rounded-xl bg-muted/60" />
-        <Skeleton className="h-44 rounded-xl bg-muted/60" />
-        <Skeleton className="h-44 rounded-xl bg-muted/60" />
-        <Skeleton className="h-80 rounded-xl bg-muted/60 md:col-span-3" />
-        <Skeleton className="h-64 rounded-xl bg-muted/60" />
-        <Skeleton className="h-64 rounded-xl bg-muted/60" />
-        <Skeleton className="h-64 rounded-xl bg-muted/60" />
-        <Skeleton className="h-72 rounded-xl bg-muted/60 md:col-span-2" />
-        <Skeleton className="h-72 rounded-xl bg-muted/60" />
-      </div>
-    </div>
+    </SkeletonScreen>
   );
 }

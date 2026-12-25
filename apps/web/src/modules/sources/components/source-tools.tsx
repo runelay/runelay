@@ -4,14 +4,12 @@ import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
 import { LoadMoreSentinel } from "@/components/ui/data/load-more-sentinel";
 import { EmptyState } from "@/components/ui/display/empty-state";
 import { SegmentedControl } from "@/components/ui/display/segmented-control";
-import { Skeleton } from "@/components/ui/display/skeleton";
 import { SearchField } from "@/components/ui/form/search-field";
 import { translateError, useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { type SourceToolsFilter, sourceToolsQuery } from "@/modules/sources/api/sources.api";
 import { SourceToolRow } from "./source-tool-row";
-
-const PLACEHOLDERS = [0, 1, 2, 3, 4, 5];
+import { SourceToolRowsSkeleton } from "./source-tool-rows-skeleton";
 
 const ACCESS_OPTIONS = ["all", "read", "write"] as const satisfies readonly ("all" | ToolAccess)[];
 
@@ -67,11 +65,7 @@ export function SourceTools({ source, filter, onFilterChange }: SourceToolsProps
       </div>
 
       {isPending ? (
-        <div className="flex flex-col gap-1" aria-busy="true">
-          {PLACEHOLDERS.map((item) => (
-            <Skeleton key={item} className="h-11 rounded-lg bg-muted/60" />
-          ))}
-        </div>
+        <SourceToolRowsSkeleton />
       ) : error && !data ? (
         <p className="rounded-lg bg-destructive/10 px-3 py-2 text-[13px] break-words text-destructive">
           {translateError(error)}

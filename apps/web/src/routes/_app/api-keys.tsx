@@ -3,16 +3,16 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { IconAction } from "@/components/ui/action/icon-action";
-import { ListSkeleton } from "@/components/ui/display/list-skeleton";
 import { RouteError } from "@/components/ui/display/route-error";
 import { useT } from "@/lib/i18n";
 import { apiKeysQuery } from "@/modules/api-keys/api/api-keys.api";
 import { ApiKeyList } from "@/modules/api-keys/components/api-key-list";
+import { ApiKeysSkeleton } from "@/modules/api-keys/components/api-keys-skeleton";
 import { CreateApiKeyDialog } from "@/modules/api-keys/components/create-api-key-dialog";
 
 export const Route = createFileRoute("/_app/api-keys")({
   loader: ({ context }) => context.queryClient.ensureQueryData(apiKeysQuery),
-  pendingComponent: ListSkeleton,
+  pendingComponent: ApiKeysSkeleton,
   errorComponent: RouteError,
   component: ApiKeysPage,
 });

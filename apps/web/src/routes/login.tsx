@@ -3,6 +3,7 @@ import { GlassArt } from "@/components/brand/glass-art";
 import { type RawSearch, searchEnum, searchString, searchValidator } from "@/lib/search-params";
 import { setupStatusQuery } from "@/modules/auth/api/session.api";
 import { LoginForm } from "@/modules/auth/components/login-form";
+import { LoginSkeleton } from "@/modules/auth/components/login-skeleton";
 
 const validateSearch = searchValidator((search: RawSearch) => ({
   mode: searchEnum(["signin", "signup"], search.mode),
@@ -13,6 +14,7 @@ const validateSearch = searchValidator((search: RawSearch) => ({
 export const Route = createFileRoute("/login")({
   validateSearch,
   loader: ({ context }) => context.queryClient.fetchQuery(setupStatusQuery).catch(() => ({ needsSetup: false })),
+  pendingComponent: LoginSkeleton,
   component: LoginPage,
 });
 

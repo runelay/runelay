@@ -60,6 +60,7 @@
   --shadow-lg: var(--elevation-lg);
   --shadow-xl: var(--elevation-xl);
   --animate-shake: shake 0.4s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+  --animate-shimmer: shimmer 1.5s ease-in-out infinite;
 }
 
 :root {
@@ -333,6 +334,15 @@
   .button-glass::after,
   .button-danger::after {
     display: none;
+  }
+}
+
+@keyframes shimmer {
+  from {
+    translate: -100% 0;
+  }
+  to {
+    translate: 100% 0;
   }
 }
 

@@ -2,12 +2,14 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 import { meQuery } from "@/modules/auth/api/session.api";
 import { CliAuthorizeError } from "@/modules/cli/components/cli-authorize-error";
 import { CliAuthorizeFlow } from "@/modules/cli/components/cli-authorize-flow";
+import { CliAuthorizeSkeleton } from "@/modules/cli/components/cli-authorize-skeleton";
 
 export const Route = createFileRoute("/cli/authorize")({
   beforeLoad: async ({ context, location }) => {
     const me = await context.queryClient.ensureQueryData(meQuery).catch(() => null);
     if (!me) throw redirect({ to: "/login", search: { redirect: location.href } });
   },
+  pendingComponent: CliAuthorizeSkeleton,
   errorComponent: CliAuthorizeError,
   component: CliAuthorizePage,
 });
