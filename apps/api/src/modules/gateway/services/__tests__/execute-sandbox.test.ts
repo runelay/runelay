@@ -185,13 +185,18 @@ describe("runInSandbox", () => {
   });
 
   test("refuses small allocations that add up past the limit after a tool call", async () => {
-    const result = await runInSandbox(
-      "await tools.github.get_user({}); return Array.from({ length: 40000 }, () => new ArrayBuffer(1024)).length;",
-      tools,
-      EXECUTE_LIMITS,
-    );
-    expect(result.error?.message).toBe(SANDBOX_MESSAGES.memory(EXECUTE_LIMITS));
-    expect((await run("return 42;")).data?.result).toBe(42);
+    for (const fill of [
+      "new ArrayBuffer(1024)",
+      '"x".repeat(100) + index',
+      "({ index, pair: [index, 'y'.repeat(16)] })",
+    ]) {
+      const result = await run(
+        `await tools.github.get_user({}); return Array.from({ length: 400000 }, (_, index) => ${fill}).length;`,
+        EXECUTE_LIMITS,
+      );
+      expect(result.error?.message).toBe(SANDBOX_MESSAGES.memory(EXECUTE_LIMITS));
+      expect((await run("return 42;")).data?.result).toBe(42);
+    }
   });
 
   test("keeps every tool call when the wasm memory grows while they are created", async () => {
@@ -209,6 +214,32 @@ describe("runInSandbox", () => {
 
   test("keeps a thrown null as it is while memory is available", async () => {
     expect((await run("throw null;")).error?.message).toBe("null");
+  });
+
+  test("reports the limit when the last bytes run out while tool calls are pending", async () => {
+    for (const [bytes, calls] of [
+      [33_382_554, 3],
+      [33_380_250, 7],
+      [33_377_690, 6],
+      [33_377_562, 7],
+    ]) {
+      const result = await runInSandbox(
+        `const kept = new ArrayBuffer(${bytes}); const w = []; for (let i = 0; i < ${calls}; i++) w.push(c.ping({ i })); let ok = 0; for (const r of await Promise.all(w)) if (r.data.length === 1) ok++; return ok + kept.byteLength`,
+        { c: { ping: async () => ok("r") } },
+        EXECUTE_LIMITS,
+      );
+      expect(result.error?.message).toBe(SANDBOX_MESSAGES.memory(EXECUTE_LIMITS));
+    }
+  });
+
+  test("keeps an error with its own message when the wasm memory is above the limit", async () => {
+    const failing = (statement: string) =>
+      run(`const kept = new Uint8Array(30 * 1024 * 1024).fill(7); if (kept[5] === 7) ${statement}`, EXECUTE_LIMITS);
+    expect((await failing("return 'fits';")).data?.result).toBe("fits");
+    expect((await failing('throw new Error("invoice not found");')).error?.message).toBe("Error: invoice not found");
+    for (const statement of ["throw new Error();", "throw null;", "await new Promise(() => {});"]) {
+      expect((await failing(statement)).error?.message).toBe(SANDBOX_MESSAGES.memory(EXECUTE_LIMITS));
+    }
   });
 
   test("drops a worker that reports a crashed teardown", async () => {
