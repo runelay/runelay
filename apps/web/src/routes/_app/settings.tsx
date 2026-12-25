@@ -3,13 +3,5 @@ import { LeafSkeleton } from "@/components/layout/leaf-skeleton";
 
 export const Route = createFileRoute("/_app/settings")({
   pendingComponent: () => <LeafSkeleton within="/_app/settings" />,
-  component: SettingsLayout,
+  component: Outlet,
 });
-
-function SettingsLayout() {
-  return (
-    <div className="flex max-w-2xl flex-col">
-      <Outlet />
-    </div>
-  );
-}

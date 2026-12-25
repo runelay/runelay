@@ -1,6 +1,7 @@
-import { Brain02Icon, MagicWand01Icon } from "@hugeicons/core-free-icons";
 import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
+import { PanelSkillsIcon } from "@/components/layout/panel-icons";
+import { RailBookIcon } from "@/components/layout/rail-icons";
 import { Button } from "@/components/ui/action/button";
 import { LoadMoreSentinel } from "@/components/ui/data/load-more-sentinel";
 import { SegmentedControl } from "@/components/ui/display/segmented-control";
@@ -115,8 +116,8 @@ export function LinkContextDialog({ names, open, onOpenChange, onLinked }: LinkC
             setQuery("");
           }}
           options={[
-            { value: "memories", label: t("teams.context.memories"), icon: Brain02Icon },
-            { value: "skills", label: t("teams.context.skills"), icon: MagicWand01Icon },
+            { value: "memories", label: t("teams.context.memories"), icon: RailBookIcon },
+            { value: "skills", label: t("teams.context.skills"), icon: PanelSkillsIcon },
           ]}
         />
         <SearchField

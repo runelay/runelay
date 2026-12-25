@@ -9,6 +9,7 @@ import { DropdownMenuItem } from "@/components/ui/overlay/dropdown-menu-item";
 import { DropdownMenuSeparator } from "@/components/ui/overlay/dropdown-menu-separator";
 import { useT } from "@/lib/i18n";
 import { versionQuery } from "@/modules/system/api/system.api";
+import { RAIL_TARGET } from "./rail-target";
 import { SignOutDialog } from "./sign-out-dialog";
 import { openContribute, useContributeSeen, useContributeVisible } from "./use-contribute";
 import { UserAvatar } from "./user-avatar";
@@ -38,15 +39,12 @@ export function RailUserMenu({ user }: RailUserMenuProps) {
           <Button
             variant="ghost"
             size="icon"
-            className="relative"
+            className={RAIL_TARGET}
             aria-label={t("layout.account.accountOf", { name: user.name })}
           >
             <UserAvatar name={user.name} seed={user.id} image={user.image} />
             {contributeVisible && !contributeSeen && (
-              <span
-                aria-hidden
-                className="absolute top-1.5 right-1.5 size-2 rounded-full bg-chart-1 ring-2 ring-rail"
-              />
+              <span aria-hidden className="absolute top-1 right-1 size-2 rounded-full bg-chart-1 ring-2 ring-rail" />
             )}
           </Button>
         }

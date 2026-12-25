@@ -11,6 +11,7 @@ import { db } from "@/db/connection";
 import type { ConsumedCliAuthRow, NewCliAuthRequest } from "@/modules/cli/types/cli-auth.types";
 import { memoryVisibleTo } from "@/modules/memory-folders/utils/folder-access";
 import { SQL_NOW } from "@/shared/constants/sql.constants";
+import { visibleTo } from "@/shared/utils/visibility";
 
 export const insertCliAuthRequest = ({
   code,
@@ -52,15 +53,20 @@ export const findPendingCliAuth = (code: string): Result<CliAuthRequestView> => 
   return row.data ? ok(row.data) : fail("CLI_AUTH_NOT_FOUND");
 };
 
-export const markCliAuthApproved = (code: string, organizationId: string, sealedKey: string): Result<boolean> =>
+export const markCliAuthApproved = (
+  code: string,
+  organizationId: string,
+  apiKeyId: string,
+  sealedKey: string,
+): Result<boolean> =>
   attemptSync(
     () =>
       db
         .query(
-          `UPDATE cli_auth_requests SET status = 'approved', organization_id = ?, api_key = ?
+          `UPDATE cli_auth_requests SET status = 'approved', organization_id = ?, api_key_id = ?, api_key = ?
            WHERE code = ? AND status = 'pending' AND expires_at > ${SQL_NOW}`,
         )
-        .run(organizationId, sealedKey, code).changes > 0,
+        .run(organizationId, apiKeyId, sealedKey, code).changes > 0,
     "STORAGE_FAILED",
   );
 
@@ -80,7 +86,10 @@ export const findCliAuthStatus = (pollTokenHash: string): Result<CliAuthStatus> 
   return ok(row.data?.status ?? "expired");
 };
 
-export const consumeApprovedCliAuth = (pollTokenHash: string): Result<ConsumedCliAuthRow | null> =>
+export const consumeApprovedCliAuth = (
+  pollTokenHash: string,
+  replacesUntil: string,
+): Result<ConsumedCliAuthRow | null> =>
   attemptSync(
     () =>
       db
@@ -95,13 +104,34 @@ export const consumeApprovedCliAuth = (pollTokenHash: string): Result<ConsumedCl
             .get(pollTokenHash);
           if (!row) return null;
           db.query(
-            "UPDATE cli_auth_requests SET status = 'consumed', api_key = NULL WHERE poll_token_hash = ? AND status = 'approved'",
-          ).run(pollTokenHash);
+            `UPDATE cli_auth_requests SET status = 'consumed', api_key = NULL, expires_at = ?
+             WHERE poll_token_hash = ? AND status = 'approved'`,
+          ).run(replacesUntil, pollTokenHash);
           return row;
         })
         .immediate(),
     "STORAGE_FAILED",
   );
+
+export const findReplacingCliKey = (organizationId: string, apiKeyId: string): Result<string | null> => {
+  const row = attemptSync(
+    () =>
+      db
+        .query<{ id: string }, [string, string]>(
+          `SELECT next.id FROM apikey old
+           JOIN api_key_owners old_owner ON old_owner.key_id = old.id
+           JOIN apikey next ON next.referenceId = old.referenceId AND next.name = old.name
+             AND next.createdAt > old.createdAt
+           JOIN api_key_owners next_owner ON next_owner.key_id = next.id AND next_owner.user_id = old_owner.user_id
+           JOIN cli_auth_requests r ON r.api_key_id = next.id AND r.organization_id = next.referenceId
+           WHERE old.referenceId = ? AND old.id = ? AND r.status = 'consumed' AND r.expires_at > ${SQL_NOW}
+           ORDER BY next.createdAt DESC LIMIT 1`,
+        )
+        .get(organizationId, apiKeyId),
+    "STORAGE_FAILED",
+  );
+  return row.error ? row : ok(row.data?.id ?? null);
+};
 
 export const findCliStatus = (organizationId: string, viewerId: string | null = null): Result<CliStatusView> => {
   const row = attemptSync(
@@ -109,12 +139,12 @@ export const findCliStatus = (organizationId: string, viewerId: string | null = 
       db
         .query<CliStatusView, (string | null)[]>(
           `SELECT o.id AS organizationId, o.name AS organizationName,
-             (SELECT COUNT(*) FROM sources WHERE organization_id = ?) AS sources,
+             (SELECT COUNT(*) FROM sources WHERE organization_id = ? AND ${visibleTo("sources")}) AS sources,
              (SELECT COUNT(*) FROM memories WHERE organization_id = ? AND ${memoryVisibleTo("memories")}) AS memories,
-             (SELECT COUNT(*) FROM skills WHERE organization_id = ?) AS skills
+             (SELECT COUNT(*) FROM skills WHERE organization_id = ? AND ${visibleTo("skills")}) AS skills
            FROM organization o WHERE o.id = ?`,
         )
-        .get(organizationId, organizationId, viewerId, organizationId, organizationId),
+        .get(organizationId, viewerId, organizationId, viewerId, organizationId, viewerId, organizationId),
     "STORAGE_FAILED",
   );
   if (row.error) return row;

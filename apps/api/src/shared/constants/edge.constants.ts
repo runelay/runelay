@@ -9,6 +9,7 @@ export const LOGIN_LOCKOUT = {
   sweepEveryMs: 60_000,
   maxAccounts: 100_000,
   maxInFlight: 1,
+  accountFactor: 10,
   inFlightRetryAfterSeconds: 1,
 } as const;
 

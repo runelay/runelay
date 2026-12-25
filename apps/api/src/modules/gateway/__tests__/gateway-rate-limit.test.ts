@@ -31,6 +31,21 @@ describe("/v1/mcp message rate limit", () => {
     expect(response.status).toBe(400);
   });
 
+  test("answers a parse error when the body breaks before it is read", async () => {
+    const response = await call("/v1/mcp", {
+      method: "POST",
+      cookie: account.cookie,
+      headers: {
+        accept: "application/json, text/event-stream",
+        "content-type": "application/json",
+        "content-length": "64",
+      },
+      body: new ReadableStream({ pull: (controller) => controller.error(new Error("connection lost")) }),
+    });
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({ jsonrpc: "2.0", error: { code: -32700 }, id: null });
+  });
+
   test("counts each batch item against the session limit", async () => {
     env.RUNELAY_RATE_LIMIT_PER_MINUTE = 5;
     const first = await post([ping(1), ping(2), ping(3)]);

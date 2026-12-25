@@ -1,29 +1,36 @@
-import { fail, ok, type Result } from "@runelay/shared";
+import { attemptSync, fail, ok, type Result } from "@runelay/shared";
 import {
   EXECUTE_CONCURRENCY,
   MCP_RATE_WINDOW_MS,
   SANDBOX_MESSAGES,
+  SECRET_WAIT_CONCURRENCY,
 } from "@/modules/gateway/constants/sandbox.constants";
 
-const runningByOrganization = new Map<string, number>();
-let runningTotal = 0;
+const createSlots = ({ perOrganization, perProcess }: typeof EXECUTE_CONCURRENCY) => {
+  const takenByOrganization = new Map<string, number>();
+  let takenTotal = 0;
 
-export const acquireExecuteSlot = (organizationId: string): Result<() => void> => {
-  const running = runningByOrganization.get(organizationId) ?? 0;
-  if (running >= EXECUTE_CONCURRENCY.perOrganization) return fail("RATE_LIMITED", SANDBOX_MESSAGES.busyOrganization);
-  if (runningTotal >= EXECUTE_CONCURRENCY.perProcess) return fail("RATE_LIMITED", SANDBOX_MESSAGES.busyServer);
-  runningByOrganization.set(organizationId, running + 1);
-  runningTotal += 1;
-  let released = false;
-  return ok(() => {
-    if (released) return;
-    released = true;
-    runningTotal -= 1;
-    const left = (runningByOrganization.get(organizationId) ?? 1) - 1;
-    if (left > 0) runningByOrganization.set(organizationId, left);
-    else runningByOrganization.delete(organizationId);
-  });
+  return (organizationId: string): Result<() => void> => {
+    const taken = takenByOrganization.get(organizationId) ?? 0;
+    if (taken >= perOrganization) return fail("RATE_LIMITED", SANDBOX_MESSAGES.busyOrganization);
+    if (takenTotal >= perProcess) return fail("RATE_LIMITED", SANDBOX_MESSAGES.busyServer);
+    takenByOrganization.set(organizationId, taken + 1);
+    takenTotal += 1;
+    let released = false;
+    return ok(() => {
+      if (released) return;
+      released = true;
+      takenTotal -= 1;
+      const left = (takenByOrganization.get(organizationId) ?? 1) - 1;
+      if (left > 0) takenByOrganization.set(organizationId, left);
+      else takenByOrganization.delete(organizationId);
+    });
+  };
 };
+
+export const acquireExecuteSlot = createSlots(EXECUTE_CONCURRENCY);
+
+export const acquireSecretWaitSlot = createSlots(SECRET_WAIT_CONCURRENCY);
 
 const messageWindows = new Map<string, number[]>();
 let sweptAt = 0;
@@ -56,11 +63,8 @@ export const consumeMessages = (key: string, count: number, limit: number, now =
   return { allowed: true, retryAfter: 0 };
 };
 
-export const countMessages = async (request: Request): Promise<number> => {
+export const countMessages = (request: Request, body: string): number => {
   if (request.method !== "POST" || !request.headers.get("content-type")?.includes("json")) return 1;
-  const payload = (await request
-    .clone()
-    .json()
-    .catch(() => null)) as unknown;
+  const payload = attemptSync((): unknown => JSON.parse(body), "INVALID_INPUT").data;
   return Array.isArray(payload) ? Math.max(1, payload.length) : 1;
 };

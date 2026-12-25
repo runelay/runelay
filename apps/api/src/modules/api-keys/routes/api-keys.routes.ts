@@ -1,9 +1,9 @@
-import { checkAgentKeySchema, createApiKeySchema, listApiKeysSchema, paginationSchema } from "@runelay/shared";
+import { checkAgentKeySchema, createApiKeySchema, keyActivitySchema, listApiKeysSchema } from "@runelay/shared";
 import { Hono } from "hono";
 import {
   checkAgentApiKey,
-  createApiKey,
   issueAgentApiKey,
+  issueSessionApiKey,
   listApiKeys,
   listKeyActivity,
   removeApiKey,
@@ -36,12 +36,11 @@ const sessionKeyRoutes = new Hono<SessionEnv>()
     return respond(c, listApiKeys(c.var.organizationId, owner === "me" ? c.var.userId : null, query || null));
   })
   .post("/", validate("json", createApiKeySchema), async (c) =>
-    respond(c, await createApiKey(c.var.organizationId, c.var.userId, c.req.valid("json").name), 201),
+    respond(c, await issueSessionApiKey(c.var.organizationId, c.var, c.req.valid("json").name), 201),
   )
-  .get("/:id/activity", validate("query", paginationSchema), (c) => {
-    const { cursor, limit } = c.req.valid("query");
-    return respond(c, listKeyActivity(c.var.organizationId, c.var.userId, c.req.param("id"), cursor, limit));
-  })
+  .get("/:id/activity", validate("query", keyActivitySchema), (c) =>
+    respond(c, listKeyActivity(c.var.organizationId, c.var.userId, c.req.param("id"), c.req.valid("query"))),
+  )
   .delete("/:id", (c) => respond(c, removeApiKey(c.var.organizationId, c.var.userId, c.req.param("id"))));
 
 export const apiKeysRoutes = new Hono().route("/agent", agentKeyRoutes).route("/", sessionKeyRoutes);

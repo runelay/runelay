@@ -38,13 +38,13 @@ export function InstalledSourceGroup({ name, sources, onNavigate }: InstalledSou
         onClick={() => setToggled(!open)}
         className="group flex min-h-11 items-center gap-2.5 rounded-md px-2.5 text-left text-[13px] font-medium text-muted-foreground outline-none transition-colors duration-200 hover:bg-sidebar-active hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/25 lg:min-h-8"
       >
-        <ConnectorIcon name={name} icon={sources[0].icon} size="sm" />
+        <ConnectorIcon name={name} icon={sources[0].icon} artwork={sources[0].artwork} size="sm" />
         <span className="min-w-0 truncate">{name}</span>
         <span className="text-[11px] tabular-nums text-muted-foreground/70">{sources.length}</span>
         <HugeiconsIcon
           icon={ArrowDown01Icon}
           size={12}
-          strokeWidth={2}
+          strokeWidth={2.4}
           className={cn("text-muted-foreground/70 transition-transform duration-200 ease-out", !open && "-rotate-90")}
         />
         <span className="flex-1" />

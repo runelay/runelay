@@ -84,12 +84,19 @@ mock.module("electron", () => ({
   Notification: { isSupported: () => false },
   nativeImage: { createFromPath: () => image },
   nativeTheme: new EventEmitter(),
+  powerMonitor: new EventEmitter(),
   safeStorage: { isEncryptionAvailable: () => false },
   screen: {},
   session: {
-    defaultSession: { setPermissionRequestHandler: () => {}, setPermissionCheckHandler: () => {}, setDevicePermissionHandler: () => {} },
+    defaultSession: {
+      cookies: Object.assign(new EventEmitter(), { get: async () => [] }),
+      setPermissionRequestHandler: () => {},
+      setPermissionCheckHandler: () => {},
+      setDevicePermissionHandler: () => {},
+    },
   },
   shell: {},
+  systemPreferences: {},
 }));
 
 afterAll(() => {

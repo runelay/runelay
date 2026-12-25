@@ -1,5 +1,6 @@
 import type { Result, SourceStatus } from "@runelay/shared";
 import type { JsonSchema, Tool, ToolArgs } from "@/modules/connectors/types/connector.types";
+import type { SecretWaitOptions } from "@/modules/secrets/types/secret.types";
 
 export interface SearchToolsInput {
   query?: string;
@@ -49,6 +50,11 @@ export interface GatewayCaller {
   organizationId: string;
   apiKeyId: string | null;
   viewerId: string | null;
+}
+
+export interface RunCodeOptions {
+  allowWrites?: boolean;
+  secretWait?: SecretWaitOptions;
 }
 
 export interface ConnectorCatalog {

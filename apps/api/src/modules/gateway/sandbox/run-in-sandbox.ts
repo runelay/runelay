@@ -16,6 +16,7 @@ import type {
   SandboxToHost,
   SandboxToWorker,
 } from "@/modules/gateway/types/sandbox.types";
+import { publicError } from "@/shared/http";
 
 const idle: Worker[] = [];
 
@@ -69,11 +70,13 @@ const resolveTool = async (tools: ToolNamespace, source: string, name: string): 
 const callTool = async (tools: ToolNamespace, source: string, name: string, argsText: string): Promise<string> => {
   const resolved = await attempt(() => resolveTool(tools, source, name), "TOOL_FAILED");
   const tool = resolved.error ? resolved : resolved.data;
-  if (tool.error) return JSON.stringify(tool);
+  if (tool.error) return JSON.stringify({ data: null, error: publicError(tool.error) });
   const args = parseToolArgs(argsText);
   if (!args) return JSON.stringify(fail("INVALID_INPUT", SANDBOX_MESSAGES.invalidArgs));
   const called = await attempt(() => tool.data(args), "TOOL_FAILED");
-  const serialized = attemptSync(() => JSON.stringify(called.error ? called : called.data), "TOOL_FAILED");
+  const result = called.error ? called : called.data;
+  const visible = result?.error ? { ...result, error: publicError(result.error) } : result;
+  const serialized = attemptSync(() => JSON.stringify(visible), "TOOL_FAILED");
   return serialized.data ?? JSON.stringify(fail("TOOL_FAILED", SANDBOX_MESSAGES.invalidToolResult));
 };
 

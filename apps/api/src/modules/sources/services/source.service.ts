@@ -17,7 +17,7 @@ import {
 import { parseClientConfig } from "@runelay/shared/importers";
 import { connectSource, disconnectSource } from "@/modules/connectors/services/connection.service";
 import { PRIVATE_OWNER_REQUIRED_MESSAGE } from "@/modules/organizations/constants/team.constants";
-import { can } from "@/modules/organizations/services/permission.service";
+import { can, ensurePermission } from "@/modules/organizations/services/permission.service";
 import {
   deleteSource,
   findSource,
@@ -35,7 +35,7 @@ import {
   upsertSources,
 } from "@/modules/sources/repositories/source.repository";
 import { linkSourceContext } from "@/modules/sources/repositories/source-context.repository";
-import { checkSourcePolicy } from "@/modules/sources/services/source-policy.service";
+import { checkSourcePolicy, unlockForCommand } from "@/modules/sources/services/source-policy.service";
 import type { OAuthState, SourceKey } from "@/modules/sources/types/source.types";
 import type { SourceActor } from "@/modules/sources/types/source-policy.types";
 import { endpointOf, restoreHiddenSecrets } from "@/modules/sources/utils/redact-config";
@@ -57,7 +57,7 @@ const RESET_LOGIN: Partial<OAuthState> = {
 };
 
 const CREDENTIALS_FORBIDDEN =
-  "Só admins, ou o dono de uma conexão privada, trocam o endereço, os segredos ou o login desta conexão.";
+  "Só quem pode compartilhar conexões troca o endereço, os segredos ou o login desta. Para usar a sua conta, crie uma conexão privada, ou peça a um admin.";
 
 const OWN_CLIENT_KINDS = new Set(["mcp", "google"]);
 
@@ -68,6 +68,12 @@ const clearedLogin = (kind: string): Partial<OAuthState> =>
   kind === "google" ? { ...CLEARED_LOGIN, google: undefined } : CLEARED_LOGIN;
 
 const nameTaken = (name: string) => fail("ALREADY_EXISTS", `Já existe uma conexão chamada "${name}".`);
+
+export const ensureSourceNameFree = (key: SourceKey): Result<null> => {
+  const taken = findSource(key);
+  if (!taken.error) return nameTaken(key.name);
+  return taken.error.code === "SOURCE_NOT_FOUND" ? ok(null) : taken;
+};
 
 export const ensureSourceVisible = (key: SourceKey, viewerId: string | null): Result<null> => {
   const hidden = isSourceHidden(key, viewerId);
@@ -86,12 +92,13 @@ export const ensureCredentialsEditable = (key: SourceKey, actor: SourceActor): R
   return allowed.data ? ok(null) : fail("FORBIDDEN", CREDENTIALS_FORBIDDEN);
 };
 
-export const ensureLoginAllowed = (key: SourceKey, actor: SourceActor): Result<null> => {
-  const visible = ensureSourceVisible(key, actor.viewerId ?? null);
-  if (visible.error) return visible;
-  const source = findSource(key);
-  if (source.error) return source;
-  return source.data.oauth.tokens ? ensureCredentialsEditable(key, actor) : ok(null);
+export const newConnectionVisibility = (
+  organizationId: string,
+  viewerId: string | null,
+): Result<"private" | undefined> => {
+  if (!viewerId) return ok(undefined);
+  const shares = can(organizationId, viewerId, "connections.share");
+  return shares.error ? shares : ok(shares.data ? undefined : "private");
 };
 
 export const createSource = async (
@@ -119,6 +126,8 @@ export const createSource = async (
     const editable = ensureCredentialsEditable(key, actor);
     if (editable.error) return editable;
   }
+  const preset = stored || input.visibility ? ok(input.visibility) : newConnectionVisibility(organizationId, viewerId);
+  if (preset.error) return preset;
   const restored = restoreHiddenSecrets(input.config, stored?.config ?? null);
   if (restored.error) return restored;
   const config = restored.data;
@@ -130,7 +139,7 @@ export const createSource = async (
     const reset = updateOAuth(key, RESET_LOGIN);
     if (reset.error) return reset;
   }
-  const owner = ownerFor(input.visibility, viewerId);
+  const owner = ownerFor(preset.data, viewerId);
   if (owner !== undefined) {
     const owned = updateSourceOwner({ organizationId, name: input.name }, owner);
     if (owned.error) return owned;
@@ -204,6 +213,10 @@ export const updateSource = async (
     const editable = ensureCredentialsEditable(key, actor);
     if (editable.error) return editable;
   }
+  if (input.enabled && !current.data.enabled && (config ?? current.data.config).kind === "stdio") {
+    const unlocked = unlockForCommand(actor);
+    if (unlocked.error) return unlocked;
+  }
   const visibility = await allowVisibility(input.visibility, viewerId);
   if (visibility.error) return visibility;
   const privatized = allowPrivatize(key.organizationId, viewerId, "connections.share", input.visibility, () =>
@@ -254,9 +267,8 @@ export const updateSource = async (
 const renameTo = async (key: SourceKey, name: string | undefined): Promise<Result<SourceKey>> => {
   if (name === undefined || name === key.name) return ok(key);
   const target = { organizationId: key.organizationId, name };
-  const taken = findSource(target);
-  if (!taken.error) return nameTaken(name);
-  if (taken.error.code !== "SOURCE_NOT_FOUND") return taken;
+  const free = ensureSourceNameFree(target);
+  if (free.error) return free;
   await disconnectSource(key);
   const renamed = renameSource(key, name);
   return renamed.error ? renamed : ok(target);
@@ -265,11 +277,21 @@ const renameTo = async (key: SourceKey, name: string | undefined): Promise<Resul
 export const testSource = async (key: SourceKey, viewerId: string | null = null): Promise<Result<SourceView>> => {
   const visible = ensureSourceVisible(key, viewerId);
   if (visible.error) return visible;
-  await connectSource(key);
-  return findSourceView(key, viewerId);
+  const connected = await connectSource(key);
+  const view = findSourceView(key, viewerId);
+  return connected.error && !view.error && !view.data.enabled ? connected : view;
 };
 
-export const removeSource = async (key: SourceKey, viewerId: string | null = null): Promise<Result<null>> => {
+const ensureDeletable = (key: SourceKey, viewerId: string | null): Result<null> => {
+  const ownerId = findSourceView(key, viewerId).data?.ownerId;
+  if (ownerId && ownerId === viewerId) return ok(null);
+  const allowed = ensurePermission(key.organizationId, viewerId, "connections.delete");
+  return allowed.error ? allowed : ok(null);
+};
+
+export const removeSource = async (key: SourceKey, viewerId: string | null): Promise<Result<null>> => {
+  const allowed = ensureDeletable(key, viewerId);
+  if (allowed.error) return allowed;
   const visible = ensureSourceVisible(key, viewerId);
   if (visible.error) return visible;
   const current = findSource(key);
@@ -327,6 +349,8 @@ export const importSources = async (
       return existing.data.status === "ok" ? ok(null) : ensureCredentialsEditable(key, actor);
     }),
   );
+  const locked = checks.find(({ error }) => error?.code === "UNLOCK_REQUIRED");
+  if (locked?.error) return locked;
   const permitted = parsed.data.filter((_, index) => !checks[index]?.error);
   const names = permitted.map(({ name }) => name);
   const connectedNames = listConnectedSourceNames(organizationId, names, viewerId);
@@ -340,15 +364,23 @@ export const importSources = async (
     const reason = checks[index]?.error?.message;
     return reason ? [{ name: source.name, reason }] : [];
   });
-  const moved = allowed.filter((source) => {
-    const existing = findSource({ organizationId, name: source.name });
-    return !existing.error && endpointOf(existing.data.config) !== endpointOf(source.config);
+  const preset = newConnectionVisibility(organizationId, viewerId);
+  if (preset.error) return preset;
+  const stored = new Map(allowed.map(({ name }) => [name, findSource({ organizationId, name })] as const));
+  const moved = allowed.filter(({ name, config }) => {
+    const existing = stored.get(name)?.data;
+    return existing && endpointOf(existing.config) !== endpointOf(config);
   });
+  const kept = preset.data ? allowed.filter(({ name }) => stored.get(name)?.error?.code === "SOURCE_NOT_FOUND") : [];
   const saved = upsertSources(
     organizationId,
     allowed.map(({ name, config }) => ({ name, config })),
   );
   if (saved.error) return saved;
+  for (const { name } of kept) {
+    const owned = updateSourceOwner({ organizationId, name }, viewerId);
+    if (owned.error) return owned;
+  }
   for (const source of moved) {
     const reset = updateOAuth({ organizationId, name: source.name }, RESET_LOGIN);
     if (reset.error) return reset;

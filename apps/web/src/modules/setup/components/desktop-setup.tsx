@@ -1,9 +1,10 @@
-import { Login01Icon, PlugSocketIcon, Store01Icon } from "@hugeicons/core-free-icons";
+import { Login01Icon, PlugSocketIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { m } from "motion/react";
 import type { ReactNode } from "react";
+import { PanelCatalogIcon } from "@/components/layout/panel-icons";
 import { Button, buttonVariants } from "@/components/ui/action/button";
 import { type MessageKey, useT } from "@/lib/i18n";
 import { meQuery } from "@/modules/auth/api/session.api";
@@ -141,7 +142,7 @@ export function DesktopSetup({ bridge }: DesktopSetupProps) {
                 aria-label={accountsAction}
                 className={accountsClassName}
               >
-                <HugeiconsIcon icon={Store01Icon} strokeWidth={1.7} />
+                <HugeiconsIcon icon={PanelCatalogIcon} strokeWidth={1.7} />
                 {accountsAction}
               </Link>
             )}

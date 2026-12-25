@@ -21,7 +21,7 @@ export function InstalledSourceLink({ source, onNavigate, nested = false }: Inst
         nested && "font-normal",
       )}
     >
-      {!nested && <ConnectorIcon name={source.name} icon={source.icon} size="sm" />}
+      {!nested && <ConnectorIcon name={source.name} icon={source.icon} artwork={source.artwork} size="sm" />}
       <span className="min-w-0 flex-1 truncate">{nested ? (source.google?.email ?? source.name) : source.name}</span>
       <SourceStatusDot status={source.status} enabled={source.enabled} />
     </Link>

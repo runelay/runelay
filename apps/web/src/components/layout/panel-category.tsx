@@ -1,4 +1,5 @@
 import { MemoryFolderSection } from "@/modules/memory/components/memory-folder-section";
+import { SecretNavSection } from "@/modules/secrets/components/secret-nav-section";
 import { usePermissions } from "@/modules/teams/hooks/use-can";
 import { InstalledSources } from "./installed-sources";
 import type { NavCategory } from "./nav.types";
@@ -26,6 +27,7 @@ export function PanelCategory({ category, scope, onNavigate }: PanelCategoryProp
         </PanelSection>
       ))}
       {category.showInstalled && <InstalledSources onNavigate={onNavigate} />}
+      {category.showSecretVaults && <SecretNavSection scope={scope} onNavigate={onNavigate} />}
       {category.showMemoryFolders && <MemoryFolderSection scope={scope} onNavigate={onNavigate} />}
     </div>
   );

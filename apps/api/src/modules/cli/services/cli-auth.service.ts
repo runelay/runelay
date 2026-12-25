@@ -25,10 +25,13 @@ import {
   consumeApprovedCliAuth,
   findCliAuthStatus,
   findPendingCliAuth,
+  findReplacingCliKey,
   insertCliAuthRequest,
   markCliAuthApproved,
 } from "@/modules/cli/repositories/cli-auth.repository";
 import type { CliAuthOrigin } from "@/modules/cli/types/cli-auth.types";
+import { requireUnlock } from "@/modules/protection/services/unlock.service";
+import type { SessionCaller } from "@/modules/protection/types/protection.types";
 import { hashToken, seal, unseal } from "@/shared/crypto";
 
 export { findCliStatus as describeCliStatus } from "@/modules/cli/repositories/cli-auth.repository";
@@ -65,18 +68,20 @@ export const findCliAuthRequest = (code: string): Result<CliAuthRequestView> => 
 
 export const approveCliAuth = async (
   organizationId: string,
-  userId: string,
+  caller: SessionCaller,
   code: string,
 ): Promise<Result<CliAuthRequestView>> => {
   const request = findPendingCliAuth(code);
   if (request.error) return request;
+  const unlocked = requireUnlock(caller);
+  if (unlocked.error) return unlocked;
   const name = `${CLI_KEY_NAME_PREFIX} ${request.data.device}`.slice(0, CLI_KEY_NAME_MAX).trim();
-  const created = await createApiKey(organizationId, userId, name, CLI_KEY_TTL_SECONDS);
+  const created = await createApiKey(organizationId, caller.userId, name, CLI_KEY_TTL_SECONDS);
   if (created.error) return created;
   const revoke = () => deleteApiKey(organizationId, created.data.id);
   try {
     const sealed = seal(created.data.key, { table: CLI_AUTH_TABLE, row: request.data.code, organizationId });
-    const approved = markCliAuthApproved(code, organizationId, sealed);
+    const approved = markCliAuthApproved(code, organizationId, created.data.id, sealed);
     if (approved.error || !approved.data) {
       revoke();
       return approved.error ? approved : fail("CLI_AUTH_NOT_FOUND");
@@ -88,12 +93,17 @@ export const approveCliAuth = async (
   return ok(request.data);
 };
 
+export const removeCliKey = (organizationId: string, apiKeyId: string): Result<null> => {
+  const next = findReplacingCliKey(organizationId, apiKeyId);
+  return next.error ? next : deleteApiKey(organizationId, apiKeyId, next.data);
+};
+
 export const pollCliAuth = (pollToken: string): Result<CliAuthPollView> => {
   const tokenHash = hashToken(pollToken);
   const status = findCliAuthStatus(tokenHash);
   if (status.error) return status;
   if (status.data !== "approved") return ok({ status: status.data, apiKey: null, organizationName: null });
-  const consumed = consumeApprovedCliAuth(tokenHash);
+  const consumed = consumeApprovedCliAuth(tokenHash, new Date(Date.now() + CLI_AUTH_TTL_MS).toISOString());
   if (consumed.error) return consumed;
   if (!consumed.data) return ok({ status: "expired", apiKey: null, organizationName: null });
   const { sealedKey, code, organizationId } = consumed.data;

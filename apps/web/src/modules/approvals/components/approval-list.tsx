@@ -1,6 +1,7 @@
-import { SecurityCheckIcon } from "@hugeicons/core-free-icons";
+import type { ApprovalFilter } from "@runelay/shared";
 import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
 import { AnimatePresence, m } from "motion/react";
+import { PanelApprovalsIcon } from "@/components/layout/panel-icons";
 import { LoadMoreSentinel } from "@/components/ui/data/load-more-sentinel";
 import { EmptyState } from "@/components/ui/display/empty-state";
 import { UI_SPRING } from "@/components/ui/display/spring";
@@ -10,9 +11,7 @@ import { approvalsQuery } from "@/modules/approvals/api/approvals.api";
 import { ApprovalRow } from "./approval-row";
 import { ApprovalRowsSkeleton } from "./approval-rows-skeleton";
 
-export type ApprovalTab = "pending" | "history";
-
-export function ApprovalList({ tab }: { tab: ApprovalTab }) {
+export function ApprovalList({ tab }: { tab: ApprovalFilter }) {
   const t = useT();
   const { data, isPending, isPlaceholderData, hasNextPage, isFetchingNextPage, fetchNextPage } = useInfiniteQuery({
     ...approvalsQuery(tab),
@@ -26,7 +25,7 @@ export function ApprovalList({ tab }: { tab: ApprovalTab }) {
   if (approvals.length === 0) {
     return (
       <EmptyState
-        icon={SecurityCheckIcon}
+        icon={PanelApprovalsIcon}
         title={t(tab === "pending" ? "approvals.empty.pendingTitle" : "approvals.empty.historyTitle")}
         description={t(tab === "pending" ? "approvals.empty.pendingDescription" : "approvals.empty.historyDescription")}
       />

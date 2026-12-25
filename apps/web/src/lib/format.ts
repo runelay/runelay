@@ -28,6 +28,9 @@ const numberFormat = formatters((locale) => new Intl.NumberFormat(locale));
 const compactFormat = formatters(
   (locale) => new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 }),
 );
+const secondsFormat = formatters(
+  (locale) => new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
+);
 const percentFormat = formatters(
   (locale) => new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 1 }),
 );
@@ -57,6 +60,11 @@ export const formatCompact = (value: number) =>
 export const formatList = (items: string[]) => listFormat().format(items);
 
 export const formatPercent = (fraction: number) => percentFormat().format(fraction);
+
+export const formatDuration = (milliseconds: number) =>
+  milliseconds < 1000
+    ? `${formatNumber(Math.round(milliseconds))} ms`
+    : `${secondsFormat().format(milliseconds / 1000)} s`;
 
 export const formatRelative = (value: string) => {
   const elapsed = new Date(value).getTime() - Date.now();

@@ -1,32 +1,58 @@
-import { InformationCircleIcon } from "@hugeicons/core-free-icons";
+import { ComputerIcon, GithubIcon, SecurityCheckIcon } from "@hugeicons/core-free-icons";
+import { LogoMark } from "@/components/brand/logo-mark";
 import { ButtonBone } from "@/components/ui/display/button-bone";
 import { TextBone } from "@/components/ui/display/text-bone";
 import { useT } from "@/lib/i18n";
+import { SettingsGroup } from "./settings-group";
 import { SettingsPageSkeleton } from "./settings-page-skeleton";
 import { SettingsRow } from "./settings-row";
-import { SettingsSection } from "./settings-section";
+
+const LINK_BONE = "h-11 pr-7 pl-3 sm:h-8";
 
 export function AboutSkeleton() {
   const t = useT();
 
   return (
     <SettingsPageSkeleton title={t("settings.pages.about.title")} description={t("settings.pages.about.description")}>
-      <SettingsSection icon={InformationCircleIcon} title={t("settings.about.title")}>
-        <SettingsRow label={t("settings.about.version")}>
-          <TextBone className="w-24 text-[13px]" />
-        </SettingsRow>
+      <SettingsGroup title={t("settings.about.version")}>
+        <SettingsRow
+          leading={
+            <span className="flex size-13 shrink-0 items-center justify-center rounded-xl bg-app-icon shadow-sm">
+              <LogoMark className="size-7" />
+            </span>
+          }
+          title="runelay"
+          detail={<TextBone className="w-14" />}
+        />
+      </SettingsGroup>
+      <SettingsGroup title={t("settings.about.links")}>
         {!window.runelayDesktop && (
-          <SettingsRow label={t("settings.about.desktopApp")} description={t("settings.about.desktopDescription")}>
-            <ButtonBone label={t("settings.about.download")} className="pr-7" />
+          <SettingsRow
+            icon={ComputerIcon}
+            color="blue"
+            title={t("settings.about.desktopApp")}
+            detail={t("settings.about.desktopDescription")}
+          >
+            <ButtonBone label={t("settings.about.download")} className={LINK_BONE} />
           </SettingsRow>
         )}
-        <SettingsRow label={t("settings.about.openSource")} description={t("settings.about.starDescription")}>
-          <ButtonBone label={t("settings.about.star")} className="pl-12 pr-7" />
+        <SettingsRow
+          icon={GithubIcon}
+          color="gray"
+          title={t("settings.about.openSource")}
+          detail={t("settings.about.starDescription")}
+        >
+          <ButtonBone label={t("settings.about.star")} className={LINK_BONE} />
         </SettingsRow>
-        <SettingsRow label={t("settings.about.privacy")} description={t("settings.about.privacyDescription")}>
-          <ButtonBone label={t("settings.about.privacyLink")} className="pr-7" />
+        <SettingsRow
+          icon={SecurityCheckIcon}
+          color="green"
+          title={t("settings.about.privacy")}
+          detail={t("settings.about.privacyDescription")}
+        >
+          <ButtonBone label={t("settings.about.privacyLink")} className={LINK_BONE} />
         </SettingsRow>
-      </SettingsSection>
+      </SettingsGroup>
     </SettingsPageSkeleton>
   );
 }

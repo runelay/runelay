@@ -8,7 +8,7 @@ export function ApprovalRowsSkeleton() {
     <SkeletonScreen>
       <CardRowsSkeleton
         below={<TextBone className="w-48 text-xs" />}
-        trailing={<Skeleton className="h-6 w-20 shrink-0 rounded-full" />}
+        trailing={<Skeleton className="h-5.5 w-16 shrink-0 rounded-full" />}
       />
     </SkeletonScreen>
   );

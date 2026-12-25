@@ -1,13 +1,14 @@
 import { type AppError, appError, type ErrorCode, type Result } from "@runelay/shared";
 import type { Context } from "hono";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
+import { safeReason } from "@/shared/utils/safe-error";
 
 const INTERNAL_CODES = new Set<ErrorCode>(["INTERNAL", "STORAGE_FAILED"]);
 
 export const publicError = (error: AppError): AppError => {
   if (!INTERNAL_CODES.has(error.code)) return error;
   const generic = appError(error.code);
-  if (error.message !== generic.message) console.error(`[${error.code}] ${error.message}`);
+  if (error.message !== generic.message) console.error(`[${error.code}] ${safeReason(error.message)}`);
   return generic;
 };
 

@@ -13,6 +13,7 @@ import {
   ok,
   type Result,
   type UpdateMemoryInput,
+  type Visibility,
 } from "@runelay/shared";
 import type { AuthMethod } from "@/modules/auth/types/auth.types";
 import { searchContext } from "@/modules/context/services/context.service";
@@ -22,6 +23,8 @@ import {
   MEMORY_MOVE_HIDES_MESSAGE,
   MEMORY_MOVE_OPENS_MESSAGE,
   MEMORY_PIN_FORBIDDEN_MESSAGE,
+  MEMORY_PINNED_CONTENT_MESSAGE,
+  MEMORY_PINNED_ROLE_MESSAGE,
   MEMORY_SHARE_FOLDER_MESSAGE,
   SIMILAR_BODY_TERMS,
   SIMILAR_HINT,
@@ -29,6 +32,8 @@ import {
   SIMILAR_TOKEN,
 } from "@/modules/memories/constants/memory.constants";
 import {
+  changesPinnedContent,
+  deleteMemoryRow,
   deleteMemoryRows,
   describeAccessChange,
   findMemory,
@@ -56,7 +61,6 @@ import { importSizeQuota } from "@/shared/quota";
 import { allowPrivateImport, allowPrivatize, canPrivatizeShared, ownerFor } from "@/shared/utils/visibility";
 
 export {
-  deleteMemoryRow as deleteMemory,
   describeGraph as describeMemoryGraph,
   describeHealth as describeMemoryHealth,
   findMemory,
@@ -67,6 +71,21 @@ export {
 const allowPin = (organizationId: string, viewerId: string | null, pinned: boolean | undefined): Result<null> => {
   if (pinned === undefined) return ok(null);
   const allowed = ensurePermission(organizationId, viewerId, "memories.pin", MEMORY_PIN_FORBIDDEN_MESSAGE);
+  return allowed.error ? allowed : ok(null);
+};
+
+const allowPinnedChange = (
+  organizationId: string,
+  slugs: string[],
+  viewerId: string | null,
+  authMethod: AuthMethod,
+  change: UpdateMemoryInput | null,
+): Result<null> => {
+  const pinned = changesPinnedContent(organizationId, slugs, viewerId, change);
+  if (pinned.error) return pinned;
+  if (!pinned.data) return ok(null);
+  if (authMethod !== "session") return fail("FORBIDDEN", MEMORY_PINNED_CONTENT_MESSAGE);
+  const allowed = ensurePermission(organizationId, viewerId, "memories.pin", MEMORY_PINNED_ROLE_MESSAGE);
   return allowed.error ? allowed : ok(null);
 };
 
@@ -112,6 +131,8 @@ export const updateMemory = (
 ): Result<MemoryView> => {
   const pinAllowed = allowPin(organizationId, viewerId, input.pinned);
   if (pinAllowed.error) return pinAllowed;
+  const editable = allowPinnedChange(organizationId, [slug], viewerId, authMethod, input);
+  if (editable.error) return editable;
   const allowed = allowPrivatize(organizationId, viewerId, "memories.delete", input.visibility, () =>
     findMemory(organizationId, slug, viewerId),
   );
@@ -139,6 +160,8 @@ export const moveMemories = (
 ): Result<BulkUpdateView> => {
   const folder = ensureMemoryFolder(organizationId, input.folderId, viewerId);
   if (folder.error) return folder;
+  const editable = allowPinnedChange(organizationId, input.slugs, viewerId, authMethod, { folderId: input.folderId });
+  if (editable.error) return editable;
   const allowed = allowMove(organizationId, input.slugs, input.folderId, viewerId, authMethod);
   if (allowed.error) return allowed;
   const moved = moveMemoriesToFolder(organizationId, input, viewerId);
@@ -149,7 +172,10 @@ export const setMemoriesVisibility = (
   organizationId: string,
   { slugs, visibility }: BulkMemoryVisibilityInput,
   viewerId: string | null = null,
+  authMethod: AuthMethod = "api_key",
 ): Result<BulkUpdateView> => {
+  const editable = allowPinnedChange(organizationId, slugs, viewerId, authMethod, { visibility });
+  if (editable.error) return editable;
   const privileged =
     visibility === "private" ? canPrivatizeShared(organizationId, viewerId, "memories.delete") : ok(true);
   if (privileged.error) return privileged;
@@ -158,11 +184,24 @@ export const setMemoriesVisibility = (
   return updated.error ? updated : ok({ updated: updated.data });
 };
 
+export const deleteMemory = (
+  organizationId: string,
+  slug: string,
+  viewerId: string | null = null,
+  authMethod: AuthMethod = "api_key",
+): Result<null> => {
+  const allowed = allowPinnedChange(organizationId, [slug], viewerId, authMethod, null);
+  return allowed.error ? allowed : deleteMemoryRow(organizationId, slug, viewerId);
+};
+
 export const deleteMemories = (
   organizationId: string,
   { slugs }: BulkMemoryDeleteInput,
   viewerId: string | null = null,
+  authMethod: AuthMethod = "api_key",
 ): Result<BulkDeleteView> => {
+  const allowed = allowPinnedChange(organizationId, slugs, viewerId, authMethod, null);
+  if (allowed.error) return allowed;
   const deleted = deleteMemoryRows(organizationId, slugs, viewerId);
   return deleted.error ? deleted : ok({ deleted: deleted.data });
 };
@@ -233,10 +272,13 @@ export const writeMemory = (
   return ok({ ...created.data, similar, hint: SIMILAR_HINT });
 };
 
+type ImportAuthorizer = (item: MemoryWriteInput) => Result<Visibility | undefined>;
+
 const importMemoryItem = (
   organizationId: string,
   item: RawMemoryImportItem,
   viewerId: string | null,
+  authorize: ImportAuthorizer,
 ): MemoryImportItemView => {
   const parsed = memoryImportItemSchema.safeParse(item);
   if (!parsed.success) {
@@ -247,7 +289,9 @@ const importMemoryItem = (
   if (stored.error) return { slug: input.slug, status: "failed", error: stored.error.message };
   if (stored.data === input.body) return { slug: input.slug, status: "skipped" };
   const exists = stored.data !== null;
-  const written = writeMemory(organizationId, input, createdAt, viewerId, exists);
+  const visibility = authorize(input);
+  if (visibility.error) return { slug: input.slug, status: "failed", error: visibility.error.message };
+  const written = writeMemory(organizationId, { ...input, visibility: visibility.data }, createdAt, viewerId, exists);
   if (written.error) return { slug: input.slug, status: "failed", error: written.error.message };
   const { similar } = written.data;
   return { slug: input.slug, status: exists ? "updated" : "created", ...(similar ? { similar } : {}) };
@@ -257,13 +301,14 @@ export const importMemoryItems = async (
   organizationId: string,
   items: RawMemoryImportItem[],
   viewerId: string | null = null,
+  authorize: ImportAuthorizer = ({ visibility }) => ok(visibility),
 ): Promise<MemoryImportView> => {
   const importAt = (item: RawMemoryImportItem, index: number): MemoryImportItemView => {
     const size = importSizeQuota(index + 1);
     if (size.error) return { slug: item.slug, status: "failed", error: size.error.message };
     const allowed = viewerId ? ensurePermission(organizationId, viewerId, "memories.write") : ok(null);
     if (allowed.error) return { slug: item.slug, status: "failed", error: allowed.error.message };
-    return importMemoryItem(organizationId, item, viewerId);
+    return importMemoryItem(organizationId, item, viewerId, authorize);
   };
   const results: MemoryImportItemView[] = [];
   let yieldedMs = 0;

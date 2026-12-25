@@ -1,8 +1,14 @@
 import { describe, expect, setSystemTime, test } from "bun:test";
-import { EXECUTE_CONCURRENCY, EXECUTE_LIMITS, MCP_RATE_WINDOW_MS } from "@/modules/gateway/constants/sandbox.constants";
+import {
+  EXECUTE_CONCURRENCY,
+  EXECUTE_LIMITS,
+  MCP_RATE_WINDOW_MS,
+  SECRET_WAIT_CONCURRENCY,
+} from "@/modules/gateway/constants/sandbox.constants";
 import { runInSandbox } from "@/modules/gateway/sandbox/run-in-sandbox";
 import {
   acquireExecuteSlot,
+  acquireSecretWaitSlot,
   consumeMessages,
   countMessages,
   trackedMessageKeys,
@@ -50,31 +56,34 @@ describe("execute concurrency", () => {
   });
 });
 
+describe("secret wait concurrency", () => {
+  test("leaves execute slots free in every organization and caps the process", () => {
+    expect(SECRET_WAIT_CONCURRENCY.perOrganization).toBeLessThan(EXECUTE_CONCURRENCY.perOrganization);
+    const slots = Array.from({ length: SECRET_WAIT_CONCURRENCY.perProcess }, (_, index) =>
+      acquireSecretWaitSlot(`org-${Math.floor(index / SECRET_WAIT_CONCURRENCY.perOrganization)}`),
+    );
+    expect(slots.every((slot) => slot.error === null)).toBe(true);
+    expect(acquireSecretWaitSlot("org-extra").error?.code).toBe("RATE_LIMITED");
+    slots[0]?.data?.();
+    expect(acquireSecretWaitSlot("org-1").error?.code).toBe("RATE_LIMITED");
+    const freed = acquireSecretWaitSlot("org-extra");
+    expect(freed.error).toBeNull();
+    freed.data?.();
+    for (const slot of slots) slot.data?.();
+  });
+});
+
 describe("message rate limit", () => {
-  test("counts every JSON-RPC message of a batch", async () => {
-    const batch = new Request("http://x/v1/mcp", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify([{ id: 1 }, { id: 2 }, { id: 3 }]),
-    });
-    expect(await countMessages(batch)).toBe(3);
-    expect(await batch.json()).toHaveLength(3);
-    const single = new Request("http://x/v1/mcp", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: "{}",
-    });
-    expect(await countMessages(single)).toBe(1);
-    expect(await countMessages(new Request("http://x/v1/mcp"))).toBe(1);
+  const post = new Request("http://x/v1/mcp", { method: "POST", headers: { "content-type": "application/json" } });
+
+  test("counts every JSON-RPC message of a batch", () => {
+    expect(countMessages(post, JSON.stringify([{ id: 1 }, { id: 2 }, { id: 3 }]))).toBe(3);
+    expect(countMessages(post, "{}")).toBe(1);
+    expect(countMessages(new Request("http://x/v1/mcp"), "")).toBe(1);
   });
 
-  test("counts a request with an invalid JSON body as one message", async () => {
-    const invalid = new Request("http://x/v1/mcp", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: "{not json",
-    });
-    expect(await countMessages(invalid)).toBe(1);
+  test("counts a request with an invalid JSON body as one message", () => {
+    expect(countMessages(post, "{not json")).toBe(1);
   });
 
   test("drops inactive keys without evicting outstanding messages or retaining rejected batches", () => {

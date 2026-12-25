@@ -135,6 +135,7 @@ export const memoryMessages: MessagesShape<typeof ptBR> = {
     root: "根目录",
     parent: "位于",
     create: "新建文件夹",
+    createFirst: "创建第一个文件夹",
     edit: "编辑文件夹",
     more: "文件夹操作",
     delete: "删除文件夹",

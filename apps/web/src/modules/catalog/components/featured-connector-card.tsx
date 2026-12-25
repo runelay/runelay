@@ -25,7 +25,7 @@ export function FeaturedConnectorCard({ connector }: FeaturedConnectorCardProps)
         />
       )}
       <div className="flex min-w-0 flex-1 items-center gap-3.5">
-        <ConnectorIcon name={connector.name} icon={connector.icon} size="lg" />
+        <ConnectorIcon name={connector.name} icon={connector.icon} artwork={connector.artwork} size="lg" />
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="flex items-center gap-2">
             <span className="truncate text-[15px] font-semibold">{connector.name}</span>

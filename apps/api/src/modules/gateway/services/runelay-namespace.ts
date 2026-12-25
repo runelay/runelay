@@ -1,8 +1,9 @@
 import {
   addConnectionToolSchema,
   type BulkUpdateView,
-  catalogQuerySchema,
+  catalogSearchToolSchema,
   contextSearchSchema,
+  createAgentSecretSchema,
   createPolicySchema,
   detectSourceAuthSchema,
   fail,
@@ -19,10 +20,12 @@ import {
   memoryUpdateToolSchema,
   memoryWriteSchema,
   ok,
+  type ReadSecretInput,
   type Result,
   readSecretSchema,
   recordIdSchema,
   removeConnectionToolSchema,
+  type SecretValueView,
   skillFileSchema,
   skillSlugSchema,
   skillWriteSchema,
@@ -33,14 +36,22 @@ import {
 import { z } from "zod";
 import { RESERVED_SOURCES } from "@/modules/activity/constants/activity.constants";
 import { recordToolCall, trackedItemOf } from "@/modules/activity/repositories/activity.repository";
+import { allowSharing, itemVisibility } from "@/modules/agent-settings/services/agent-visibility.service";
+import type { AgentItemsTable, ItemAuthor } from "@/modules/agent-settings/types/agent-settings.types";
 import { searchContext } from "@/modules/context/services/context.service";
-import { CODEMODE_MESSAGES, LIST_SECRETS_TOOL, READ_SECRET_TOOL } from "@/modules/gateway/constants/codemode.constants";
+import {
+  CODEMODE_MESSAGES,
+  CREATE_SECRET_TOOL,
+  LIST_SECRETS_TOOL,
+  READ_SECRET_TOOL,
+} from "@/modules/gateway/constants/codemode.constants";
 import {
   addConnection,
   installCatalog,
   removeConnection,
   searchCatalog,
 } from "@/modules/gateway/services/agent-connections.service";
+import { createAgentSecret } from "@/modules/gateway/services/agent-secrets.service";
 import type { GatewayCaller, ToolFn } from "@/modules/gateway/types/gateway.types";
 import {
   deleteMemory,
@@ -64,7 +75,10 @@ import { POLICY_WRITE_ACCESS } from "@/modules/policies/constants/policy.constan
 import { getApproval, listApprovals } from "@/modules/policies/services/approval.service";
 import { ensureGovernance } from "@/modules/policies/services/governance-access.service";
 import { createPolicy, deletePolicy, listPolicies, updatePolicy } from "@/modules/policies/services/policy.service";
-import { listGrantedSecrets, readGrantedSecret } from "@/modules/secrets/services/secret.service";
+import { listGrantedSecrets } from "@/modules/secrets/services/secret.service";
+import { readApprovedSecrets } from "@/modules/secrets/services/secret-gate.service";
+import { createSecretWait } from "@/modules/secrets/services/secret-wait";
+import type { SecretWait } from "@/modules/secrets/types/secret.types";
 import {
   deleteSkill,
   findSkill,
@@ -123,12 +137,18 @@ export const trackedMethod =
     return result;
   };
 
-const readSecret = ({ organizationId, apiKeyId }: GatewayCaller, name: string, allowWrites: boolean) => {
+const readSecret = async (
+  { organizationId, apiKeyId }: GatewayCaller,
+  ref: ReadSecretInput,
+  allowWrites: boolean,
+  secretWait: SecretWait,
+): Promise<Result<SecretValueView>> => {
   if (!allowWrites) return fail("FORBIDDEN", CODEMODE_MESSAGES.secretNeedsApproval);
   if (!apiKeyId) return fail("FORBIDDEN", CODEMODE_MESSAGES.secretNeedsKey);
-  const secret = readGrantedSecret(organizationId, apiKeyId, name);
-  if (secret.error) return secret;
-  return secret.data ? ok(secret.data) : fail("FORBIDDEN", CODEMODE_MESSAGES.secretNotGranted(name));
+  const read = await readApprovedSecrets({ organizationId, apiKeyId, refs: [ref], wait: secretWait });
+  if (read.error) return read;
+  const [secret] = read.data;
+  return secret ? ok(secret) : fail("FORBIDDEN", CODEMODE_MESSAGES.secretNotGranted(ref.name));
 };
 
 const writeOnly = (allowWrites: boolean, method: string, run: () => Result<unknown> | Promise<Result<unknown>>) =>
@@ -174,11 +194,29 @@ const updateMemories = (
 ) => {
   const target = folderIdOf(caller.organizationId, { folder, folderId }, caller.viewerId);
   if (target.error) return target;
-  return permittedWrite<unknown>(caller, "memories.write", visibility, () =>
-    slug
+  return permittedWrite<unknown>(caller, "memories.write", visibility, () => {
+    const sharing = allowSharing(agentAuthor(caller), "memories", slug ? [slug] : (slugs ?? []), visibility);
+    if (sharing.error) return sharing;
+    return slug
       ? updateMemory(caller.organizationId, slug, { ...fields, visibility, folderId: target.data }, caller.viewerId)
-      : updateMemoryBatch(caller, slugs ?? [], target.data, visibility),
-  );
+      : updateMemoryBatch(caller, slugs ?? [], target.data, visibility);
+  });
+};
+
+const agentAuthor = ({ organizationId, viewerId }: GatewayCaller): ItemAuthor => ({
+  organizationId,
+  viewerId,
+  authMethod: "api_key",
+});
+
+export const writeItem = <I extends { slug: string; visibility?: Visibility }, T>(
+  caller: GatewayCaller,
+  table: AgentItemsTable,
+  input: I,
+  write: (input: I) => Result<T>,
+): Result<T> => {
+  const visibility = itemVisibility(agentAuthor(caller), table, input.slug, input.visibility);
+  return visibility.error ? visibility : write({ ...input, visibility: visibility.data });
 };
 
 const privateImport = (items: { visibility?: Visibility }[]): Visibility | undefined =>
@@ -198,7 +236,10 @@ const policyWrite = <T>(
 const listSecrets = ({ organizationId, apiKeyId }: GatewayCaller) =>
   apiKeyId ? listGrantedSecrets(organizationId, apiKeyId) : fail("FORBIDDEN", CODEMODE_MESSAGES.secretListNeedsKey);
 
-export const runelayNamespace = (caller: GatewayCaller, { allowWrites = false }: { allowWrites?: boolean } = {}) => {
+export const runelayNamespace = (
+  caller: GatewayCaller,
+  { allowWrites = false, secretWait = createSecretWait() }: { allowWrites?: boolean; secretWait?: SecretWait } = {},
+) => {
   const { organizationId, viewerId } = caller;
   const { runelay, memories, skills } = RESERVED_SOURCES;
   return {
@@ -220,7 +261,7 @@ export const runelayNamespace = (caller: GatewayCaller, { allowWrites = false }:
       ({ slug }) => [memories, slug],
       (input) =>
         permittedWrite(caller, "memories.write", input.visibility, () =>
-          writeMemory(organizationId, input, undefined, viewerId),
+          writeItem(caller, "memories", input, (item) => writeMemory(organizationId, item, undefined, viewerId)),
         ),
     ),
     import_memory: trackedMethod(
@@ -229,7 +270,12 @@ export const runelayNamespace = (caller: GatewayCaller, { allowWrites = false }:
       () => [memories, "import_memory"],
       async ({ items }) => {
         const allowed = await permittedWrite(caller, "memories.write", privateImport(items), () => ok(null));
-        return allowed.error ? allowed : ok(await importMemoryItems(organizationId, items, viewerId));
+        if (allowed.error) return allowed;
+        return ok(
+          await importMemoryItems(organizationId, items, viewerId, ({ slug, visibility }) =>
+            itemVisibility(agentAuthor(caller), "memories", slug, visibility),
+          ),
+        );
       },
     ),
     list_memories: trackedMethod(
@@ -291,7 +337,9 @@ export const runelayNamespace = (caller: GatewayCaller, { allowWrites = false }:
       skillWriteSchema,
       ({ slug }) => [skills, slug],
       (input) =>
-        permittedWrite(caller, "skills.write", input.visibility, () => writeSkill(organizationId, input, viewerId)),
+        permittedWrite(caller, "skills.write", input.visibility, () =>
+          writeItem(caller, "skills", input, (item) => writeSkill(organizationId, item, viewerId)),
+        ),
     ),
     write_skill_file: trackedMethod(
       caller,
@@ -313,7 +361,13 @@ export const runelayNamespace = (caller: GatewayCaller, { allowWrites = false }:
       caller,
       readSecretSchema,
       ({ name }) => [runelay, `${READ_SECRET_TOOL}:${name}`],
-      ({ name }) => readSecret(caller, name, allowWrites),
+      (ref) => readSecret(caller, ref, allowWrites, secretWait),
+    ),
+    create_secret: trackedMethod(
+      caller,
+      createAgentSecretSchema,
+      ({ name }) => [runelay, `${CREATE_SECRET_TOOL}:${name}`],
+      (input) => writeOnly(allowWrites, CREATE_SECRET_TOOL, () => createAgentSecret(caller, input)),
     ),
     list_secrets: trackedMethod(
       caller,
@@ -369,15 +423,19 @@ export const runelayNamespace = (caller: GatewayCaller, { allowWrites = false }:
     ),
     search_catalog: trackedMethod(
       caller,
-      catalogQuerySchema,
+      catalogSearchToolSchema,
       () => [runelay, "search_catalog"],
-      ({ query }) => searchCatalog(organizationId, query),
+      (input) => searchCatalog(organizationId, input, viewerId),
     ),
     detect_auth: trackedMethod(
       caller,
       detectSourceAuthSchema,
       () => [runelay, "detect_auth"],
-      ({ url }) => detectSourceAuth(url),
+      ({ url }) =>
+        writeOnly(allowWrites, "detect_auth", () => {
+          const allowed = ensurePermission(organizationId, viewerId, "connections.create");
+          return allowed.error ? allowed : detectSourceAuth(url);
+        }),
     ),
     install_catalog: trackedMethod(
       caller,
@@ -389,7 +447,7 @@ export const runelayNamespace = (caller: GatewayCaller, { allowWrites = false }:
       caller,
       addConnectionToolSchema,
       () => [runelay, "add_connection"],
-      (input) => writeOnly(allowWrites, "add_connection", () => addConnection(caller, input)),
+      (input) => writeOnly(allowWrites, "add_connection", () => addConnection(caller, input, secretWait)),
     ),
     remove_connection: trackedMethod(
       caller,

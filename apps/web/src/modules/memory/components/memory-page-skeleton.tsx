@@ -1,3 +1,4 @@
+import { useSearch } from "@tanstack/react-router";
 import { ButtonBone } from "@/components/ui/display/button-bone";
 import { IconBone } from "@/components/ui/display/icon-bone";
 import { PageHeader } from "@/components/ui/display/page-header";
@@ -6,21 +7,32 @@ import { SegmentedBone } from "@/components/ui/display/segmented-bone";
 import { SkeletonScreen } from "@/components/ui/display/skeleton-screen";
 import { TextBone } from "@/components/ui/display/text-bone";
 import { useT } from "@/lib/i18n";
+import { MEMORY_FILTER_TITLE, MEMORY_GRAPH_FRAME } from "@/modules/memory/constants/memory.constants";
+import { MemoryGraphSkeleton } from "./memory-graph-skeleton";
 import { MemoryHealthSkeleton } from "./memory-health-skeleton";
 import { MemoryRowsSkeleton } from "./memory-rows-skeleton";
 
 export function MemoryPageSkeleton() {
   const t = useT();
+  const { view, filter = "all", pinned } = useSearch({ strict: false });
+  const title = t(MEMORY_FILTER_TITLE[filter === "all" && pinned ? "pinned" : filter]);
+
+  if (view === "graph")
+    return (
+      <SkeletonScreen data-full-bleed="" className={MEMORY_GRAPH_FRAME}>
+        <MemoryGraphSkeleton title={title} />
+      </SkeletonScreen>
+    );
 
   return (
     <SkeletonScreen className="flex flex-col gap-5">
       <PageHeader
-        title={t("memory.titles.all")}
-        description={<TextBone className="w-28" />}
+        title={title}
+        description={<TextBone wrap>{t.plural("memory.page.total", 10)}</TextBone>}
         actions={
           <div className="flex items-center gap-2">
-            <SegmentedBone icons labels={[t("memory.view.list"), t("memory.view.graph")]} />
             <IconBone className="size-9" />
+            <SegmentedBone icons labels={[t("memory.view.list"), t("memory.view.graph")]} />
             <ButtonBone label={t("memory.page.create")} />
           </div>
         }

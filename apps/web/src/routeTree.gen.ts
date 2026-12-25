@@ -16,7 +16,6 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as AppActivityRouteImport } from './routes/_app/activity'
 import { Route as AppApiKeysRouteImport } from './routes/_app/api-keys'
 import { Route as AppOverviewRouteImport } from './routes/_app/overview'
-import { Route as AppSecretsRouteImport } from './routes/_app/secrets'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AppSetupRouteImport } from './routes/_app/setup'
 import { Route as CliAuthorizeRouteImport } from './routes/cli/authorize'
@@ -31,15 +30,20 @@ import { Route as AppMembersIndexRouteImport } from './routes/_app/members/index
 import { Route as AppMembersRolesRouteImport } from './routes/_app/members/roles'
 import { Route as AppMemoryIndexRouteImport } from './routes/_app/memory/index'
 import { Route as AppMemorySlugRouteImport } from './routes/_app/memory/$slug'
+import { Route as AppSecretsIndexRouteImport } from './routes/_app/secrets/index'
+import { Route as AppSecretsRequestsRouteRouteImport } from './routes/_app/secrets/requests/route'
 import { Route as AppSettingsIndexRouteImport } from './routes/_app/settings/index'
 import { Route as AppSettingsAboutRouteImport } from './routes/_app/settings/about'
 import { Route as AppSettingsOrganizationRouteImport } from './routes/_app/settings/organization'
 import { Route as AppSettingsPoliciesRouteImport } from './routes/_app/settings/policies'
 import { Route as AppSettingsPreferencesRouteImport } from './routes/_app/settings/preferences'
 import { Route as AppSettingsProfileRouteImport } from './routes/_app/settings/profile'
+import { Route as AppSettingsSecurityRouteImport } from './routes/_app/settings/security'
 import { Route as AppSettingsServerRouteImport } from './routes/_app/settings/server'
 import { Route as AppSkillsIndexRouteImport } from './routes/_app/skills/index'
 import { Route as AppSkillsSlugRouteImport } from './routes/_app/skills/$slug'
+import { Route as AppSecretsRequestsIndexRouteImport } from './routes/_app/secrets/requests/index'
+import { Route as AppSecretsRequestsIdRouteImport } from './routes/_app/secrets/requests/$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -73,11 +77,6 @@ const AppApiKeysRoute = AppApiKeysRouteImport.update({
 const AppOverviewRoute = AppOverviewRouteImport.update({
   id: '/overview',
   path: '/overview',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppSecretsRoute = AppSecretsRouteImport.update({
-  id: '/secrets',
-  path: '/secrets',
   getParentRoute: () => AppRoute,
 } as any)
 const AppSettingsRoute = AppSettingsRouteImport.update({
@@ -150,6 +149,16 @@ const AppMemorySlugRoute = AppMemorySlugRouteImport.update({
   path: '/memory/$slug',
   getParentRoute: () => AppRoute,
 } as any)
+const AppSecretsIndexRoute = AppSecretsIndexRouteImport.update({
+  id: '/secrets/',
+  path: '/secrets/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSecretsRequestsRouteRoute = AppSecretsRequestsRouteRouteImport.update({
+  id: '/secrets/requests',
+  path: '/secrets/requests',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppSettingsIndexRoute = AppSettingsIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -180,6 +189,11 @@ const AppSettingsProfileRoute = AppSettingsProfileRouteImport.update({
   path: '/profile',
   getParentRoute: () => AppSettingsRoute,
 } as any)
+const AppSettingsSecurityRoute = AppSettingsSecurityRouteImport.update({
+  id: '/security',
+  path: '/security',
+  getParentRoute: () => AppSettingsRoute,
+} as any)
 const AppSettingsServerRoute = AppSettingsServerRouteImport.update({
   id: '/server',
   path: '/server',
@@ -195,6 +209,16 @@ const AppSkillsSlugRoute = AppSkillsSlugRouteImport.update({
   path: '/skills/$slug',
   getParentRoute: () => AppRoute,
 } as any)
+const AppSecretsRequestsIndexRoute = AppSecretsRequestsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppSecretsRequestsRouteRoute,
+} as any)
+const AppSecretsRequestsIdRoute = AppSecretsRequestsIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => AppSecretsRequestsRouteRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -203,12 +227,12 @@ export interface FileRoutesByFullPath {
   '/activity': typeof AppActivityRoute
   '/api-keys': typeof AppApiKeysRoute
   '/overview': typeof AppOverviewRoute
-  '/secrets': typeof AppSecretsRoute
   '/settings': typeof AppSettingsRouteWithChildren
   '/setup': typeof AppSetupRoute
   '/cli/authorize': typeof CliAuthorizeRoute
   '/sources/$name': typeof SourcesNameRoute
   '/sources/': typeof SourcesIndexRoute
+  '/secrets/requests': typeof AppSecretsRequestsRouteRouteWithChildren
   '/approvals/$id': typeof AppApprovalsIdRoute
   '/connectors/$name': typeof AppConnectorsNameRoute
   '/connectors/reconnect': typeof AppConnectorsReconnectRoute
@@ -219,14 +243,18 @@ export interface FileRoutesByFullPath {
   '/settings/policies': typeof AppSettingsPoliciesRoute
   '/settings/preferences': typeof AppSettingsPreferencesRoute
   '/settings/profile': typeof AppSettingsProfileRoute
+  '/settings/security': typeof AppSettingsSecurityRoute
   '/settings/server': typeof AppSettingsServerRoute
   '/skills/$slug': typeof AppSkillsSlugRoute
   '/approvals/': typeof AppApprovalsIndexRoute
   '/connectors/': typeof AppConnectorsIndexRoute
   '/members/': typeof AppMembersIndexRoute
   '/memory/': typeof AppMemoryIndexRoute
+  '/secrets/': typeof AppSecretsIndexRoute
   '/settings/': typeof AppSettingsIndexRoute
   '/skills/': typeof AppSkillsIndexRoute
+  '/secrets/requests/$id': typeof AppSecretsRequestsIdRoute
+  '/secrets/requests/': typeof AppSecretsRequestsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -235,7 +263,6 @@ export interface FileRoutesByTo {
   '/activity': typeof AppActivityRoute
   '/api-keys': typeof AppApiKeysRoute
   '/overview': typeof AppOverviewRoute
-  '/secrets': typeof AppSecretsRoute
   '/setup': typeof AppSetupRoute
   '/cli/authorize': typeof CliAuthorizeRoute
   '/sources/$name': typeof SourcesNameRoute
@@ -250,14 +277,18 @@ export interface FileRoutesByTo {
   '/settings/policies': typeof AppSettingsPoliciesRoute
   '/settings/preferences': typeof AppSettingsPreferencesRoute
   '/settings/profile': typeof AppSettingsProfileRoute
+  '/settings/security': typeof AppSettingsSecurityRoute
   '/settings/server': typeof AppSettingsServerRoute
   '/skills/$slug': typeof AppSkillsSlugRoute
   '/approvals': typeof AppApprovalsIndexRoute
   '/connectors': typeof AppConnectorsIndexRoute
   '/members': typeof AppMembersIndexRoute
   '/memory': typeof AppMemoryIndexRoute
+  '/secrets': typeof AppSecretsIndexRoute
   '/settings': typeof AppSettingsIndexRoute
   '/skills': typeof AppSkillsIndexRoute
+  '/secrets/requests/$id': typeof AppSecretsRequestsIdRoute
+  '/secrets/requests': typeof AppSecretsRequestsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -268,12 +299,12 @@ export interface FileRoutesById {
   '/_app/activity': typeof AppActivityRoute
   '/_app/api-keys': typeof AppApiKeysRoute
   '/_app/overview': typeof AppOverviewRoute
-  '/_app/secrets': typeof AppSecretsRoute
   '/_app/settings': typeof AppSettingsRouteWithChildren
   '/_app/setup': typeof AppSetupRoute
   '/cli/authorize': typeof CliAuthorizeRoute
   '/sources/$name': typeof SourcesNameRoute
   '/sources/': typeof SourcesIndexRoute
+  '/_app/secrets/requests': typeof AppSecretsRequestsRouteRouteWithChildren
   '/_app/approvals/$id': typeof AppApprovalsIdRoute
   '/_app/connectors/$name': typeof AppConnectorsNameRoute
   '/_app/connectors/reconnect': typeof AppConnectorsReconnectRoute
@@ -284,14 +315,18 @@ export interface FileRoutesById {
   '/_app/settings/policies': typeof AppSettingsPoliciesRoute
   '/_app/settings/preferences': typeof AppSettingsPreferencesRoute
   '/_app/settings/profile': typeof AppSettingsProfileRoute
+  '/_app/settings/security': typeof AppSettingsSecurityRoute
   '/_app/settings/server': typeof AppSettingsServerRoute
   '/_app/skills/$slug': typeof AppSkillsSlugRoute
   '/_app/approvals/': typeof AppApprovalsIndexRoute
   '/_app/connectors/': typeof AppConnectorsIndexRoute
   '/_app/members/': typeof AppMembersIndexRoute
   '/_app/memory/': typeof AppMemoryIndexRoute
+  '/_app/secrets/': typeof AppSecretsIndexRoute
   '/_app/settings/': typeof AppSettingsIndexRoute
   '/_app/skills/': typeof AppSkillsIndexRoute
+  '/_app/secrets/requests/$id': typeof AppSecretsRequestsIdRoute
+  '/_app/secrets/requests/': typeof AppSecretsRequestsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -302,12 +337,12 @@ export interface FileRouteTypes {
     | '/activity'
     | '/api-keys'
     | '/overview'
-    | '/secrets'
     | '/settings'
     | '/setup'
     | '/cli/authorize'
     | '/sources/$name'
     | '/sources/'
+    | '/secrets/requests'
     | '/approvals/$id'
     | '/connectors/$name'
     | '/connectors/reconnect'
@@ -318,14 +353,18 @@ export interface FileRouteTypes {
     | '/settings/policies'
     | '/settings/preferences'
     | '/settings/profile'
+    | '/settings/security'
     | '/settings/server'
     | '/skills/$slug'
     | '/approvals/'
     | '/connectors/'
     | '/members/'
     | '/memory/'
+    | '/secrets/'
     | '/settings/'
     | '/skills/'
+    | '/secrets/requests/$id'
+    | '/secrets/requests/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -334,7 +373,6 @@ export interface FileRouteTypes {
     | '/activity'
     | '/api-keys'
     | '/overview'
-    | '/secrets'
     | '/setup'
     | '/cli/authorize'
     | '/sources/$name'
@@ -349,14 +387,18 @@ export interface FileRouteTypes {
     | '/settings/policies'
     | '/settings/preferences'
     | '/settings/profile'
+    | '/settings/security'
     | '/settings/server'
     | '/skills/$slug'
     | '/approvals'
     | '/connectors'
     | '/members'
     | '/memory'
+    | '/secrets'
     | '/settings'
     | '/skills'
+    | '/secrets/requests/$id'
+    | '/secrets/requests'
   id:
     | '__root__'
     | '/'
@@ -366,12 +408,12 @@ export interface FileRouteTypes {
     | '/_app/activity'
     | '/_app/api-keys'
     | '/_app/overview'
-    | '/_app/secrets'
     | '/_app/settings'
     | '/_app/setup'
     | '/cli/authorize'
     | '/sources/$name'
     | '/sources/'
+    | '/_app/secrets/requests'
     | '/_app/approvals/$id'
     | '/_app/connectors/$name'
     | '/_app/connectors/reconnect'
@@ -382,14 +424,18 @@ export interface FileRouteTypes {
     | '/_app/settings/policies'
     | '/_app/settings/preferences'
     | '/_app/settings/profile'
+    | '/_app/settings/security'
     | '/_app/settings/server'
     | '/_app/skills/$slug'
     | '/_app/approvals/'
     | '/_app/connectors/'
     | '/_app/members/'
     | '/_app/memory/'
+    | '/_app/secrets/'
     | '/_app/settings/'
     | '/_app/skills/'
+    | '/_app/secrets/requests/$id'
+    | '/_app/secrets/requests/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -451,13 +497,6 @@ declare module '@tanstack/react-router' {
       path: '/overview'
       fullPath: '/overview'
       preLoaderRoute: typeof AppOverviewRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/secrets': {
-      id: '/_app/secrets'
-      path: '/secrets'
-      fullPath: '/secrets'
-      preLoaderRoute: typeof AppSecretsRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/settings': {
@@ -558,6 +597,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppMemorySlugRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/secrets/': {
+      id: '/_app/secrets/'
+      path: '/secrets'
+      fullPath: '/secrets/'
+      preLoaderRoute: typeof AppSecretsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/secrets/requests': {
+      id: '/_app/secrets/requests'
+      path: '/secrets/requests'
+      fullPath: '/secrets/requests'
+      preLoaderRoute: typeof AppSecretsRequestsRouteRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/settings/': {
       id: '/_app/settings/'
       path: '/'
@@ -600,6 +653,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsProfileRouteImport
       parentRoute: typeof AppSettingsRoute
     }
+    '/_app/settings/security': {
+      id: '/_app/settings/security'
+      path: '/security'
+      fullPath: '/settings/security'
+      preLoaderRoute: typeof AppSettingsSecurityRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
     '/_app/settings/server': {
       id: '/_app/settings/server'
       path: '/server'
@@ -621,6 +681,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSkillsSlugRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/secrets/requests/': {
+      id: '/_app/secrets/requests/'
+      path: '/'
+      fullPath: '/secrets/requests/'
+      preLoaderRoute: typeof AppSecretsRequestsIndexRouteImport
+      parentRoute: typeof AppSecretsRequestsRouteRoute
+    }
+    '/_app/secrets/requests/$id': {
+      id: '/_app/secrets/requests/$id'
+      path: '/$id'
+      fullPath: '/secrets/requests/$id'
+      preLoaderRoute: typeof AppSecretsRequestsIdRouteImport
+      parentRoute: typeof AppSecretsRequestsRouteRoute
+    }
   }
 }
 
@@ -630,6 +704,7 @@ interface AppSettingsRouteChildren {
   AppSettingsPoliciesRoute: typeof AppSettingsPoliciesRoute
   AppSettingsPreferencesRoute: typeof AppSettingsPreferencesRoute
   AppSettingsProfileRoute: typeof AppSettingsProfileRoute
+  AppSettingsSecurityRoute: typeof AppSettingsSecurityRoute
   AppSettingsServerRoute: typeof AppSettingsServerRoute
   AppSettingsIndexRoute: typeof AppSettingsIndexRoute
 }
@@ -640,6 +715,7 @@ const AppSettingsRouteChildren: AppSettingsRouteChildren = {
   AppSettingsPoliciesRoute: AppSettingsPoliciesRoute,
   AppSettingsPreferencesRoute: AppSettingsPreferencesRoute,
   AppSettingsProfileRoute: AppSettingsProfileRoute,
+  AppSettingsSecurityRoute: AppSettingsSecurityRoute,
   AppSettingsServerRoute: AppSettingsServerRoute,
   AppSettingsIndexRoute: AppSettingsIndexRoute,
 }
@@ -648,13 +724,29 @@ const AppSettingsRouteWithChildren = AppSettingsRoute._addFileChildren(
   AppSettingsRouteChildren,
 )
 
+interface AppSecretsRequestsRouteRouteChildren {
+  AppSecretsRequestsIdRoute: typeof AppSecretsRequestsIdRoute
+  AppSecretsRequestsIndexRoute: typeof AppSecretsRequestsIndexRoute
+}
+
+const AppSecretsRequestsRouteRouteChildren: AppSecretsRequestsRouteRouteChildren =
+  {
+    AppSecretsRequestsIdRoute: AppSecretsRequestsIdRoute,
+    AppSecretsRequestsIndexRoute: AppSecretsRequestsIndexRoute,
+  }
+
+const AppSecretsRequestsRouteRouteWithChildren =
+  AppSecretsRequestsRouteRoute._addFileChildren(
+    AppSecretsRequestsRouteRouteChildren,
+  )
+
 interface AppRouteChildren {
   AppActivityRoute: typeof AppActivityRoute
   AppApiKeysRoute: typeof AppApiKeysRoute
   AppOverviewRoute: typeof AppOverviewRoute
-  AppSecretsRoute: typeof AppSecretsRoute
   AppSettingsRoute: typeof AppSettingsRouteWithChildren
   AppSetupRoute: typeof AppSetupRoute
+  AppSecretsRequestsRouteRoute: typeof AppSecretsRequestsRouteRouteWithChildren
   AppApprovalsIdRoute: typeof AppApprovalsIdRoute
   AppConnectorsNameRoute: typeof AppConnectorsNameRoute
   AppConnectorsReconnectRoute: typeof AppConnectorsReconnectRoute
@@ -665,6 +757,7 @@ interface AppRouteChildren {
   AppConnectorsIndexRoute: typeof AppConnectorsIndexRoute
   AppMembersIndexRoute: typeof AppMembersIndexRoute
   AppMemoryIndexRoute: typeof AppMemoryIndexRoute
+  AppSecretsIndexRoute: typeof AppSecretsIndexRoute
   AppSkillsIndexRoute: typeof AppSkillsIndexRoute
 }
 
@@ -672,9 +765,9 @@ const AppRouteChildren: AppRouteChildren = {
   AppActivityRoute: AppActivityRoute,
   AppApiKeysRoute: AppApiKeysRoute,
   AppOverviewRoute: AppOverviewRoute,
-  AppSecretsRoute: AppSecretsRoute,
   AppSettingsRoute: AppSettingsRouteWithChildren,
   AppSetupRoute: AppSetupRoute,
+  AppSecretsRequestsRouteRoute: AppSecretsRequestsRouteRouteWithChildren,
   AppApprovalsIdRoute: AppApprovalsIdRoute,
   AppConnectorsNameRoute: AppConnectorsNameRoute,
   AppConnectorsReconnectRoute: AppConnectorsReconnectRoute,
@@ -685,6 +778,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppConnectorsIndexRoute: AppConnectorsIndexRoute,
   AppMembersIndexRoute: AppMembersIndexRoute,
   AppMemoryIndexRoute: AppMemoryIndexRoute,
+  AppSecretsIndexRoute: AppSecretsIndexRoute,
   AppSkillsIndexRoute: AppSkillsIndexRoute,
 }
 

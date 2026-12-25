@@ -1,12 +1,12 @@
-import { Building03Icon, Delete02Icon } from "@hugeicons/core-free-icons";
+import { Delete02Icon, HashtagIcon } from "@hugeicons/core-free-icons";
+import { PanelOrganizationIcon } from "@/components/layout/panel-icons";
 import { ButtonBone } from "@/components/ui/display/button-bone";
-import { IconBone } from "@/components/ui/display/icon-bone";
 import { Skeleton } from "@/components/ui/display/skeleton";
 import { TextBone } from "@/components/ui/display/text-bone";
 import { useT } from "@/lib/i18n";
+import { SettingsGroup } from "@/modules/settings/components/settings-group";
 import { SettingsPageSkeleton } from "@/modules/settings/components/settings-page-skeleton";
 import { SettingsRow } from "@/modules/settings/components/settings-row";
-import { SettingsSection } from "@/modules/settings/components/settings-section";
 
 export function OrganizationSkeleton() {
   const t = useT();
@@ -16,25 +16,36 @@ export function OrganizationSkeleton() {
       title={t("settings.pages.organization.title")}
       description={t("settings.pages.organization.description")}
     >
-      <SettingsSection icon={Building03Icon} title={t("organizations.settings.title")}>
-        <div className="flex items-center gap-4">
-          <Skeleton className="size-16 shrink-0 rounded-xl" />
-          <ButtonBone label={t("organizations.settings.uploadLogo")} />
-        </div>
-        <div className="flex flex-col gap-1">
-          <span className="text-[13px] font-medium">{t("organizations.settings.name")}</span>
-          <div className="flex min-h-8 items-center gap-2 text-[13px]">
-            <TextBone className="w-40" />
-            <IconBone className="ml-auto" />
-          </div>
-        </div>
-        <SettingsRow label={t("organizations.settings.slug")} description={<TextBone className="w-28" />} />
-      </SettingsSection>
-      <SettingsSection icon={Delete02Icon} title={t("organizations.settings.dangerTitle")}>
-        <SettingsRow label={t("organizations.settings.deleteLabel")} description={<TextBone className="w-72" />}>
-          <ButtonBone label={t("organizations.settings.deleteSubmit")} className="px-3" />
+      <SettingsGroup title={t("organizations.settings.logo")}>
+        <SettingsRow
+          leading={<Skeleton className="size-13 shrink-0 rounded-xl" />}
+          title={t("organizations.settings.logoTitle")}
+          detail={t("settings.profile.imageHint")}
+        >
+          <ButtonBone label={t("organizations.settings.uploadLogo")} className="h-11 pl-2.5 sm:h-8" />
         </SettingsRow>
-      </SettingsSection>
+      </SettingsGroup>
+      <SettingsGroup title={t("organizations.settings.identity")}>
+        <SettingsRow icon={PanelOrganizationIcon} color="blue" title={t("organizations.settings.name")} stacked>
+          <Skeleton className="h-11 w-full rounded-lg sm:h-8 sm:w-72" />
+        </SettingsRow>
+        <SettingsRow
+          icon={HashtagIcon}
+          color="gray"
+          title={t("organizations.settings.slug")}
+          detail={<TextBone className="w-28" />}
+        />
+      </SettingsGroup>
+      <SettingsGroup title={t("organizations.settings.dangerTitle")}>
+        <SettingsRow
+          icon={Delete02Icon}
+          color="red"
+          title={t("organizations.settings.deleteLabel")}
+          detail={<TextBone className="w-64" />}
+        >
+          <ButtonBone label={t("organizations.settings.deleteSubmit")} className="h-11 px-3 sm:h-8" />
+        </SettingsRow>
+      </SettingsGroup>
     </SettingsPageSkeleton>
   );
 }

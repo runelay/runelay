@@ -10,7 +10,7 @@ interface SettingsPageSkeletonProps {
 
 export function SettingsPageSkeleton({ title, description, children }: SettingsPageSkeletonProps) {
   return (
-    <SkeletonScreen className="flex max-w-2xl flex-col gap-5">
+    <SkeletonScreen className="mx-auto flex w-full max-w-[44rem] flex-col gap-7">
       <PageHeader title={title} description={description} />
       {children}
     </SkeletonScreen>

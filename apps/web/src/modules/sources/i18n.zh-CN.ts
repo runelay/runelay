@@ -78,6 +78,7 @@ export const sourcesMessages: MessagesShape<typeof ptBR> = {
   pause: "暂停 {name}",
   activate: "启用 {name}",
   loginFailed: "登录失败：{error}",
+  unsafeLogin: "未打开登录页面：服务器返回的地址不安全。",
   pasteToken: "粘贴令牌",
   changeToken: "更换令牌",
   login: "登录",

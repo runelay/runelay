@@ -10,6 +10,7 @@ export interface SelectOption<T extends string> {
   value: T;
   label: string;
   description?: string;
+  icon?: ReactNode;
   disabled?: boolean;
 }
 
@@ -66,7 +67,11 @@ export function Select<T extends string>({
           className={cn(TRIGGER[variant], className)}
         >
           {leading}
-          <span className={cn("truncate", !selected && "text-muted-foreground")}>{selected?.label ?? placeholder}</span>
+          <span
+            className={cn("truncate", variant === "field" && leading && "flex-1", !selected && "text-muted-foreground")}
+          >
+            {selected?.label ?? placeholder}
+          </span>
           <HugeiconsIcon
             icon={ArrowDown01Icon}
             size={14}
@@ -85,11 +90,14 @@ export function Select<T extends string>({
             if (option.value !== value) onChange(option.value);
           }}
         >
-          <span className="flex min-w-0 flex-col">
-            <span className="truncate">{option.label}</span>
-            {option.description && (
-              <span className="truncate text-[12px] font-normal text-muted-foreground">{option.description}</span>
-            )}
+          <span className="flex min-w-0 items-center gap-2.5">
+            {option.icon}
+            <span className="flex min-w-0 flex-col">
+              <span className="truncate">{option.label}</span>
+              {option.description && (
+                <span className="truncate text-[12px] font-normal text-muted-foreground">{option.description}</span>
+              )}
+            </span>
           </span>
         </DropdownMenuItem>
       ))}

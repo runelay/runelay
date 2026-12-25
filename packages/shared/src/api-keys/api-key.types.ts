@@ -1,7 +1,9 @@
 import type { z } from "zod";
-import type { createApiKeySchema } from "./api-key.schema";
+import type { createApiKeySchema, keyActivitySchema } from "./api-key.schema";
 
 export type CreateApiKeyInput = z.infer<typeof createApiKeySchema>;
+
+export type KeyActivityInput = z.output<typeof keyActivitySchema>;
 
 export interface ApiKeyView {
   id: string;

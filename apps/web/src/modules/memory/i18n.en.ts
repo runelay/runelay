@@ -135,6 +135,7 @@ export const memoryMessages: MessagesShape<typeof ptBR> = {
     root: "At the root",
     parent: "Inside",
     create: "New folder",
+    createFirst: "Create the first folder",
     edit: "Edit folder",
     more: "Folder actions",
     delete: "Delete folder",

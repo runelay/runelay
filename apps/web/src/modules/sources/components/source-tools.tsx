@@ -53,7 +53,11 @@ export function SourceTools({ source, filter, onFilterChange }: SourceToolsProps
           options={ACCESS_OPTIONS.map((value) => ({
             value,
             label: t(`sources.toolList.${value}`),
-            trailing: counts && <span className="text-muted-foreground tabular-nums">{counts[value]}</span>,
+            trailing: (isPending || counts) && (
+              <span className={cn("text-muted-foreground tabular-nums", !counts && "invisible")}>
+                {counts?.[value] ?? 0}
+              </span>
+            ),
           }))}
         />
         <SearchField

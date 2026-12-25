@@ -1,10 +1,8 @@
 import { Delete02Icon, FolderTransferIcon, SquareLock02Icon, UserGroupIcon } from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
 import type { MemoryFolderView, Visibility } from "@runelay/shared";
-import { m } from "motion/react";
 import { useState } from "react";
-import { Button } from "@/components/ui/action/button";
-import { UI_SPRING } from "@/components/ui/display/spring";
+import { BulkAction } from "@/components/ui/action/bulk-action";
+import { BulkBar } from "@/components/ui/action/bulk-bar";
 import { ConfirmPopover } from "@/components/ui/overlay/confirm-popover";
 import { useT } from "@/lib/i18n";
 import { useDeleteMemories } from "@/modules/memory/hooks/use-delete-memories";
@@ -35,16 +33,7 @@ export function MemoryBulkBar({ slugs, folders, onDone }: MemoryBulkBarProps) {
   };
 
   return (
-    <m.div
-      initial={{ opacity: 0, y: 12, scale: 0.98 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, y: 12, scale: 0.98 }}
-      transition={UI_SPRING}
-      className="sticky bottom-4 z-10 mx-auto flex w-fit max-w-full items-center gap-1 overflow-x-auto whitespace-nowrap rounded-xl bg-popover p-1.5 text-popover-foreground shadow-xl"
-    >
-      <span className="shrink-0 px-2 text-[13px] font-medium tabular-nums">
-        {t.plural("teams.bulk.selected", slugs.length)}
-      </span>
+    <BulkBar count={t.plural("teams.bulk.selected", slugs.length)}>
       <MemoryFolderPicker
         folders={folders}
         side="top"
@@ -53,22 +42,15 @@ export function MemoryBulkBar({ slugs, folders, onDone }: MemoryBulkBarProps) {
           move.mutate({ slugs, folderId });
           onDone();
         }}
-        trigger={
-          <Button variant="ghost" size="sm">
-            <HugeiconsIcon icon={FolderTransferIcon} strokeWidth={1.6} />
-            {t("memory.folders.move")}
-          </Button>
-        }
+        trigger={<BulkAction icon={FolderTransferIcon} label={t("memory.folders.move")} />}
       />
-      <Button variant="ghost" size="sm" onClick={() => changeVisibility("shared")}>
-        <HugeiconsIcon icon={UserGroupIcon} strokeWidth={1.6} />
-        {t("teams.bulk.share")}
-      </Button>
+      <BulkAction icon={UserGroupIcon} label={t("teams.bulk.share")} onClick={() => changeVisibility("shared")} />
       {canPrivatize && (
-        <Button variant="ghost" size="sm" onClick={() => changeVisibility("private")}>
-          <HugeiconsIcon icon={SquareLock02Icon} strokeWidth={1.6} />
-          {t("teams.bulk.makePrivate")}
-        </Button>
+        <BulkAction
+          icon={SquareLock02Icon}
+          label={t("teams.bulk.makePrivate")}
+          onClick={() => changeVisibility("private")}
+        />
       )}
       {canDelete && (
         <ConfirmPopover
@@ -76,12 +58,7 @@ export function MemoryBulkBar({ slugs, folders, onDone }: MemoryBulkBarProps) {
           onOpenChange={setConfirming}
           side="top"
           align="center"
-          trigger={
-            <Button variant="ghost" size="sm">
-              <HugeiconsIcon icon={Delete02Icon} strokeWidth={1.6} />
-              {t("memory.delete.label")}
-            </Button>
-          }
+          trigger={<BulkAction icon={Delete02Icon} label={t("memory.delete.label")} />}
           title={t.plural("memory.bulk.deleteTitle", slugs.length)}
           description={t("memory.bulk.deleteDescription")}
           confirmLabel={t("memory.delete.label")}
@@ -91,6 +68,6 @@ export function MemoryBulkBar({ slugs, folders, onDone }: MemoryBulkBarProps) {
           }}
         />
       )}
-    </m.div>
+    </BulkBar>
   );
 }

@@ -1,4 +1,4 @@
-import type { CatalogSection } from "@/modules/catalog/types/catalog.types";
+import type { FallbackSection } from "@/modules/catalog/types/catalog.types";
 
 export const communityEntry = (overrides: Record<string, unknown> = {}) => ({
   $schema: "../community.schema.json",
@@ -23,7 +23,7 @@ export const communityFile = (overrides: Record<string, unknown> = {}, name?: st
   return { name: name ?? `${entry.id}.json`, content: JSON.stringify(entry, null, 2) };
 };
 
-export const builtInCatalog: CatalogSection[] = [
+export const builtInCatalog: FallbackSection[] = [
   {
     id: "dev",
     title: "Para desenvolver",

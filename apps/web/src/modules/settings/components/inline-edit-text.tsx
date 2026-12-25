@@ -77,8 +77,8 @@ export function InlineEditText({
   };
 
   return (
-    <m.div layout transition={transition} className="flex min-h-8 min-w-0 items-center gap-2">
-      <div className="grid min-w-0 flex-1 items-center">
+    <m.div layout transition={transition} className="flex min-h-8 min-w-0 items-center gap-1">
+      <div className={cn("grid min-w-0 items-center", editing && "flex-1")}>
         <AnimatePresence initial={false}>
           {editing ? (
             <m.input

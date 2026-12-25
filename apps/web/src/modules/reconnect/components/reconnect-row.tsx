@@ -19,11 +19,11 @@ export function ReconnectRow({ source, state }: ReconnectRowProps) {
   return (
     <div
       className={cn(
-        "flex items-center gap-3 rounded-xl bg-card px-4 py-3 shadow-xs transition-opacity duration-200",
+        "flex items-center gap-3 rounded-xl bg-muted/60 dark:bg-card px-4 py-3 transition-opacity duration-200",
         (state === "skipped" || state === "queued") && "opacity-60",
       )}
     >
-      <ConnectorIcon name={source.name} icon={source.icon} />
+      <ConnectorIcon name={source.name} icon={source.icon} artwork={source.artwork} />
       <div className="flex min-w-0 flex-1 flex-col">
         <span className="truncate text-sm font-semibold">{source.name}</span>
         <AnimatePresence mode="popLayout" initial={false}>

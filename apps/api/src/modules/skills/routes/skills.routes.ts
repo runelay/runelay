@@ -11,6 +11,12 @@ import {
 } from "@runelay/shared";
 import { Hono } from "hono";
 import { z } from "zod";
+import {
+  allowSharing,
+  importVisibility,
+  newItemVisibility,
+  reportPrivate,
+} from "@/modules/agent-settings/services/agent-visibility.service";
 import { requireOrganization } from "@/modules/auth/middlewares/authenticate";
 import { requirePermission } from "@/modules/organizations/middlewares/require-permission";
 import { githubRateLimit } from "@/modules/skills/middlewares/github-rate-limit";
@@ -46,18 +52,33 @@ export const skillsRoutes = new Hono<AppEnv>()
     const input = c.req.valid("json");
     const allowed = await allowVisibility(input.visibility, c.var.viewerId);
     if (allowed.error) return respond(c, allowed);
-    return respond(c, createSkill(c.var.organizationId, input, c.var.viewerId), 201);
+    const visibility = newItemVisibility(c.var, input.visibility);
+    if (visibility.error) return respond(c, visibility);
+    return respond(
+      c,
+      createSkill(c.var.organizationId, { ...input, visibility: visibility.data }, c.var.viewerId),
+      201,
+    );
   })
   .post("/export", validate("json", exportSkillsSchema), (c) =>
     respond(c, exportSkills(c.var.organizationId, c.req.valid("json").slugs, c.var.viewerId)),
   )
-  .post("/import", requirePermission("skills.write"), validate("json", importSkillsSchema), (c) =>
-    respond(c, importSkills(c.var.organizationId, c.req.valid("json"), c.var.viewerId)),
-  )
+  .post("/import", requirePermission("skills.write"), validate("json", importSkillsSchema), (c) => {
+    const checked = importVisibility(c.var, "skills", c.req.valid("json").skills);
+    if (checked.error) return respond(c, checked);
+    const { items, keptPrivate } = checked.data;
+    return respond(
+      c,
+      reportPrivate(importSkills(c.var.organizationId, { skills: items }, c.var.viewerId), keptPrivate),
+    );
+  })
   .post("/upload", requirePermission("skills.write"), validate("json", uploadSkillSchema), (c) => {
     const { filename, content } = c.req.valid("json");
     const name = filename.slice(0, filename.lastIndexOf("."));
-    return respond(c, installSkillDocument(c.var.organizationId, { filename: name, content }), 201);
+    const visibility = newItemVisibility(c.var, undefined);
+    if (visibility.error) return respond(c, visibility);
+    const document = { filename: name, content, visibility: visibility.data };
+    return respond(c, installSkillDocument(c.var.organizationId, document, c.var.viewerId), 201);
   })
   .post("/upload/private", requirePermission("skills.write"), validate("json", uploadSkillSchema), async (c) => {
     const { organizationId, viewerId } = c.var;
@@ -85,7 +106,10 @@ export const skillsRoutes = new Hono<AppEnv>()
     validate("json", installGithubSkillSchema),
     async (c) => {
       const { source, skill } = c.req.valid("json");
-      return respond(c, await installGithubSkill(c.var.organizationId, source, skill), 201);
+      const visibility = newItemVisibility(c.var, undefined);
+      if (visibility.error) return respond(c, visibility);
+      const { organizationId, viewerId } = c.var;
+      return respond(c, await installGithubSkill(organizationId, source, skill, visibility.data, viewerId), 201);
     },
   )
   .post(
@@ -97,7 +121,10 @@ export const skillsRoutes = new Hono<AppEnv>()
       const input = c.req.valid("json");
       const allowed = await allowVisibility(input.visibility, c.var.viewerId);
       if (allowed.error) return respond(c, allowed);
-      return respond(c, await installGithubSkills(c.var.organizationId, input, c.var.viewerId));
+      const visibility = newItemVisibility(c.var, input.visibility);
+      if (visibility.error) return respond(c, visibility);
+      const installed = { ...input, visibility: visibility.data };
+      return respond(c, await installGithubSkills(c.var.organizationId, installed, c.var.viewerId));
     },
   )
   .get("/:slug", (c) => respond(c, findSkill(c.var.organizationId, c.req.param("slug"), c.var.viewerId)))
@@ -105,6 +132,8 @@ export const skillsRoutes = new Hono<AppEnv>()
     const input = c.req.valid("json");
     const allowed = await allowVisibility(input.visibility, c.var.viewerId);
     if (allowed.error) return respond(c, allowed);
+    const sharing = allowSharing(c.var, "skills", [c.req.param("slug")], input.visibility);
+    if (sharing.error) return respond(c, sharing);
     return respond(c, updateSkill(c.var.organizationId, c.req.param("slug"), input, c.var.viewerId));
   })
   .delete("/:slug", requirePermission("skills.delete"), (c) =>

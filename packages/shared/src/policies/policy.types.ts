@@ -42,6 +42,7 @@ export interface ApprovalView {
   policyId: string;
   policyName: string | null;
   source: string;
+  sourceOrigin?: string;
   tool: string;
   args: unknown;
   argsHash: string;

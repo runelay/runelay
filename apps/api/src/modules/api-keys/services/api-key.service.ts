@@ -6,23 +6,29 @@ import {
   attempt,
   type CreatedApiKeyView,
   fail,
+  type KeyActivityInput,
   ok,
   type Page,
   type Result,
 } from "@runelay/shared";
+import { AGENT_KEY_ISSUE_MESSAGE } from "@/modules/api-keys/constants/api-key.constants";
 import {
   deleteApiKeyRow,
   findApiKeyIdsByName,
   findApiKeyView,
   findOrganizationOwner,
+  holdsSecretGrants,
   ownedKeyMatches,
   replaceApiKeyRows,
   saveApiKeyOwner,
+  wasIssuedByKey,
 } from "@/modules/api-keys/repositories/api-key.repository";
 import { listKeyActivity as listKeyActivityRows } from "@/modules/api-keys/repositories/audit.repository";
 import { auth } from "@/modules/auth/lib/better-auth";
 import { API_KEY_MANAGE_FORBIDDEN_MESSAGE } from "@/modules/organizations/constants/role.constants";
 import { ensurePermission } from "@/modules/organizations/services/permission.service";
+import { requireUnlock } from "@/modules/protection/services/unlock.service";
+import type { SessionCaller } from "@/modules/protection/types/protection.types";
 
 export {
   deleteApiKeyRow as deleteApiKey,
@@ -34,6 +40,7 @@ export const createApiKey = async (
   userId: string,
   name: string,
   expiresIn?: number,
+  issuedByKeyId: string | null = null,
 ): Promise<Result<CreatedApiKeyView>> => {
   const issuer = findOrganizationOwner(organizationId);
   if (issuer.error) return issuer;
@@ -42,7 +49,7 @@ export const createApiKey = async (
     "STORAGE_FAILED",
   );
   if (created.error) return created;
-  const owned = saveApiKeyOwner(organizationId, created.data.id, userId);
+  const owned = saveApiKeyOwner(organizationId, created.data.id, userId, issuedByKeyId);
   if (owned.error) {
     deleteApiKeyRow(organizationId, created.data.id);
     return owned;
@@ -50,6 +57,15 @@ export const createApiKey = async (
   const view = findApiKeyView(organizationId, created.data.id);
   if (view.error) return view;
   return ok({ ...view.data, key: created.data.key });
+};
+
+export const issueSessionApiKey = async (
+  organizationId: string,
+  caller: SessionCaller,
+  name: string,
+): Promise<Result<CreatedApiKeyView>> => {
+  const unlocked = requireUnlock(caller);
+  return unlocked.error ? unlocked : createApiKey(organizationId, caller.userId, name);
 };
 
 const MIN_AGENT_KEY_TTL_SECONDS = 24 * 60 * 60;
@@ -71,12 +87,26 @@ export const issueAgentApiKey = async (
   name: string,
 ): Promise<Result<AgentApiKeyView>> => {
   if (!ownerId) return fail("FORBIDDEN");
+  const issued = wasIssuedByKey(organizationId, callerKeyId);
+  if (issued.error) return issued;
+  if (issued.data) return fail("FORBIDDEN", AGENT_KEY_ISSUE_MESSAGE);
   const ttl = inheritedTtl(organizationId, callerKeyId);
   if (ttl.error) return ttl;
-  const previous = findApiKeyIdsByName(organizationId, ownerId, name);
+  const previous = findApiKeyIdsByName(organizationId, ownerId, name, callerKeyId);
   if (previous.error) return previous;
-  const created = await createApiKey(organizationId, ownerId, name, ttl.data);
+  const replacesGrants = holdsSecretGrants(organizationId, previous.data);
+  if (replacesGrants.error) return replacesGrants;
+  if (replacesGrants.data) {
+    const unlocked = requireUnlock({ userId: ownerId, sessionId: null, unlockToken: null });
+    if (unlocked.error) return unlocked;
+  }
+  const created = await createApiKey(organizationId, ownerId, name, ttl.data, callerKeyId);
   if (created.error) return created;
+  const caller = findApiKeyView(organizationId, callerKeyId);
+  if (caller.error) {
+    deleteApiKeyRow(organizationId, created.data.id);
+    return caller;
+  }
   const replaced = replaceApiKeyRows(organizationId, previous.data, created.data.id);
   if (replaced.error) {
     deleteApiKeyRow(organizationId, created.data.id);
@@ -108,11 +138,10 @@ export const listKeyActivity = (
   organizationId: string,
   actorId: string,
   id: string,
-  cursor: number,
-  limit: number,
+  input: KeyActivityInput,
 ): Result<Page<AuditEventView>> => {
   const allowed = ensureKeyAccess(organizationId, actorId, id);
-  return allowed.error ? allowed : listKeyActivityRows(organizationId, id, cursor, limit, actorId);
+  return allowed.error ? allowed : listKeyActivityRows(organizationId, id, input, actorId);
 };
 
 export const removeApiKey = (organizationId: string, actorId: string, id: string): Result<null> => {

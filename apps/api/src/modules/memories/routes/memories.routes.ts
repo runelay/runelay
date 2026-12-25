@@ -10,6 +10,12 @@ import {
 } from "@runelay/shared";
 import { Hono } from "hono";
 import { compress } from "hono/compress";
+import {
+  allowSharing,
+  importVisibility,
+  newItemVisibility,
+  reportPrivate,
+} from "@/modules/agent-settings/services/agent-visibility.service";
 import { requireOrganization } from "@/modules/auth/middlewares/authenticate";
 import { MEMORY_PIN_API_KEY_MESSAGE } from "@/modules/memories/constants/memory.constants";
 import {
@@ -42,7 +48,13 @@ export const memoriesRoutes = new Hono<AppEnv>()
     if (input.pinned && c.var.authMethod !== "session") return respondError(c, "FORBIDDEN", MEMORY_PIN_API_KEY_MESSAGE);
     const allowed = await allowVisibility(input.visibility, c.var.viewerId);
     if (allowed.error) return respond(c, allowed);
-    return respond(c, createMemory(c.var.organizationId, input, null, c.var.viewerId), 201);
+    const visibility = newItemVisibility(c.var, input.visibility);
+    if (visibility.error) return respond(c, visibility);
+    return respond(
+      c,
+      createMemory(c.var.organizationId, { ...input, visibility: visibility.data }, null, c.var.viewerId),
+      201,
+    );
   })
   .get("/health", validate("query", activityRangeSchema), compress(), (c) =>
     respond(c, describeMemoryHealth(c.var.organizationId, c.req.valid("query").days, c.var.viewerId)),
@@ -59,15 +71,24 @@ export const memoriesRoutes = new Hono<AppEnv>()
       const input = c.req.valid("json");
       const allowed = await allowVisibility(input.visibility, c.var.viewerId);
       if (allowed.error) return respond(c, allowed);
-      return respond(c, setMemoriesVisibility(c.var.organizationId, input, c.var.viewerId));
+      const sharing = allowSharing(c.var, "memories", input.slugs, input.visibility);
+      if (sharing.error) return respond(c, sharing);
+      return respond(c, setMemoriesVisibility(c.var.organizationId, input, c.var.viewerId, c.var.authMethod));
     },
   )
   .post("/bulk/delete", requirePermission("memories.delete"), validate("json", bulkMemoryDeleteSchema), (c) =>
-    respond(c, deleteMemories(c.var.organizationId, c.req.valid("json"), c.var.viewerId)),
+    respond(c, deleteMemories(c.var.organizationId, c.req.valid("json"), c.var.viewerId, c.var.authMethod)),
   )
-  .post("/import", requirePermission("memories.write"), validate("json", importMemoriesSchema), (c) =>
-    respond(c, importMemories(c.var.organizationId, c.req.valid("json"), c.var.viewerId, c.var.authMethod)),
-  )
+  .post("/import", requirePermission("memories.write"), validate("json", importMemoriesSchema), (c) => {
+    const { organizationId, viewerId, authMethod } = c.var;
+    const checked = importVisibility(c.var, "memories", c.req.valid("json").memories);
+    if (checked.error) return respond(c, checked);
+    const { items, keptPrivate } = checked.data;
+    return respond(
+      c,
+      reportPrivate(importMemories(organizationId, { memories: items }, viewerId, authMethod), keptPrivate),
+    );
+  })
   .get("/:slug", (c) => respond(c, findMemory(c.var.organizationId, c.req.param("slug"), c.var.viewerId)))
   .patch("/:slug", requirePermission("memories.write"), validate("json", updateMemorySchema), async (c) => {
     const input = c.req.valid("json");
@@ -76,10 +97,12 @@ export const memoriesRoutes = new Hono<AppEnv>()
     }
     const allowed = await allowVisibility(input.visibility, c.var.viewerId);
     if (allowed.error) return respond(c, allowed);
+    const sharing = allowSharing(c.var, "memories", [c.req.param("slug")], input.visibility);
+    if (sharing.error) return respond(c, sharing);
     return respond(c, updateMemory(c.var.organizationId, c.req.param("slug"), input, c.var.viewerId, c.var.authMethod));
   })
   .delete("/:slug", requirePermission("memories.delete"), (c) =>
-    respond(c, deleteMemory(c.var.organizationId, c.req.param("slug"), c.var.viewerId)),
+    respond(c, deleteMemory(c.var.organizationId, c.req.param("slug"), c.var.viewerId, c.var.authMethod)),
   )
   .get("/:slug/versions", (c) =>
     respond(c, listMemoryVersions(c.var.organizationId, c.req.param("slug"), c.var.viewerId)),

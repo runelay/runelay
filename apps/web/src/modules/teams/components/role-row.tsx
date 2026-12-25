@@ -5,11 +5,11 @@ import { m, useReducedMotion } from "motion/react";
 import { UI_REDUCED_MOTION, UI_SPRING } from "@/components/ui/display/spring";
 import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { ROLE_ICON_GLYPH, ROLE_TEXT_CLASS } from "@/modules/teams/constants/role-appearance.constants";
 import { ROW_ACTIONS, ROW_HOVER } from "@/modules/teams/constants/teams.constants";
 import { isDraftRole, NEW_ROLE_ID, useDeleteRole } from "@/modules/teams/hooks/use-role-actions";
 import { roleLabel } from "@/modules/teams/utils/role-label";
 import { MoreMenu, type MoreMenuItem } from "./more-menu";
+import { RoleTile } from "./role-tile";
 
 interface RoleRowProps {
   role: RoleView;
@@ -47,12 +47,12 @@ export function RoleRow({ role, selected, editable, canDelete, onSelect, onDupli
     });
 
   return (
-    <div className={cn("group relative flex min-w-0 items-center rounded-xl", !selected && ROW_HOVER)}>
+    <div className={cn("group relative flex h-13 min-w-0 items-center rounded-lg sm:h-11", !selected && ROW_HOVER)}>
       {selected && (
         <m.span
           layoutId="role-list-active"
           transition={still ? UI_REDUCED_MOTION : UI_SPRING}
-          className="absolute inset-0 rounded-xl bg-foreground/[0.07]"
+          className="absolute inset-0 rounded-lg bg-foreground/[0.07]"
         />
       )}
       <button
@@ -60,20 +60,23 @@ export function RoleRow({ role, selected, editable, canDelete, onSelect, onDupli
         onClick={onSelect}
         aria-current={selected || undefined}
         aria-label={name}
-        className="absolute inset-0 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring/30 focus-visible:ring-inset"
+        className="absolute inset-0 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring/30 focus-visible:ring-inset"
       />
       <div
         className={cn(
-          "pointer-events-none relative flex min-w-0 flex-1 items-center gap-3 py-2.5 pl-3",
-          items.length > 0 ? "pr-1" : "pr-3",
+          "pointer-events-none relative flex min-w-0 flex-1 items-center gap-2.5 pl-2",
+          items.length > 0 ? "pr-1" : "pr-2",
         )}
       >
-        <span className={cn("flex size-8 shrink-0 items-center justify-center", ROLE_TEXT_CLASS[role.color])}>
-          <HugeiconsIcon icon={ROLE_ICON_GLYPH[role.icon]} size={18} strokeWidth={1.7} aria-hidden />
-        </span>
+        <RoleTile icon={role.icon} color={role.color} size="md" />
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="flex min-w-0 items-center gap-1.5">
-            <span className={cn("truncate text-[13px] font-medium", fresh && !role.name && "text-muted-foreground")}>
+            <span
+              className={cn(
+                "truncate text-[13px] leading-[17px] font-medium",
+                fresh && !role.name && "text-muted-foreground",
+              )}
+            >
               {name}
             </span>
             {role.builtIn && (
@@ -86,12 +89,12 @@ export function RoleRow({ role, selected, editable, canDelete, onSelect, onDupli
               />
             )}
             {role.isDefault && (
-              <span className="shrink-0 rounded-full bg-foreground/[0.06] px-1.5 py-px text-[10.5px] font-medium text-muted-foreground">
+              <span className="shrink-0 rounded-full bg-foreground/[0.06] px-1.5 text-[10.5px] leading-[15px] font-medium text-muted-foreground">
                 {t("teams.rolesPage.defaultTag")}
               </span>
             )}
           </span>
-          <span className="truncate text-xs text-muted-foreground">
+          <span className="truncate text-[11.5px] leading-[15px] text-muted-foreground">
             {t.plural("teams.rolesPage.permissionCount", role.permissions.length)} ·{" "}
             {t.plural("teams.rolesPage.members", role.memberCount)}
           </span>

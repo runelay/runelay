@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { memorySlugSchema } from "../memories/memory.schema";
 import { paginationSchema } from "../pagination/pagination.schema";
+import { SECRET_VAULT_NAME_MAX } from "../secrets/secret.schema";
 import { skillSlugSchema } from "../skills/skill.schema";
 import { visibilitySchema } from "../visibility/visibility.schema";
 
@@ -160,6 +161,8 @@ export const bulkSourceContextSchema = z.object({
 
 export const connectionSecretRefSchema = z.object({
   secret: z.string().trim().min(1),
+  vault: z.string().trim().min(1).max(SECRET_VAULT_NAME_MAX).optional(),
+  field: z.string().trim().min(1).max(64).optional(),
   prefix: z.string().max(100).optional(),
 });
 
@@ -184,6 +187,24 @@ export const addConnectionToolSchema = z
   .refine((input) => input.kind !== "openapi" || input.specUrl !== undefined, {
     message: "kind openapi precisa de specUrl",
     path: ["specUrl"],
-  });
+  })
+  .refine((input) => input.kind !== "openapi" || input.url === undefined, {
+    message: "kind openapi não aceita url: o endereço da API vai em baseUrl",
+    path: ["url"],
+  })
+  .refine((input) => input.kind !== "mcp" || (input.specUrl === undefined && input.baseUrl === undefined), {
+    message: "kind mcp só aceita url, sem specUrl nem baseUrl",
+    path: ["url"],
+  })
+  .refine(
+    (input) =>
+      input.kind !== "openapi" ||
+      input.baseUrl !== undefined ||
+      Object.keys({ ...input.secretHeaders, ...input.secretQuery }).length === 0,
+    {
+      message: "Com secretHeaders ou secretQuery, informe baseUrl: é para lá que o segredo vai",
+      path: ["baseUrl"],
+    },
+  );
 
 export const removeConnectionToolSchema = z.object({ name: z.string().trim().min(1) });

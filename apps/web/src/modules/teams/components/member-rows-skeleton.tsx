@@ -11,7 +11,7 @@ export function MemberRowsSkeleton() {
   const t = useT();
 
   return (
-    <SkeletonScreen className="flex flex-col rounded-xl bg-card p-1.5">
+    <SkeletonScreen className="flex flex-col rounded-xl bg-muted/60 p-1.5 dark:bg-card">
       <div className={cn(MEMBER_GRID, "hidden px-3 pt-1.5 pb-2 text-[11px] font-medium text-muted-foreground sm:grid")}>
         <span>{t("teams.members.columns.member")}</span>
         <span>{t("teams.members.columns.role")}</span>

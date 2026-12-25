@@ -11,6 +11,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { createConnection, createServer } from "node:net";
+import { hostname } from "node:os";
 import { delimiter, dirname, join } from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
@@ -24,10 +25,12 @@ import {
   Notification,
   nativeImage,
   nativeTheme,
+  powerMonitor,
   safeStorage,
   screen,
   session,
   shell,
+  systemPreferences,
   Tray,
 } from "electron";
 import { canStoreKey, createAgentKeyChecks, createConfirmGate, keyApproval, readKeyStatus } from "./agent-key.js";
@@ -42,11 +45,20 @@ import { createSkillSync, skillDirectories } from "./skills-sync.js";
 import { fetchExpectedHash, findUpdate, sha256File } from "./update.js";
 import { UPDATE_PUBLIC_KEY } from "./update-key.js";
 import { nativeText } from "./native-text.js";
+import { CATALOG_PATH, catalogSummary } from "./catalog-summary.js";
+import { createApprovalWindow } from "./approval-window.js";
+import { createDeviceKey, createDeviceStore } from "./device-key.js";
+import { createDeviceGate, createDevicePrompt } from "./device-prompt.js";
+import { cleanName, createSecretApproval } from "./secret-approval.js";
+import { createSecretWatcher, sessionCookie, streamUrl } from "./secret-watcher.js";
+import { loadTouchView } from "./touch-view.js";
+import { createPersonVerifier } from "./verify-person.js";
 
 const PREFERRED_PORT = 4312;
 const PORT_ATTEMPTS = 20;
 const PORT_PROBE_MS = 400;
 const originFor = (port) => `http://127.0.0.1:${port}`;
+const DESCRIBE_TIMEOUT_MS = 2_000;
 const HEALTH_TIMEOUT_MS = 20_000;
 const PROBE_TIMEOUT_MS = 6_000;
 const STOP_TIMEOUT_MS = 5_000;
@@ -62,6 +74,10 @@ const MAX_KEY_LENGTH = 512;
 const PROTOCOL = "runelay";
 const CLI_TIMEOUT_MS = 10 * 60 * 1000;
 const CONFIRM_COOLDOWN_MS = 60_000;
+const DEVICE_COOLDOWN_MS = 15_000;
+const DEVICE_REPEAT_MS = 60_000;
+const MAX_TOKEN_LENGTH = 256;
+const MAX_DEVICE_NAME_LENGTH = 80;
 const SHELL_PATH_TIMEOUT_MS = 5_000;
 const LOCAL_SERVER = Object.freeze({ id: "local", name: "Este computador", kind: "local" });
 const HIDDEN_FLAG = "--hidden";
@@ -84,7 +100,6 @@ const PANEL_PAGES = Object.freeze({
   activity: "/activity",
 });
 const PANEL_RECENT_CALLS = 3;
-const PANEL_CATALOG_ICONS = 3;
 const PANEL_SEARCH_LIMIT = 5;
 const PANEL_LOCALE_MS = 500;
 const PANEL_LOCALES = ["pt-BR", "en", "zh-CN"];
@@ -132,6 +147,7 @@ let chooser = null;
 let config = null;
 let home = null;
 let activeOrigin = null;
+let connectedServer = null;
 let failurePromptOpen = false;
 let reconnectAttempt = 0;
 let reconnectTimer = null;
@@ -157,6 +173,11 @@ let panelHeight = 420;
 let panelPlacement = "below";
 let panelHiddenAt = 0;
 let panelSearch = null;
+let approvalWindow = null;
+let secretApproval = null;
+let secretWatcher = null;
+let deviceKey = null;
+let devicePrompt = null;
 
 const SERVER = process.platform === "win32" ? "runelay-server.exe" : "runelay-server";
 
@@ -583,6 +604,8 @@ const agentKeyGate = createConfirmGate({ cooldownMs: CONFIRM_COOLDOWN_MS });
 
 const setupGate = createConfirmGate({ cooldownMs: CONFIRM_COOLDOWN_MS });
 const serverGate = createConfirmGate({ cooldownMs: CONFIRM_COOLDOWN_MS });
+const startupGate = createConfirmGate({ cooldownMs: CONFIRM_COOLDOWN_MS });
+const deviceGate = createDeviceGate({ cooldownMs: DEVICE_COOLDOWN_MS, repeatMs: DEVICE_REPEAT_MS });
 
 const setupAgents = async (emit, connection) => {
   const step = (id, status, message = null) => emit({ type: "step", step: id, status, message });
@@ -746,6 +769,7 @@ const stopServer = () =>
   });
 
 const relaunch = async () => {
+  stopSecretApprovals();
   cancelReconnect();
   await stopServer();
   app.relaunch();
@@ -840,6 +864,22 @@ const serverGuard = createServerGuard({
   busy: { error: ERRORS.busy },
   cooldown: { error: ERRORS.cooldown },
 });
+
+const startupAnswer = (error) => ({ error, openAtLogin: readOpenAtLogin() });
+
+const changeStartup = (enabled) => {
+  try {
+    writeOpenAtLogin(enabled);
+  } catch {
+    return startupAnswer(ERRORS.startupFailed);
+  }
+  return startupAnswer(null);
+};
+
+const confirmStartup = (host) => {
+  const copy = text().startup;
+  return confirmAction({ message: copy.message(host), detail: copy.detail(host), confirmLabel: copy.confirm });
+};
 
 const requestOrigin = (local) => (local ? "" : text().requestOrigin(hostOf(activeOrigin)));
 
@@ -1037,18 +1077,22 @@ const registerBridge = () => {
     "runelay:install-update",
     localGuard(() => updateFromPanel()),
   );
-  ipcMain.handle(
-    "runelay:set-startup",
-    guard((enabled) => {
-      if (typeof enabled !== "boolean") return { error: ERRORS.invalidRequest, openAtLogin: readOpenAtLogin() };
-      try {
-        writeOpenAtLogin(enabled);
-      } catch {
-        return { error: ERRORS.startupFailed, openAtLogin: readOpenAtLogin() };
-      }
-      return { error: null, openAtLogin: readOpenAtLogin() };
-    }),
-  );
+  ipcMain.handle("runelay:set-startup", (event, enabled) => {
+    if (!isFromMainWindow(event)) throw new Error("forbidden");
+    if (typeof enabled !== "boolean") return startupAnswer(ERRORS.invalidRequest);
+    if (!enabled || isFromLocalUi(event) || readOpenAtLogin()) return changeStartup(enabled);
+    const origin = activeOrigin;
+    return startupGate.run(
+      async (cancel) => {
+        if (await confirmStartup(hostOf(origin))) {
+          return origin === activeOrigin ? changeStartup(true) : startupAnswer(ERRORS.cancelled);
+        }
+        cancel();
+        return startupAnswer(ERRORS.cancelled);
+      },
+      { busy: startupAnswer(ERRORS.busy), cooldown: startupAnswer(ERRORS.cooldown) },
+    );
+  });
 };
 
 const createChooserWindow = () => {
@@ -1465,8 +1509,11 @@ const createWindow = async (url) => {
     clearTimeout(loadTimer);
     cancelReconnect();
     applyDock();
-    const others = BrowserWindow.getAllWindows().filter((entry) => entry !== panel && !entry.isDestroyed() && entry.isVisible());
-    if (panel && others.length === 0) notifyBackground();
+    const background = [panel, approvalWindow?.current()].filter(Boolean);
+    const others = BrowserWindow.getAllWindows().filter(
+      (entry) => !background.includes(entry) && !entry.isDestroyed() && entry.isVisible(),
+    );
+    if (background.length > 0 && others.length === 0) notifyBackground();
   });
   if (activeServer().kind !== "remote") return window.loadURL(url);
   window.webContents.on("did-fail-load", promptRemoteFailure);
@@ -1610,8 +1657,24 @@ const dockMenuItems = () =>
       ]
     : [];
 
+const approvalMenuItems = () => {
+  const count = secretApproval?.count() ?? 0;
+  if (count === 0) return [];
+  const copy = text().approval;
+  const click = () => secretApproval?.open();
+  const sends = secretApproval
+    .waiting()
+    .filter(({ destination }) => destination)
+    .map(({ secret, destination }) => ({
+      label: copy.menuSend(secret ?? copy.unnamedSecret, destination).replaceAll("&", "&&"),
+      click,
+    }));
+  return [{ label: copy.menu(count), click }, ...sends, { type: "separator" }];
+};
+
 const trayMenu = () =>
   Menu.buildFromTemplate([
+    ...approvalMenuItems(),
     { label: text().menu.openApp, click: () => showWindow() },
     { label: text().menu.checkUpdates, click: () => checkForUpdates(true) },
     ...restartItems(),
@@ -1723,12 +1786,12 @@ const togglePanel = () => {
   showPanel();
 };
 
-const panelRequest = async (path, { method = "GET", body, signal } = {}) => {
+const panelRequest = async (path, { method = "GET", body, signal, headers } = {}) => {
   try {
     const response = await session.defaultSession.fetch(`${activeOrigin}${path}`, {
       method,
       credentials: "include",
-      headers: body === undefined ? undefined : { "content-type": "application/json" },
+      headers: { ...headers, ...(body === undefined ? {} : { "content-type": "application/json" }) },
       body: body === undefined ? undefined : JSON.stringify(body),
       signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(PANEL_FETCH_MS)]) : AbortSignal.timeout(PANEL_FETCH_MS),
     });
@@ -1855,7 +1918,7 @@ const panelSnapshot = async () => {
     panelRequest("/v1/sources"),
     panelRequest("/v1/activity/summary?days=7"),
     panelRequest(`/v1/activity/calls?limit=${PANEL_RECENT_CALLS}`),
-    panelRequest("/v1/catalog"),
+    panelRequest(CATALOG_PATH),
   ]);
   const accounts = Array.isArray(sources.data)
     ? sources.data.map(({ name: source, icon, status }) => ({ name: source, icon: iconOf(icon), needsAuth: status === "needs_auth" }))
@@ -1863,9 +1926,6 @@ const panelSnapshot = async () => {
   const iconFor = (source) => accounts?.find((account) => account.name === source)?.icon ?? null;
   const week = Array.isArray(activity.data?.daily)
     ? activity.data.daily.map(({ day, calls: count, errors }) => ({ day, calls: count, errors }))
-    : null;
-  const connectors = Array.isArray(catalog.data?.sections)
-    ? catalog.data.sections.flatMap(({ items }) => (Array.isArray(items) ? items : [])).filter(({ installed }) => !installed)
     : null;
   return {
     server: { name, endpoint: mcpEndpoint(), online: health.status === 200 },
@@ -1885,15 +1945,7 @@ const panelSnapshot = async () => {
           icon: iconFor(source),
         }))
       : null,
-    catalog: connectors
-      ? {
-          available: connectors.length,
-          icons: connectors
-            .map(({ name: connector, icon }) => ({ name: connector, icon: iconOf(icon) }))
-            .filter(({ icon }) => icon)
-            .slice(0, PANEL_CATALOG_ICONS),
-        }
-      : null,
+    catalog: catalogSummary(catalog.data, iconOf),
     skillSync: {
       state: skillSyncState(),
       detail: skillSyncState() === "failed" && skillStatus.tooLarge ? skillStatusLabel() : null,
@@ -1979,6 +2031,248 @@ const registerPanelBridge = () => {
       if (next === panelHeight && panel.getBounds().height === panelBounds().height) return;
       panelHeight = next;
       placePanel();
+    }),
+  );
+};
+
+const connectedServerName = () =>
+  connectedServer.kind === "local" ? null : cleanName((findServer(connectedServer.id) ?? connectedServer).name);
+
+const serverLabel = () => hostOf(activeOrigin);
+
+const ownValue = (table, key) => (table && Object.hasOwn(table, key) ? table[key] : undefined);
+
+const signedLabels = ({ meaning, device }) => ({ mode: meaning, vault: { personal: device.personal } });
+
+const signedDetails = ({ fields }, copy) => {
+  const valueOf = (name) => fields.find((field) => field.name === name)?.value || null;
+  return {
+    agent: valueOf("key"),
+    secret: valueOf("secret"),
+    destination: valueOf("destination"),
+    rows: [
+      ...fields
+        .filter(({ name, value }) => value && name !== "key" && name !== "secret")
+        .map(({ name, value }) => ({
+          label: ownValue(copy.device.fields, name) ?? name,
+          value: ownValue(ownValue(signedLabels(copy), name), value) ?? value,
+        })),
+      { label: copy.device.fields.server, value: serverLabel() },
+    ],
+  };
+};
+
+const describeApproval = async (item, method, plan) => {
+  const [locale, organizations] = await Promise.all([
+    panelLocale(),
+    panelRequest("/v1/organizations", { signal: AbortSignal.timeout(DESCRIBE_TIMEOUT_MS) }),
+  ]);
+  const copy = nativeText(locale).approval;
+  const single = Array.isArray(organizations.data) && organizations.data.length === 1;
+  const signed = plan.challenge ? signedDetails(plan.challenge, copy) : null;
+  const agent = signed ? signed.agent : item.agent;
+  const secret = (signed ? signed.secret : item.secret) ?? copy.unnamedSecret;
+  const destination = signed?.destination ?? item.destination;
+  return {
+    id: item.id,
+    locale: knownLocale(),
+    material: process.platform === "darwin" ? "native" : "solid",
+    method,
+    title: copy.title,
+    agent: agent ?? "",
+    sentence: destination ? copy.send(agent, secret, destination) : copy.sentence(agent),
+    secret,
+    rows: signed?.rows ?? [],
+    detail: signed ? "" : [copy.meaning[item.approval], single ? null : item.organization, connectedServerName()].filter(Boolean).join(" · "),
+    labels: {
+      deny: copy.deny,
+      openPanel: copy.openPanel,
+      authorize: copy.authorize,
+      waiting: copy.waiting,
+      authorized: copy.authorized,
+    },
+    hints: plan.reason ? { ...copy.hints, panel: copy.errors[plan.reason] } : copy.hints,
+    errors: copy.errors,
+  };
+};
+
+const describeDevicePrompt = (action, rows) => {
+  const copy = text().approval;
+  const { title, sentence, done } = copy.device[action];
+  return {
+    kind: "device",
+    locale: knownLocale(),
+    material: "native",
+    method: "device",
+    title,
+    agent: "",
+    sentence: [{ text: sentence }],
+    secret: "",
+    rows: [{ label: copy.device.fields.server, value: serverLabel() }, ...rows],
+    detail: "",
+    labels: { deny: copy.device.cancel, openPanel: "", authorize: copy.authorize, waiting: copy.waiting, authorized: [{ name: done }] },
+    hints: {},
+    errors: copy.errors,
+  };
+};
+
+const deviceError = (code, retryAfterMs = null) => {
+  const { errors, device } = text().approval;
+  return { error: device.errors[code] ?? errors[code] ?? errors.failed, code, retryAfterMs };
+};
+
+const runDevicePrompt = async (action, prepare) => {
+  const { outcome, value, retryAfterMs } = await deviceGate.run({
+    prepare,
+    ask: ({ name, run }) => {
+      const rows = name ? [{ label: text().approval.device.fields.device, value: name }] : [];
+      return devicePrompt.ask({ payload: describeDevicePrompt(action, rows), run });
+    },
+  });
+  return outcome === "confirmed" ? { error: null, code: null, ...value } : deviceError(outcome, retryAfterMs);
+};
+
+const readToken = (value) => (typeof value === "string" && /^[\w-]+$/.test(value) && value.length <= MAX_TOKEN_LENGTH ? value : null);
+
+const registerDeviceBridge = () => {
+  ipcMain.handle(
+    "runelay:device-status",
+    guard(() => (deviceKey ? deviceKey.status() : { supported: false, state: "none", deviceId: null })),
+  );
+  ipcMain.handle(
+    "runelay:enroll-device",
+    guard((token) => {
+      if (!deviceKey) return deviceError("unsupported");
+      if (!readToken(token)) return deviceError("needsUnlock");
+      return runDevicePrompt("enroll", async () => {
+        const prepared = await deviceKey.prepareEnrollment(token);
+        return prepared.error === "refused" ? { error: "needsUnlock" } : prepared;
+      });
+    }),
+  );
+  ipcMain.handle(
+    "runelay:unlock-with-device",
+    guard(() => (deviceKey ? runDevicePrompt("unlock", () => deviceKey.prepareUnlock()) : deviceError("unsupported"))),
+  );
+};
+
+const readSessionCookie = async (origin) =>
+  sessionCookie(await session.defaultSession.cookies.get({ url: streamUrl(origin).replace(/^ws/, "http") }));
+
+const secretSessionChanged = (_event, cookie) => {
+  if (sessionCookie([cookie])) secretWatcher?.sessionChanged();
+};
+
+const wakeSecretWatcher = () => secretWatcher?.wake();
+
+const startSecretApprovals = () => {
+  if (secretWatcher) return;
+  const touchView = loadTouchView({ log });
+  const touchSpot = () => approvalWindow?.touchSpot() ?? null;
+  const verifier = createPersonVerifier({
+    systemPreferences,
+    copy: () => text().approval,
+    touchView,
+    touchSpot,
+    windowHandle: () => approvalWindow?.handle() ?? null,
+  });
+  approvalWindow = createApprovalWindow({
+    BrowserWindow,
+    screen,
+    platform: process.platform,
+    webPreferences: securePreferences(appFile("approval", "preload.cjs")),
+    page: appFile("approval", "index.html"),
+    background: () => (nativeTheme.shouldUseDarkColors ? "#2c2c2e" : "#f4f4f5"),
+    onClosed: () => {
+      devicePrompt?.cancel();
+      secretApproval?.dismiss();
+    },
+  });
+  deviceKey = createDeviceKey({
+    origin: () => activeOrigin,
+    request: panelRequest,
+    store: createDeviceStore(join(app.getPath("userData"), "device-keys.json")),
+    touchView,
+    touchSpot,
+    takeKey: () => approvalWindow?.takeKey(),
+    name: () => cleanName(hostname().replace(/\.local$/, ""), MAX_DEVICE_NAME_LENGTH) ?? "Mac",
+    copy: () => text().approval,
+  });
+  secretApproval = createSecretApproval({
+    view: approvalWindow,
+    person: {
+      method: async (item) => {
+        const plan = await deviceKey.plan(item.id);
+        return plan.method ? plan : verifier.method();
+      },
+      confirm: async (options) => {
+        if (options.method === "device") return deviceKey.approve(options.plan, options.id, options.signal);
+        if (options.method === "touchView") approvalWindow.takeKey();
+        approvalWindow.yieldTop(true);
+        try {
+          return await verifier.confirm(options);
+        } finally {
+          approvalWindow.yieldTop(false);
+        }
+      },
+    },
+    describe: describeApproval,
+    sendDecision: async (id, decision, proof) =>
+      (await panelRequest(`/v1/secrets/requests/${encodeURIComponent(id)}/${decision}`, { method: "POST", body: proof })).status,
+    onCount: refreshTrayMenu,
+    log,
+  });
+  devicePrompt = createDevicePrompt({ view: approvalWindow, pause: secretApproval.pause, resume: secretApproval.resume });
+  secretWatcher = createSecretWatcher({
+    origin: () => activeOrigin,
+    readCookie: readSessionCookie,
+    loadRequests: () => panelRequest("/v1/secrets/requests"),
+    onRequests: (items) => secretApproval.update(items),
+  });
+  session.defaultSession.cookies.on("changed", secretSessionChanged);
+  powerMonitor.on("resume", wakeSecretWatcher);
+  powerMonitor.on("unlock-screen", wakeSecretWatcher);
+  secretWatcher.start();
+};
+
+const stopSecretApprovals = () => {
+  if (!secretWatcher) return;
+  session.defaultSession.cookies.off("changed", secretSessionChanged);
+  powerMonitor.off("resume", wakeSecretWatcher);
+  powerMonitor.off("unlock-screen", wakeSecretWatcher);
+  secretWatcher.stop();
+  devicePrompt.cancel();
+  secretApproval.stop();
+  approvalWindow.close();
+};
+
+const approvalGuard = (handler) => (event, ...args) => {
+  if (!isFromWindow(event, approvalWindow?.current())) throw new Error("forbidden");
+  return handler(...args);
+};
+
+const registerApprovalBridge = () => {
+  ipcMain.handle(
+    "approval:rendered",
+    approvalGuard((id, height, mark) => approvalWindow.rendered(id, height, mark)),
+  );
+  ipcMain.handle(
+    "approval:decide",
+    approvalGuard((id, decision) => (devicePrompt.owns(id) ? devicePrompt : secretApproval).decide(id, decision)),
+  );
+  ipcMain.handle(
+    "approval:later",
+    approvalGuard((id) => {
+      if (devicePrompt.owns(id)) devicePrompt.cancel(id);
+      else secretApproval.dismiss(String(id));
+    }),
+  );
+  ipcMain.handle(
+    "approval:open-panel",
+    approvalGuard(async (id) => {
+      if (!secretApproval.isShown(id)) return;
+      secretApproval.dismiss(id);
+      await openPage(`/secrets/requests/${id}`);
     }),
   );
 };
@@ -2143,7 +2437,7 @@ const checkForUpdate = async (manual = false, note = "") => {
     });
     if (response === 2) writePrefs({ skippedUpdate: update.version });
     if (response !== 0) return;
-    const expected = await fetchExpectedHash(update).catch((error) => ({
+    const expected = await fetchExpectedHash(update, { current: app.getVersion() }).catch((error) => ({
       error: error instanceof Error ? error.message : String(error),
     }));
     if (expected.error) return openReleasePage(update, expected.error);
@@ -2232,6 +2526,7 @@ const startAutoUpdate = async () => {
   }
   autoUpdate = createAutoUpdate({
     updater: electronUpdater.autoUpdater,
+    current: app.getVersion(),
     platform: process.platform,
     arch: process.arch,
     onDownloading: announceDownload,
@@ -2272,10 +2567,12 @@ const fail = (message) => {
 };
 
 const openRemote = async (hidden) => {
-  home = activeServer().url;
+  connectedServer = activeServer();
+  home = connectedServer.url;
   activeOrigin = new URL(home).origin;
   createTray();
   startSkillSync();
+  startSecretApprovals();
   if (hidden && tray) return;
   await createWindow(home);
   await completeHandoff();
@@ -2304,11 +2601,13 @@ const openLocal = async (hidden) => {
   publishLocalUrl();
   home = localOrigin;
   activeOrigin = localOrigin;
+  connectedServer = LOCAL_SERVER;
   createTray();
   startSkillSync();
+  startSecretApprovals();
   const entry = await firstScreen(secrets);
   if (hidden) {
-    pendingEntry = entry;
+    pendingEntry = entry === home ? null : entry;
     return;
   }
   await createWindow(entry);
@@ -2414,6 +2713,8 @@ app.whenReady().then(async () => {
   registerBridge();
   registerPanelBridge();
   registerChooserBridge();
+  registerApprovalBridge();
+  registerDeviceBridge();
   const stored = readConfig();
   config = stored ?? (await configFromLink()) ?? (await chooseServer());
   Menu.setApplicationMenu(buildMenu());
@@ -2440,6 +2741,7 @@ app.on("window-all-closed", () => {
 });
 
 app.on("before-quit", () => {
+  stopSecretApprovals();
   skillSync?.stop();
   unpublishLocalUrl();
   if (server) server.kill();

@@ -5,8 +5,10 @@ import { UI_REDUCED_MOTION, UI_SPRING } from "@/components/ui/display/spring";
 import { useT } from "@/lib/i18n";
 import { desktopStartupQuery } from "@/modules/settings/api/desktop-startup.api";
 import type { RunelayDesktopBridge } from "@/types/runelay-desktop";
-import { SettingsSection } from "./settings-section";
-import { StartupCard } from "./startup-card";
+import { SettingsGroup } from "./settings-group";
+import { SettingsRow } from "./settings-row";
+import { StartupScene } from "./startup-scene";
+import { StartupSwitch } from "./startup-switch";
 
 interface StartupSectionProps {
   bridge: RunelayDesktopBridge;
@@ -25,9 +27,21 @@ export function StartupSection({ bridge }: StartupSectionProps) {
       animate={{ opacity: 1, y: 0 }}
       transition={reducedMotion ? UI_REDUCED_MOTION : UI_SPRING}
     >
-      <SettingsSection icon={PowerServiceIcon} title={t("settings.startup.title")}>
-        <StartupCard bridge={bridge} />
-      </SettingsSection>
+      <SettingsGroup title={t("settings.startup.title")}>
+        {data.local !== false && (
+          <div className="p-3.5">
+            <StartupScene on={data.openAtLogin} />
+          </div>
+        )}
+        <SettingsRow
+          icon={PowerServiceIcon}
+          color="green"
+          title={t("settings.startup.openAtLogin")}
+          detail={t("settings.startup.openAtLoginDescription")}
+        >
+          <StartupSwitch bridge={bridge} />
+        </SettingsRow>
+      </SettingsGroup>
     </m.div>
   );
 }

@@ -1,13 +1,34 @@
 import { z } from "zod";
+import { paginationSchema } from "../pagination/pagination.schema";
 import { googleServicesSchema, sourceNameSchema } from "../sources/source.schema";
 
-export const catalogQuerySchema = z.object({
-  query: z.string().trim().max(120).optional(),
+export const DEFAULT_CATALOG_LOCALE = "pt-BR";
+
+export const catalogLocaleSchema = z.object({
+  locale: z
+    .string()
+    .max(35)
+    .default(DEFAULT_CATALOG_LOCALE)
+    .transform((locale) => (locale.toLowerCase().startsWith("pt") ? DEFAULT_CATALOG_LOCALE : "en")),
 });
+
+export const catalogSearchToolSchema = paginationSchema.extend({
+  query: z.string().trim().max(120).optional(),
+  category: z.string().trim().max(40).optional(),
+  section: z.string().trim().max(40).optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+});
+
+export const catalogQuerySchema = catalogSearchToolSchema.extend(catalogLocaleSchema.shape);
 
 export const installCatalogSchema = z.object({
   id: z.string().trim().min(1),
-  token: z.string().trim().min(1).optional(),
+  token: z.string().trim().min(1).max(20_000).optional(),
+  fields: z
+    .record(z.string().max(64), z.string().max(20_000))
+    .refine((fields) => Object.keys(fields).length <= 10)
+    .optional(),
+  address: z.string().max(2000).optional(),
   services: googleServicesSchema.optional(),
   name: sourceNameSchema.optional(),
 });

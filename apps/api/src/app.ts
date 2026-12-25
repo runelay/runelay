@@ -1,10 +1,13 @@
 import { serveStatic } from "@hono/bun";
 import { Hono } from "hono";
 import { compress } from "hono/compress";
+import { HTTPException } from "hono/http-exception";
 import { env } from "@/config/env";
 import { activityRoutes, onboardingRoutes, toolsRoutes } from "@/modules/activity/routes/activity.routes";
+import { agentSettingsRoutes } from "@/modules/agent-settings/routes/agent-settings.routes";
 import { apiKeysRoutes } from "@/modules/api-keys/routes/api-keys.routes";
 import { authRoutes } from "@/modules/auth/routes/auth.routes";
+import { passwordRoutes } from "@/modules/auth/routes/password.routes";
 import { catalogRoutes } from "@/modules/catalog/routes/catalog.routes";
 import { cliRoutes } from "@/modules/cli/routes/cli.routes";
 import { contextRoutes } from "@/modules/context/routes/context.routes";
@@ -18,6 +21,9 @@ import { rolesRoutes } from "@/modules/organizations/routes/role.routes";
 import { invitationsRoutes, membersRoutes, teamInvitationsRoutes } from "@/modules/organizations/routes/team.routes";
 import { approvalsRoutes } from "@/modules/policies/routes/approvals.routes";
 import { policiesRoutes } from "@/modules/policies/routes/policies.routes";
+import { protectionRoutes } from "@/modules/protection/routes/protection.routes";
+import { secretRequestsRoutes } from "@/modules/secrets/routes/secret-requests.routes";
+import { secretVaultsRoutes } from "@/modules/secrets/routes/secret-vaults.routes";
 import { secretsRoutes } from "@/modules/secrets/routes/secrets.routes";
 import { skillsRoutes } from "@/modules/skills/routes/skills.routes";
 import { sourcesRoutes } from "@/modules/sources/routes/sources.routes";
@@ -29,8 +35,10 @@ import { requestBodyLimit } from "@/shared/middlewares/body-limit";
 import { credentialJsonOnly, loginLockout } from "@/shared/middlewares/login-lockout";
 import { publicRateLimit } from "@/shared/middlewares/rate-limit";
 import { securityHeaders } from "@/shared/middlewares/security-headers";
+import { describeError } from "@/shared/utils/safe-error";
 
 const v1 = new Hono()
+  .route("/auth/change-password", passwordRoutes)
   .route("/", authRoutes)
   .route("/me", meRoutes)
   .route("/organizations/members", membersRoutes)
@@ -47,9 +55,13 @@ const v1 = new Hono()
   .route("/memories", memoriesRoutes)
   .route("/memory-folders", memoryFoldersRoutes)
   .route("/skills", skillsRoutes)
+  .route("/secrets/requests", secretRequestsRoutes)
+  .route("/secrets/vaults", secretVaultsRoutes)
   .route("/secrets", secretsRoutes)
+  .route("/protection", protectionRoutes)
   .route("/policies", policiesRoutes)
   .route("/approvals", approvalsRoutes)
+  .route("/settings/agents", agentSettingsRoutes)
   .route("/context", contextRoutes)
   .route("/activity", activityRoutes)
   .route("/onboarding", onboardingRoutes)
@@ -77,7 +89,8 @@ export const app = new Hono()
   .get("*", serveStatic({ root: env.WEB_DIST, path: "index.html" }))
   .notFound((c) => respondError(c, "NOT_FOUND"))
   .onError((error, c) => {
-    console.error(error);
+    if (error instanceof HTTPException && error.status < 500) return respondError(c, "INVALID_INPUT");
+    console.error(describeError(error));
     return respondError(c, "INTERNAL");
   });
 

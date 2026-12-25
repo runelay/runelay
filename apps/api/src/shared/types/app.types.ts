@@ -9,6 +9,8 @@ export interface AppEnv {
     apiKeyId: string | null;
     authMethod: AuthMethod;
     role: OrganizationRole | null;
+    sessionId: string | null;
+    unlockToken: string | null;
   };
 }
 
@@ -17,6 +19,8 @@ export interface AccountEnv {
     user: AuthUser;
     userId: string;
     sessionOrganizationId: string | null;
+    sessionId: string;
+    unlockToken: string | null;
   };
 }
 

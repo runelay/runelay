@@ -132,6 +132,7 @@ export const memoryMessages = {
     root: "Na raiz",
     parent: "Dentro de",
     create: "Nova pasta",
+    createFirst: "Criar a primeira pasta",
     edit: "Editar pasta",
     more: "Ações da pasta",
     delete: "Excluir pasta",

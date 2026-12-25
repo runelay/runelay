@@ -5,6 +5,7 @@ import { Select } from "@/components/ui/form/select";
 import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import type { ActivityUsageFilter } from "@/modules/activity/api/activity-usage.api";
+import { FILTER_SEARCH, FILTER_SURFACE } from "@/modules/activity/constants/filter-surface.constants";
 import { USAGE_RANGES } from "@/modules/activity/constants/usage.constants";
 
 interface UsageFiltersProps {
@@ -12,11 +13,6 @@ interface UsageFiltersProps {
   canGroupByMember: boolean;
   onChange: (next: Partial<ActivityUsageFilter>) => void;
 }
-
-const SURFACE = "rounded-lg bg-foreground/5 hover:bg-foreground/8 dark:bg-foreground/5 dark:hover:bg-foreground/8";
-
-const SEARCH_INPUT =
-  "[&_input]:rounded-lg md:[&_input]:text-[13px] [&_input]:bg-foreground/5 [&_input]:hover:bg-foreground/8 dark:[&_input]:bg-foreground/5 dark:[&_input]:hover:bg-foreground/8";
 
 export function UsageFilters({ filter, canGroupByMember, onChange }: UsageFiltersProps) {
   const t = useT();
@@ -38,7 +34,7 @@ export function UsageFilters({ filter, canGroupByMember, onChange }: UsageFilter
         value={filter.query ?? ""}
         placeholder={t(`activity.usage.search.${filter.groupBy}`)}
         onSearch={(query) => onChange({ query: query || undefined })}
-        className={cn("min-w-0 sm:max-w-60", canGroupByMember ? "sm:ml-auto" : "sm:mr-auto", SEARCH_INPUT)}
+        className={cn("min-w-0 sm:max-w-60", canGroupByMember ? "sm:ml-auto" : "sm:mr-auto", FILTER_SEARCH)}
       />
       <div className="flex items-center gap-2 sm:shrink-0">
         <SegmentedControl<string>
@@ -58,7 +54,7 @@ export function UsageFilters({ filter, canGroupByMember, onChange }: UsageFilter
           onChange={(sort) => onChange({ sort })}
           options={ACTIVITY_USAGE_SORTS.map((value) => ({ value, label: t(`activity.usage.sorts.${value}`) }))}
           align="end"
-          className={cn("h-11 w-36 shrink-0 text-[13px] font-medium sm:hidden", SURFACE)}
+          className={cn("h-11 w-36 shrink-0 text-[13px] font-medium sm:hidden", FILTER_SURFACE)}
         />
       </div>
     </div>

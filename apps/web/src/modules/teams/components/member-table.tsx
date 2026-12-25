@@ -62,7 +62,7 @@ export function MemberTable({ me, filter }: MemberTableProps) {
     <div
       aria-busy={isPlaceholderData || undefined}
       className={cn(
-        "flex flex-col rounded-xl bg-card p-1.5 transition-opacity duration-200",
+        "flex flex-col rounded-xl bg-muted/60 dark:bg-card p-1.5 transition-opacity duration-200",
         isPlaceholderData && "opacity-70",
       )}
     >

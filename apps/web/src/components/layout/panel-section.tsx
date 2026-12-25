@@ -10,15 +10,17 @@ interface PanelSectionProps {
   label: MessageKey;
   children: ReactNode;
   collapsible?: boolean;
+  empty?: boolean;
   action?: ReactNode;
 }
 
 const LABEL = "px-2.5 pb-1.5 text-[11px] tracking-[0.08em] text-muted-foreground/70 uppercase";
 
-export function PanelSection({ label, children, collapsible = false, action }: PanelSectionProps) {
+export function PanelSection({ label, children, collapsible = false, empty = false, action }: PanelSectionProps) {
   const t = useT();
   const storageKey = `runelay-panel-section:${label}`;
-  const [collapsed, setCollapsed] = useState(() => collapsible && readStorage(storageKey) === "true");
+  const [choice, setChoice] = useState(() => readStorage(storageKey));
+  const collapsed = choice ? choice === "true" : empty;
 
   if (!collapsible)
     return (
@@ -29,8 +31,9 @@ export function PanelSection({ label, children, collapsible = false, action }: P
     );
 
   const toggle = () => {
-    setCollapsed(!collapsed);
-    writeStorage(storageKey, collapsed ? null : "true");
+    const next = String(!collapsed);
+    setChoice(next);
+    writeStorage(storageKey, next);
   };
 
   return (
@@ -50,7 +53,7 @@ export function PanelSection({ label, children, collapsible = false, action }: P
             <HugeiconsIcon
               icon={ArrowDown01Icon}
               size={12}
-              strokeWidth={2}
+              strokeWidth={2.4}
               className={cn(
                 "transition-[transform,opacity] duration-200 ease-out",
                 collapsed
@@ -58,6 +61,7 @@ export function PanelSection({ label, children, collapsible = false, action }: P
                   : "opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 [@media(hover:none)]:opacity-100",
               )}
             />
+            {empty && <span className="ml-auto tracking-normal tabular-nums">0</span>}
           </button>
         </h2>
         {action && <div className="-mt-1 shrink-0">{action}</div>}

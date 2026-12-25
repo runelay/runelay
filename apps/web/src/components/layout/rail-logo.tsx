@@ -13,7 +13,7 @@ export function RailLogo() {
       aria-label={t("layout.shell.logoLabel")}
       onPointerEnter={() => setHovered(true)}
       onPointerLeave={() => setHovered(false)}
-      className="flex size-10 items-center justify-center"
+      className="flex size-8.5 items-center justify-center pointer-coarse:size-11"
     >
       <span className="flex size-8 items-center justify-center rounded-lg bg-app-icon shadow-xs">
         <LogoMark className="size-4.5" split={hovered} entrance />

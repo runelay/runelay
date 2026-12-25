@@ -1,6 +1,8 @@
-import { Brain02Icon, MagicWand01Icon, Wrench01Icon } from "@hugeicons/core-free-icons";
+import { Wrench01Icon } from "@hugeicons/core-free-icons";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { m } from "motion/react";
+import { PanelSkillsIcon } from "@/components/layout/panel-icons";
+import { RailBookIcon } from "@/components/layout/rail-icons";
 import { Skeleton } from "@/components/ui/display/skeleton";
 import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -57,7 +59,7 @@ export function CommandResults({ term, onNavigate }: CommandResultsProps) {
           {memories.map((hit) => (
             <CommandResultLink
               key={hit.slug}
-              icon={Brain02Icon}
+              icon={RailBookIcon}
               title={hit.name}
               description={hit.snippet || hit.description}
               link={{ to: "/memory/$slug", params: { slug: hit.slug } }}
@@ -71,7 +73,7 @@ export function CommandResults({ term, onNavigate }: CommandResultsProps) {
           {skills.map((hit) => (
             <CommandResultLink
               key={hit.slug}
-              icon={MagicWand01Icon}
+              icon={PanelSkillsIcon}
               title={hit.name}
               description={hit.snippet || hit.description}
               link={{ to: "/skills/$slug", params: { slug: hit.slug } }}

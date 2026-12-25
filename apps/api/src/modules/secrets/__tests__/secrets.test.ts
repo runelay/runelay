@@ -1,7 +1,9 @@
 import { beforeAll, describe, expect, test } from "bun:test";
-import type { GrantedSecretView, SecretView } from "@runelay/shared";
+import type { GrantedSecretView, Page, SecretView } from "@runelay/shared";
 import { db } from "@/db/connection";
-import { readGrantedSecret } from "@/modules/secrets/services/secret.service";
+import { findApiKeyOwner } from "@/modules/api-keys/repositories/api-key.repository";
+import { findSecretGrants } from "@/modules/secrets/repositories/secret.repository";
+import { openGrantedSecret } from "@/modules/secrets/services/secret.service";
 import { body, call, createApiKey, signUp, type TestAccount } from "../../../../test/helpers";
 import { joinTeam, memberIdOf } from "../../../../test/team-helpers";
 
@@ -9,6 +11,12 @@ const VALUE = "hunter2-test-login";
 
 let account: TestAccount;
 let key: { id: string; key: string };
+
+const readGrantedSecret = (organizationId: string, apiKeyId: string, name: string) => {
+  const ownerId = findApiKeyOwner(apiKeyId).data ?? "";
+  const [grant] = findSecretGrants(organizationId, ownerId, apiKeyId, name).data ?? [];
+  return grant ? (openGrantedSecret(organizationId, grant, { name }).data ?? null) : null;
+};
 
 const createSecretAs = async (owner: TestAccount, name: string, apiKeyIds: string[] = [], value = VALUE) => {
   const response = await call("/v1/secrets", {
@@ -41,7 +49,7 @@ describe("secrets with a session", () => {
     const text = await list.text();
     expect(text).not.toContain(VALUE);
     expect(text).not.toContain("sealed");
-    const listed = (JSON.parse(text) as { data: SecretView[] }).data.find((secret) => secret.id === data.id);
+    const listed = (JSON.parse(text) as { data: Page<SecretView> }).data.items.find((secret) => secret.id === data.id);
     expect(listed).toMatchObject({ name: "staging-login", apiKeyIds: [key.id] });
   });
 
@@ -97,11 +105,11 @@ describe("secrets with a session", () => {
     });
     const after = db.query<{ sealed: string }, [string]>("SELECT sealed FROM user_secrets WHERE id = ?").get(data.id);
     expect(after?.sealed).toBe(before?.sealed);
-    expect(readGrantedSecret(account.organizationId, key.id, "new-name").data).toEqual({
+    expect(readGrantedSecret(account.organizationId, key.id, "new-name")).toEqual({
       name: "new-name",
       value: VALUE,
     });
-    expect(readGrantedSecret(account.organizationId, key.id, "old-name").data).toBeNull();
+    expect(readGrantedSecret(account.organizationId, key.id, "old-name")).toBeNull();
     const same = await call(`/v1/secrets/${data.id}`, {
       method: "PATCH",
       cookie: account.cookie,
@@ -138,7 +146,7 @@ describe("secrets with a session", () => {
     const { data } = await createSecret("granted-then-revoked", [doomed.id]);
     await call(`/v1/api-keys/${doomed.id}`, { method: "DELETE", cookie: account.cookie });
     expect(db.query("SELECT 1 FROM user_secret_grants WHERE api_key_id = ?").get(doomed.id)).toBeNull();
-    const list = (await body<SecretView[]>(await call("/v1/secrets", { cookie: account.cookie }))).data;
+    const list = (await body<Page<SecretView>>(await call("/v1/secrets", { cookie: account.cookie }))).data.items;
     expect(list.find((secret) => secret.id === data.id)?.apiKeyIds).toEqual([]);
   });
 
@@ -148,8 +156,8 @@ describe("secrets with a session", () => {
     const created = await createSecretAs(member, "member-own", [memberKey.id]);
     expect(created.response.status).toBe(201);
     expect(created.data).toMatchObject({ ownerId: member.userId, apiKeyIds: [memberKey.id] });
-    const list = await body<SecretView[]>(await call("/v1/secrets", { cookie: member.cookie }));
-    expect(list.data.map(({ name }) => name)).toEqual(["member-own"]);
+    const list = await body<Page<SecretView>>(await call("/v1/secrets", { cookie: member.cookie }));
+    expect(list.data.items.map(({ name }) => name)).toEqual(["member-own"]);
   });
 });
 
@@ -168,8 +176,8 @@ describe("secrets are personal", () => {
 
   test("a member never sees, patches or deletes someone else's secret", async () => {
     const { data } = await createSecretAs(owner, "owner-only", [ownerKey.id]);
-    const list = await body<SecretView[]>(await call("/v1/secrets", { cookie: member.cookie }));
-    expect(list.data.some(({ id }) => id === data.id)).toBe(false);
+    const list = await body<Page<SecretView>>(await call("/v1/secrets", { cookie: member.cookie }));
+    expect(list.data.items.some(({ id }) => id === data.id)).toBe(false);
     const attempts = [
       call(`/v1/secrets/${data.id}`, { method: "PATCH", cookie: member.cookie, json: { value: "stolen" } }),
       call(`/v1/secrets/${data.id}`, { method: "PATCH", cookie: member.cookie, json: { name: "renamed" } }),
@@ -179,7 +187,7 @@ describe("secrets are personal", () => {
       expect(response.status).toBe(404);
       expect((await body(response)).error?.code).toBe("SECRET_NOT_FOUND");
     }
-    expect(readGrantedSecret(owner.organizationId, ownerKey.id, "owner-only").data).toEqual({
+    expect(readGrantedSecret(owner.organizationId, ownerKey.id, "owner-only")).toEqual({
       name: "owner-only",
       value: VALUE,
     });
@@ -220,7 +228,7 @@ describe("secrets are personal", () => {
       data.id,
       memberKey.id,
     );
-    expect(readGrantedSecret(owner.organizationId, memberKey.id, "forced-grant").data).toBeNull();
+    expect(readGrantedSecret(owner.organizationId, memberKey.id, "forced-grant")).toBeNull();
     const granted = await body<GrantedSecretView[]>(await call("/v1/secrets/granted", { bearer: memberKey.key }));
     expect(granted.data.some(({ name }) => name === "forced-grant")).toBe(false);
   });
@@ -230,8 +238,12 @@ describe("secrets are personal", () => {
     const theirs = await createSecretAs(member, "staging-login", [memberKey.id], "member-value");
     expect(mine.response.status).toBe(201);
     expect(theirs.response.status).toBe(201);
-    expect(readGrantedSecret(owner.organizationId, ownerKey.id, "staging-login").data?.value).toBe("owner-value");
-    expect(readGrantedSecret(owner.organizationId, memberKey.id, "staging-login").data?.value).toBe("member-value");
+    expect(readGrantedSecret(owner.organizationId, ownerKey.id, "staging-login")).toMatchObject({
+      value: "owner-value",
+    });
+    expect(readGrantedSecret(owner.organizationId, memberKey.id, "staging-login")).toMatchObject({
+      value: "member-value",
+    });
   });
 
   test("removing a member deletes their secrets and grants", async () => {
@@ -285,7 +297,8 @@ describe("granted secret names", () => {
     expect(text).not.toContain("sealed");
     const { data } = JSON.parse(text) as { data: GrantedSecretView[] };
     expect(data.map(({ name }) => name)).toEqual(["granted-a", "granted-b"]);
-    for (const item of data) expect(Object.keys(item).sort()).toEqual(["name", "updatedAt"]);
+    for (const item of data)
+      expect(Object.keys(item).sort()).toEqual(["approval", "fields", "name", "type", "updatedAt", "vault"]);
   });
 
   test("a session caller is refused with 403", async () => {

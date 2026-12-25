@@ -39,7 +39,7 @@ export function SourceList({ sources }: SourceListProps) {
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex min-h-9 items-center gap-3 px-1">
+      <div className="flex min-h-9 items-center gap-3">
         {selecting ? (
           <>
             <label htmlFor={selectAllId} className="flex min-w-0 flex-1 cursor-pointer items-center gap-3">

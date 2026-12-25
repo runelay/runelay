@@ -1,37 +1,35 @@
-import type { CatalogConnectorView, CatalogView } from "@runelay/shared";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import type { CatalogConnectorView, CatalogPageView } from "@runelay/shared";
+import { type InfiniteData, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { translate, translateError } from "@/lib/i18n";
 import { openPendingTab, sendTab } from "@/lib/oauth-tab";
 import { toast } from "@/lib/toast";
-import { installConnector } from "@/modules/catalog/api/catalog.api";
+import { CATALOG_KEY, type InstallOptions, installConnector } from "@/modules/catalog/api/catalog.api";
+import { updateConnector } from "@/modules/catalog/utils/catalog-pages";
 import { onboardingQuery } from "@/modules/onboarding/api/onboarding.api";
 import { deleteSource, sourcesQuery, startSourceOAuth } from "@/modules/sources/api/sources.api";
 
-const CATALOG_KEY = ["catalog"];
-
 export const INSTALL_MUTATION_KEY = ["catalog-install"];
+
+interface InstallVariables {
+  tab: Window | null;
+  options?: InstallOptions;
+}
 
 export const useCatalogActions = (connector: CatalogConnectorView) => {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const sourceName = connector.sourceName ?? connector.id;
 
-  const markInstalled = (installed: boolean) => {
-    const nextName = installed ? sourceName : null;
-    const nextStatus = installed ? (connector.auth === "oauth" ? "needs_auth" : "idle") : null;
-    const snapshot = queryClient.getQueriesData<CatalogView>({ queryKey: CATALOG_KEY });
-    queryClient.setQueriesData<CatalogView>({ queryKey: CATALOG_KEY }, (catalog) =>
-      catalog
-        ? {
-            sections: catalog.sections.map((section) => ({
-              ...section,
-              items: section.items.map((item) =>
-                item.id === connector.id ? { ...item, installed, sourceName: nextName, status: nextStatus } : item,
-              ),
-            })),
-          }
-        : catalog,
+  const signsIn = (options?: InstallOptions) => connector.auth === "oauth" && !options;
+
+  const markInstalled = (installed: boolean, status: CatalogConnectorView["status"] = null) => {
+    const change = { installed, sourceName: installed ? sourceName : null, status };
+    const snapshot = queryClient.getQueriesData<InfiniteData<CatalogPageView>>({ queryKey: CATALOG_KEY });
+    queryClient.setQueriesData<InfiniteData<CatalogPageView>>(
+      { queryKey: CATALOG_KEY },
+      (catalog) =>
+        catalog && { ...catalog, pages: catalog.pages.map((page) => updateConnector(page, connector.id, change)) },
     );
     return snapshot;
   };
@@ -53,23 +51,25 @@ export const useCatalogActions = (connector: CatalogConnectorView) => {
 
   const install = useMutation({
     mutationKey: INSTALL_MUTATION_KEY,
-    mutationFn: async ({ tab, token }: { tab: Window | null; token?: string }) => {
-      const source = await installConnector(connector.id, token);
-      const redirecting = connector.auth === "oauth" && (await redirectToLogin(source.name, tab));
+    gcTime: 0,
+    mutationFn: async ({ tab, options }: InstallVariables) => {
+      const source = await installConnector(connector.id, options);
+      const redirecting = signsIn(options) && (await redirectToLogin(source.name, tab));
       return { source, redirecting };
     },
-    onMutate: () => markInstalled(true),
-    onSuccess: ({ source, redirecting }) => {
+    onMutate: ({ options }) =>
+      options?.name ? undefined : markInstalled(true, signsIn(options) ? "needs_auth" : "idle"),
+    onSuccess: ({ source, redirecting }, { options }) => {
       if (redirecting) return;
-      if (source.status === "ok" || connector.auth !== "api_key")
+      if (source.status === "ok" || (connector.auth !== "api_key" && !options))
         return toast(translate("catalog.toasts.installed", { name: connector.name }));
       toast(source.error ?? translate("catalog.toasts.tokenRejected", { name: connector.name }), "error");
       navigate({ to: "/connectors/$name", params: { name: source.name } });
     },
-    onError: (error, { tab }, snapshot) => {
+    onError: (error, { tab, options }, snapshot) => {
       tab?.close();
       restore(snapshot);
-      toast(translateError(error), "error");
+      if (!options) toast(translateError(error), "error");
     },
     onSettled: refresh,
   });
@@ -96,8 +96,8 @@ export const useCatalogActions = (connector: CatalogConnectorView) => {
     onSettled: refresh,
   });
 
-  const startInstall = (token?: string) =>
-    install.mutate({ tab: connector.auth === "oauth" ? openPendingTab() : null, token });
+  const startInstall = (options?: InstallOptions, onInstalled?: () => void) =>
+    install.mutate({ tab: signsIn(options) ? openPendingTab() : null, options }, { onSuccess: onInstalled });
   const startReconnect = () => reconnect.mutate(openPendingTab());
   return { sourceName, install, reconnect, remove, startInstall, startReconnect };
 };

@@ -1,4 +1,3 @@
-import { SidebarLeftIcon } from "@hugeicons/core-free-icons";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { AnimatePresence, m } from "motion/react";
 import { IconAction } from "@/components/ui/action/icon-action";
@@ -10,6 +9,7 @@ import { OrganizationSwitcher } from "@/modules/organizations/components/organiz
 import { NAV_CATEGORIES } from "./nav-items";
 import { PanelCategory } from "./panel-category";
 import { PanelUserRow } from "./panel-user-row";
+import { RailSidebarIcon } from "./rail-icons";
 import { useActiveCategory } from "./use-active-category";
 
 interface SidePanelProps {
@@ -39,11 +39,16 @@ export function SidePanel({ scope, onCollapse, onNavigate }: SidePanelProps) {
       <div className="flex items-center gap-1">
         <OrganizationSwitcher me={me} />
         {onCollapse && (
-          <IconAction icon={SidebarLeftIcon} label={t("layout.shell.collapsePanel")} onClick={onCollapse} />
+          <IconAction
+            icon={RailSidebarIcon}
+            label={t("layout.shell.collapsePanel")}
+            onClick={onCollapse}
+            className="[&_svg_*]:stroke-2"
+          />
         )}
       </div>
 
-      <div className="no-scrollbar relative min-h-0 flex-1 overflow-y-auto">
+      <div data-inset-focus className="no-scrollbar relative min-h-0 flex-1 overflow-y-auto">
         <AnimatePresence initial={false} mode="popLayout">
           <m.div
             key={`${me.organization.id}:${categories.map((category) => category.id).join(",")}`}

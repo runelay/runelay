@@ -21,7 +21,7 @@ export function ReconnectDone({ connected, skipped }: ReconnectDoneProps) {
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={UI_SPRING}
-      className="flex flex-col items-center gap-4 rounded-xl bg-card px-6 py-10 text-center"
+      className="flex flex-col items-center gap-4 rounded-xl bg-muted/60 dark:bg-card px-6 py-10 text-center"
     >
       {connected > 0 && <PixelConfetti />}
       <div className="flex max-w-sm flex-col gap-1">

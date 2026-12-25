@@ -3,17 +3,13 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { MEMORY_FOLDER_COLORS, ROLE_ICONS, type RoleColor, type RoleIcon } from "@runelay/shared";
 import { AnimatePresence, m, useReducedMotion } from "motion/react";
 import { useId, useState } from "react";
+import { TILE_CLASS } from "@/components/ui/display/glass-tile";
 import { UI_REDUCED_MOTION, UI_SPRING } from "@/components/ui/display/spring";
 import { Popover } from "@/components/ui/overlay/popover";
 import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { FOLDER_COLOR_LABEL, FOLDER_DOT_CLASS } from "@/modules/memory/constants/memory-folder.constants";
-import {
-  ROLE_ICON_GLYPH,
-  ROLE_ICON_LABEL,
-  ROLE_TEXT_CLASS,
-  ROLE_TINT_CLASS,
-} from "@/modules/teams/constants/role-appearance.constants";
+import { FOLDER_COLOR_LABEL } from "@/modules/memory/constants/memory-folder.constants";
+import { ROLE_ICON_GLYPH, ROLE_ICON_LABEL } from "@/modules/teams/constants/role-appearance.constants";
 
 interface RoleAppearance {
   icon: RoleIcon;
@@ -25,7 +21,7 @@ interface RoleAppearancePickerProps extends RoleAppearance {
   onChange: (next: Partial<RoleAppearance>) => void;
 }
 
-const TILE = "relative flex size-11 shrink-0 items-center justify-center rounded-xl transition-colors duration-300";
+const TILE = "relative flex size-13 shrink-0 items-center justify-center rounded-xl tile-glass tile-glass-lifted";
 
 export function RoleAppearancePicker({ icon, color, editable, onChange }: RoleAppearancePickerProps) {
   const t = useT();
@@ -44,12 +40,12 @@ export function RoleAppearancePicker({ icon, color, editable, onChange }: RoleAp
         transition={transition}
         className="flex"
       >
-        <HugeiconsIcon icon={ROLE_ICON_GLYPH[icon]} size={22} strokeWidth={1.7} aria-hidden />
+        <HugeiconsIcon icon={ROLE_ICON_GLYPH[icon]} size={30} strokeWidth={2} aria-hidden />
       </m.span>
     </AnimatePresence>
   );
 
-  if (!editable) return <span className={cn(TILE, ROLE_TINT_CLASS[color])}>{glyph}</span>;
+  if (!editable) return <span className={cn(TILE, TILE_CLASS[color])}>{glyph}</span>;
 
   return (
     <Popover
@@ -62,8 +58,8 @@ export function RoleAppearancePicker({ icon, color, editable, onChange }: RoleAp
           aria-label={t("teams.rolesPage.appearance")}
           className={cn(
             TILE,
-            ROLE_TINT_CLASS[color],
-            "outline-none hover:brightness-110 active:scale-95 focus-visible:ring-2 focus-visible:ring-ring/30 [transition-property:background-color,color,scale,filter]",
+            TILE_CLASS[color],
+            "outline-none hover:brightness-110 active:scale-95 focus-visible:ring-2 focus-visible:ring-ring/30 transition-[scale,filter] duration-200",
           )}
         >
           {glyph}
@@ -87,7 +83,7 @@ export function RoleAppearancePicker({ icon, color, editable, onChange }: RoleAp
                   className={cn(
                     "relative flex size-10 items-center justify-center rounded-lg outline-none transition-colors duration-150 active:scale-95 focus-visible:ring-2 focus-visible:ring-ring/30",
                     selected
-                      ? ROLE_TEXT_CLASS[color]
+                      ? "text-(--tile-glyph)"
                       : "text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground",
                   )}
                 >
@@ -95,10 +91,10 @@ export function RoleAppearancePicker({ icon, color, editable, onChange }: RoleAp
                     <m.span
                       layoutId={layoutId}
                       transition={transition}
-                      className={cn("absolute inset-0 rounded-lg", ROLE_TINT_CLASS[color])}
+                      className={cn("absolute inset-0 rounded-lg tile-glass", TILE_CLASS[color])}
                     />
                   )}
-                  <HugeiconsIcon icon={ROLE_ICON_GLYPH[key]} size={18} strokeWidth={1.7} className="relative" />
+                  <HugeiconsIcon icon={ROLE_ICON_GLYPH[key]} size={18} strokeWidth={2} className="relative" />
                 </button>
               );
             })}
@@ -106,7 +102,7 @@ export function RoleAppearancePicker({ icon, color, editable, onChange }: RoleAp
         </fieldset>
         <fieldset className="flex flex-col gap-1.5">
           <legend className="mb-1.5 text-[11px] font-medium text-muted-foreground">{t("teams.rolesPage.color")}</legend>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex justify-between gap-1 pointer-coarse:flex-wrap pointer-coarse:justify-start pointer-coarse:gap-2">
             {MEMORY_FOLDER_COLORS.map((swatch) => {
               const selected = swatch === color;
               return (
@@ -118,9 +114,9 @@ export function RoleAppearancePicker({ icon, color, editable, onChange }: RoleAp
                   title={t(FOLDER_COLOR_LABEL[swatch])}
                   onClick={() => onChange({ color: swatch })}
                   className={cn(
-                    "relative flex size-6 items-center justify-center rounded-full text-background outline-none transition-[scale,box-shadow] duration-200 active:scale-90 focus-visible:ring-2 focus-visible:ring-ring/30",
-                    FOLDER_DOT_CLASS[swatch],
-                    selected && "shadow-[0_0_0_2px_var(--popover),0_0_0_4px_var(--ring)]",
+                    "relative flex size-5 items-center justify-center rounded-full tile-glass pointer-coarse:size-9 outline-none transition-[scale,outline-color] duration-200 active:scale-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring/50",
+                    TILE_CLASS[swatch],
+                    selected && "outline-2 outline-offset-2 outline-ring",
                   )}
                 >
                   {selected && (

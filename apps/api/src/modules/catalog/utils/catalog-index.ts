@@ -1,30 +1,64 @@
-import { BUILT_IN_CATALOG, MULTI_SERVICE_GOOGLE } from "@/modules/catalog/constants/catalog.constants";
-import type { CatalogSection } from "@/modules/catalog/types/catalog.types";
-import { communitySections } from "@/modules/catalog/utils/community-catalog";
-import { embedCommunityCatalog } from "@/modules/catalog/utils/community-embed" with { type: "macro" };
+import type { SourceView } from "@runelay/shared";
+import { googleSourceUrl, MULTI_SERVICE_GOOGLE } from "@/modules/catalog/constants/fallback-catalog.constants";
+import type { CatalogItem, CatalogSection } from "@/modules/catalog/types/catalog.types";
+import { FALLBACK_SECTIONS } from "@/modules/catalog/utils/fallback-catalog";
 import { hashUrl } from "@/modules/sources/utils/url-hash";
+import { foldText } from "@/shared/utils/fold-text";
 
-const EMBEDDED_ENTRIES: unknown[] = embedCommunityCatalog();
+export type CatalogMeta = Pick<SourceView, "icon" | "artwork" | "auth" | "tokenUrl">;
 
-const indexOf = (entries: readonly unknown[]) => {
-  const sections: CatalogSection[] = [...BUILT_IN_CATALOG, ...communitySections(entries, BUILT_IN_CATALOG)];
-  const byUrlHash = JSON.stringify(
-    Object.fromEntries(
-      [MULTI_SERVICE_GOOGLE, ...sections.flatMap((section) => section.items)].map((item) => [
-        hashUrl(item.url),
-        { icon: item.icon, auth: item.auth, tokenUrl: item.tokenUrl ?? null },
-      ]),
-    ),
+export interface IndexedItem {
+  section: CatalogSection;
+  item: CatalogItem;
+  urlHash: string;
+  haystack: string;
+}
+
+const UNKNOWN: CatalogMeta = { icon: null, artwork: null, auth: null, tokenUrl: null };
+
+const indexItems = (sections: CatalogSection[]): IndexedItem[] =>
+  sections.flatMap((section) =>
+    section.items.map((item) => ({
+      section,
+      item,
+      urlHash: hashUrl(item.target.kind === "google" ? googleSourceUrl([item.target.service]) : item.url),
+      haystack: foldText(
+        [item.id, ...new Set([...Object.values(item.name), ...Object.values(item.description)])].join(" "),
+      ),
+    })),
   );
-  return { sections, byUrlHash };
-};
 
-let current = indexOf(EMBEDDED_ENTRIES);
+const metaOf = (items: IndexedItem[]) =>
+  items.map(({ urlHash, item: { icon, artwork, auth, tokenUrl } }): [string, CatalogMeta] => [
+    urlHash,
+    { icon, artwork, auth, tokenUrl },
+  ]);
 
-export const catalogSections = () => current.sections;
+const FALLBACK_ITEMS = indexItems(FALLBACK_SECTIONS);
 
-export const catalogByUrlHash = () => current.byUrlHash;
+const KNOWN_META: [string, CatalogMeta][] = [
+  [hashUrl(MULTI_SERVICE_GOOGLE.url), { ...UNKNOWN, icon: MULTI_SERVICE_GOOGLE.icon, auth: MULTI_SERVICE_GOOGLE.auth }],
+  ...metaOf(FALLBACK_ITEMS),
+];
 
-export const applyCommunityEntries = (entries: readonly unknown[] = EMBEDDED_ENTRIES) => {
-  current = indexOf(entries);
+const indexOf = (items: IndexedItem[]) => ({
+  items,
+  byId: new Map(items.toReversed().map((indexed) => [indexed.item.id, indexed.item])),
+  meta: new Map([...KNOWN_META, ...metaOf(items)]),
+});
+
+const FALLBACK_INDEX = indexOf(FALLBACK_ITEMS);
+
+let current = FALLBACK_INDEX;
+
+export const catalogItems = () => current.items;
+
+export const catalogItem = (id: string) => current.byId.get(id);
+
+export const catalogMeta = (urlHash: string | null) => (urlHash && current.meta.get(urlHash)) || UNKNOWN;
+
+export const usesFallbackCatalog = () => current === FALLBACK_INDEX;
+
+export const applyCatalog = (sections: CatalogSection[] | null) => {
+  current = sections ? indexOf(indexItems(sections)) : FALLBACK_INDEX;
 };

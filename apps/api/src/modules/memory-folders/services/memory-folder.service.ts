@@ -2,7 +2,6 @@ import {
   type CreateMemoryFolderInput,
   type CreateRestrictedMemoryFolderInput,
   fail,
-  isBuiltInRole,
   type MemoryFolderView,
   ok,
   type Result,
@@ -10,6 +9,7 @@ import {
   type UpdateMemoryFolderInput,
 } from "@runelay/shared";
 import type { AuthMethod } from "@/modules/auth/types/auth.types";
+import { MEMORY_PINNED_CONTENT_MESSAGE } from "@/modules/memories/constants/memory.constants";
 import {
   FOLDER_ACCESS_OWN_ROLE_MESSAGE,
   FOLDER_ACCESS_ROLES_MESSAGE,
@@ -30,15 +30,15 @@ import {
   findFolder,
   findFolderByRef,
   findFolderView,
+  holdsPinnedMemory,
   insertFolder,
   listFolders,
   updateFolderRoles,
   updateFolderRow,
 } from "@/modules/memory-folders/repositories/memory-folder.repository";
 import type { MemoryFolderRow } from "@/modules/memory-folders/types/memory-folder.types";
-import { UNRESTRICTED_ROLES } from "@/modules/organizations/constants/role.constants";
-import { countRoleRows } from "@/modules/organizations/repositories/role.repository";
-import { accessOf, ensurePermission, isUnrestricted } from "@/modules/organizations/services/permission.service";
+import { ensurePermission } from "@/modules/organizations/services/permission.service";
+import { ensureAssignableRoles } from "@/modules/organizations/services/role-access.service";
 
 export { listFolders as listMemoryFolders } from "@/modules/memory-folders/repositories/memory-folder.repository";
 
@@ -156,20 +156,7 @@ export const updateMemoryFolder = (
   return updated.error ? updated : viewOf(organizationId, id, viewerId);
 };
 
-const ensureAssignableRoles = (organizationId: string, viewerId: string | null, roleIds: string[]): Result<null> => {
-  if (roleIds.some((id) => (UNRESTRICTED_ROLES as readonly string[]).includes(id)))
-    return fail("INVALID_INPUT", FOLDER_ACCESS_ROLES_MESSAGE);
-  const customIds = roleIds.filter((id) => !isBuiltInRole(id));
-  if (customIds.length > 0) {
-    const found = countRoleRows(organizationId, customIds);
-    if (found.error) return found;
-    if (found.data !== customIds.length) return fail("INVALID_INPUT", FOLDER_ACCESS_ROLES_MESSAGE);
-  }
-  const access = accessOf(organizationId, viewerId);
-  if (access.error) return access;
-  const keepsAccess = isUnrestricted(access.data) || (access.data.role !== null && roleIds.includes(access.data.role));
-  return keepsAccess ? ok(null) : fail("INVALID_INPUT", FOLDER_ACCESS_OWN_ROLE_MESSAGE);
-};
+const ACCESS_MESSAGES = { roles: FOLDER_ACCESS_ROLES_MESSAGE, ownRole: FOLDER_ACCESS_OWN_ROLE_MESSAGE };
 
 export const createRestrictedMemoryFolder = (
   organizationId: string,
@@ -178,7 +165,7 @@ export const createRestrictedMemoryFolder = (
 ): Result<MemoryFolderView> => {
   if (input.parentId) return fail("INVALID_INPUT", FOLDER_ACCESS_ROOT_MESSAGE);
   const chosen = [...new Set(roleIds)];
-  const valid = ensureAssignableRoles(organizationId, viewerId, chosen);
+  const valid = ensureAssignableRoles(organizationId, viewerId, chosen, chosen, ACCESS_MESSAGES);
   if (valid.error) return valid;
   const id = crypto.randomUUID();
   const placed = checkPlacement(organizationId, id, null, input.name, viewerId);
@@ -198,7 +185,7 @@ export const updateMemoryFolderAccess = (
   if (folder.data.parentId) return fail("INVALID_INPUT", FOLDER_ACCESS_ROOT_MESSAGE);
   const chosen = roleIds && [...new Set(roleIds)];
   if (chosen) {
-    const valid = ensureAssignableRoles(organizationId, viewerId, chosen);
+    const valid = ensureAssignableRoles(organizationId, viewerId, chosen, chosen, ACCESS_MESSAGES);
     if (valid.error) return valid;
   }
   const updated = updateFolderRoles(organizationId, id, chosen);
@@ -209,9 +196,13 @@ export const deleteMemoryFolder = (
   organizationId: string,
   id: string,
   viewerId: string | null = null,
+  authMethod: AuthMethod = "api_key",
 ): Result<null> => {
   const folder = requireFolder(organizationId, id, viewerId);
   if (folder.error) return folder;
+  const pinned = authMethod === "session" ? ok(false) : holdsPinnedMemory(organizationId, id);
+  if (pinned.error) return pinned;
+  if (pinned.data) return fail("FORBIDDEN", MEMORY_PINNED_CONTENT_MESSAGE);
   const { restricted, parentId } = folder.data;
   if (restricted && !parentId) return fail("INVALID_INPUT", FOLDER_RESTRICTED_DELETE_MESSAGE);
   const deleted = deleteFolderRow(organizationId, id, restricted ? parentId : null);

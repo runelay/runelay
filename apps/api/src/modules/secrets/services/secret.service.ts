@@ -2,35 +2,64 @@ import {
   type CreateSecretInput,
   fail,
   type GrantedSecretView,
+  type ListSecretsQuery,
   ok,
+  type Page,
+  PERSONAL_VAULT,
+  type ReadSecretInput,
   type Result,
+  type RevealedSecretView,
+  type RevealSecretInput,
+  SECRET_FIELDS_TOTAL_MAX,
+  type SecretApproval,
   type SecretValueView,
   type SecretView,
   type UpdateSecretInput,
 } from "@runelay/shared";
+import { RESERVED_SOURCES } from "@/modules/activity/constants/activity.constants";
+import { recordToolCall } from "@/modules/activity/repositories/activity.repository";
 import { findApiKeyOwner } from "@/modules/api-keys/repositories/api-key.repository";
+import { requireProtectedUnlock, requireUnlock } from "@/modules/protection/services/unlock.service";
+import type { SessionCaller } from "@/modules/protection/types/protection.types";
 import {
+  REVEAL_SECRET_TOOL,
+  SECRET_EDIT_FORBIDDEN_MESSAGE,
+  SECRET_FIELDS_TOTAL_MESSAGE,
+  SECRET_FIELDS_TYPE_MESSAGE,
   SECRET_FOREIGN_KEYS_MESSAGE,
   SECRET_TABLE,
+  SECRET_UNKNOWN_FIELD_MESSAGE,
   SECRET_UNKNOWN_KEYS_MESSAGE,
+  SECRET_VALUE_TYPE_MESSAGE,
+  secretFieldWithoutValueMessage,
   secretTakenMessage,
 } from "@/modules/secrets/constants/secret.constants";
 import {
   countOrganizationKeys,
   deleteSecretRow,
-  findGrantedSecret,
+  findSealedSecret,
+  findSecretGrants,
   findSecretView,
   insertSecret,
+  isSecretGranted,
   listGrantedSecretNames,
+  listSecretViews,
   secretNameTaken,
   updateSecretRow,
 } from "@/modules/secrets/repositories/secret.repository";
+import { hasLiveRequests } from "@/modules/secrets/repositories/secret-request.repository";
+import { notifySecretOwners } from "@/modules/secrets/services/secret-request-hub";
+import { requireEditableVault, requireVault } from "@/modules/secrets/services/secret-vault.service";
+import type { SecretFieldPair, SecretGrant } from "@/modules/secrets/types/secret.types";
 import { seal, unseal } from "@/shared/crypto";
 
-export { listSecretViews as listSecrets } from "@/modules/secrets/repositories/secret.repository";
+const contextOf = (organizationId: string, id: string) => ({ table: SECRET_TABLE, row: id, organizationId });
 
-const sealValue = (organizationId: string, id: string, value: string) =>
-  seal(value, { table: SECRET_TABLE, row: id, organizationId });
+const ensureEditableVault = (organizationId: string, viewerId: string, vaultId: string | null): Result<null> => {
+  if (vaultId === null) return ok(null);
+  const vault = requireEditableVault(organizationId, viewerId, vaultId);
+  return vault.error ? vault : ok(null);
+};
 
 const ensureOwnKeys = (organizationId: string, ownerId: string, apiKeyIds: string[] | undefined): Result<null> => {
   if (!apiKeyIds?.length) return ok(null);
@@ -46,65 +75,206 @@ const ensureOwnKeys = (organizationId: string, ownerId: string, apiKeyIds: strin
   return ok(null);
 };
 
-const ensureNameFree = (organizationId: string, ownerId: string, name: string, exceptId?: string): Result<null> => {
-  const taken = secretNameTaken(organizationId, ownerId, name, exceptId);
+const ensureNameFree = (
+  organizationId: string,
+  slot: { ownerId: string; vaultId: string | null; name: string; exceptId?: string },
+): Result<null> => {
+  const taken = secretNameTaken(organizationId, slot);
   if (taken.error) return taken;
-  return taken.data ? fail("ALREADY_EXISTS", secretTakenMessage(name)) : ok(null);
+  return taken.data ? fail("ALREADY_EXISTS", secretTakenMessage(slot.name)) : ok(null);
 };
 
-const viewOf = (organizationId: string, ownerId: string, id: string): Result<SecretView> => {
-  const view = findSecretView(organizationId, ownerId, id);
+export const getSecret = (organizationId: string, viewerId: string, id: string): Result<SecretView> => {
+  const view = findSecretView(organizationId, viewerId, id);
   if (view.error) return view;
   return view.data ? ok(view.data) : fail("SECRET_NOT_FOUND");
+};
+
+export const listSecrets = (
+  organizationId: string,
+  viewerId: string,
+  query: ListSecretsQuery,
+): Result<Page<SecretView>> => {
+  if (query.vault && query.vault !== PERSONAL_VAULT) {
+    const vault = requireVault(organizationId, viewerId, query.vault);
+    if (vault.error) return vault;
+  }
+  return listSecretViews(organizationId, viewerId, query);
+};
+
+const changedKeys = (current: string[], next: string[]) => [...new Set(current).symmetricDifference(new Set(next))];
+
+const mergeFields = (
+  organizationId: string,
+  id: string,
+  patches: NonNullable<UpdateSecretInput["fields"]>,
+): Result<SecretFieldPair[]> => {
+  const sealed = findSealedSecret(organizationId, id);
+  if (sealed.error) return sealed;
+  if (sealed.data === null) return fail("SECRET_NOT_FOUND");
+  const stored = unseal<SecretFieldPair[]>(sealed.data, contextOf(organizationId, id));
+  if (stored.error) return stored;
+  const kept = new Map(stored.data);
+  const fields: SecretFieldPair[] = [];
+  for (const { name, value = kept.get(name) } of patches) {
+    if (value === undefined) return fail("INVALID_INPUT", secretFieldWithoutValueMessage(name));
+    fields.push([name, value]);
+  }
+  const total = fields.reduce((length, [, value]) => length + value.length, 0);
+  return total > SECRET_FIELDS_TOTAL_MAX ? fail("INVALID_INPUT", SECRET_FIELDS_TOTAL_MESSAGE) : ok(fields);
+};
+
+const contentPatch = (
+  organizationId: string,
+  current: SecretView,
+  { value, fields }: UpdateSecretInput,
+): Result<{ sealed?: string; fieldNames?: string[] }> => {
+  const context = contextOf(organizationId, current.id);
+  if (value !== undefined)
+    return current.fieldNames ? fail("INVALID_INPUT", SECRET_VALUE_TYPE_MESSAGE) : ok({ sealed: seal(value, context) });
+  if (!fields) return ok({});
+  if (!current.fieldNames) return fail("INVALID_INPUT", SECRET_FIELDS_TYPE_MESSAGE);
+  const merged = mergeFields(organizationId, current.id, fields);
+  if (merged.error) return merged;
+  return ok({ sealed: seal(merged.data, context), fieldNames: merged.data.map(([name]) => name) });
 };
 
 export const createSecret = (
   organizationId: string,
   ownerId: string,
-  { name, value, apiKeyIds }: CreateSecretInput,
+  { name, type, value, fields, vaultId, apiKeyIds, approval }: CreateSecretInput,
 ): Result<SecretView> => {
-  const free = ensureNameFree(organizationId, ownerId, name);
+  const editable = ensureEditableVault(organizationId, ownerId, vaultId);
+  if (editable.error) return editable;
+  const free = ensureNameFree(organizationId, { ownerId, vaultId, name });
   if (free.error) return free;
   const keys = ensureOwnKeys(organizationId, ownerId, apiKeyIds);
   if (keys.error) return keys;
   const id = crypto.randomUUID();
+  const content = fields ? fields.map((field): SecretFieldPair => [field.name, field.value]) : value;
   const inserted = insertSecret(organizationId, {
     id,
     name,
-    sealed: sealValue(organizationId, id, value),
+    type,
+    sealed: seal(content, contextOf(organizationId, id)),
+    fieldNames: fields?.map((field) => field.name) ?? null,
+    vaultId,
     ownerId,
     apiKeyIds,
+    approval,
   });
-  return inserted.error ? inserted : viewOf(organizationId, ownerId, id);
+  return inserted.error ? inserted : getSecret(organizationId, ownerId, id);
+};
+
+const APPROVAL_STRICTNESS: Record<SecretApproval, number> = { never: 0, hour: 1, always: 2 };
+
+const isReadable = (organizationId: string, id: string): Result<boolean> => {
+  const granted = isSecretGranted(organizationId, id);
+  if (granted.error || granted.data) return granted;
+  return hasLiveRequests(organizationId, id, new Date().toISOString());
+};
+
+const widensAccess = (
+  organizationId: string,
+  current: SecretView,
+  { name = current.name, vaultId = current.vaultId, approval = current.approval, apiKeyIds = [] }: UpdateSecretInput,
+): Result<boolean> => {
+  const owned = new Set(current.apiKeyIds);
+  if (
+    vaultId !== current.vaultId ||
+    APPROVAL_STRICTNESS[approval] < APPROVAL_STRICTNESS[current.approval] ||
+    apiKeyIds.some((id) => !owned.has(id))
+  )
+    return ok(true);
+  return name === current.name ? ok(false) : isReadable(organizationId, current.id);
+};
+
+const ensureUnlocked = (
+  organizationId: string,
+  caller: SessionCaller,
+  current: SecretView,
+  input: UpdateSecretInput,
+): Result<null> => {
+  const widens = widensAccess(organizationId, current, input);
+  if (widens.error) return widens;
+  return widens.data ? requireUnlock(caller) : ok(null);
 };
 
 export const updateSecret = (
   organizationId: string,
-  ownerId: string,
+  caller: SessionCaller,
   id: string,
-  { name, value, apiKeyIds }: UpdateSecretInput,
+  input: UpdateSecretInput,
 ): Result<SecretView> => {
-  const current = viewOf(organizationId, ownerId, id);
-  if (current.error) return current;
-  if (name !== undefined) {
-    const free = ensureNameFree(organizationId, ownerId, name, id);
+  const viewerId = caller.userId;
+  const found = getSecret(organizationId, viewerId, id);
+  if (found.error) return found;
+  const current = found.data;
+  const { apiKeyIds, ...edits } = input;
+  const touch = Object.values(edits).some((edit) => edit !== undefined);
+  if (touch && current.level !== "edit") return fail("FORBIDDEN", SECRET_EDIT_FORBIDDEN_MESSAGE);
+  const { name = current.name, vaultId = current.vaultId, approval } = edits;
+  const moving = vaultId !== current.vaultId;
+  if (moving) {
+    const editable = ensureEditableVault(organizationId, viewerId, vaultId);
+    if (editable.error) return editable;
+  }
+  const ownerId = moving && vaultId === null ? viewerId : current.ownerId;
+  if (moving || name !== current.name) {
+    const free = ensureNameFree(organizationId, { ownerId, vaultId, name, exceptId: id });
     if (free.error) return free;
   }
-  const keys = ensureOwnKeys(organizationId, ownerId, apiKeyIds);
+  const keys = ensureOwnKeys(organizationId, viewerId, apiKeyIds);
   if (keys.error) return keys;
-  const updated = updateSecretRow(organizationId, ownerId, id, {
+  const content = contentPatch(organizationId, current, input);
+  if (content.error) return content;
+  const unlocked = ensureUnlocked(organizationId, caller, current, input);
+  if (unlocked.error) return unlocked;
+  const dropAll =
+    moving || content.data.sealed !== undefined || (approval !== undefined && approval !== current.approval);
+  const updated = updateSecretRow(organizationId, viewerId, id, {
+    ...content.data,
     name,
-    sealed: value === undefined ? undefined : sealValue(organizationId, id, value),
+    approval,
     apiKeyIds,
+    move: moving ? { vaultId, ownerId } : undefined,
+    touch,
+    drop: dropAll ? "all" : apiKeyIds ? changedKeys(current.apiKeyIds, apiKeyIds) : [],
   });
   if (updated.error) return updated;
-  return updated.data ? viewOf(organizationId, ownerId, id) : fail("SECRET_NOT_FOUND");
+  notifySecretOwners([...updated.data, viewerId]);
+  return getSecret(organizationId, viewerId, id);
 };
 
-export const deleteSecret = (organizationId: string, ownerId: string, id: string): Result<null> => {
-  const deleted = deleteSecretRow(organizationId, ownerId, id);
+export const deleteSecret = (organizationId: string, viewerId: string, id: string): Result<null> => {
+  const current = getSecret(organizationId, viewerId, id);
+  if (current.error) return current;
+  if (current.data.level !== "edit") return fail("FORBIDDEN", SECRET_EDIT_FORBIDDEN_MESSAGE);
+  const deleted = deleteSecretRow(organizationId, id);
   if (deleted.error) return deleted;
-  return deleted.data ? ok(null) : fail("SECRET_NOT_FOUND");
+  notifySecretOwners([...deleted.data, viewerId]);
+  return ok(null);
+};
+
+const openForReveal = (
+  organizationId: string,
+  id: string,
+  hasFields: boolean,
+  field: string | undefined,
+): Result<RevealedSecretView> => {
+  const sealed = findSealedSecret(organizationId, id);
+  if (sealed.error) return sealed;
+  if (sealed.data === null) return fail("SECRET_NOT_FOUND");
+  const context = contextOf(organizationId, id);
+  if (!hasFields) {
+    const value = unseal<string>(sealed.data, context);
+    return value.error ? value : ok({ value: value.data });
+  }
+  const pairs = unseal<SecretFieldPair[]>(sealed.data, context);
+  if (pairs.error) return pairs;
+  if (field === undefined) return ok({ fields: pairs.data.map(([name, value]) => ({ name, value })) });
+  const pair = pairs.data.find(([name]) => name === field);
+  return pair ? ok({ value: pair[1] }) : fail("STORAGE_FAILED");
 };
 
 export const listGrantedSecrets = (organizationId: string, apiKeyId: string): Result<GrantedSecretView[]> => {
@@ -113,17 +283,61 @@ export const listGrantedSecrets = (organizationId: string, apiKeyId: string): Re
   return keyOwner.data ? listGrantedSecretNames(organizationId, keyOwner.data, apiKeyId) : ok([]);
 };
 
-export const readGrantedSecret = (
+export const openGrantedSecret = (
   organizationId: string,
-  apiKeyId: string,
-  name: string,
-): Result<SecretValueView | null> => {
-  const keyOwner = findApiKeyOwner(apiKeyId);
-  if (keyOwner.error) return keyOwner;
-  if (!keyOwner.data) return ok(null);
-  const row = findGrantedSecret(organizationId, keyOwner.data, apiKeyId, name);
-  if (row.error) return row;
-  if (!row.data) return ok(null);
-  const value = unseal<string>(row.data.sealed, { table: SECRET_TABLE, row: row.data.id, organizationId });
-  return value.error ? value : ok({ name, value: value.data });
+  { id, sealed, fieldNames }: SecretGrant,
+  { name, field }: ReadSecretInput,
+): Result<SecretValueView> => {
+  const context = contextOf(organizationId, id);
+  if (!fieldNames) {
+    const value = unseal<string>(sealed, context);
+    return value.error ? value : ok({ name, value: value.data });
+  }
+  const pairs = unseal<SecretFieldPair[]>(sealed, context);
+  if (pairs.error) return pairs;
+  if (field === undefined) return ok({ name, fields: Object.fromEntries(pairs.data) });
+  const pair = pairs.data.find(([fieldName]) => fieldName === field);
+  return pair ? ok({ name, value: pair[1] }) : fail("STORAGE_FAILED");
+};
+
+export const listGrantedValues = (organizationId: string, apiKeyId: string): Result<string[]> => {
+  const owner = findApiKeyOwner(apiKeyId);
+  if (owner.error) return owner;
+  if (!owner.data) return ok([]);
+  const grants = findSecretGrants(organizationId, owner.data, apiKeyId);
+  if (grants.error) return grants;
+  return ok(
+    grants.data.flatMap((grant) => {
+      const opened = openGrantedSecret(organizationId, grant, { name: "" });
+      if (opened.error) return [];
+      return "value" in opened.data ? [opened.data.value] : Object.values(opened.data.fields);
+    }),
+  );
+};
+
+export const revealSecret = (
+  organizationId: string,
+  caller: SessionCaller,
+  id: string,
+  { field }: RevealSecretInput,
+): Result<RevealedSecretView> => {
+  const found = getSecret(organizationId, caller.userId, id);
+  if (found.error) return found;
+  const { name, level, fieldNames } = found.data;
+  if (level !== "edit") return fail("FORBIDDEN", SECRET_EDIT_FORBIDDEN_MESSAGE);
+  const unlocked = requireProtectedUnlock(caller);
+  if (unlocked.error) return unlocked;
+  if (field !== undefined && !fieldNames?.includes(field)) return fail("INVALID_INPUT", SECRET_UNKNOWN_FIELD_MESSAGE);
+  const startedAt = performance.now();
+  const opened = openForReveal(organizationId, id, fieldNames !== null, field);
+  recordToolCall({
+    organizationId,
+    apiKeyId: null,
+    callerUserId: caller.userId,
+    source: RESERVED_SOURCES.runelay,
+    tool: `${REVEAL_SECRET_TOOL}:${name}`,
+    ok: !opened.error,
+    durationMs: performance.now() - startedAt,
+  });
+  return opened;
 };

@@ -12,5 +12,8 @@ export const SEARCH_CONNECT_WAIT_MS = 5_000;
 
 export const CONNECT_TIMEOUT_MS = 120_000;
 
+export const DOT_SEGMENT_MESSAGE =
+  'Um valor usado no caminho não pode ficar vazio nem ser "." ou "..": ele mudaria a operação chamada.';
+
 export const OPERATION_ORIGIN_MESSAGE =
   "A spec aponta esta operação para outro endereço, diferente do endereço da conexão. Nada foi enviado.";

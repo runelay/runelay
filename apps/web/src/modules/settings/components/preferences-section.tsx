@@ -1,17 +1,20 @@
-import { SlidersHorizontalIcon } from "@hugeicons/core-free-icons";
 import { useT } from "@/lib/i18n";
+import { AgentItemsSetting } from "./agent-items-setting";
 import { LanguageSetting } from "./language-setting";
-import { SettingsSection } from "./settings-section";
+import { SettingsGroup } from "./settings-group";
 import { SoundSetting } from "./sound-setting";
 import { ThemeSetting } from "./theme-setting";
 
 export function PreferencesSection() {
   const t = useT();
   return (
-    <SettingsSection icon={SlidersHorizontalIcon} title={t("settings.preferences.title")}>
-      <SoundSetting />
+    <>
       <ThemeSetting />
-      <LanguageSetting />
-    </SettingsSection>
+      <SettingsGroup title={t("settings.preferences.languageAndSound")}>
+        <LanguageSetting />
+        <SoundSetting />
+      </SettingsGroup>
+      <AgentItemsSetting />
+    </>
   );
 }

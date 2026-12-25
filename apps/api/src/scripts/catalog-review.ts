@@ -4,7 +4,7 @@ import { parseArgs } from "node:util";
 
 process.env.RUNELAY_SECRET ||= "catalog-review-placeholder-secret-0123456789";
 
-const { BUILT_IN_CATALOG } = await import("@/modules/catalog/constants/catalog.constants");
+const { FALLBACK_CATALOG } = await import("@/modules/catalog/constants/fallback-catalog.constants");
 const { readCommunityFiles } = await import("@/modules/catalog/utils/community-files");
 const { reviewCommunityCatalog } = await import("@/modules/catalog/utils/community-review");
 const { probeMcpServer } = await import("@/modules/catalog/utils/mcp-probe");
@@ -20,7 +20,7 @@ const head = resolve(values.head);
 const review = await reviewCommunityCatalog({
   files: readCommunityFiles(join(head, "catalog/community")),
   baseFiles: readCommunityFiles(join(base, "catalog/community")),
-  builtIn: BUILT_IN_CATALOG,
+  builtIn: FALLBACK_CATALOG,
   probe: (url) => probeMcpServer(url),
 });
 writeFileSync(values.out, review.markdown);

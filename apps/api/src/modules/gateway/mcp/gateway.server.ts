@@ -33,7 +33,7 @@ import {
 import { toToolResponse } from "@/modules/gateway/mcp/tool-response";
 import { executeDescription } from "@/modules/gateway/services/codemode.service";
 import { runCode } from "@/modules/gateway/services/execute.service";
-import { permitted, permittedWrite, runelayNamespace } from "@/modules/gateway/services/runelay-namespace";
+import { permitted, permittedWrite, runelayNamespace, writeItem } from "@/modules/gateway/services/runelay-namespace";
 import { searchTools } from "@/modules/gateway/services/search.service";
 import { callTrackedTool } from "@/modules/gateway/services/tool-call.service";
 import type { GatewayCaller } from "@/modules/gateway/types/gateway.types";
@@ -48,7 +48,7 @@ const DESTRUCTIVE = { readOnlyHint: false, destructiveHint: true, openWorldHint:
 
 const WRITE = { readOnlyHint: false, destructiveHint: false, openWorldHint: false } as const;
 
-export const createGatewayServer = (caller: GatewayCaller) => {
+export const createGatewayServer = (caller: GatewayCaller, signal?: AbortSignal) => {
   const { organizationId, viewerId } = caller;
   const codeMode = env.RUNELAY_ENABLE_EXECUTE;
   const lead = codeMode ? GATEWAY_INSTRUCTIONS : LEGACY_GATEWAY_INSTRUCTIONS;
@@ -86,7 +86,7 @@ export const createGatewayServer = (caller: GatewayCaller) => {
         inputSchema: { code: codeSchema },
         annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: true },
       },
-      async ({ code }) => toToolResponse(await runCode(caller, code, { allowWrites: true })),
+      async ({ code }) => toToolResponse(await runCode(caller, code, { allowWrites: true, secretWait: { signal } })),
     );
     Object.defineProperty(execute, "description", { get: describe });
     Object.defineProperty(executeWrite, "description", { get: () => `${EXECUTE_WRITE_INTRO}\n\n${describe()}` });
@@ -201,7 +201,7 @@ export const createGatewayServer = (caller: GatewayCaller) => {
       track(RESERVED_SOURCES.memories, input.slug, async () =>
         toToolResponse(
           await permittedWrite(caller, "memories.write", input.visibility, () =>
-            writeMemory(organizationId, input, undefined, viewerId),
+            writeItem(caller, "memories", input, (item) => writeMemory(organizationId, item, undefined, viewerId)),
           ),
         ),
       ),
@@ -243,7 +243,7 @@ export const createGatewayServer = (caller: GatewayCaller) => {
       track(RESERVED_SOURCES.skills, input.slug, async () =>
         toToolResponse(
           await permittedWrite(caller, "skills.write", input.visibility, () =>
-            writeSkill(organizationId, input, viewerId),
+            writeItem(caller, "skills", input, (item) => writeSkill(organizationId, item, viewerId)),
           ),
         ),
       ),

@@ -79,6 +79,7 @@ export const sourcesMessages: MessagesShape<typeof ptBR> = {
   pause: "Pause {name}",
   activate: "Turn on {name}",
   loginFailed: "Sign-in failed: {error}",
+  unsafeLogin: "We did not open the sign-in: the server sent an address that is not safe.",
   pasteToken: "Paste token",
   changeToken: "Change token",
   login: "Sign in",

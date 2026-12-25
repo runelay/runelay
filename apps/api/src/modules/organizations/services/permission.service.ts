@@ -54,7 +54,7 @@ export const ensurePermission = (
   return access.data.permissions.includes(permission) ? access : fail("FORBIDDEN", message);
 };
 
-export const isUnrestricted = ({ role }: MemberAccess) =>
+export const isUnrestricted = ({ role }: Pick<MemberAccess, "role">) =>
   role !== null && (UNRESTRICTED_ROLES as readonly string[]).includes(role);
 
 export const coversPermissions = (access: MemberAccess, permissions: readonly TeamPermission[]) =>

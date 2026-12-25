@@ -11,8 +11,10 @@ import type {
   UpdateMemberRoleInput,
   UpdateRoleInput,
 } from "@runelay/shared";
+import { isBuiltInRole } from "@runelay/shared";
 import { queryOptions } from "@tanstack/react-query";
 import { api } from "@/lib/api-client";
+import { BUILT_IN_ROLE_COLOR } from "@/modules/teams/constants/role-appearance.constants";
 
 export interface TeamFilter {
   query: string;
@@ -30,9 +32,13 @@ export const teamQuery = ({ query, status }: TeamFilter) =>
       ),
   });
 
+const withRoleColors = (roles: RoleView[]) =>
+  roles.map((role) => (isBuiltInRole(role.id) ? { ...role, color: BUILT_IN_ROLE_COLOR[role.id] } : role));
+
 export const rolesQuery = queryOptions({
   queryKey: ["roles"],
   queryFn: () => api.get<RoleView[]>("/organizations/roles"),
+  select: withRoleColors,
 });
 
 export const invitationPreviewQuery = (token: string) =>

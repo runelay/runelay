@@ -1,6 +1,7 @@
 import { Skeleton } from "@/components/ui/display/skeleton";
 import { SkeletonScreen } from "@/components/ui/display/skeleton-screen";
 import { readStorage } from "@/lib/storage";
+import { cn } from "@/lib/utils";
 import { LeafSkeleton } from "./leaf-skeleton";
 import { COLLAPSED_GAP, COLLAPSED_KEY, PANEL_WIDTH } from "./panel.constants";
 
@@ -19,10 +20,10 @@ export function AppShellSkeleton() {
       </div>
       <div
         style={{ width: collapsed ? COLLAPSED_GAP : PANEL_WIDTH }}
-        className="hidden shrink-0 overflow-hidden mac-window:pt-9 lg:block"
+        className="hidden shrink-0 overflow-hidden mac-window:pt-9 mac-window:pb-2 lg:block"
       >
         {!collapsed && (
-          <div className="flex flex-col gap-3 px-4 py-3">
+          <div className="flex h-full flex-col gap-3 px-4 py-3 mac-window:rounded-l-xl mac-window:bg-background">
             <Skeleton className="mb-3 h-8 rounded-lg bg-sidebar-active" />
             {ITEMS.map((item) => (
               <Skeleton key={item} className="h-5 bg-sidebar-active" />
@@ -30,11 +31,16 @@ export function AppShellSkeleton() {
           </div>
         )}
       </div>
-      <div className="flex h-13 items-center px-3 lg:hidden">
-        <Skeleton className="h-7 w-28 bg-sidebar-active" />
+      <div className="flex items-center px-3 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 lg:hidden">
+        <Skeleton className="my-0.5 h-7 w-28 bg-sidebar-active" />
       </div>
-      <main className="min-w-0 flex-1 bg-background shadow-sm max-lg:rounded-t-xl lg:my-2 lg:mr-2 lg:rounded-xl mac-window:lg:mt-9 mac-window:lg:shadow-none">
-        <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+      <main
+        className={cn(
+          "min-w-0 flex-1 bg-background shadow-sm max-lg:rounded-t-xl lg:my-2 lg:mr-2 lg:rounded-xl mac-window:lg:mt-9 mac-window:lg:shadow-none",
+          !collapsed && "mac-window:lg:rounded-l-none",
+        )}
+      >
+        <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8 has-[[data-full-bleed]]:max-w-none has-[[data-full-bleed]]:p-0!">
           <LeafSkeleton within="/_app" />
         </div>
       </main>

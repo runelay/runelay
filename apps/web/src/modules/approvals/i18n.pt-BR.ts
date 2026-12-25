@@ -1,8 +1,5 @@
 export const approvalsMessages = {
-  title: "Aprovações",
-  description:
-    "Registro das chamadas de agente que uma política mandou esperar por uma pessoa: o que foi pedido, por qual chave e o que foi decidido.",
-  ownDescription: "Registro dos seus pedidos de aprovação e do que foi decidido em cada um.",
+  description: "Chamadas de agentes que esperam a sua decisão.",
   tabs: {
     label: "Filtrar pedidos",
     pending: "Pendentes",
@@ -28,6 +25,7 @@ export const approvalsMessages = {
   requestedAgo: "{person} · {age}",
   detail: {
     back: "Todos os pedidos",
+    address: "Endereço",
     arguments: "Argumentos",
     policy: "Política",
     deletedPolicy: "Política excluída",

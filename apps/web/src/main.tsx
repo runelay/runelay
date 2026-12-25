@@ -8,6 +8,7 @@ import { loadDictionary } from "@/lib/i18n/dictionary";
 import { getLocale } from "@/lib/i18n/locale";
 import { translate } from "@/lib/i18n/translate";
 import { listenOAuthTabs } from "@/lib/oauth-tab";
+import { releasePointerFocus } from "@/lib/pointer-focus";
 import { queryClient } from "@/lib/query-client";
 import { startSound } from "@/lib/sound";
 import { toast } from "@/lib/toast";
@@ -36,6 +37,7 @@ declare module "@tanstack/react-router" {
 }
 
 startSound();
+releasePointerFocus();
 watchActiveOrganization(queryClient, async (me) => {
   if (router.state.matches.some(({ routeId }) => routeId === "/_app")) await router.navigate({ to: "/overview" });
   await queryClient.resetQueries({ predicate: (query) => query.queryKey[0] !== "me" });

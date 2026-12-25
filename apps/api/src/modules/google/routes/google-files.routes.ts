@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { hasDotSegment } from "@/modules/connectors/utils/dot-segments";
 import { GOOGLE_API } from "@/modules/google/constants/google.constants";
 import { getGoogleAccessToken } from "@/modules/google/services/google-auth.service";
 import { verifyDriveLink } from "@/modules/google/utils/drive-link";
@@ -15,6 +16,7 @@ const attachment = (name: string) =>
 export const googleFilesRoutes = new Hono().get("/files/:token", async (c) => {
   const link = verifyDriveLink(c.req.param("token"));
   if (link.error) return respondError(c, "NOT_FOUND", link.error.message);
+  if (hasDotSegment(encodeURIComponent(link.data.fileId))) return respondError(c, "NOT_FOUND");
   const access = await getGoogleAccessToken(link.data.key);
   if (access.error) return respondError(c, "NEEDS_AUTH", access.error.message);
   const authorization = `Bearer ${access.data}`;

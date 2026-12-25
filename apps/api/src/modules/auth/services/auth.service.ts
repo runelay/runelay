@@ -28,11 +28,12 @@ export const principalFromApiKey = async (headers: Headers): Promise<Principal |
 
 export const sessionOf = async (
   headers: Headers,
-): Promise<{ user: AuthUser; organizationId: string | null } | null> => {
+): Promise<{ id: string; user: AuthUser; organizationId: string | null } | null> => {
   const session = await auth.api.getSession({ headers }).catch(() => null);
   if (!session) return null;
   const { id, email, name, image } = session.user;
   return {
+    id: session.session.id,
     user: { id, email, name, image: image ?? null },
     organizationId: session.session.activeOrganizationId ?? null,
   };

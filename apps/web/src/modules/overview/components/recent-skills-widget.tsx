@@ -1,5 +1,5 @@
-import { BookOpen01Icon } from "@hugeicons/core-free-icons";
 import type { RecentUsageView } from "@runelay/shared";
+import { PanelSkillsIcon } from "@/components/layout/panel-icons";
 import { useT } from "@/lib/i18n";
 import { RecentUsageRow } from "./recent-usage-row";
 import { WidgetCard } from "./widget-card";
@@ -15,7 +15,7 @@ export function RecentSkillsWidget({ items, total }: RecentSkillsWidgetProps) {
 
   return (
     <WidgetCard
-      icon={BookOpen01Icon}
+      icon={PanelSkillsIcon}
       title={t("overview.recentSkills.title")}
       meta={total > 0 ? t.plural("overview.recentSkills.reads", total) : undefined}
     >
@@ -24,7 +24,7 @@ export function RecentSkillsWidget({ items, total }: RecentSkillsWidgetProps) {
       ) : (
         <ul className="flex flex-col gap-0.5 max-h-80 overflow-y-auto overscroll-contain -mr-2 pr-2 [scrollbar-width:thin]">
           {items.map((item) => (
-            <RecentUsageRow key={item.name} item={item} icon={BookOpen01Icon} color="var(--chart-2)" peak={peak} />
+            <RecentUsageRow key={item.name} item={item} icon={PanelSkillsIcon} color="var(--chart-2)" peak={peak} />
           ))}
         </ul>
       )}

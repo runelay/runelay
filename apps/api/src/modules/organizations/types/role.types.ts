@@ -38,3 +38,8 @@ export interface ResolvedRole {
   name: string;
   permissions: TeamPermission[];
 }
+
+export interface RoleAccessMessages {
+  roles: string;
+  ownRole: string;
+}

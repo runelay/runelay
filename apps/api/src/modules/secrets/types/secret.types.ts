@@ -1,10 +1,106 @@
-import type { SecretView } from "@runelay/shared";
+import type {
+  GrantedSecretView,
+  ReadSecretInput,
+  Result,
+  SecretApproval,
+  SecretRequestView,
+  SecretView,
+} from "@runelay/shared";
 
-export interface SecretViewRow extends Omit<SecretView, "apiKeyIds"> {
+export interface SecretViewRow extends Omit<SecretView, "apiKeyIds" | "fieldNames"> {
   apiKeyIds: string;
+  fieldNames: string | null;
 }
 
-export interface SealedSecretRow {
+export type SecretFieldPair = [name: string, value: string];
+
+export interface SecretGrantRow {
   id: string;
   sealed: string;
+  approval: SecretApproval;
+  fieldNames: string | null;
+  vaultName: string | null;
+}
+
+export interface SecretGrant extends Omit<SecretGrantRow, "fieldNames"> {
+  fieldNames: string[] | null;
+}
+
+export interface GrantedSecretRow extends Omit<GrantedSecretView, "fields"> {
+  fields: string | null;
+}
+
+export interface SecretRequestRow extends Omit<SecretRequestView, "destinationShared"> {
+  destinationShared: number | null;
+}
+
+export interface SecretRequestKey {
+  organizationId: string;
+  secretId: string;
+  apiKeyId: string;
+  ownerId: string;
+  destination: string | null;
+  destinationShared: boolean;
+}
+
+export interface SecretWaitOptions {
+  budgetMs?: number;
+  pollMs?: number;
+  signal?: AbortSignal;
+  acquireSlot?: () => Result<() => void>;
+}
+
+export interface SecretWait {
+  enter: () => (() => void) | null;
+  pause: () => Promise<boolean>;
+}
+
+export interface UnapprovedSecret {
+  name: string;
+  key: SecretRequestKey;
+}
+
+export interface PendingSecret {
+  name: string;
+  requestId: string;
+}
+
+export interface SecretAccess {
+  pending: PendingSecret[];
+  consumable: SecretRequestKey[];
+  checkedAt: string;
+}
+
+export interface SecretReadInput {
+  organizationId: string;
+  apiKeyId: string;
+  refs: ReadSecretInput[];
+  singleValue?: boolean;
+  destination?: string | null;
+  destinationShared?: boolean;
+  wait: SecretWait;
+  recheck?: () => Result<null>;
+}
+
+export interface NewSecretRow {
+  id: string;
+  sealed: string;
+  name: string;
+  type: SecretView["type"];
+  fieldNames: string[] | null;
+  vaultId: string | null;
+  ownerId: string;
+  apiKeyIds: string[];
+  approval: SecretApproval;
+}
+
+export interface SecretRowPatch {
+  name?: string;
+  sealed?: string;
+  fieldNames?: string[] | null;
+  approval?: SecretApproval;
+  apiKeyIds?: string[];
+  move?: { vaultId: string | null; ownerId: string };
+  touch: boolean;
+  drop: "all" | string[];
 }

@@ -30,7 +30,7 @@ export function AddServerForm({ bridge, onDone }: AddServerFormProps) {
   };
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-3 pt-1">
+    <form onSubmit={submit} className="flex flex-col gap-3 py-3.5">
       <Field label={t("settings.servers.nameOptional")}>
         <Input
           value={name}

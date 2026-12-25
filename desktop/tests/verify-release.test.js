@@ -62,6 +62,13 @@ test.each(Object.keys(metadata))("requires the exact tag version in %s", async (
   await expect(verifyRelease(directory, tag, publicPem)).rejects.toThrow(name);
 });
 
+test("requires the signed version to be the tag", async () => {
+  for (const [name, assets] of Object.entries(metadata)) writeMetadata(name, assets, "1.2.2");
+  sign();
+  for (const [name, assets] of Object.entries(metadata)) writeMetadata(name, assets);
+  await expect(verifyRelease(directory, tag, publicPem)).rejects.toThrow("signed for 1.2.2");
+});
+
 test("rejects a modified installer and an invalid manifest signature", async () => {
   sign();
   write("runelay-mac-arm64.dmg", "changed");

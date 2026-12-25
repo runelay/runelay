@@ -5,4 +5,6 @@ export interface SourceActor {
   authMethod: AuthMethod;
   role: OrganizationRole | null;
   viewerId?: string | null;
+  sessionId?: string | null;
+  unlockToken?: string | null;
 }

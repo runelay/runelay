@@ -1,5 +1,4 @@
 import {
-  Brain02Icon,
   FilterHorizontalIcon,
   Folder01Icon,
   Link01Icon,
@@ -11,6 +10,7 @@ import {
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { Visibility } from "@runelay/shared";
 import { useId, useState } from "react";
+import { RailBookIcon } from "@/components/layout/rail-icons";
 import { Button } from "@/components/ui/action/button";
 import { Switch } from "@/components/ui/form/switch";
 import { Popover } from "@/components/ui/overlay/popover";
@@ -22,12 +22,12 @@ import { VisibilityFilter } from "@/modules/teams/components/visibility-filter";
 type TypeFilter = Exclude<MemoryFilter, "pinned">;
 
 const TYPE_ICONS = {
-  all: Brain02Icon,
+  all: RailBookIcon,
   user: UserIcon,
   feedback: Message01Icon,
   project: Folder01Icon,
   reference: Link01Icon,
-} satisfies Record<TypeFilter, typeof Brain02Icon>;
+} satisfies Record<TypeFilter, typeof RailBookIcon>;
 
 interface MemoryFilterPopoverProps {
   type: TypeFilter;

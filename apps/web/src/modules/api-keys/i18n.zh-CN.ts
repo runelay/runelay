@@ -25,15 +25,6 @@ export const apiKeysMessages: MessagesShape<typeof ptBR> = {
     submit: "创建密钥",
     created: "密钥已创建。",
   },
-  activityDialog: {
-    title: "{name} 的活动",
-    description: {
-      one: "{count} 个事件：工具调用和 API 请求。",
-      other: "{count} 个事件：工具调用和 API 请求。",
-    },
-    loading: "加载中...",
-    empty: "此密钥还没有发起任何调用。",
-  },
   snippets: {
     install: "安装",
     copy: "复制 {client} 配置",

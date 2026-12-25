@@ -6,6 +6,7 @@ import { runCode } from "@/modules/gateway/services/execute.service";
 import { callTrackedTool } from "@/modules/gateway/services/tool-call.service";
 import type { GatewayCaller } from "@/modules/gateway/types/gateway.types";
 import { POLICY_AGENT_FORBIDDEN_MESSAGE } from "@/modules/policies/constants/policy.constants";
+import { setAgentSettings } from "../../../../test/agent-helpers";
 import { createApiKey, signUp, type TestAccount } from "../../../../test/helpers";
 import { withEnv } from "../../../../test/sources-helpers";
 import { joinTeam } from "../../../../test/team-helpers";
@@ -33,6 +34,7 @@ beforeAll(async () => {
   owner = await signUp("Namespace Owner");
   const admin = await joinTeam(owner, "Namespace Admin", "admin");
   const member = await joinTeam(owner, "Namespace Member");
+  await setAgentSettings(owner, { agentGovernance: true });
   const ownerKey = await createApiKey(owner, "owner-agent");
   const adminKey = await createApiKey(admin, "admin-agent");
   const memberKey = await createApiKey(member, "member-agent");

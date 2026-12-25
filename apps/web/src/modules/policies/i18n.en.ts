@@ -3,11 +3,24 @@ import type { policiesMessages as ptBR } from "./i18n.pt-BR";
 
 export const policiesMessages: MessagesShape<typeof ptBR> = {
   title: "Policies",
-  description:
-    "Rules checked before every connector call an agent makes. The first enabled rule that matches decides: allow, block or ask a person to approve.",
+  tabs: {
+    label: "Show rules or requests",
+    rules: "Rules",
+    requests: "Requests",
+  },
+  description: "Choose what goes through, what waits for you and what is blocked.",
+  order: "Checked in this order",
+  options: "Options for {name}",
+  emptyTitle: "No rules yet",
   newPolicy: "New policy",
-  empty: "No policies. Every call goes through as it does today.",
+  empty: "Without rules, every call goes straight through.",
   readOnly: "Only people allowed to manage policies can change these rules.",
+  agents: {
+    title: "Agents can change policies and decide approvals",
+    off: "Only people do this.",
+    on: "The key owner's permissions apply.",
+    readOnly: "Only people who manage policies can change this.",
+  },
   actions: {
     allow: "Allow",
     deny: "Block",

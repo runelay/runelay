@@ -34,7 +34,7 @@ export const overviewMessages: MessagesShape<typeof ptBR> = {
   },
   errorRate: {
     title: "错误率",
-    average: "平均 {ms} ms",
+    average: "平均 {duration}",
     failed: {
       one: "{count} 次调用失败",
       other: "{count} 次调用失败",

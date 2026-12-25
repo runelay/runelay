@@ -1,4 +1,4 @@
-import type { CatalogSection } from "@/modules/catalog/types/catalog.types";
+import type { FallbackSection } from "@/modules/catalog/types/catalog.types";
 import { type CommunityFile, validateCommunityFiles } from "@/modules/catalog/utils/community-catalog";
 import type { ProbeResult } from "@/modules/catalog/utils/mcp-probe";
 
@@ -7,7 +7,7 @@ export const REVIEW_MARKER = "<!-- runelay-catalog-review -->";
 export interface CommunityReviewInput {
   files: readonly CommunityFile[];
   baseFiles: readonly CommunityFile[];
-  builtIn: readonly CatalogSection[];
+  builtIn: readonly FallbackSection[];
   probe: (url: string) => Promise<ProbeResult>;
 }
 

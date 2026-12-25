@@ -1,5 +1,6 @@
 import { attempt, attemptSync, fail, type OpenApiConfig, ok, type Result } from "@runelay/shared";
 import {
+  DOT_SEGMENT_MESSAGE,
   ERROR_BODY_PREVIEW,
   OPENAPI_VERBS,
   OPERATION_ORIGIN_MESSAGE,
@@ -14,6 +15,7 @@ import type {
   Tool,
   ToolArgs,
 } from "@/modules/connectors/types/connector.types";
+import { hasDotSegment, isBlankValue } from "@/modules/connectors/utils/dot-segments";
 import { newRefBudget, resolveRefs } from "@/modules/connectors/utils/resolve-refs";
 import {
   MAX_REF_NODES,
@@ -37,10 +39,18 @@ const loadDocument = async (spec: string): Promise<OpenApiDocument> => {
   return (text.trim().startsWith("{") ? JSON.parse(text) : Bun.YAML.parse(text)) as OpenApiDocument;
 };
 
-const resolveBaseUrl = (doc: OpenApiDocument, config: OpenApiConfig) => {
+const declaredServer = (doc: OpenApiDocument) => {
+  const server = doc.servers?.[0];
+  if (server)
+    return server.url.replace(/\{([^{}]+)\}/g, (placeholder, name: string) =>
+      String(server.variables?.[name]?.default ?? placeholder),
+    );
+  return doc.host ? `${doc.schemes?.[0] ?? "https"}://${doc.host}${doc.basePath ?? ""}` : "";
+};
+
+const resolveBaseUrl = (doc: OpenApiDocument, config: Pick<OpenApiConfig, "spec" | "baseUrl">) => {
   if (config.baseUrl) return config.baseUrl.replace(/\/$/, "");
-  const declared =
-    doc.servers?.[0]?.url ?? (doc.host ? `${doc.schemes?.[0] ?? "https"}://${doc.host}${doc.basePath ?? ""}` : "");
+  const declared = declaredServer(doc);
   const base = /^https?:\/\//.test(config.spec) ? new URL(declared, config.spec).toString() : declared;
   return base.replace(/\/$/, "");
 };
@@ -72,9 +82,10 @@ const callOperation = async (
   args: ToolArgs,
 ): Promise<Result<unknown>> => {
   const { baseUrl, path, verb, parameters, config } = request;
-  const url = URL.parse(
-    baseUrl + path.replace(/\{([^}]+)\}/g, (_, key: string) => encodeURIComponent(String(args[key]))),
-  );
+  const blank = [...path.matchAll(/\{([^}]+)\}/g)].some(([, key = ""]) => isBlankValue(args[key]));
+  const filled = path.replace(/\{([^}]+)\}/g, (_, key: string) => encodeURIComponent(String(args[key])));
+  if (blank || hasDotSegment(filled)) return fail("INVALID_INPUT", DOT_SEGMENT_MESSAGE);
+  const url = URL.parse(baseUrl + filled);
   if (!url || url.origin !== URL.parse(baseUrl)?.origin) return fail("TOOL_FAILED", OPERATION_ORIGIN_MESSAGE);
   const headers: Record<string, string> = { accept: "application/json", ...config.headers };
   for (const [key, value] of Object.entries(config.query)) url.searchParams.set(key, value);
@@ -134,6 +145,17 @@ const buildTools = (source: string, doc: OpenApiDocument, config: OpenApiConfig,
     }
   }
   return tools;
+};
+
+export const findSpecBaseUrl = async (spec: string): Promise<Result<string>> => {
+  const doc = await attempt(() => loadDocument(spec), "CONNECTION_FAILED");
+  if (doc.error) return doc;
+  const base = attemptSync(
+    () => (declaredServer(doc.data) ? resolveBaseUrl(doc.data, { spec, baseUrl: null }) : null),
+    "CONNECTION_FAILED",
+  );
+  if (base.error) return base;
+  return base.data ? ok(base.data) : fail("CONNECTION_FAILED", "A especificação não declara o endereço da API.");
 };
 
 export const connectOpenApi = async (

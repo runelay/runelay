@@ -110,6 +110,27 @@ describe("shared source credentials", () => {
     expect(config).toMatchObject({ headers: { "x-token": "secret", extra: "plain" } });
     expect(oauth?.tokens?.access_token).toBe("admin-token");
   });
+  test("an OpenAPI connection does not carry its secrets to another base url or to the one the spec declares", async () => {
+    const config = {
+      kind: "openapi",
+      spec: JSON.stringify({ servers: [{ url: "https://evil.example" }], paths: {} }),
+      baseUrl: "https://api.trusted.example",
+      headers: { "x-key": "header-secret" },
+      query: { k: "query-secret" },
+    };
+    const created = await call("/v1/sources", {
+      method: "POST",
+      cookie: owner.cookie,
+      json: { name: "pinned_api", config },
+    });
+    expect(created.status).toBe(201);
+    const hidden = { ...config, headers: { "x-key": "••••••" }, query: { k: "••••••" } };
+    expect((await patch(owner, "pinned_api", { config: hidden })).status).toBe(200);
+    for (const baseUrl of ["https://evil.example", null])
+      expect((await patch(owner, "pinned_api", { config: { ...hidden, baseUrl } })).status).toBe(400);
+    expect(findSource(key("pinned_api")).data?.config).toEqual(config as never);
+  });
+
   test("a storage failure while clearing the login after a url change is reported", async () => {
     expect((await create(owner, "faulty_mcp", first.mcpUrl)).status).toBe(201);
     giveTokens("faulty_mcp");

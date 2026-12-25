@@ -25,15 +25,6 @@ export const apiKeysMessages: MessagesShape<typeof ptBR> = {
     submit: "Create key",
     created: "Key created.",
   },
-  activityDialog: {
-    title: "{name} activity",
-    description: {
-      one: "{count} event: tool calls and API requests.",
-      other: "{count} events: tool calls and API requests.",
-    },
-    loading: "Loading...",
-    empty: "This key hasn't made any calls yet.",
-  },
   snippets: {
     install: "Install",
     copy: "Copy {client} config",

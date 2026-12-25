@@ -1,6 +1,7 @@
 import { fail, ok, type Result, type SourceConfig } from "@runelay/shared";
 import { env } from "@/config/env";
 import { findInstanceAdminId } from "@/modules/auth/repositories/user.repository";
+import { requireUnlock } from "@/modules/protection/services/unlock.service";
 import { STDIO_FORBIDDEN_MESSAGE } from "@/modules/sources/constants/source-policy.constants";
 import type { SourceActor } from "@/modules/sources/types/source-policy.types";
 import { resolvesToPrivateAddress } from "@/modules/sources/utils/private-address";
@@ -12,6 +13,9 @@ const urlsOf = (config: SourceConfig) => {
   return [];
 };
 
+export const unlockForCommand = ({ viewerId, sessionId = null, unlockToken = null }: SourceActor): Result<null> =>
+  viewerId ? requireUnlock({ userId: viewerId, sessionId, unlockToken }) : ok(null);
+
 export const checkSourcePolicy = async (config: SourceConfig, actor: SourceActor): Promise<Result<null>> => {
   if (config.kind === "stdio") {
     if (!env.RUNELAY_ENABLE_STDIO) {
@@ -21,6 +25,7 @@ export const checkSourcePolicy = async (config: SourceConfig, actor: SourceActor
     if (actor.authMethod !== "session" || !manages || !actor.viewerId || actor.viewerId !== findInstanceAdminId()) {
       return fail("FORBIDDEN", STDIO_FORBIDDEN_MESSAGE);
     }
+    return unlockForCommand(actor);
   }
   for (const raw of urlsOf(config)) {
     const url = URL.parse(raw);

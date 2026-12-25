@@ -16,7 +16,7 @@ export function SourceListSkeleton() {
         <ButtonBone label={t("teams.bulk.select")} ghost />
       </div>
       {BONE_WIDTHS.map(({ title, detail }) => (
-        <div key={title} className="flex items-center gap-3 rounded-xl bg-card p-4 shadow-xs sm:p-5">
+        <div key={title} className="flex items-center gap-3 rounded-xl bg-muted/60 p-4 sm:p-5 dark:bg-card">
           <Skeleton className="size-2 rounded-full" />
           <Skeleton className="size-9 rounded-lg" />
           <div className="flex min-w-0 flex-1 flex-col">
@@ -26,6 +26,7 @@ export function SourceListSkeleton() {
             </div>
             <TextBone className={cn("text-xs", detail)} />
           </div>
+          <Skeleton className="hidden h-8 w-24 rounded-lg sm:block" />
           <IconBone />
           <IconBone />
           <Skeleton className="h-6 w-10 rounded-full" />

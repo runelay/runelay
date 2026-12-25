@@ -20,8 +20,10 @@ import {
   updateMemberRole,
 } from "@/modules/organizations/repositories/member.repository";
 import { accessOf, ensurePermission } from "@/modules/organizations/services/permission.service";
-import { assignableRole, withinReach } from "@/modules/organizations/services/role.service";
+import { assignableRole, unlockForRole, withinReach } from "@/modules/organizations/services/role.service";
 import type { InvitationRow, TeamActor } from "@/modules/organizations/types/team.types";
+import { dropUnreadableSecretRequests } from "@/modules/secrets/services/secret-request-cleanup.service";
+import { notifySecretOwner } from "@/modules/secrets/services/secret-request-hub";
 import { foldText } from "@/shared/utils/fold-text";
 
 const NO_INVITES = ok<InvitationRow[]>([]);
@@ -80,8 +82,12 @@ export const changeMemberRole = (
   if (managed.error) return managed;
   const assigned = assignableRole(organizationId, actor.userId, role, "members.manage", TEAM_MANAGE_FORBIDDEN_MESSAGE);
   if (assigned.error) return assigned;
+  const unlocked = unlockForRole(organizationId, actor, role);
+  if (unlocked.error) return unlocked;
   const updated = updateMemberRole(organizationId, memberId, role);
-  return updated.error ? updated : ok({ ...member.data, role, roleName: assigned.data.name });
+  if (updated.error) return updated;
+  const dropped = dropUnreadableSecretRequests(organizationId);
+  return dropped.error ? dropped : ok({ ...member.data, role, roleName: assigned.data.name });
 };
 
 export const removeMember = async (
@@ -101,6 +107,7 @@ export const removeMember = async (
   await Promise.all(privateSources.data.map((name) => disconnectSource({ organizationId, name })));
   const removed = deleteMemberRow(organizationId, memberId, userId);
   if (removed.error) return removed;
+  notifySecretOwner(userId);
   const personal = ensurePersonalOrganization(userId);
   if (personal.error) return personal;
   const moved = moveSessionsOff(userId, organizationId);

@@ -6,9 +6,46 @@
 
 - Every page shows its own skeleton right after you click, in the shape of the screen that is coming, instead of keeping the previous page until the new one is ready. When the data arrives, the skeleton dissolves into it.
 
+### Agents
+
+- What an agent saves now starts private to the owner of its API key: memories, skills, imports, uploads and skills installed from GitHub. Asking to share gets `403 AGENT_SHARING_DISABLED`. Each member can change this in Settings > Preferences ("What agents save"), and existing items keep their visibility. The import response lists the new items left private in `keptPrivate`.
+- API keys no longer change policies or decide tool approvals until someone who manages policies turns that on in Settings > Policies, the owner's keys included (`403 AGENT_GOVERNANCE_DISABLED`). This also applies to existing organizations. A key never decides a request made by its own user.
+- `GET` and `PATCH /v1/settings/agents` read and change both settings, only from a panel session. Loosening one asks a protected account to unlock.
+- API keys no longer change or delete a pinned memory, its visibility or its folder, and cannot delete a folder that holds one. A person edits it in the panel. An import skips it.
+- Deleting an API key also deletes the agent keys it issued, a key issued by another key cannot issue more, and a key only replaces keys it issued. `runelay login` again on the same computer, approved by the same person, moves its agent keys to the new key, so the agents keep working. `runelay logout`, or deleting the computer's key in the panel, disconnects the agents on that computer: run `runelay setup` to connect them again.
+- `runelay.detect_auth` only runs inside `execute_write` and, like `POST /v1/sources/detect-auth`, needs permission to create connections.
+
 ### Security
 
+- Extra files of a skill cannot use empty or `.` path segments or any spelling of `SKILL.md`. Stored files with such a path stay readable but are not exported.
+- A connector refuses `.`, `..` and an empty or blank path value, also percent-encoded, before sending the request.
+- Logging in to a shared connection always needs its owner, an admin or permission to share connections, also before the first login. A new connection created, installed from the catalog, imported or added by an agent for someone without that permission now starts private to them, so they can log in with their own account. Asking for a shared one still works, and existing connections keep their visibility. A catalog install takes the next free name when the team already shares that connector.
+- You can always delete a private connection you own, in the panel, by API or through your agent, without permission to delete connections. Shared ones still need it.
+- Changing the password (`POST /v1/auth/change-password`) always signs out every other session and keeps the current one. A protected account unlocks first, wrong attempts count towards the same lockout as sign-in, and API keys get `403`. `GET /v1/protection` says in `hasPassword` whether the account signs in with a password on this server.
+- The authorization page of a connector must use `https`, or `http` on this machine.
+- Failed logins lock the account for the address they came from, so someone else's attempts no longer lock you out. A higher limit per account still covers attempts from many addresses.
+- Renaming a connection keeps the policies and open approvals written for its exact name.
+- Calls of a private connection stay hidden from other members after it is deleted. The history of someone else's key shows only the kind of item it reached, and `runelay status` no longer counts other members' private connections and skills.
+- Tokens from Google and GitHub sign-in are no longer stored, and the ones already stored are erased when the server starts.
+- Secret requests from `add_connection` say whether the new connection will be shared or private (an approval for one does not cover the other), and approval requests show the address of the connection.
 - An OpenAPI connection only calls the address it was configured with. An operation whose path resolves to another host or port is refused before anything is sent, so the connection's credentials never leave for an address you did not choose.
+
+### Secrets
+
+- Secrets have their own page, with vaults. A vault is personal or shared with the roles you choose, and each role can use or edit its items. An item is an API key, a login, a database, an SSH key, a note or a set of variables, each with its own fields.
+- Showing or copying a stored value needs account protection turned on, in Settings > Security: Touch ID in the desktop app on a Mac, or an authenticator app, with recovery codes. A protected account also unlocks before sensitive changes.
+- An agent that reads a secret now waits for you to authorize it. Each secret has "Ask for approval": once per hour (the default for new secrets), always, or don't ask. Secrets you already had stay on "don't ask" until you change them.
+- `runelay.read_secret` and the secrets used by `runelay.add_connection` wait up to 45 seconds for your answer. After that the agent gets `APPROVAL_REQUIRED` with the link to `/secrets/requests/:id`, where only you can authorize or deny. After you deny, the same key cannot ask again for 5 minutes. At most two runs per organization wait at the same time; the others get the link right away.
+- `runelay.add_connection` checks the input, the address and the name before asking, and uses the approvals only when every secret it needs is approved.
+- Changing the value, the keys or the approval of a secret cancels its open requests and authorizations.
+- `/v1/secrets/requests` lists, shows, approves and denies your requests, and `/v1/secrets/requests/stream` is a WebSocket that says when they change. API keys get `403` on all of them.
+
+### Connectors
+
+- The catalog now comes from `https://runelay.cloud/v1/catalog/public`, with hundreds of connectors. The server reads it at most every 10 minutes, keeps the last copy for offline use and shows only the connectors it can connect. The list that ships with the version is only the fallback. `RUNELAY_COMMUNITY_CATALOG=0` still turns the request off, and `RUNELAY_CATALOG_URL` points to a mirror.
+- Connectors with an OpenAPI address, more than one field, a key in the address or in the query, and username and password install from the catalog. When the API address comes from the vendor's specification, you confirm it before the key is stored.
+- `GET /v1/catalog` answers in pages (`cursor`, `limit`) and filters by `query`, `category`, `section` and `locale`. `GET /v1/catalog/:id` describes what a connector asks for.
+- Installing a connector never replaces a connection that has the same name and another address: the new one gets a numbered name.
 
 ## v1.4.0
 

@@ -9,15 +9,9 @@ import { translateError, translateMessage, useT } from "@/lib/i18n";
 import { openPendingTab, sendTab } from "@/lib/oauth-tab";
 import { toast } from "@/lib/toast";
 import { INSTALL_MUTATION_KEY } from "@/modules/catalog/hooks/use-catalog-actions";
+import { nextAccountName } from "@/modules/catalog/utils/account-name";
 import { onboardingQuery } from "@/modules/onboarding/api/onboarding.api";
 import { sourcesQuery, startSourceOAuth } from "@/modules/sources/api/sources.api";
-
-const nextAccountName = (sourceName: string, taken: Set<string>) => {
-  const base = sourceName.replace(/_\d+$/, "");
-  let suffix = 2;
-  while (taken.has(`${base}_${suffix}`)) suffix += 1;
-  return `${base}_${suffix}`;
-};
 
 interface AddAccountDialogProps {
   name: string;

@@ -1,3 +1,5 @@
+import type { ProtectionMethodAddedView } from "@runelay/shared";
+
 export type DesktopServerKind = "local" | "remote";
 
 export interface DesktopServer {
@@ -71,6 +73,22 @@ export interface DesktopUpdateStatus {
   version: string | null;
 }
 
+export interface DesktopDeviceStatus {
+  supported: boolean;
+  state: "none" | "enrolled" | "invalidated";
+  deviceId: string | null;
+}
+
+export interface DesktopDeviceFailure {
+  error: string;
+  code: string;
+  retryAfterMs?: number | null;
+}
+
+export type DesktopUnlock = { error: null; code: null; token: string; expiresAt: string } | DesktopDeviceFailure;
+
+export type DesktopEnrollment = ({ error: null; code: null } & ProtectionMethodAddedView) | DesktopDeviceFailure;
+
 export interface RunelayDesktopBridge {
   listServers(): Promise<DesktopServerList>;
   addServer(input: { name?: string; url: string }): Promise<{ error: string | null; id: string | null }>;
@@ -85,6 +103,9 @@ export interface RunelayDesktopBridge {
   doctor?(): Promise<DesktopDoctorResult>;
   getUpdateStatus?(): Promise<DesktopUpdateStatus>;
   installUpdate?(): Promise<{ error: string | null }>;
+  getDeviceStatus?(): Promise<DesktopDeviceStatus>;
+  enrollDevice?(token: string): Promise<DesktopEnrollment>;
+  unlockWithDevice?(): Promise<DesktopUnlock>;
   openPath?(path: string): Promise<{ error: string | null }>;
   platform?: string;
 }

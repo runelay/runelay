@@ -99,12 +99,20 @@ export const parseManifest = (text) => {
   return hashes;
 };
 
+export const versionLine = (version) => `# version: ${version}`;
+
+export const manifestVersion = (text) => {
+  const lines = String(text).split(/\r?\n/).filter((line) => line.startsWith("# version:"));
+  const parsed = lines.length === 1 ? parseVersion(lines[0].slice("# version:".length)) : null;
+  return parsed?.join(".") ?? null;
+};
+
 export const verifyManifest = ({ manifest, signature, publicKey = UPDATE_PUBLIC_KEY }) => {
   if (!publicKey) return { error: "unsigned" };
   try {
     const key = createPublicKey(publicKey);
     const valid = verify(null, Buffer.from(manifest, "utf8"), key, Buffer.from(String(signature).trim(), "base64"));
-    return valid ? { hashes: parseManifest(manifest) } : { error: "bad_signature" };
+    return valid ? { hashes: parseManifest(manifest), version: manifestVersion(manifest) } : { error: "bad_signature" };
   } catch {
     return { error: "bad_signature" };
   }
@@ -117,7 +125,7 @@ const readLimited = async (response) => {
   return text;
 };
 
-export const fetchExpectedHash = async (update, { fetchFn = fetch, publicKey = UPDATE_PUBLIC_KEY } = {}) => {
+export const fetchExpectedHash = async (update, { current, fetchFn = fetch, publicKey = UPDATE_PUBLIC_KEY } = {}) => {
   if (!publicKey) return { error: "unsigned" };
   if (!update.manifestUrl || !update.signatureUrl) return { error: "missing_manifest" };
   const signal = AbortSignal.timeout(RELEASE_TIMEOUT_MS);
@@ -127,6 +135,8 @@ export const fetchExpectedHash = async (update, { fetchFn = fetch, publicKey = U
   ]);
   const verified = verifyManifest({ manifest, signature, publicKey });
   if (verified.error) return verified;
+  if (!verified.version) return { error: "missing_version" };
+  if (verified.version !== update.version || !isNewer(verified.version, current)) return { error: "wrong_version" };
   const hash = verified.hashes.get(update.fileName);
   return hash ? { hash } : { error: "missing_hash" };
 };
@@ -140,8 +150,8 @@ export const sha256File = (file) =>
       .on("end", () => resolve(hash.digest("hex")));
   });
 
-export const verifyDownload = async ({ file, release, fetchFn, publicKey, hashFile = sha256File }) => {
-  const expected = await fetchExpectedHash(release, { fetchFn, publicKey }).catch(() => ({
+export const verifyDownload = async ({ file, release, current, fetchFn, publicKey, hashFile = sha256File }) => {
+  const expected = await fetchExpectedHash(release, { current, fetchFn, publicKey }).catch(() => ({
     error: "manifest_unreachable",
   }));
   if (expected.error) return expected;

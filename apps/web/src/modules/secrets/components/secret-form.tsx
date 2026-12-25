@@ -1,90 +1,161 @@
-import { type ApiKeyView, createSecretSchema, type SecretView, updateSecretSchema } from "@runelay/shared";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  type CreateSecretInput,
+  DEFAULT_SECRET_APPROVAL,
+  isMultiFieldSecretType,
+  SECRET_APPROVALS,
+  SECRET_VALUE_MAX,
+  type SecretApproval,
+  type SecretType,
+  type SecretVaultView,
+  type SecretView,
+} from "@runelay/shared";
 import { type FormEvent, useState } from "react";
-import { Button } from "@/components/ui/action/button";
 import { Field } from "@/components/ui/form/field";
 import { Input } from "@/components/ui/form/input";
-import { translate, translateError, useT } from "@/lib/i18n";
-import { toast } from "@/lib/toast";
-import { createSecret, secretsQuery, updateSecret } from "@/modules/secrets/api/secrets.api";
+import { Select } from "@/components/ui/form/select";
+import { Textarea } from "@/components/ui/form/textarea";
+import { useT } from "@/lib/i18n";
+import { SENSITIVE_CLASS } from "@/lib/sensitive";
+import { cn } from "@/lib/utils";
+import { type FieldDraft, fieldIssue, fieldPayload, initialFields } from "@/modules/secrets/utils/secret-fields";
+import { finalSecretName, typedSecretName } from "@/modules/secrets/utils/secret-name";
 import { ApiKeyPicker, type PickedApiKey } from "./api-key-picker";
+import { SecretApprovalTile } from "./secret-approval-tile";
+import { SecretFieldsEditor } from "./secret-fields-editor";
+import { SecretValueInput } from "./secret-value-input";
+import { SecretVaultPicker } from "./secret-vault-picker";
 
-interface SecretFormProps {
-  secret?: SecretView;
-  apiKeys: ApiKeyView[];
-  onDone: () => void;
+export interface SecretFormValues extends Pick<CreateSecretInput, "name" | "vaultId" | "apiKeyIds" | "approval"> {
+  value?: string;
+  fields?: { name: string; value?: string }[];
 }
 
-export function SecretForm({ secret, apiKeys, onDone }: SecretFormProps) {
+interface SecretFormProps {
+  id: string;
+  type: SecretType;
+  secret?: SecretView;
+  fields?: FieldDraft[];
+  vaultId?: string | null;
+  vaults?: SecretVaultView[];
+  onSubmit: (values: SecretFormValues) => void;
+}
+
+const VALUE_LABEL = {
+  ssh: "secrets.detail.privateKey",
+  note: "secrets.detail.noteText",
+} as const;
+
+export function SecretForm({ id, type, secret, fields: pasted, vaultId = null, vaults, onSubmit }: SecretFormProps) {
   const t = useT();
-  const queryClient = useQueryClient();
   const [name, setName] = useState(secret?.name ?? "");
   const [value, setValue] = useState("");
-  const [pickedKeys, setPickedKeys] = useState<PickedApiKey[]>(() =>
-    (secret?.apiKeyIds ?? []).map((id) => ({ id, name: apiKeys.find((apiKey) => apiKey.id === id)?.name ?? null })),
-  );
-  const apiKeyIds = pickedKeys.map(({ id }) => id);
-  const renamed = secret && name.trim() !== secret.name ? { name: name.trim() } : {};
-  const changes = { apiKeyIds, ...renamed, ...(value ? { value } : {}) };
-  const valid = secret
-    ? updateSecretSchema.safeParse(changes).success
-    : createSecretSchema.safeParse({ name, value, apiKeyIds }).success;
-
-  const save = useMutation({
-    mutationFn: () =>
-      secret ? updateSecret(secret.id, changes) : createSecret({ name: name.trim(), value, apiKeyIds }),
-    onSuccess: (saved) => {
-      queryClient.setQueryData(secretsQuery.queryKey, (secrets = []) =>
-        [...secrets.filter(({ id }) => id !== saved.id), saved].sort((a, b) => a.name.localeCompare(b.name)),
-      );
-      toast(translate(secret ? "secrets.form.saved" : "secrets.form.created"));
-      onDone();
-    },
-    onError: (error) => toast(translateError(error), "error"),
-  });
+  const [fields, setFields] = useState(() => pasted ?? initialFields(type, secret));
+  const [vault, setVault] = useState(vaultId);
+  const [pickedKeys, setPickedKeys] = useState<PickedApiKey[]>([]);
+  const [approval, setApproval] = useState<SecretApproval>(DEFAULT_SECRET_APPROVAL);
+  const [submitted, setSubmitted] = useState(false);
+  const multiple = isMultiFieldSecretType(type);
+  const issue = multiple ? fieldIssue(fields) : null;
+  const nameError = finalSecretName(name) ? undefined : t("secrets.form.nameRequired");
+  const valueError = () => {
+    if (multiple) return undefined;
+    if (value.length > SECRET_VALUE_MAX) return t("secrets.form.valueTooLong");
+    return value || secret ? undefined : t("secrets.form.valueRequired");
+  };
+  const valueLabel = t(type === "ssh" || type === "note" ? VALUE_LABEL[type] : "secrets.form.value");
+  const shownValueError = submitted || value.length > SECRET_VALUE_MAX ? valueError() : undefined;
+  const placeholder = secret ? t("secrets.form.keepValue") : undefined;
 
   const toggleKey = (apiKey: PickedApiKey, checked: boolean) =>
-    setPickedKeys((current) => [...current.filter(({ id }) => id !== apiKey.id), ...(checked ? [apiKey] : [])]);
+    setPickedKeys((current) => [...current.filter((item) => item.id !== apiKey.id), ...(checked ? [apiKey] : [])]);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (valid) save.mutate();
+    setSubmitted(true);
+    if (nameError || issue || valueError()) return;
+    onSubmit({
+      name: finalSecretName(name),
+      ...(multiple ? { fields: fieldPayload(fields) } : value && { value }),
+      vaultId: vault,
+      apiKeyIds: pickedKeys.map((apiKey) => apiKey.id),
+      approval,
+    });
   };
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4">
-      <Field label={t("secrets.form.name")} hint={secret ? t("secrets.form.renameHint") : t("secrets.form.nameHint")}>
+    <form id={id} onSubmit={submit} noValidate className="flex flex-col gap-4">
+      <Field
+        label={t("secrets.form.name")}
+        hint={t(secret ? "secrets.form.renameHint" : "secrets.form.nameHint")}
+        error={submitted ? nameError : undefined}
+      >
         <Input
           value={name}
-          onChange={(event) => setName(event.target.value)}
+          onChange={(event) => setName(typedSecretName(event.target.value))}
           placeholder={t("secrets.form.namePlaceholder")}
+          aria-invalid={submitted && Boolean(nameError)}
           autoComplete="off"
+          autoCapitalize="none"
           data-1p-ignore
           data-lpignore="true"
           spellCheck={false}
           autoFocus={!secret}
+          className="h-11 sm:h-9"
         />
       </Field>
-      <Field label={secret ? t("secrets.form.newValue") : t("secrets.form.value")} hint={t("secrets.form.valueHint")}>
-        <Input
-          type="password"
-          value={value}
-          onChange={(event) => setValue(event.target.value)}
-          autoComplete="new-password"
-          spellCheck={false}
-          autoFocus={Boolean(secret)}
-        />
-      </Field>
-      <div className="flex flex-col gap-1.5">
-        <span className="text-[13px] font-medium">{t("secrets.form.keys")}</span>
-        <ApiKeyPicker value={pickedKeys} onToggle={toggleKey} />
-        <span className="text-xs text-muted-foreground">{t("secrets.form.keysHint")}</span>
-      </div>
-      <div className="flex justify-end">
-        <Button type="submit" loading={save.isPending} disabled={!valid}>
-          {t("secrets.form.submit")}
-        </Button>
-      </div>
+      {multiple ? (
+        <SecretFieldsEditor type={type} value={fields} onChange={setFields} issue={submitted ? issue : null} />
+      ) : (
+        <Field label={valueLabel} error={shownValueError}>
+          {type === "key" ? (
+            <SecretValueInput
+              value={value}
+              onChange={(event) => setValue(event.target.value)}
+              placeholder={placeholder}
+              aria-invalid={Boolean(shownValueError)}
+            />
+          ) : (
+            <Textarea
+              value={value}
+              onChange={(event) => setValue(event.target.value)}
+              placeholder={placeholder ?? (type === "ssh" ? "-----BEGIN OPENSSH PRIVATE KEY-----" : undefined)}
+              aria-invalid={Boolean(shownValueError)}
+              spellCheck={type === "note"}
+              autoComplete="off"
+              className={cn(SENSITIVE_CLASS, "min-h-32", type === "ssh" && "font-mono md:text-xs")}
+            />
+          )}
+        </Field>
+      )}
+      {!secret && vaults && (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <span className="text-[13px] font-medium">{t("secrets.vaults.field")}</span>
+            <SecretVaultPicker vaults={vaults} value={vault} onChange={setVault} />
+          </div>
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <span className="text-[13px] font-medium">{t("secrets.form.approval")}</span>
+            <Select
+              label={t("secrets.form.approval")}
+              value={approval}
+              onChange={setApproval}
+              className="h-11 sm:h-9"
+              leading={<SecretApprovalTile approval={approval} size="sm" />}
+              options={SECRET_APPROVALS.map((mode) => ({
+                value: mode,
+                label: t(`secrets.form.approvalOptions.${mode}`),
+                icon: <SecretApprovalTile approval={mode} />,
+              }))}
+            />
+            <span className="text-xs text-muted-foreground">{t(`secrets.form.approvalHints.${approval}`)}</span>
+          </div>
+          <div className="flex min-w-0 flex-col gap-1.5 sm:col-span-2">
+            <span className="text-[13px] font-medium">{t("secrets.form.keys")}</span>
+            <ApiKeyPicker value={pickedKeys} onToggle={toggleKey} />
+            <span className="text-xs text-muted-foreground">{t("secrets.form.keysHint")}</span>
+          </div>
+        </div>
+      )}
     </form>
   );
 }

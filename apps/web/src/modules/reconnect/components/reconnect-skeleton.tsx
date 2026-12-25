@@ -24,7 +24,7 @@ export function ReconnectSkeleton() {
         </div>
         <ul className="flex flex-col gap-2">
           {BONE_WIDTHS.slice(0, 4).map(({ title }) => (
-            <li key={title} className="flex items-center gap-3 rounded-xl bg-card px-4 py-3 shadow-xs">
+            <li key={title} className="flex items-center gap-3 rounded-xl bg-muted/60 px-4 py-3 dark:bg-card">
               <Skeleton className="size-9 rounded-lg" />
               <div className="flex min-w-0 flex-1 flex-col">
                 <TextBone className={cn("text-sm", title)} />

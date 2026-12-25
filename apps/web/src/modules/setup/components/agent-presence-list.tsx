@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { AnimatePresence } from "motion/react";
 import { useT } from "@/lib/i18n";
-import { AGENT_LOGO_MATCHERS } from "@/modules/activity/constants/agent-logos.constants";
+import { agentLogo } from "@/modules/activity/utils/agent-logo";
 import { apiKeysQuery } from "@/modules/api-keys/api/api-keys.api";
 import { AGENT_POLL_MS } from "@/modules/setup/constants/setup.constants";
 import { agentPresence } from "@/modules/setup/utils/agent-presence";
@@ -9,8 +9,6 @@ import { AgentCheckRow } from "./agent-check-row";
 import { ClientLogo } from "./client-logo";
 
 const CURSOR_AGENT = "Cursor";
-
-const logoOf = (name: string) => AGENT_LOGO_MATCHERS.find(({ pattern }) => pattern.test(name))?.logo ?? null;
 
 export function AgentPresenceList() {
   const t = useT();
@@ -34,7 +32,7 @@ export function AgentPresenceList() {
         {agents.map((agent) => (
           <AgentCheckRow
             key={agent.name}
-            leading={<ClientLogo logo={logoOf(agent.name)} />}
+            leading={<ClientLogo logo={agentLogo(agent.name)} />}
             title={t(agent.used ? "setup.agents.using" : "setup.agents.notYet", { agent: agent.name })}
             detail={
               !agent.used

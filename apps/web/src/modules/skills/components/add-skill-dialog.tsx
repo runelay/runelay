@@ -1,11 +1,4 @@
-import {
-  Add01Icon,
-  Cancel01Icon,
-  File01Icon,
-  Link01Icon,
-  MagicWand01Icon,
-  Upload04Icon,
-} from "@hugeicons/core-free-icons";
+import { Add01Icon, Cancel01Icon, File01Icon, Link01Icon, Upload04Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   appError,
@@ -19,8 +12,10 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { m, useReducedMotion } from "motion/react";
 import { type FormEvent, useId, useState } from "react";
+import { PanelSkillsIcon } from "@/components/layout/panel-icons";
 import { Button } from "@/components/ui/action/button";
 import { IconAction } from "@/components/ui/action/icon-action";
+import { GlassTile } from "@/components/ui/display/glass-tile";
 import { SegmentedControl } from "@/components/ui/display/segmented-control";
 import { UI_REDUCED_MOTION, UI_SPRING } from "@/components/ui/display/spring";
 import { Field } from "@/components/ui/form/field";
@@ -185,7 +180,7 @@ export function AddSkillDialog() {
       onOpenChange={setOpen}
       title={t("skills.add.action")}
       description={t("skills.add.description")}
-      icon={MagicWand01Icon}
+      icon={PanelSkillsIcon}
       contentClassName="sm:max-w-[30rem] sm:p-6"
       bodyClassName={cn("sm:-mx-6 sm:px-6", !ready && "sm:-mb-6 sm:pb-6")}
       footer={
@@ -239,9 +234,7 @@ export function AddSkillDialog() {
         {mode === "file" ? (
           file ? (
             <div className="flex items-center gap-3 rounded-xl bg-muted/65 p-3">
-              <div className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
-                <HugeiconsIcon icon={File01Icon} size={18} strokeWidth={1.6} aria-hidden />
-              </div>
+              <GlassTile icon={File01Icon} color="gray" size="md" />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[13px] font-medium">{file.name}</p>
                 <p className="mt-0.5 text-xs text-muted-foreground">{Math.max(1, Math.ceil(file.size / 1000))} KB</p>
@@ -291,11 +284,11 @@ export function AddSkillDialog() {
                 }}
               />
               <m.span
-                className="grid size-11 place-items-center rounded-xl bg-background/75 text-foreground shadow-sm ring-1 ring-border/75 ring-inset"
+                className="flex text-muted-foreground"
                 animate={{ scale: dragging ? 1.1 : 1, y: dragging ? -2 : 0 }}
                 transition={reducedMotion ? UI_REDUCED_MOTION : UI_SPRING}
               >
-                <HugeiconsIcon icon={Upload04Icon} size={20} strokeWidth={1.6} aria-hidden />
+                <HugeiconsIcon icon={Upload04Icon} size={24} strokeWidth={1.8} aria-hidden />
               </m.span>
               <span className="flex flex-col gap-1">
                 <span className="text-sm font-medium">{t(dragging ? "skills.add.dropNow" : "skills.add.upload")}</span>

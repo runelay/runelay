@@ -1,10 +1,11 @@
-import { ArrowDown01Icon, ArrowUpRight01Icon, Key01Icon } from "@hugeicons/core-free-icons";
+import { ArrowDown01Icon, ArrowUpRight01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { createApiKeySchema } from "@runelay/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { AnimatePresence, m, useReducedMotion } from "motion/react";
 import { type FormEvent, useState } from "react";
+import { RailKeyIcon } from "@/components/layout/rail-icons";
 import { Button } from "@/components/ui/action/button";
 import { CommandBlock } from "@/components/ui/display/command-block";
 import { UI_REDUCED_MOTION, UI_SPRING } from "@/components/ui/display/spring";
@@ -130,7 +131,7 @@ export function ManualAgentPanel() {
                       disabled={!parsed.success}
                       aria-label={t("setup.desktop.manual.generateLabel")}
                     >
-                      <HugeiconsIcon icon={Key01Icon} strokeWidth={1.7} />
+                      <HugeiconsIcon icon={RailKeyIcon} strokeWidth={1.7} />
                       {t("setup.desktop.manual.generate")}
                     </Button>
                   </m.form>

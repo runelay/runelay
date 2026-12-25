@@ -1,4 +1,4 @@
-import { INVITE_TOKEN_HEADER, SETUP_TOKEN_HEADER } from "@runelay/shared";
+import { INVITE_TOKEN_HEADER, PASSWORD_MIN_LENGTH, SETUP_TOKEN_HEADER } from "@runelay/shared";
 import { Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { AnimatePresence, m } from "motion/react";
 import { type FormEvent, type ReactNode, useState } from "react";
@@ -169,7 +169,7 @@ export function LoginForm({
               name="password"
               type="password"
               required
-              minLength={8}
+              minLength={PASSWORD_MIN_LENGTH}
               autoComplete={mode === "signup" ? "new-password" : "current-password"}
             />
           </Field>

@@ -20,7 +20,7 @@ export function ActivityRowsSkeleton() {
         {ROWS.map(({ title, detail }) => (
           <li
             key={title + detail}
-            className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-3 py-2.5 sm:grid-cols-[auto_minmax(0,1.4fr)_minmax(0,1fr)_120px_64px]"
+            className="grid min-h-11 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-3 py-2 sm:grid-cols-[auto_minmax(0,1.4fr)_minmax(0,1fr)_120px_64px]"
           >
             <Skeleton className="size-5 rounded-[5px]" />
             <TextBone className={cn("text-[12.5px]", detail)} />

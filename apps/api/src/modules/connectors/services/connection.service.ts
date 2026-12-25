@@ -13,7 +13,9 @@ import {
   updateStatus,
 } from "@/modules/sources/repositories/source.repository";
 import type { Source, SourceKey } from "@/modules/sources/types/source.types";
+import { connectionSecrets } from "@/modules/sources/utils/connection-secrets";
 import { clearToolCache } from "@/modules/tool-cache/services/tool-cache.service";
+import { redactValues } from "@/shared/utils/redact-values";
 
 const live = new Map<string, Connection>();
 const opening = new Map<string, { startedAt: number; result: Promise<Result<Connection>> }>();
@@ -32,14 +34,23 @@ const open = async (source: Source): Promise<Result<Connection>> => {
   return connectMcpRemote(source, source.config);
 };
 
+const disabledSource = (name: string) => fail("TOOL_NOT_FOUND", `A conexão "${name}" está desativada.`);
+
+const withoutSecrets = <T>(key: SourceKey, used: Source, result: Result<T>): Result<T> => {
+  if (!result.error) return result;
+  const current = findSource(key);
+  const secrets = [...connectionSecrets(used), ...(current.error ? [] : connectionSecrets(current.data))];
+  return { data: null, error: redactValues(result.error, secrets) };
+};
+
 // A token can expire after connecting; without this the dashboard keeps showing "ok" until someone reconnects by hand.
-const watchAuth = (key: SourceKey, connection: Connection): Connection => {
+const watchAuth = (key: SourceKey, source: Source, connection: Connection): Connection => {
   const watched: Connection = {
     ...connection,
     tools: connection.tools.map((tool) => ({
       ...tool,
       call: async (args, context) => {
-        const result = await tool.call(args, context);
+        const result = withoutSecrets(key, source, await tool.call(args, context));
         if (result.error?.code === "NEEDS_AUTH" && live.get(liveKey(key)) === watched) {
           updateStatus(key, { status: "needs_auth", error: result.error.message });
           await disconnectSource(key);
@@ -63,7 +74,8 @@ export const connectSource = async (key: SourceKey): Promise<Result<Connection>>
   await disconnectSource(key);
   const source = findSource(key);
   if (source.error) return source;
-  const connection = await open(source.data);
+  if (!source.data.enabled) return disabledSource(key.name);
+  const connection = withoutSecrets(key, source.data, await open(source.data));
   if (connection.error) {
     failures.set(liveKey(key), { until: Date.now() + RECONNECT_COOLDOWN_MS, result: connection });
     updateStatus(key, {
@@ -72,7 +84,7 @@ export const connectSource = async (key: SourceKey): Promise<Result<Connection>>
     });
     return connection;
   }
-  const watched = watchAuth(key, connection.data);
+  const watched = watchAuth(key, source.data, connection.data);
   live.set(liveKey(key), watched);
   updateStatus(key, { status: "ok", error: null, toolCount: watched.tools.length });
   return ok(watched);
@@ -120,8 +132,6 @@ export const listLiveTools = async (
   if (unreadable?.error) return unreadable;
   return ok(sources.data.flatMap((source) => live.get(liveKey(source))?.tools ?? []));
 };
-
-const disabledSource = (name: string) => fail("TOOL_NOT_FOUND", `A conexão "${name}" está desativada.`);
 
 export const listSourceTools = async (key: SourceKey): Promise<Result<Tool[]>> => {
   const source = findSource(key);

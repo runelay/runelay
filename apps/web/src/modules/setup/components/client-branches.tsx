@@ -1,9 +1,9 @@
-import { Key01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { AnimatePresence, m } from "motion/react";
 import { useState } from "react";
+import { RailKeyIcon } from "@/components/layout/rail-icons";
 import { Button } from "@/components/ui/action/button";
 import { CommandBlock } from "@/components/ui/display/command-block";
 import { translateError, useT } from "@/lib/i18n";
@@ -113,7 +113,7 @@ export function ClientBranches() {
                   loadingText={t("setup.agentKey.creating", { client: labelOf(active) })}
                   onClick={() => generate(active)}
                 >
-                  <HugeiconsIcon icon={Key01Icon} strokeWidth={1.6} />
+                  <HugeiconsIcon icon={RailKeyIcon} strokeWidth={1.6} />
                   {t("setup.agentKey.create", { client: labelOf(active) })}
                 </Button>
               )}

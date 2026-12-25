@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, spyOn, test } from "bun:test";
 import { env } from "@/config/env";
-import { connectOpenApi } from "@/modules/connectors/clients/openapi.client";
+import { connectOpenApi, findSpecBaseUrl } from "@/modules/connectors/clients/openapi.client";
 import { OPERATION_ORIGIN_MESSAGE } from "@/modules/connectors/constants/connector.constants";
 import type { Connection } from "@/modules/connectors/types/connector.types";
 import { OPENAPI_BULK_COUNT, openApiSpec, startOpenApiUpstream } from "../../../../../test/gateway-helpers";
@@ -218,4 +218,21 @@ describe("an operation that leaves the configured address", () => {
     await callPath("/ok", `http://127.0.0.1:${redirecting.port}`);
     expect(seen).toEqual([{ url: `http://127.0.0.1:${evil.port}/moved`, key: null }]);
   });
+});
+
+test("the base URL of a spec takes the defaults of its server variables", async () => {
+  const spec = (url: string) =>
+    JSON.stringify({ servers: [{ url, variables: { region: { default: "eu" } } }], paths: {} });
+  expect((await findSpecBaseUrl(spec("https://{region}.example.org/v1/"))).data).toBe("https://eu.example.org/v1");
+  expect((await findSpecBaseUrl(spec("https://{other}.example.org"))).data).toBe("https://{other}.example.org");
+});
+
+test("a dot segment or a blank path value is refused before anything is sent", async () => {
+  const getItem = toolOf(await connect(), "getItem");
+  const sent = upstream.requests.length;
+  for (const id of [".", "..", "%2e%2e", "%2E", ".%2e", "x/../../admin", "", " ", "\t\n", "\u00a0", "%20", undefined]) {
+    expect((await getItem.call({ id })).error?.code).toBe("INVALID_INPUT");
+  }
+  expect(upstream.requests.length).toBe(sent);
+  expect((await getItem.call({ id: "v1.2" })).error).toBeNull();
 });

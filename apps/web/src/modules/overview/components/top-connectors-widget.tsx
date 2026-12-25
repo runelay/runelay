@@ -14,7 +14,10 @@ interface TopConnectorsWidgetProps {
 export function TopConnectorsWidget({ items }: TopConnectorsWidgetProps) {
   const t = useT();
   const { data: sources } = useQuery(sourcesQuery);
-  const iconOf = (name: string) => sources?.find((source) => source.name === name)?.icon ?? null;
+  const iconOf = (name: string) => {
+    const source = sources?.find((source) => source.name === name);
+    return { icon: source?.icon ?? null, artwork: source?.artwork };
+  };
 
   return (
     <WidgetCard icon={PlugSocketIcon} title={t("overview.topConnectors.title")}>
@@ -26,7 +29,7 @@ export function TopConnectorsWidget({ items }: TopConnectorsWidgetProps) {
             <RankedBarRow
               key={item.name}
               item={item}
-              leading={<ConnectorIcon name={item.name} icon={iconOf(item.name)} size="sm" />}
+              leading={<ConnectorIcon name={item.name} {...iconOf(item.name)} size="sm" />}
             />
           ))}
         </ul>

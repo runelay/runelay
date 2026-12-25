@@ -20,7 +20,7 @@ import { detectSourceAuth } from "@/modules/sources/services/auth-detection.serv
 import {
   addSourceAccount,
   createSource,
-  ensureLoginAllowed,
+  ensureCredentialsEditable,
   findSourceView,
   importSources,
   linkSourcesContext,
@@ -37,7 +37,13 @@ import { respond } from "@/shared/http";
 import type { AppEnv } from "@/shared/types/app.types";
 import { validate } from "@/shared/validator";
 
-const actorOf = ({ authMethod, role, viewerId }: AppEnv["Variables"]) => ({ authMethod, role, viewerId });
+const actorOf = ({ authMethod, role, viewerId, sessionId, unlockToken }: AppEnv["Variables"]) => ({
+  authMethod,
+  role,
+  viewerId,
+  sessionId,
+  unlockToken,
+});
 
 const redacted = (view: Result<SourceView>): Result<SourceView> => (view.error ? view : ok(redactView(view.data)));
 
@@ -66,7 +72,7 @@ export const sourcesRoutes = new Hono<AppEnv>()
   .post("/import", requirePermission("connections.create"), validate("json", importSourcesSchema), async (c) =>
     respond(c, await importSources(c.var.organizationId, c.req.valid("json"), actorOf(c.var))),
   )
-  .post("/detect-auth", validate("json", detectSourceAuthSchema), async (c) =>
+  .post("/detect-auth", requirePermission("connections.create"), validate("json", detectSourceAuthSchema), async (c) =>
     respond(c, await detectSourceAuth(c.req.valid("json").url)),
   )
   .get("/:name", (c) => {
@@ -95,7 +101,7 @@ export const sourcesRoutes = new Hono<AppEnv>()
       ),
     ),
   )
-  .delete("/:name", requirePermission("connections.delete"), async (c) =>
+  .delete("/:name", async (c) =>
     respond(c, await removeSource({ organizationId: c.var.organizationId, name: c.req.param("name") }, c.var.viewerId)),
   )
   .post(
@@ -123,6 +129,6 @@ export const sourcesRoutes = new Hono<AppEnv>()
   )
   .post("/:name/oauth", requirePermission("connections.edit"), async (c) => {
     const key = { organizationId: c.var.organizationId, name: c.req.param("name") };
-    const allowed = ensureLoginAllowed(key, actorOf(c.var));
+    const allowed = ensureCredentialsEditable(key, actorOf(c.var));
     return respond(c, allowed.error ? allowed : await startLogin(key, c.var.viewerId));
   });

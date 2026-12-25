@@ -1,4 +1,4 @@
-import { Delete02Icon, Folder01Icon, MoreHorizontalIcon, PencilEdit02Icon } from "@hugeicons/core-free-icons";
+import { Delete02Icon, MoreHorizontalIcon, PencilEdit02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { MemoryFolderView } from "@runelay/shared";
 import { Link, useNavigate } from "@tanstack/react-router";
@@ -10,11 +10,11 @@ import { DropdownMenu } from "@/components/ui/overlay/dropdown-menu";
 import { DropdownMenuItem } from "@/components/ui/overlay/dropdown-menu-item";
 import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { FOLDER_ICON_CLASS } from "@/modules/memory/constants/memory-folder.constants";
 import { isDraftFolder, useMemoryFolderActions } from "@/modules/memory/hooks/use-memory-folder-actions";
 import { findFolder, isRestrictedRoot } from "@/modules/memory/utils/memory-folders";
 import { useCan } from "@/modules/teams/hooks/use-can";
 import { MemoryFolderDialog } from "./memory-folder-dialog";
+import { MemoryFolderIcon } from "./memory-folder-icon";
 import { MemoryFolderLock } from "./memory-folder-lock";
 
 interface MemoryFolderNavItemProps {
@@ -86,15 +86,9 @@ export function MemoryFolderNavItem({
             className="absolute inset-0 rounded-md bg-sidebar-active ring-1 ring-border/50"
           />
         )}
-        <HugeiconsIcon
-          icon={Folder01Icon}
-          size={16}
-          strokeWidth={1.5}
-          className={cn(
-            "relative shrink-0",
-            folder ? cn("fill-current", FOLDER_ICON_CLASS[folder.color]) : "text-muted-foreground",
-          )}
-        />
+        <span className="relative flex shrink-0">
+          <MemoryFolderIcon color={folder?.color} />
+        </span>
         <span className="relative min-w-0 flex-1 truncate">{name}</span>
         <AnimatePresence initial={false}>{folder?.roleIds && <MemoryFolderLock key="lock" />}</AnimatePresence>
         <span
@@ -120,7 +114,7 @@ export function MemoryFolderNavItem({
               aria-label={t("memory.folders.more")}
               className="pressable absolute top-1/2 right-1 flex size-7 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground opacity-0 outline-none transition-[opacity,color] duration-200 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/25 group-hover:opacity-100 group-has-[:focus-visible]:opacity-100 data-[state=open]:opacity-100 [@media(hover:none)]:opacity-100 lg:size-6"
             >
-              <HugeiconsIcon icon={MoreHorizontalIcon} size={14} strokeWidth={1.6} />
+              <HugeiconsIcon icon={MoreHorizontalIcon} size={14} strokeWidth={2.2} />
             </button>
           }
         >

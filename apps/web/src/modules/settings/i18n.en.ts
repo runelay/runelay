@@ -2,6 +2,7 @@ import type { MessagesShape } from "@/lib/i18n/define-messages";
 import type { settingsMessages as ptBR } from "./i18n.pt-BR";
 
 export const settingsMessages: MessagesShape<typeof ptBR> = {
+  save: "Save",
   pages: {
     server: {
       title: "Server",
@@ -17,7 +18,7 @@ export const settingsMessages: MessagesShape<typeof ptBR> = {
     },
     preferences: {
       title: "Preferences",
-      description: "They only apply to this device.",
+      description: "Theme, language, sounds and what agents save.",
     },
     about: {
       title: "About",
@@ -25,7 +26,7 @@ export const settingsMessages: MessagesShape<typeof ptBR> = {
     },
   },
   about: {
-    title: "About",
+    links: "Links",
     version: "Version",
     desktopApp: "Desktop app",
     desktopDescription: "Get runelay for Mac, Windows and Linux.",
@@ -39,7 +40,16 @@ export const settingsMessages: MessagesShape<typeof ptBR> = {
     privacyUrl: "https://runelay.com/privacy/",
   },
   preferences: {
-    title: "Preferences",
+    agents: "Agents",
+    agentItems: {
+      title: "What agents save",
+      private: "Only for me",
+      shared: "For the team",
+      privateDescription: "New items stay private.",
+      sharedDescription: "New items are visible to the team.",
+    },
+    languageAndSound: "Language and sounds",
+    languageDescription: "Language of this dashboard.",
     sounds: "Sounds",
     soundsDescription: "Small sounds on clicks and notifications.",
     soundsOff: "Turn sounds off",
@@ -58,13 +68,13 @@ export const settingsMessages: MessagesShape<typeof ptBR> = {
     },
   },
   profile: {
-    title: "Profile",
+    photo: "Photo",
+    photoTitle: "Profile photo",
+    imageHint: "JPG, PNG, WebP or GIF, up to 5 MB.",
+    account: "Details",
     email: "Email",
     name: "Name",
     nameSaved: "Name saved.",
-    saveName: "Save name",
-    cancel: "Cancel",
-    editName: "Edit name",
     invalidImageType: "Pick a JPG, PNG, WebP or GIF image.",
     imageTooLarge: "The image is over 5 MB.",
     unreadableImage: "Couldn't read that image.",
@@ -93,7 +103,7 @@ export const settingsMessages: MessagesShape<typeof ptBR> = {
     urlPlaceholder: "https://runelay.example.com",
     telemetry: "Send anonymous usage statistics",
     telemetryDescription:
-      "Once a day: runelay version, install type (Docker, desktop or Bun), OS and CPU, and an anonymous instance id. runelay cloud derives an approximate country and city from the request.",
+      "Once a day: version, install type, system, CPU and an anonymous id. Country and city are estimated from the connection.",
     telemetryOn: "Send anonymous usage statistics",
     telemetryOff: "Stop sending anonymous usage statistics",
     telemetryForcedOff: "Turned off by RUNELAY_TELEMETRY or DO_NOT_TRACK on this server.",
@@ -140,6 +150,7 @@ export const settingsMessages: MessagesShape<typeof ptBR> = {
   },
   agents: {
     title: "Agents",
+    connect: "Connect an agent",
     hint: "Use this address in each agent.",
     setup: "Set up agents",
   },

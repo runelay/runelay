@@ -1,5 +1,7 @@
 import { type ApiKeyView, attemptSync, fail, ok, type Result } from "@runelay/shared";
 import { db } from "@/db/connection";
+import { deleteKeyRequests } from "@/modules/secrets/repositories/secret-request.repository";
+import { notifySecretOwner } from "@/modules/secrets/services/secret-request-hub";
 import { likePattern } from "@/shared/utils/like-pattern";
 
 const VIEW_SELECT = `SELECT k.id, k.name, k.start, k.createdAt, k.lastRequest, k.expiresAt, o.user_id AS ownerId
@@ -33,16 +35,32 @@ export const findApiKeyView = (organizationId: string, id: string): Result<ApiKe
   return row.data ? ok(row.data) : fail("API_KEY_NOT_FOUND");
 };
 
-export const saveApiKeyOwner = (organizationId: string, keyId: string, userId: string): Result<null> => {
+export const saveApiKeyOwner = (
+  organizationId: string,
+  keyId: string,
+  userId: string,
+  issuedByKeyId: string | null = null,
+): Result<null> => {
   const saved = attemptSync(
     () =>
       db
-        .query("INSERT OR REPLACE INTO api_key_owners (key_id, organization_id, user_id) VALUES (?, ?, ?)")
-        .run(keyId, organizationId, userId),
+        .query(
+          "INSERT OR REPLACE INTO api_key_owners (key_id, organization_id, user_id, issued_by_key_id) VALUES (?, ?, ?, ?)",
+        )
+        .run(keyId, organizationId, userId, issuedByKeyId),
     "STORAGE_FAILED",
   );
   return saved.error ? saved : ok(null);
 };
+
+export const wasIssuedByKey = (organizationId: string, keyId: string): Result<boolean> =>
+  attemptSync(
+    () =>
+      db
+        .query("SELECT 1 FROM api_key_owners WHERE organization_id = ? AND key_id = ? AND issued_by_key_id IS NOT NULL")
+        .get(organizationId, keyId) !== null,
+    "STORAGE_FAILED",
+  );
 
 export const findApiKeyOwner = (keyId: string): Result<string | null> => {
   const row = attemptSync(
@@ -82,24 +100,54 @@ export const backfillApiKeyOwners = (): Result<number> =>
     "STORAGE_FAILED",
   );
 
-const removeKeyRows = (organizationId: string, id: string) => {
+const removeKeyRows = (organizationId: string, id: string): { changes: number; requestOwners: string[] } => {
+  const issued = db
+    .query<{ keyId: string }, [string, string]>(
+      "SELECT key_id AS keyId FROM api_key_owners WHERE organization_id = ? AND issued_by_key_id = ?",
+    )
+    .all(organizationId, id)
+    .flatMap(({ keyId }) => removeKeyRows(organizationId, keyId).requestOwners);
   db.query("DELETE FROM api_key_owners WHERE organization_id = ? AND key_id = ?").run(organizationId, id);
   db.query("DELETE FROM user_secret_grants WHERE organization_id = ? AND api_key_id = ?").run(organizationId, id);
-  return db.query("DELETE FROM apikey WHERE referenceId = ? AND id = ?").run(organizationId, id);
+  const requestOwners = deleteKeyRequests(organizationId, id);
+  const { changes } = db.query("DELETE FROM apikey WHERE referenceId = ? AND id = ?").run(organizationId, id);
+  return { changes, requestOwners: [...requestOwners, ...issued] };
 };
 
-export const deleteApiKeyRow = (organizationId: string, id: string): Result<null> => {
+const moveIssuedKeys = (organizationId: string, fromId: string, toId: string) => {
+  db.query(
+    `UPDATE apikey SET expiresAt = (SELECT n.expiresAt FROM apikey n WHERE n.id = ?1)
+     WHERE referenceId = ?2 AND expiresAt < (SELECT n.expiresAt FROM apikey n WHERE n.id = ?1)
+       AND id IN (SELECT key_id FROM api_key_owners WHERE organization_id = ?2 AND issued_by_key_id = ?3)`,
+  ).run(toId, organizationId, fromId);
+  db.query("UPDATE api_key_owners SET issued_by_key_id = ? WHERE organization_id = ? AND issued_by_key_id = ?").run(
+    toId,
+    organizationId,
+    fromId,
+  );
+};
+
+export const deleteApiKeyRow = (
+  organizationId: string,
+  id: string,
+  successorId: string | null = null,
+): Result<null> => {
   const deleted = attemptSync(
-    db.transaction(() => removeKeyRows(organizationId, id)),
+    db.transaction(() => {
+      if (successorId) moveIssuedKeys(organizationId, id, successorId);
+      return removeKeyRows(organizationId, id);
+    }),
     "STORAGE_FAILED",
   );
   if (deleted.error) return deleted;
+  for (const ownerId of new Set(deleted.data.requestOwners)) notifySecretOwner(ownerId);
   return deleted.data.changes ? ok(null) : fail("API_KEY_NOT_FOUND");
 };
 
-export const replaceApiKeyRows = (organizationId: string, previousIds: string[], nextId: string): Result<null> =>
-  attemptSync(
+export const replaceApiKeyRows = (organizationId: string, previousIds: string[], nextId: string): Result<null> => {
+  const replaced = attemptSync(
     db.transaction(() => {
+      const requestOwners = new Set<string>();
       for (const previousId of previousIds) {
         db.query("UPDATE tool_calls SET api_key_id = ? WHERE organization_id = ? AND api_key_id = ?").run(
           nextId,
@@ -117,22 +165,33 @@ export const replaceApiKeyRows = (organizationId: string, previousIds: string[],
           organizationId,
           previousId,
         );
-        removeKeyRows(organizationId, previousId);
+        for (const ownerId of removeKeyRows(organizationId, previousId).requestOwners) requestOwners.add(ownerId);
       }
-      return null;
+      return requestOwners;
     }),
     "STORAGE_FAILED",
   );
+  if (replaced.error) return replaced;
+  for (const ownerId of replaced.data) notifySecretOwner(ownerId);
+  return ok(null);
+};
 
 const OWNED_BY_NAME = `FROM apikey k JOIN api_key_owners o ON o.key_id = k.id AND o.organization_id = k.referenceId
   WHERE k.referenceId = ? AND o.user_id = ? AND k.name = ?`;
 
-export const findApiKeyIdsByName = (organizationId: string, ownerId: string, name: string): Result<string[]> => {
+export const findApiKeyIdsByName = (
+  organizationId: string,
+  ownerId: string,
+  name: string,
+  issuedByKeyId: string,
+): Result<string[]> => {
   const rows = attemptSync(
     () =>
       db
-        .query<{ id: string }, [string, string, string]>(`SELECT k.id ${OWNED_BY_NAME}`)
-        .all(organizationId, ownerId, name),
+        .query<{ id: string }, [string, string, string, string]>(
+          `SELECT k.id ${OWNED_BY_NAME} AND o.issued_by_key_id = ?`,
+        )
+        .all(organizationId, ownerId, name, issuedByKeyId),
     "STORAGE_FAILED",
   );
   return rows.error ? rows : ok(rows.data.map(({ id }) => id));
@@ -160,3 +219,15 @@ export const findOrganizationOwner = (organizationId: string): Result<string> =>
   if (row.error) return row;
   return row.data ? ok(row.data.userId) : fail("FORBIDDEN");
 };
+
+export const holdsSecretGrants = (organizationId: string, keyIds: string[]): Result<boolean> =>
+  attemptSync(
+    () =>
+      db
+        .query(
+          `SELECT 1 FROM user_secret_grants
+           WHERE organization_id = ? AND api_key_id IN (SELECT value FROM json_each(?)) LIMIT 1`,
+        )
+        .get(organizationId, JSON.stringify(keyIds)) !== null,
+    "STORAGE_FAILED",
+  );

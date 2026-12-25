@@ -23,9 +23,32 @@ test("unexpected errors become a generic INTERNAL and are logged on the server",
     expect(response.status).toBe(500);
     const { error } = await body(response);
     expect(error).toMatchObject({ code: "INTERNAL", message: ERROR_CATALOG.INTERNAL.message });
-    expect(logged).toHaveBeenCalledWith(expect.objectContaining({ message: "kaboom" }));
+    const printed = String(logged.mock.calls[0]?.[0]);
+    expect(printed).toMatch(/^Error: detalhe omitido\n\s+at .+:\d+:\d+/);
+    expect(JSON.stringify(logged.mock.calls)).not.toContain("kaboom");
   } finally {
     spy.mockRestore();
     logged.mockRestore();
+  }
+});
+
+test("an auth failure is logged without what the error carries", async () => {
+  const printed: unknown[] = [];
+  const spies = (["error", "warn", "log"] as const).map((level) =>
+    spyOn(console, level).mockImplementation((...args) => void printed.push(...args)),
+  );
+  try {
+    const context = await auth.$context;
+    const lookup = spyOn(context.internalAdapter, "findUserByEmail").mockRejectedValueOnce(
+      Object.assign(new Error("bound s3cret"), { params: ["s3cret"] }),
+    );
+    const json = { email: "a@runelay.test", password: "whatever-1" };
+    const response = await call("/v1/auth/sign-in/email", { method: "POST", json });
+    lookup.mockRestore();
+    expect(response.status).toBe(500);
+    expect((await body(response)).error?.code).toBe("INTERNAL");
+    expect(Bun.inspect(printed)).not.toContain("s3cret");
+  } finally {
+    for (const spy of spies) spy.mockRestore();
   }
 });

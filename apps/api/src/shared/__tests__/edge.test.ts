@@ -9,6 +9,7 @@ import { lockedFor, lockoutFor, recordLoginFailure, trackedLoginAccounts } from 
 import { createSecurityHeaders, inlineScriptHashes } from "@/shared/middlewares/security-headers";
 import { PASSWORD } from "../../../test/auth-helpers";
 import { body, call, resetDatabase, signUp, type TestAccount } from "../../../test/helpers";
+import { withEnv } from "../../../test/sources-helpers";
 
 const original = { ...env };
 
@@ -208,7 +209,7 @@ describe("rate limits", () => {
 });
 
 describe("login lockout", () => {
-  test("locks an account after repeated failures, from any address", async () => {
+  test("locks an account after repeated failures from one address", async () => {
     const user = await signUp("Locked");
     for (let index = 0; index < env.RUNELAY_LOGIN_MAX_FAILURES; index += 1) {
       expect((await signIn(user.email, "wrong-password")).status).toBe(401);
@@ -217,6 +218,49 @@ describe("login lockout", () => {
     expect(locked.status).toBe(429);
     expect(await locked.json()).toMatchObject({ code: "LOGIN_LOCKED" });
     expect(Number(locked.headers.get("retry-after"))).toBe(LOGIN_LOCKOUT.baseMs / 1000);
+  });
+
+  test("failures from one address do not lock the owner out at another", async () => {
+    const restore = withEnv("RUNELAY_TRUSTED_PROXY", 1);
+    const from = (ip: string, email: string, password: string) =>
+      call("/v1/auth/sign-in/email", {
+        method: "POST",
+        json: { email, password },
+        headers: { "x-forwarded-for": ip },
+      });
+    try {
+      const user = await signUp("Two Addresses");
+      for (let index = 0; index < env.RUNELAY_LOGIN_MAX_FAILURES; index += 1)
+        expect((await from("203.0.113.1", user.email, "wrong-password")).status).toBe(401);
+      expect((await from("203.0.113.1", user.email, PASSWORD)).status).toBe(429);
+      expect((await from("203.0.113.2", user.email, PASSWORD)).status).toBe(200);
+      const ceiling = env.RUNELAY_LOGIN_MAX_FAILURES * LOGIN_LOCKOUT.accountFactor;
+      for (let index = 0; index < ceiling; index += 1)
+        recordLoginFailure(user.email.toLowerCase(), Date.now(), ceiling);
+      expect((await from("203.0.113.3", user.email, PASSWORD)).status).toBe(429);
+    } finally {
+      restore();
+    }
+  });
+
+  test("every address counts towards the ceiling of the account", async () => {
+    const restore = withEnv("RUNELAY_TRUSTED_PROXY", 1);
+    const max = withEnv("RUNELAY_LOGIN_MAX_FAILURES", 1);
+    try {
+      const user = await signUp("Many Addresses");
+      const attempt = (index: number, password: string) =>
+        call("/v1/auth/sign-in/email", {
+          method: "POST",
+          json: { email: user.email, password },
+          headers: { "x-forwarded-for": `198.51.100.${index}` },
+        });
+      for (let index = 0; index < LOGIN_LOCKOUT.accountFactor; index += 1)
+        expect((await attempt(index, "wrong-password")).status).toBe(401);
+      expect((await attempt(200, PASSWORD)).status).toBe(429);
+    } finally {
+      max();
+      restore();
+    }
   });
 
   test("a successful login clears the failures", async () => {
@@ -278,6 +322,29 @@ describe("login lockout", () => {
     const rejected = responses.find((response) => response.status === 429);
     expect(await rejected?.json()).toMatchObject({ code: "LOGIN_LOCKED" });
     expect((await signIn(account.email, PASSWORD)).status).toBe(200);
+  });
+
+  test("parallel attempts from many addresses share the cap of the account", async () => {
+    const restore = withEnv("RUNELAY_TRUSTED_PROXY", 1);
+    try {
+      const user = await signUp("Spread");
+      const cap = LOGIN_LOCKOUT.maxInFlight * LOGIN_LOCKOUT.accountFactor;
+      const responses = await Promise.all(
+        Array.from({ length: cap + 3 }, (_, index) =>
+          signIn(user.email, "wrong-password", { "x-forwarded-for": `192.0.2.${index + 1}` }),
+        ),
+      );
+      const rejected = responses.filter((response) => response.status === 429);
+      expect(responses.filter((response) => response.status === 401)).toHaveLength(cap);
+      expect(rejected).toHaveLength(3);
+      for (const response of rejected) {
+        expect(await response.json()).toMatchObject({ code: "LOGIN_LOCKED" });
+        expect(response.headers.get("retry-after")).toBe(String(LOGIN_LOCKOUT.inFlightRetryAfterSeconds));
+      }
+      expect((await signIn(user.email, PASSWORD, { "x-forwarded-for": "192.0.2.100" })).status).toBe(200);
+    } finally {
+      restore();
+    }
   });
 
   test("backs off exponentially up to a cap and forgets old failures", () => {

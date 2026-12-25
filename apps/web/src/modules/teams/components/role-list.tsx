@@ -33,8 +33,8 @@ export function RoleList({
   const transition = still ? UI_REDUCED_MOTION : UI_SPRING;
 
   return (
-    <div className="flex min-w-0 flex-col gap-1 overflow-x-hidden p-1">
-      <ul className="relative flex min-w-0 flex-col gap-0.5">
+    <div className="flex min-w-0 flex-col gap-px overflow-x-hidden">
+      <ul className="relative flex min-w-0 flex-col gap-px">
         <AnimatePresence initial={false} mode="popLayout">
           {roles.map((role) => {
             const key = roleKey(role.id);
@@ -65,9 +65,9 @@ export function RoleList({
         <button
           type="button"
           onClick={onCreate}
-          className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-[13px] font-medium text-muted-foreground outline-none transition-colors duration-150 hover:bg-foreground/[0.04] hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/30 focus-visible:ring-inset"
+          className="flex h-13 items-center gap-2.5 rounded-lg px-2 text-[13px] font-medium text-muted-foreground sm:h-11 outline-none transition-colors duration-150 hover:bg-foreground/[0.04] hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/30 focus-visible:ring-inset"
         >
-          <span className="flex size-8 items-center justify-center">
+          <span className="flex size-7.5 items-center justify-center">
             <HugeiconsIcon icon={Add01Icon} size={16} strokeWidth={1.8} aria-hidden />
           </span>
           {t("teams.rolesPage.create")}

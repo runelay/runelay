@@ -2,11 +2,19 @@ export const API_KEY_PREFIX = "rnl_";
 
 export const AUTH_BASE_PATH = "/v1/auth";
 
+export const CREDENTIAL_PROVIDER = "credential";
+
+export const NO_PROVIDER_TOKENS = { accessToken: null, refreshToken: null, idToken: null };
+
 export const CLOUD_COOKIE_OPTIONS = {
   useSecureCookies: false,
   cookiePrefix: "__Host-runelay",
   defaultCookieAttributes: { secure: true, path: "/" },
 } as const;
+
+export const PASSWORD_KEYS_MESSAGE = "A senha só muda no painel, com login. Chaves de API não têm acesso.";
+
+export const PASSWORD_MISSING_MESSAGE = "Esta conta não entra com senha neste servidor.";
 
 export const SIGNUP_CLOSED_MESSAGE = "Os cadastros estão fechados. Peça acesso a quem administra este runelay.";
 
@@ -24,9 +32,6 @@ export const PUBLIC_AUTH_ROUTES = [
   /^\/callback\/[a-z0-9-]+$/,
   /^\/sign-out$/,
   /^\/update-user$/,
-  /^\/change-password$/,
-  /^\/list-sessions$/,
-  /^\/revoke-session$/,
   /^\/revoke-other-sessions$/,
   /^\/verify-email$/,
   /^\/ok$/,
@@ -61,7 +66,12 @@ export const ORGANIZATION_DATA_TABLES = [
   "organization_roles",
   "user_secrets",
   "user_secret_grants",
+  "secret_requests",
+  "secret_vaults",
+  "secret_vault_roles",
   "tool_policies",
   "tool_approvals",
   "tool_cache",
+  "member_agent_settings",
+  "organization_agent_settings",
 ] as const;

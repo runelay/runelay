@@ -2,10 +2,7 @@ import type { MessagesShape } from "@/lib/i18n/define-messages";
 import type { approvalsMessages as ptBR } from "./i18n.pt-BR";
 
 export const approvalsMessages: MessagesShape<typeof ptBR> = {
-  title: "Approvals",
-  description:
-    "Log of the agent calls that a policy held for a person: what was asked, by which key, and what was decided.",
-  ownDescription: "Log of your approval requests and what was decided on each.",
+  description: "Agent calls waiting for your decision.",
   tabs: {
     label: "Filter requests",
     pending: "Pending",
@@ -31,6 +28,7 @@ export const approvalsMessages: MessagesShape<typeof ptBR> = {
   requestedAgo: "{person} · {age}",
   detail: {
     back: "All requests",
+    address: "Address",
     arguments: "Arguments",
     policy: "Policy",
     deletedPolicy: "Deleted policy",

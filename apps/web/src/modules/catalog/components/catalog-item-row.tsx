@@ -16,10 +16,10 @@ export function CatalogItemRow({ connector }: CatalogItemRowProps) {
           to="/connectors/$name"
           params={{ name: connector.sourceName ?? connector.id }}
           aria-label={connector.name}
-          className="absolute inset-0 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
+          className="absolute inset-0 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/30"
         />
       )}
-      <ConnectorIcon name={connector.name} icon={connector.icon} />
+      <ConnectorIcon name={connector.name} icon={connector.icon} artwork={connector.artwork} />
       <div className="flex min-w-0 flex-1 flex-col">
         <span className="flex items-center gap-2">
           <span className="truncate text-[13px] font-semibold">{connector.name}</span>

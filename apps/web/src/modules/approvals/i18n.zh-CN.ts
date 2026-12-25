@@ -2,9 +2,7 @@ import type { MessagesShape } from "@/lib/i18n/define-messages";
 import type { approvalsMessages as ptBR } from "./i18n.pt-BR";
 
 export const approvalsMessages: MessagesShape<typeof ptBR> = {
-  title: "审批",
-  description: "被策略拦下、等待人工处理的智能体调用记录：请求了什么、使用了哪个密钥，以及最终的决定。",
-  ownDescription: "你的审批请求记录，以及每个请求的处理结果。",
+  description: "等待你决定的智能体调用。",
   tabs: {
     label: "筛选请求",
     pending: "待处理",
@@ -30,6 +28,7 @@ export const approvalsMessages: MessagesShape<typeof ptBR> = {
   requestedAgo: "{person} · {age}",
   detail: {
     back: "全部请求",
+    address: "地址",
     arguments: "参数",
     policy: "策略",
     deletedPolicy: "已删除的策略",
