@@ -10,6 +10,7 @@ interface TooltipProps
   contentClassName?: string;
   openOnTap?: boolean;
   hideArrow?: boolean;
+  when?: () => boolean;
   side?: ComponentProps<typeof TooltipPrimitive.Content>["side"];
 }
 
@@ -19,6 +20,7 @@ export function Tooltip({
   contentClassName,
   openOnTap = false,
   hideArrow = false,
+  when,
   side = "top",
   ...trigger
 }: TooltipProps) {
@@ -28,6 +30,7 @@ export function Tooltip({
   const changeOpen = (next: boolean) => {
     const focusVisible = document.activeElement?.matches(":focus-visible");
     if (next && !hovered.current && !focusVisible) return;
+    if (next && when && !when()) return;
     setOpen(next);
   };
 
