@@ -8,6 +8,7 @@ import { protectionQuery } from "@/modules/protection/api/protection.api";
 import { DeviceSection } from "@/modules/protection/components/device-section";
 import { DisableSection } from "@/modules/protection/components/disable-section";
 import { MethodSection } from "@/modules/protection/components/method-section";
+import { PasswordSection } from "@/modules/protection/components/password-section";
 import { ProtectionOff } from "@/modules/protection/components/protection-off";
 import { SecuritySkeleton } from "@/modules/protection/components/security-skeleton";
 import { SessionSection } from "@/modules/protection/components/session-section";
@@ -33,6 +34,7 @@ function SecuritySettingsPage() {
       ) : (
         <ProtectionOff />
       )}
+      {protection.hasPassword && <PasswordSection />}
       <SessionSection />
       {protection.enabledAt && <DisableSection />}
     </PageFrame>

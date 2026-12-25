@@ -41,6 +41,13 @@ export const RecoveryKeyIcon: IconSvgElement = [
   ),
 ];
 
+export const PasswordIcon: IconSvgElement = [
+  solid(
+    "M5.6 6.6h12.8a3.4 3.4 0 0 1 3.4 3.4v4a3.4 3.4 0 0 1-3.4 3.4H5.6A3.4 3.4 0 0 1 2.2 14v-4a3.4 3.4 0 0 1 3.4-3.4zM5.7 12a1.3 1.3 0 1 0 2.6 0 1.3 1.3 0 1 0-2.6 0zM10.7 12a1.3 1.3 0 1 0 2.6 0 1.3 1.3 0 1 0-2.6 0zM15.7 12a1.3 1.3 0 1 0 2.6 0 1.3 1.3 0 1 0-2.6 0z",
+    "0",
+  ),
+];
+
 export const BrowserWindowIcon: IconSvgElement = [
   solid(
     "M6.4 4.1h11.2A3.4 3.4 0 0 1 21 7.5v1.6H3V7.5a3.4 3.4 0 0 1 3.4-3.4zM5.65 6.7a0.85 0.85 0 1 0 1.7 0 0.85 0.85 0 1 0-1.7 0zM8.55 6.7a0.85 0.85 0 1 0 1.7 0 0.85 0.85 0 1 0-1.7 0z",

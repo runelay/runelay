@@ -45,6 +45,15 @@ export const protectionMessages = {
     renewTitle: "Gerar códigos novos?",
     renewDescription: "Os códigos antigos param de funcionar.",
   },
+  password: {
+    group: "Acesso",
+    title: "Senha",
+    action: "Trocar senha",
+    description: "Os outros acessos serão encerrados.",
+    current: "Senha atual",
+    next: "Nova senha",
+    done: "Senha trocada. Os outros acessos foram encerrados.",
+  },
   sessions: {
     title: "Onde estou conectado",
     current: "Agora",

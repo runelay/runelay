@@ -1,5 +1,6 @@
 import type {
   AccountSessionView,
+  ChangePasswordInput,
   ProtectionMethodAddedView,
   ProtectionTokenView,
   ProtectionView,
@@ -45,6 +46,9 @@ export const lockAccount = () => api.post<null>("/protection/lock");
 export const removeDevice = (id: string) => api.delete<ProtectionView>(`/protection/devices/${encodeURIComponent(id)}`);
 
 export const renewRecoveryCodes = () => api.post<RecoveryCodesView>("/protection/recovery-codes");
+
+export const changePassword = (input: ChangePasswordInput) =>
+  api.post<{ signedOut: number }>("/auth/change-password", input);
 
 export const signOutSession = (id: string) => api.delete<null>(`/protection/sessions/${encodeURIComponent(id)}`);
 

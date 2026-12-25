@@ -13,6 +13,13 @@ interface UnlockDialogProps {
   prompt: UnlockPrompt;
 }
 
+const focusCode = (event: Event) => {
+  const input = event.target instanceof HTMLElement && event.target.querySelector("input");
+  if (!input) return;
+  event.preventDefault();
+  input.focus({ preventScroll: true });
+};
+
 export function UnlockDialog({ open, prompt }: UnlockDialogProps) {
   const t = useT();
   const title = prompt.subject
@@ -25,6 +32,7 @@ export function UnlockDialog({ open, prompt }: UnlockDialogProps) {
       onOpenChange={(next) => !next && answerPrompt(false)}
       title={title}
       hideHeader
+      onOpenAutoFocus={focusCode}
       contentClassName="sm:max-w-sm"
     >
       <UnlockContent key={prompt.id} title={title} prompt={prompt} />

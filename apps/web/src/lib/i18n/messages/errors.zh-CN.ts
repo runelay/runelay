@@ -93,6 +93,8 @@ export const errorMessages: MessagesShape<typeof ptBR> = {
     deviceKey: "设备密钥必须为 P-256。",
     deviceTaken: "此设备已在你的列表中。",
     devicesFull: "已达到设备上限。请先移除一台再添加。",
+    passwordMissing: "此账户在本服务器上不使用密码登录。",
+    passwordKeys: "密码只能登录后在面板中更改。API 密钥无权访问。",
   },
   validation: {
     slug: "请使用小写字母、数字和连字符",

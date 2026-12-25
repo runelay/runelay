@@ -98,6 +98,8 @@ export const errorMessages: MessagesShape<typeof ptBR> = {
     deviceKey: "The device key must be P-256.",
     deviceTaken: "This device is already on your list.",
     devicesFull: "You reached the device limit. Remove one before adding another.",
+    passwordMissing: "This account does not use a password on this server.",
+    passwordKeys: "The password only changes in the panel, signed in. API keys have no access.",
   },
   validation: {
     slug: "Use lowercase letters, numbers and hyphens",

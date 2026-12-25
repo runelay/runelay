@@ -47,6 +47,15 @@ export const protectionMessages: MessagesShape<typeof ptBR> = {
     renewTitle: "生成新代码？",
     renewDescription: "旧代码将失效。",
   },
+  password: {
+    group: "登录",
+    title: "密码",
+    action: "更改密码",
+    description: "其他会话将会结束。",
+    current: "当前密码",
+    next: "新密码",
+    done: "密码已更改，其他会话已结束。",
+  },
   sessions: {
     title: "已登录的位置",
     current: "当前",

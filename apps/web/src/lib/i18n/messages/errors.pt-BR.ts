@@ -95,6 +95,8 @@ export const errorMessages = {
     deviceKey: "A chave do aparelho precisa ser P-256.",
     deviceTaken: "Este aparelho já está na sua lista.",
     devicesFull: "Você chegou ao limite de aparelhos. Remova um antes de adicionar outro.",
+    passwordMissing: "Esta conta não entra com senha neste servidor.",
+    passwordKeys: "A senha só muda no painel, com login. Chaves de API não têm acesso.",
   },
   validation: {
     slug: "Use letras minúsculas, números e hífen",

@@ -47,6 +47,15 @@ export const protectionMessages: MessagesShape<typeof ptBR> = {
     renewTitle: "Create new codes?",
     renewDescription: "The old codes stop working.",
   },
+  password: {
+    group: "Sign-in",
+    title: "Password",
+    action: "Change password",
+    description: "Your other sessions will end.",
+    current: "Current password",
+    next: "New password",
+    done: "Password changed. Your other sessions ended.",
+  },
   sessions: {
     title: "Where I am signed in",
     current: "Now",

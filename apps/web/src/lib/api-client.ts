@@ -7,11 +7,13 @@ const MAX_UNLOCKS = 3;
 export class ApiError extends Error {
   readonly code: AppError["code"];
   readonly status: number;
+  readonly retryAfter: number;
 
-  constructor(error: AppError) {
+  constructor(error: AppError, retryAfter = 0) {
     super(error.message);
     this.code = error.code;
     this.status = error.status;
+    this.retryAfter = retryAfter;
   }
 }
 
@@ -37,7 +39,7 @@ const request = async <T>(method: string, path: string, body?: unknown, unlocks 
     if (payload.error.code === "ORGANIZATION_CHANGED") void queryClient.invalidateQueries({ queryKey: ME_QUERY_KEY });
     if (unlocks < MAX_UNLOCKS && (await openUnlockGate(payload.error.code, path)))
       return request(method, path, body, unlocks + 1);
-    throw new ApiError(payload.error);
+    throw new ApiError(payload.error, Number(response.headers.get("retry-after")) || 0);
   }
   return payload.data;
 };
