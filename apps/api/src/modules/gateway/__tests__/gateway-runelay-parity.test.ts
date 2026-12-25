@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { runCode } from "@/modules/gateway/services/execute.service";
 import type { GatewayCaller } from "@/modules/gateway/types/gateway.types";
+import { setAgentSettings } from "../../../../test/agent-helpers";
 import { connectGateway, textOf } from "../../../../test/gateway-helpers";
 import { createApiKey, signUp, type TestAccount } from "../../../../test/helpers";
 import { withEnv } from "../../../../test/sources-helpers";
@@ -43,6 +44,7 @@ beforeAll(async () => {
   restores.push(withEnv("RUNELAY_ENABLE_EXECUTE", false));
   owner = await signUp("Parity Owner");
   member = await joinTeam(owner, "Parity Member");
+  for (const account of [owner, member]) await setAgentSettings(account, { agentItemsVisibility: "shared" });
   const key = await createApiKey(owner, "parity");
   const memberKey = await createApiKey(member, "parity-member");
   ownerKey = key.key;

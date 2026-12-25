@@ -614,7 +614,14 @@ describe("read_secret", () => {
     };
     expect(result.error).toBeNull();
     expect(result.data.map(({ name }) => name)).toEqual(["qa-login"]);
-    expect(Object.keys(result.data[0] ?? {}).sort()).toEqual(["approval", "name", "updatedAt"]);
+    expect(Object.keys(result.data[0] ?? {}).sort()).toEqual([
+      "approval",
+      "fields",
+      "name",
+      "type",
+      "updatedAt",
+      "vault",
+    ]);
     expect(JSON.stringify(result)).not.toContain(VALUE);
     const row = db
       .query<{ source: string; ok: number; apiKeyId: string }, [string]>(

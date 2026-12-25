@@ -33,7 +33,7 @@ import {
 import { toToolResponse } from "@/modules/gateway/mcp/tool-response";
 import { executeDescription } from "@/modules/gateway/services/codemode.service";
 import { runCode } from "@/modules/gateway/services/execute.service";
-import { permitted, permittedWrite, runelayNamespace } from "@/modules/gateway/services/runelay-namespace";
+import { permitted, permittedWrite, runelayNamespace, writeItem } from "@/modules/gateway/services/runelay-namespace";
 import { searchTools } from "@/modules/gateway/services/search.service";
 import { callTrackedTool } from "@/modules/gateway/services/tool-call.service";
 import type { GatewayCaller } from "@/modules/gateway/types/gateway.types";
@@ -201,7 +201,7 @@ export const createGatewayServer = (caller: GatewayCaller, signal?: AbortSignal)
       track(RESERVED_SOURCES.memories, input.slug, async () =>
         toToolResponse(
           await permittedWrite(caller, "memories.write", input.visibility, () =>
-            writeMemory(organizationId, input, undefined, viewerId),
+            writeItem(caller, "memories", input, (item) => writeMemory(organizationId, item, undefined, viewerId)),
           ),
         ),
       ),
@@ -243,7 +243,7 @@ export const createGatewayServer = (caller: GatewayCaller, signal?: AbortSignal)
       track(RESERVED_SOURCES.skills, input.slug, async () =>
         toToolResponse(
           await permittedWrite(caller, "skills.write", input.visibility, () =>
-            writeSkill(organizationId, input, viewerId),
+            writeItem(caller, "skills", input, (item) => writeSkill(organizationId, item, viewerId)),
           ),
         ),
       ),

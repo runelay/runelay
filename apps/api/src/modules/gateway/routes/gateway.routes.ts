@@ -22,7 +22,8 @@ const keepAliveForSecretWait = (c: Context<AppEnv>) => {
 
 export const gatewayRoutes = new Hono<AppEnv>()
   .post("/", requireOrganization, async (c) => {
-    const messages = await countMessages(c.req.raw);
+    const body = await c.req.raw.text().catch(() => "");
+    const messages = countMessages(c.req.raw, body);
     if (messages > MCP_BATCH_LIMIT)
       return respondError(c, "INVALID_INPUT", SANDBOX_MESSAGES.batchTooLarge(MCP_BATCH_LIMIT));
     const limit = consumeMessages(
@@ -42,7 +43,7 @@ export const gatewayRoutes = new Hono<AppEnv>()
     trackOutput(transport, caller);
     keepAliveForSecretWait(c);
     await createGatewayServer(caller, c.req.raw.signal).connect(transport);
-    return transport.handleRequest(c.req.raw);
+    return transport.handleRequest(new Request(c.req.raw, { body }));
   })
   .all("/", requireOrganization, (c) => {
     c.header("Allow", "POST");

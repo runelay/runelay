@@ -1,4 +1,4 @@
-import { fail, ok, type Result } from "@runelay/shared";
+import { attemptSync, fail, ok, type Result } from "@runelay/shared";
 import {
   EXECUTE_CONCURRENCY,
   MCP_RATE_WINDOW_MS,
@@ -63,11 +63,8 @@ export const consumeMessages = (key: string, count: number, limit: number, now =
   return { allowed: true, retryAfter: 0 };
 };
 
-export const countMessages = async (request: Request): Promise<number> => {
+export const countMessages = (request: Request, body: string): number => {
   if (request.method !== "POST" || !request.headers.get("content-type")?.includes("json")) return 1;
-  const payload = (await request
-    .clone()
-    .json()
-    .catch(() => null)) as unknown;
+  const payload = attemptSync((): unknown => JSON.parse(body), "INVALID_INPUT").data;
   return Array.isArray(payload) ? Math.max(1, payload.length) : 1;
 };

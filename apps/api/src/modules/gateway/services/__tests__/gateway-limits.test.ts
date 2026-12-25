@@ -74,30 +74,16 @@ describe("secret wait concurrency", () => {
 });
 
 describe("message rate limit", () => {
-  test("counts every JSON-RPC message of a batch", async () => {
-    const batch = new Request("http://x/v1/mcp", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify([{ id: 1 }, { id: 2 }, { id: 3 }]),
-    });
-    expect(await countMessages(batch)).toBe(3);
-    expect(await batch.json()).toHaveLength(3);
-    const single = new Request("http://x/v1/mcp", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: "{}",
-    });
-    expect(await countMessages(single)).toBe(1);
-    expect(await countMessages(new Request("http://x/v1/mcp"))).toBe(1);
+  const post = new Request("http://x/v1/mcp", { method: "POST", headers: { "content-type": "application/json" } });
+
+  test("counts every JSON-RPC message of a batch", () => {
+    expect(countMessages(post, JSON.stringify([{ id: 1 }, { id: 2 }, { id: 3 }]))).toBe(3);
+    expect(countMessages(post, "{}")).toBe(1);
+    expect(countMessages(new Request("http://x/v1/mcp"), "")).toBe(1);
   });
 
-  test("counts a request with an invalid JSON body as one message", async () => {
-    const invalid = new Request("http://x/v1/mcp", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: "{not json",
-    });
-    expect(await countMessages(invalid)).toBe(1);
+  test("counts a request with an invalid JSON body as one message", () => {
+    expect(countMessages(post, "{not json")).toBe(1);
   });
 
   test("drops inactive keys without evicting outstanding messages or retaining rejected batches", () => {

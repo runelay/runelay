@@ -11,7 +11,7 @@ export const RESULT_TYPE = [
   'type MemoryType = "user" | "feedback" | "project" | "reference";',
   'type PolicyCondition = { path: string; op: "eq" | "neq" | "gt" | "gte" | "lt" | "lte" | "contains" | "exists"; value?: string | number | boolean | null };',
   'type PolicyView = { id: string; name: string; source: string; tool: string; action: "allow" | "deny" | "approve"; conditions: PolicyCondition[]; position: number; enabled: boolean; createdBy: string | null; createdAt: string; updatedAt: string };',
-  'type ApprovalView = { id: string; policyId: string; policyName: string | null; source: string; tool: string; args: unknown; argsHash: string; requestedBy: string | null; requesterName: string | null; requesterEmail: string | null; apiKeyId: string | null; apiKeyName: string | null; status: "pending" | "approved" | "denied" | "used" | "expired"; decidedBy: string | null; deciderName: string | null; deciderApiKeyId: string | null; deciderApiKeyName: string | null; decidedAt: string | null; reason: string | null; expiresAt: string; createdAt: string };',
+  'type ApprovalView = { id: string; policyId: string; policyName: string | null; source: string; sourceOrigin?: string; tool: string; args: unknown; argsHash: string; requestedBy: string | null; requesterName: string | null; requesterEmail: string | null; apiKeyId: string | null; apiKeyName: string | null; status: "pending" | "approved" | "denied" | "used" | "expired"; decidedBy: string | null; deciderName: string | null; deciderApiKeyId: string | null; deciderApiKeyName: string | null; decidedAt: string | null; reason: string | null; expiresAt: string; createdAt: string };',
   'type AgentConnectionView = { status: "connected"; name: string; tools: string[] } | { status: "needs_auth"; name: string; authorizeUrl: string } | { status: "error"; name: string; error: string | null };',
   'type MemoryView = { slug: string; name: string; description: string; type: MemoryType; body: string; pinned: boolean; visibility: "shared" | "private"; folderId: string | null; links: string[]; backlinks: string[]; brokenLinks: string[]; linkCount: number; backlinkCount: number; createdAt: string; updatedAt: string };',
 ].join("\n");
@@ -29,13 +29,14 @@ export const RUNELAY_METHODS: Record<string, { description: string; signature: s
     signature: "(args: { slug: string }): Result<MemoryView>",
   },
   write_memory: {
-    description: "Create or update a memory; the old content stays as a version. Link others with [[slug]] in body.",
+    description:
+      "Create or update a memory; the old content stays as a version. Link others with [[slug]] in body. New items start private to the user, unless they changed that in the panel.",
     signature:
       '(args: { slug: string; body: string; name?: string; description?: string; type?: "user" | "feedback" | "project" | "reference"; visibility?: "shared" | "private"; folder?: string; folderId?: string | null }): Result',
   },
   import_memory: {
     description:
-      "Up to 200 write_memory items at once; unchanged bodies are skipped (change folder or visibility with update_memory), failures do not stop the rest.",
+      "Up to 200 write_memory items at once; unchanged bodies are skipped (change folder or visibility with update_memory), failures do not stop the rest. New items start private to the user, unless they changed that in the panel.",
     signature:
       '(args: { items: { slug: string; body: string; name?: string; description?: string; type?: string; createdAt?: string; visibility?: "shared" | "private"; folder?: string; folderId?: string | null }[] }): Result<{ created: number; updated: number; skipped: number; failed: number }>',
   },
@@ -81,7 +82,8 @@ export const RUNELAY_METHODS: Record<string, { description: string; signature: s
     signature: "(args: { slug: string; path: string }): Result<{ path: string; content: string }>",
   },
   write_skill: {
-    description: "Create or update a skill; body is the full SKILL.md.",
+    description:
+      "Create or update a skill; body is the full SKILL.md. New items start private to the user, unless they changed that in the panel.",
     signature:
       '(args: { slug: string; body: string; name?: string; description?: string; visibility?: "shared" | "private" }): Result',
   },
@@ -95,13 +97,21 @@ export const RUNELAY_METHODS: Record<string, { description: string; signature: s
   },
   read_secret: {
     description:
-      "Value of a secret the user stored in the runelay dashboard, such as a test login. Works only inside execute_write and only for secrets granted to this API key; every read is logged. The user may have to approve the read first: the call waits up to 45 seconds, and APPROVAL_REQUIRED carries the link to give them. Use the value, never echo it back or save it anywhere.",
-    signature: "(args: { name: string }): Result<{ name: string; value: string }>",
+      'Value of a secret the user stored in the runelay dashboard, such as a test login. Works only inside execute_write and only for secrets granted to this API key; every read is logged. The user may have to approve the read first: the call waits up to 45 seconds, and APPROVAL_REQUIRED carries the link to give them. Pass vault (a vault name, or "personal") when the same name is granted from more than one vault. A secret with several fields returns fields; pass field to get just one as value. Use the value, never echo it back or save it anywhere.',
+    signature:
+      "(args: { name: string; vault?: string; field?: string }): Result<{ name: string; value: string } | { name: string; fields: Record<string, string> }>",
   },
   list_secrets: {
     description:
-      "Names of the secrets granted to this API key, newest value change in updatedAt and whether a read asks the user first in approval. Never returns values; works in plain execute. Read a value with read_secret inside execute_write.",
-    signature: '(): Result<Array<{ name: string; approval: "always" | "hour" | "never"; updatedAt: string }>>',
+      'Names of the secrets granted to this API key, with the vault ("personal" or a shared vault), the type, the field names in fields (null for a single value), the last change in updatedAt and whether a read asks the user first in approval. Never returns values; works in plain execute. Read a value with read_secret inside execute_write.',
+    signature:
+      '(): Result<Array<{ name: string; vault: string; type: "key" | "env" | "login" | "database" | "ssh" | "note"; fields: string[] | null; approval: "always" | "hour" | "never"; updatedAt: string }>>',
+  },
+  create_secret: {
+    description:
+      'Save a credential the user gives you, or one you generate for them (a password, token, .env, login), in their runelay secrets. Always use this instead of writing credentials to memories, skills or files, and never echo the value back. type "env", "login" and "database" take fields; the others take value. vault is a shared vault name; leave it out for the personal vault. Only creates: an existing name returns ALREADY_EXISTS and only the user can change, move or delete it in the dashboard. This API key can then read it with read_secret, after the user approves. Only inside execute_write.',
+    signature:
+      '(args: { name: string; type?: "key" | "env" | "login" | "database" | "ssh" | "note"; value?: string; fields?: { name: string; value: string }[]; vault?: string }): Result<{ name: string; vault: string; type: string }>',
   },
   list_policies: {
     description:
@@ -140,24 +150,25 @@ export const RUNELAY_METHODS: Record<string, { description: string; signature: s
   },
   search_catalog: {
     description:
-      "Curated connectors matching query (name or description), with how they authenticate. Prefer one of these to add_connection when it fits.",
+      "Connectors of the catalog matching query (name or description) and category, with how they authenticate: at most limit (default 50, up to 100), and cursor skips the ones you already read. Search by name instead of reading it all. Prefer one of these to add_connection when it fits.",
     signature:
-      '(args?: { query?: string }): Result<{ id: string; name: string; description: string; auth: "oauth" | "api_key" | "none"; url: string; installed: boolean; sourceName: string | null }[]>',
+      '(args?: { query?: string; category?: string; limit?: number; cursor?: number }): Result<{ id: string; name: string; description: string; auth: "oauth" | "api_key" | "none"; url: string; installed: boolean; sourceName: string | null }[]>',
   },
   detect_auth: {
-    description: 'What a remote MCP URL needs to connect: "oauth", "header" (an API key), "none" or "unknown".',
+    description:
+      'What a remote MCP URL needs to connect: "oauth", "header" (an API key), "none" or "unknown". It sends a request to that address. Only inside execute_write.',
     signature: '(args: { url: string }): Result<{ auth: "oauth" | "header" | "none" | "unknown" }>',
   },
   install_catalog: {
     description:
-      "Install a curated connector by id; name adds a second account. needs_auth returns authorizeUrl: give it to the user to open and sign in, never sign in yourself. Only inside execute_write.",
+      'Install a catalog connector by id; name adds a second account. The ones with auth "api_key" need a key only the user can type: they install in the dashboard, or you use add_connection with a granted secret. needs_auth returns authorizeUrl: give it to the user to open and sign in, never sign in yourself. Only inside execute_write.',
     signature: "(args: { id: string; name?: string }): Result<AgentConnectionView>",
   },
   add_connection: {
     description:
-      'Connect a remote MCP server (url) or an OpenAPI API (specUrl, optional baseUrl). Never put secrets in headers or query: store them in the runelay dashboard Secrets, grant them to this API key and reference them with secretHeaders / secretQuery { secret: name, prefix?: "Bearer " }; they are resolved on the server. needs_auth returns authorizeUrl for the user to open. Only inside execute_write.',
+      'Connect a remote MCP server (url) or an OpenAPI API (specUrl plus baseUrl, no url; baseUrl is required with secretHeaders or secretQuery, and every operation must stay on its origin). Never put secrets in headers or query: store them in the runelay dashboard Secrets, grant them to this API key and reference them with secretHeaders / secretQuery { secret: name, vault?, field?, prefix?: "Bearer " } (field is required when the secret has several fields); they are resolved on the server. needs_auth returns authorizeUrl for the user to open. Only inside execute_write.',
     signature:
-      '(args: { name: string; kind: "mcp" | "openapi"; url?: string; specUrl?: string; baseUrl?: string; headers?: Record<string, string>; query?: Record<string, string>; secretHeaders?: Record<string, { secret: string; prefix?: string }>; secretQuery?: Record<string, { secret: string; prefix?: string }> }): Result<AgentConnectionView>',
+      '(args: { name: string; kind: "mcp" | "openapi"; url?: string; specUrl?: string; baseUrl?: string; headers?: Record<string, string>; query?: Record<string, string>; secretHeaders?: Record<string, { secret: string; vault?: string; field?: string; prefix?: string }>; secretQuery?: Record<string, { secret: string; vault?: string; field?: string; prefix?: string }> }): Result<AgentConnectionView>',
   },
   remove_connection: {
     description: "Remove a connection by name, with its login. Only inside execute_write.",
@@ -181,6 +192,8 @@ export const CODEMODE_METHODS: Record<string, { description: string; signature: 
 export const CODEMODE_SEARCH_MAX = 50;
 
 export const READ_SECRET_TOOL = "read_secret";
+
+export const CREATE_SECRET_TOOL = "create_secret";
 
 export const LIST_SECRETS_TOOL = "list_secrets";
 
@@ -207,23 +220,28 @@ export const SOURCE_STATUS_LINES: Record<SourceStatus, string> = {
 export const NO_SOURCES_LINE = "- no account connected yet: the user connects them in the runelay dashboard";
 
 export const CODEMODE_MESSAGES = {
+  catalogNeedsKey: (dashboardUrl: string) =>
+    `Este conector precisa de uma chave: peça ao usuário para instalar em ${dashboardUrl}, ou use add_connection com um segredo liberado.`,
   missingTool: (source: string, name: string) => `${source}.${name} não existe. Use codemode.search.`,
   missingNamespace: (path: string) => `Nenhum namespace "${path}". Use codemode.search.`,
   writeNeedsApproval: (source: string, name: string) =>
     `${source}.${name} envia, cria, altera ou apaga dados: rode esse trecho com execute_write para o usuário aprovar.`,
   runelayWriteNeedsApproval: (method: string) =>
-    `runelay.${method} altera ou apaga dados: rode esse trecho com execute_write para o usuário aprovar.`,
+    `runelay.${method} envia, altera ou apaga dados: rode esse trecho com execute_write para o usuário aprovar.`,
   secretNeedsApproval: "runelay.read_secret só funciona dentro de execute_write, para o usuário aprovar a leitura.",
   secretNeedsKey: "runelay.read_secret exige uma chave de API: segredos são liberados por chave no painel do runelay.",
+  secretCreateNeedsOwner:
+    "runelay.create_secret exige uma chave de API com dono: o segredo é guardado em nome de quem criou a chave.",
   secretListNeedsKey:
     "runelay.list_secrets exige uma chave de API: segredos são liberados por chave no painel do runelay.",
   secretNotGranted: (name: string) =>
     `O segredo "${name}" não existe ou não foi liberado para esta chave. O usuário libera no painel do runelay, em Segredos.`,
   connectionSecretNeedsKey:
     "Segredos de conexão exigem uma chave de API: segredos são liberados por chave no painel do runelay.",
+  connectionSecretNeedsAddress: "Não deu para ler o endereço que receberia o segredo. Confira url ou baseUrl.",
   plainConnectionSecret: (field: string) =>
     `"${field}" parece um segredo: guarde o valor em Segredos no painel do runelay e passe { secret: "<nome>" } em secretHeaders ou secretQuery.`,
 };
 
 export const EXECUTE_WRITE_INTRO =
-  "Same as execute, but connector methods that send, create, change or delete data are allowed, and so are runelay.read_secret, update_memory, delete_memory, delete_skill, create_folder, create_policy, update_policy and delete_policy. It is also how you add connections for the user: runelay.install_catalog, add_connection and remove_connection. Use it only for the step that changes something or needs a secret, after the user asked for it, so the client can ask for approval.";
+  "Same as execute, but connector methods that send, create, change or delete data are allowed, and so are runelay.read_secret, create_secret, update_memory, delete_memory, delete_skill, create_folder, create_policy, update_policy and delete_policy. It is also how you add connections for the user: runelay.detect_auth, install_catalog, add_connection and remove_connection. Use it only for the step that changes something or needs a secret, after the user asked for it, so the client can ask for approval.";
