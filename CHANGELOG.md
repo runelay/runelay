@@ -33,7 +33,7 @@
 - Saving a connector in "Settings" keeps the query parameters of an OpenAPI connection and the exact arguments of a local command, including empty ones and those with spaces. The command field accepts quotes, and an unclosed quote shows an error instead of being saved.
 - Importing a client config file no longer skips servers that only have "executor" as part of the name or address, like `task-executor`. The runelay gateway itself is still skipped, now also under its old name `runeley`.
 - Installing a connector that needs sign-in opens the sign-in in the current tab when the browser blocks the new one. Before, the panel said it was installed without asking you to sign in.
-- Servers with more than 250 connected MCP servers no longer stall for 30 seconds and lose some of them. Docker and the desktop app now allow 2048 simultaneous outgoing requests; set `BUN_CONFIG_MAX_HTTP_REQUESTS` to use another limit.
+- With more than 250 connected MCP servers, a tool call no longer waits up to 30 seconds for a free connection. Docker and the desktop app now allow 1024 simultaneous outgoing requests instead of 256; set `BUN_CONFIG_MAX_HTTP_REQUESTS` to use another limit.
 - The connector catalog opens right away with the list already on the server and updates the community list in the background, so a slow or unreachable runelay.cloud no longer holds it. Searching still waits for the updated list.
 
 ### Command line

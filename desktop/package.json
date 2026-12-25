@@ -52,6 +52,7 @@
       "update-key.js",
       "skills-sync.js",
       "agent-key.js",
+      "server-env.js",
       "server-guard.js",
       "server-choice.js",
       "server-url.js",
