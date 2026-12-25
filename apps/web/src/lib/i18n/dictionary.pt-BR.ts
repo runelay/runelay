@@ -18,6 +18,7 @@ import { searchMessages } from "@/modules/search/i18n.pt-BR";
 import { secretsMessages } from "@/modules/secrets/i18n.pt-BR";
 import { settingsMessages } from "@/modules/settings/i18n.pt-BR";
 import { setupMessages } from "@/modules/setup/i18n.pt-BR";
+import { sharesMessages } from "@/modules/shares/i18n.pt-BR";
 import { skillsMessages } from "@/modules/skills/i18n.pt-BR";
 import { sourcesMessages } from "@/modules/sources/i18n.pt-BR";
 import { systemMessages } from "@/modules/system/i18n.pt-BR";
@@ -44,6 +45,7 @@ export const dictionary = {
   secrets: secretsMessages,
   settings: settingsMessages,
   setup: setupMessages,
+  shares: sharesMessages,
   skills: skillsMessages,
   sources: sourcesMessages,
   system: systemMessages,

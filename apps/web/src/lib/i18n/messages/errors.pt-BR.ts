@@ -52,6 +52,7 @@ export const errorMessages = {
     SHARE_UNAVAILABLE: "Este link não está mais disponível.",
     SHARE_LINKS_DISABLED: "Links de compartilhamento estão desligados. Mude em Configurações > Políticas.",
     SHARE_LIMIT_REACHED: "Este segredo já tem 20 links ativos. Cancele um para criar outro.",
+    SHARE_UNREACHABLE: "Não deu para abrir este link a partir do seu servidor.",
     AGENT_SHARING_DISABLED: "Agentes não podem compartilhar. Mude em Configurações > Preferências.",
     AGENT_GOVERNANCE_DISABLED: "Agentes não podem fazer isso. Mude em Configurações > Políticas.",
     UNLOCK_REQUIRED: "Nada mudou: faltou confirmar que é você.",

@@ -55,6 +55,7 @@ export const errorMessages: MessagesShape<typeof ptBR> = {
     SHARE_UNAVAILABLE: "This link is no longer available.",
     SHARE_LINKS_DISABLED: "Share links are off. Change it in Settings > Policies.",
     SHARE_LIMIT_REACHED: "This secret already has 20 active links. Cancel one to create another.",
+    SHARE_UNREACHABLE: "Could not open this link from your server.",
     AGENT_SHARING_DISABLED: "Agents cannot share. Change it in Settings > Preferences.",
     AGENT_GOVERNANCE_DISABLED: "Agents cannot do this. Change it in Settings > Policies.",
     UNLOCK_REQUIRED: "Nothing changed: you did not confirm it is you.",

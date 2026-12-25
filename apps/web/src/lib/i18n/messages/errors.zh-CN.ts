@@ -55,6 +55,7 @@ export const errorMessages: MessagesShape<typeof ptBR> = {
     SHARE_UNAVAILABLE: "此链接已不可用。",
     SHARE_LINKS_DISABLED: "共享链接已关闭。可在“设置 > 策略”中更改。",
     SHARE_LIMIT_REACHED: "此密钥已有 20 个有效链接。请先取消一个再创建。",
+    SHARE_UNREACHABLE: "无法从你的服务器打开此链接。",
     AGENT_SHARING_DISABLED: "智能体不能共享。可在“设置 > 偏好设置”中更改。",
     AGENT_GOVERNANCE_DISABLED: "智能体不能执行此操作。可在“设置 > 策略”中更改。",
     UNLOCK_REQUIRED: "未做任何更改：你没有完成身份确认。",

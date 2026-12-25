@@ -4,6 +4,7 @@ import { LoadMoreSentinel } from "@/components/ui/data/load-more-sentinel";
 import { EmptyState } from "@/components/ui/display/empty-state";
 import { useT } from "@/lib/i18n";
 import { type ActivityCallsFilter, activityCallsQuery } from "@/modules/activity/api/activity-calls.api";
+import { shareEvent } from "@/modules/activity/utils/share-event";
 import { ConnectorIcon } from "@/modules/catalog/components/connector-icon";
 import { sourcesQuery } from "@/modules/sources/api/sources.api";
 import { ActivityDays } from "./activity-days";
@@ -42,6 +43,11 @@ export function ActivityList({ filter, filtered }: ActivityListProps) {
   const icons = new Map((sources ?? []).map(({ name, icon, artwork }) => [name, { icon, artwork }]));
   const slowestMs = Math.max(...calls.map((call) => call.durationMs));
 
+  const shareLabel = ({ source, tool }: { source: string; tool: string }) => {
+    const event = shareEvent(source, tool);
+    return event ? t(event.key, { name: event.name }) : undefined;
+  };
+
   const agentOf = (keyId: string | null, keyName: string | null) => {
     if (keyId === null) return <AgentChip name={t("activity.filters.noAgent")} seed="none" muted />;
     if (keyName === null) return <RemovedKeyChip keyId={keyId} />;
@@ -54,6 +60,7 @@ export function ActivityList({ filter, filtered }: ActivityListProps) {
       dimmed={isPlaceholderData}
       renderRow={(call) => (
         <ActivityRow
+          label={shareLabel(call)}
           leading={<ConnectorIcon name={call.source} icon={null} {...icons.get(call.source)} size="sm" />}
           scope={`${call.source}.`}
           action={call.tool}

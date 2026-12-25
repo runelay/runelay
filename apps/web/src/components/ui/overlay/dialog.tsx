@@ -18,6 +18,7 @@ interface DialogProps {
   title?: string;
   description?: string;
   icon?: IconSvgElement;
+  leading?: ReactNode;
   children: ReactNode;
   footer?: ReactNode;
   trigger?: ReactNode;
@@ -36,6 +37,7 @@ export function Dialog({
   title,
   description,
   icon,
+  leading,
   children,
   footer,
   trigger,
@@ -103,7 +105,14 @@ export function Dialog({
                   )}
                 >
                   {title === undefined ? null : (
-                    <div className={cn("flex min-w-0 items-start gap-3", hideHeader && "sr-only")}>
+                    <div
+                      className={cn(
+                        "flex min-w-0 gap-3",
+                        leading ? "items-center" : "items-start",
+                        hideHeader && "sr-only",
+                      )}
+                    >
+                      {leading}
                       {icon && <GlassTile icon={icon} color="gray" size="md" />}
                       <div className="flex min-w-0 flex-col gap-1">
                         <DialogPrimitive.Title className="text-[15px] font-semibold">{title}</DialogPrimitive.Title>

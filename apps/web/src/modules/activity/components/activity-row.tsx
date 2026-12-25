@@ -7,6 +7,7 @@ const timeFormat = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute:
 
 interface ActivityRowProps {
   leading: ReactNode;
+  label?: string;
   scope: string;
   action: string;
   ok: boolean;
@@ -19,6 +20,7 @@ interface ActivityRowProps {
 
 export function ActivityRow({
   leading,
+  label,
   scope,
   action,
   ok,
@@ -44,8 +46,14 @@ export function ActivityRow({
         />
       </span>
       <span className="flex min-w-0 items-baseline gap-1.5 font-mono text-[12.5px]">
-        <span className="shrink-0 text-muted-foreground">{scope}</span>
-        <span className="truncate text-foreground">{action}</span>
+        {label ? (
+          <span className="truncate font-sans text-[13px] text-foreground">{label}</span>
+        ) : (
+          <span className="flex min-w-0 items-baseline gap-1.5">
+            <span className="shrink-0 text-muted-foreground">{scope}</span>
+            <span className="truncate text-foreground">{action}</span>
+          </span>
+        )}
         {!ok && (
           <span className="shrink-0 rounded-md bg-destructive/10 px-1.5 py-px font-sans text-[10.5px] font-medium text-destructive">
             {t("activity.list.failed")}

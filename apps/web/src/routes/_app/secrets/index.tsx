@@ -7,6 +7,7 @@ import { RouteError } from "@/components/ui/display/route-error";
 import { useT } from "@/lib/i18n";
 import { type RawSearch, searchEnum, searchString, searchValidator } from "@/lib/search-params";
 import { ownApiKeysQuery } from "@/modules/api-keys/api/api-keys.api";
+import { protectionQuery } from "@/modules/protection/api/protection.api";
 import { secretVaultsQuery } from "@/modules/secrets/api/secret-vaults.api";
 import { secretsQuery } from "@/modules/secrets/api/secrets.api";
 import { SecretCreateDialog } from "@/modules/secrets/components/secret-create-dialog";
@@ -19,6 +20,7 @@ import { SecretTypeTile } from "@/modules/secrets/components/secret-type-tile";
 import { SecretVaultTile } from "@/modules/secrets/components/secret-vault-tile";
 import { SecretsSkeleton } from "@/modules/secrets/components/secrets-skeleton";
 import { vaultParam } from "@/modules/secrets/utils/secret-cache";
+import { shareSettingsQuery } from "@/modules/shares/api/shares.api";
 
 const validateSearch = searchValidator((search: RawSearch) => ({
   vault: searchString(search.vault),
@@ -33,6 +35,8 @@ export const Route = createFileRoute("/_app/secrets/")({
   loader: ({ context: { queryClient }, deps }) => {
     void queryClient.prefetchQuery(secretVaultsQuery);
     void queryClient.prefetchQuery(ownApiKeysQuery());
+    void queryClient.prefetchQuery(shareSettingsQuery);
+    void queryClient.prefetchQuery(protectionQuery);
     void queryClient.prefetchInfiniteQuery(secretsQuery(deps));
   },
   pendingComponent: SecretsSkeleton,

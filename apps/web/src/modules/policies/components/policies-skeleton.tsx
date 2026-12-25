@@ -1,4 +1,4 @@
-import { Robot01Icon } from "@hugeicons/core-free-icons";
+import { Link04Icon, Robot01Icon } from "@hugeicons/core-free-icons";
 import { useSearch } from "@tanstack/react-router";
 import { ButtonBone } from "@/components/ui/display/button-bone";
 import { IconBone } from "@/components/ui/display/icon-bone";
@@ -25,6 +25,14 @@ export function PoliciesSkeleton() {
           color="purple"
           title={t("policies.agents.title")}
           detail={<TextBone>{t("policies.agents.off")}</TextBone>}
+        >
+          <Skeleton className="h-6 w-10 rounded-full" />
+        </SettingsRow>
+        <SettingsRow
+          icon={Link04Icon}
+          color="blue"
+          title={t("shares.settings.title")}
+          detail={<TextBone>{t("shares.settings.on")}</TextBone>}
         >
           <Skeleton className="h-6 w-10 rounded-full" />
         </SettingsRow>

@@ -36,10 +36,14 @@ export const hideValues = () => {
   commit(NOTHING);
 };
 
-const fetchValues = async (id: string, name: string, field?: string) => {
+export const readSecret = (id: string, name: string, field?: string) => {
   const path = `/secrets/${encodeURIComponent(id)}/reveal`;
   nameUnlockSubject(path, name);
-  const revealed = await api.post<RevealedSecretView>(path, field ? { field } : {});
+  return api.post<RevealedSecretView>(path, field ? { field } : {});
+};
+
+const fetchValues = async (id: string, name: string, field?: string) => {
+  const revealed = await readSecret(id, name, field);
   return "value" in revealed
     ? [[field ?? WHOLE_VALUE, revealed.value] as const]
     : revealed.fields.map((entry) => [entry.name, entry.value] as const);

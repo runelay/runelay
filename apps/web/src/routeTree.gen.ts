@@ -19,6 +19,7 @@ import { Route as AppOverviewRouteImport } from './routes/_app/overview'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AppSetupRouteImport } from './routes/_app/setup'
 import { Route as CliAuthorizeRouteImport } from './routes/cli/authorize'
+import { Route as SIdRouteImport } from './routes/s/$id'
 import { Route as SourcesIndexRouteImport } from './routes/sources/index'
 import { Route as SourcesNameRouteImport } from './routes/sources/$name'
 import { Route as AppApprovalsIndexRouteImport } from './routes/_app/approvals/index'
@@ -92,6 +93,11 @@ const AppSetupRoute = AppSetupRouteImport.update({
 const CliAuthorizeRoute = CliAuthorizeRouteImport.update({
   id: '/cli/authorize',
   path: '/cli/authorize',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SIdRoute = SIdRouteImport.update({
+  id: '/s/$id',
+  path: '/s/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SourcesIndexRoute = SourcesIndexRouteImport.update({
@@ -230,6 +236,7 @@ export interface FileRoutesByFullPath {
   '/settings': typeof AppSettingsRouteWithChildren
   '/setup': typeof AppSetupRoute
   '/cli/authorize': typeof CliAuthorizeRoute
+  '/s/$id': typeof SIdRoute
   '/sources/$name': typeof SourcesNameRoute
   '/sources/': typeof SourcesIndexRoute
   '/secrets/requests': typeof AppSecretsRequestsRouteRouteWithChildren
@@ -265,6 +272,7 @@ export interface FileRoutesByTo {
   '/overview': typeof AppOverviewRoute
   '/setup': typeof AppSetupRoute
   '/cli/authorize': typeof CliAuthorizeRoute
+  '/s/$id': typeof SIdRoute
   '/sources/$name': typeof SourcesNameRoute
   '/sources': typeof SourcesIndexRoute
   '/approvals/$id': typeof AppApprovalsIdRoute
@@ -302,6 +310,7 @@ export interface FileRoutesById {
   '/_app/settings': typeof AppSettingsRouteWithChildren
   '/_app/setup': typeof AppSetupRoute
   '/cli/authorize': typeof CliAuthorizeRoute
+  '/s/$id': typeof SIdRoute
   '/sources/$name': typeof SourcesNameRoute
   '/sources/': typeof SourcesIndexRoute
   '/_app/secrets/requests': typeof AppSecretsRequestsRouteRouteWithChildren
@@ -340,6 +349,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/setup'
     | '/cli/authorize'
+    | '/s/$id'
     | '/sources/$name'
     | '/sources/'
     | '/secrets/requests'
@@ -375,6 +385,7 @@ export interface FileRouteTypes {
     | '/overview'
     | '/setup'
     | '/cli/authorize'
+    | '/s/$id'
     | '/sources/$name'
     | '/sources'
     | '/approvals/$id'
@@ -411,6 +422,7 @@ export interface FileRouteTypes {
     | '/_app/settings'
     | '/_app/setup'
     | '/cli/authorize'
+    | '/s/$id'
     | '/sources/$name'
     | '/sources/'
     | '/_app/secrets/requests'
@@ -444,6 +456,7 @@ export interface RootRouteChildren {
   InviteRoute: typeof InviteRoute
   LoginRoute: typeof LoginRoute
   CliAuthorizeRoute: typeof CliAuthorizeRoute
+  SIdRoute: typeof SIdRoute
   SourcesNameRoute: typeof SourcesNameRoute
   SourcesIndexRoute: typeof SourcesIndexRoute
 }
@@ -518,6 +531,13 @@ declare module '@tanstack/react-router' {
       path: '/cli/authorize'
       fullPath: '/cli/authorize'
       preLoaderRoute: typeof CliAuthorizeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/s/$id': {
+      id: '/s/$id'
+      path: '/s/$id'
+      fullPath: '/s/$id'
+      preLoaderRoute: typeof SIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sources/': {
@@ -790,6 +810,7 @@ const rootRouteChildren: RootRouteChildren = {
   InviteRoute: InviteRoute,
   LoginRoute: LoginRoute,
   CliAuthorizeRoute: CliAuthorizeRoute,
+  SIdRoute: SIdRoute,
   SourcesNameRoute: SourcesNameRoute,
   SourcesIndexRoute: SourcesIndexRoute,
 }
