@@ -42,7 +42,8 @@ const dissolve = (node: HTMLElement, parent: HTMLElement, clocks: Array<Animatio
   };
 };
 
-export const trackSkeleton = (node: HTMLElement) => {
+export const trackSkeleton = (node: HTMLElement | null) => {
+  if (!node) return;
   onScreen += 1;
   return () => {
     onScreen -= 1;
