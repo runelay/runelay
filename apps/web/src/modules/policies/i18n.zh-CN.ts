@@ -3,10 +3,24 @@ import type { policiesMessages as ptBR } from "./i18n.pt-BR";
 
 export const policiesMessages: MessagesShape<typeof ptBR> = {
   title: "策略",
-  description: "在智能体每次调用连接器之前检查的规则。由第一条匹配的已启用规则决定：允许、阻止或请人审批。",
+  tabs: {
+    label: "查看规则或请求",
+    rules: "规则",
+    requests: "请求",
+  },
+  description: "选择哪些放行、哪些等你确认、哪些阻止。",
+  order: "按此顺序检查",
+  options: "{name} 的选项",
+  emptyTitle: "还没有规则",
   newPolicy: "新建策略",
-  empty: "暂无策略。所有调用照常通过。",
+  empty: "没有规则时，所有调用直接放行。",
   readOnly: "只有有权管理策略的成员才能更改这些规则。",
+  agents: {
+    title: "智能体可以更改策略并处理审批",
+    off: "仅限成员操作。",
+    on: "按密钥所有者的权限执行。",
+    readOnly: "只有可以管理策略的人才能更改此项。",
+  },
   actions: {
     allow: "允许",
     deny: "阻止",

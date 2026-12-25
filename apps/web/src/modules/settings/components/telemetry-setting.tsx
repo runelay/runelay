@@ -1,3 +1,4 @@
+import { AnalyticsUpIcon } from "@hugeicons/core-free-icons";
 import { useQuery } from "@tanstack/react-query";
 import { Switch } from "@/components/ui/form/switch";
 import { useT } from "@/lib/i18n";
@@ -19,7 +20,12 @@ export function TelemetrySetting() {
     : t("settings.server.telemetryAdminOnly");
 
   return (
-    <SettingsRow label={t("settings.server.telemetry")} description={t("settings.server.telemetryDescription")}>
+    <SettingsRow
+      icon={AnalyticsUpIcon}
+      color="orange"
+      title={t("settings.server.telemetry")}
+      detail={t("settings.server.telemetryDescription")}
+    >
       <Switch
         checked={telemetry.enabled}
         disabled={!telemetry.canManage}

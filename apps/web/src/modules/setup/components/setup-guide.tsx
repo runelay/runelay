@@ -1,8 +1,9 @@
-import { Login01Icon, Store01Icon } from "@hugeicons/core-free-icons";
+import { Login01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
+import { PanelCatalogIcon } from "@/components/layout/panel-icons";
 import { buttonVariants } from "@/components/ui/action/button";
 import { CommandBlock } from "@/components/ui/display/command-block";
 import { useT } from "@/lib/i18n";
@@ -85,7 +86,7 @@ function BrowserSetupGuide() {
             search={{ tab: "catalog" }}
             className={buttonVariants({ variant: reloginCount > 0 ? "glass" : "default", size: "sm" })}
           >
-            <HugeiconsIcon icon={Store01Icon} strokeWidth={1.6} />
+            <HugeiconsIcon icon={PanelCatalogIcon} strokeWidth={1.6} />
             {t("setup.openCatalog")}
           </Link>
         </>

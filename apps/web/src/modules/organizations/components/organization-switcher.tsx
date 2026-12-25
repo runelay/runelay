@@ -56,7 +56,7 @@ export function OrganizationSwitcher({ me }: OrganizationSwitcherProps) {
             <HugeiconsIcon
               icon={UnfoldMoreIcon}
               size={15}
-              strokeWidth={1.6}
+              strokeWidth={2.2}
               className="shrink-0 text-muted-foreground"
             />
           </m.button>

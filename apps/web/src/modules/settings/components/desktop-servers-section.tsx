@@ -1,4 +1,4 @@
-import { Add01Icon, ServerStack01Icon } from "@hugeicons/core-free-icons";
+import { Add01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useQuery } from "@tanstack/react-query";
 import { AnimatePresence, m, useReducedMotion } from "motion/react";
@@ -14,7 +14,7 @@ import { useSwitchServer } from "@/modules/settings/hooks/use-switch-server";
 import type { RunelayDesktopBridge } from "@/types/runelay-desktop";
 import { AddServerForm } from "./add-server-form";
 import { DesktopServerRow } from "./desktop-server-row";
-import { SettingsSection } from "./settings-section";
+import { SettingsGroup } from "./settings-group";
 
 interface DesktopServersSectionProps {
   bridge: RunelayDesktopBridge;
@@ -35,9 +35,9 @@ export function DesktopServersSection({ bridge }: DesktopServersSectionProps) {
     : [];
 
   return (
-    <SettingsSection icon={ServerStack01Icon} title={t("settings.servers.title")}>
+    <SettingsGroup title={t("settings.servers.title")}>
       {data ? (
-        <div className="flex flex-col gap-1">
+        <div className="[&>*+*]:hairline-t">
           <AnimatePresence initial={false}>
             {servers.map((server) => (
               <DesktopServerRow
@@ -54,9 +54,9 @@ export function DesktopServersSection({ bridge }: DesktopServersSectionProps) {
           </AnimatePresence>
         </div>
       ) : error ? (
-        <p className="text-[13px] text-destructive">{t("settings.server.readFailed")}</p>
+        <p className="px-3.5 py-4 text-[13px] text-destructive">{t("settings.server.readFailed")}</p>
       ) : (
-        <Skeleton className="h-12 w-full" />
+        <Skeleton className="h-14 rounded-none" />
       )}
       <AnimatePresence initial={false} mode="wait">
         {adding ? (
@@ -66,7 +66,7 @@ export function DesktopServersSection({ bridge }: DesktopServersSectionProps) {
             animate={{ height: "auto", opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={transition}
-            className="overflow-hidden"
+            className="overflow-hidden px-3.5"
           >
             <AddServerForm bridge={bridge} onDone={() => setAdding(false)} />
           </m.div>
@@ -77,15 +77,15 @@ export function DesktopServersSection({ bridge }: DesktopServersSectionProps) {
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.96 }}
             transition={transition}
-            className="flex"
+            className="flex p-1.5"
           >
-            <Button variant="ghost" size="sm" onClick={() => setAdding(true)}>
+            <Button variant="ghost" size="sm" className="h-11 sm:h-8" onClick={() => setAdding(true)}>
               <HugeiconsIcon icon={Add01Icon} size={16} strokeWidth={1.6} />
               {t("settings.servers.addServer")}
             </Button>
           </m.div>
         )}
       </AnimatePresence>
-    </SettingsSection>
+    </SettingsGroup>
   );
 }

@@ -1,59 +1,63 @@
-import {
-  Download04Icon,
-  GithubIcon,
-  InformationCircleIcon,
-  SecurityCheckIcon,
-  StarIcon,
-} from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { ComputerIcon, GithubIcon, SecurityCheckIcon } from "@hugeicons/core-free-icons";
 import { useQuery } from "@tanstack/react-query";
+import { LogoMark } from "@/components/brand/logo-mark";
 import { Skeleton } from "@/components/ui/display/skeleton";
 import { useT } from "@/lib/i18n";
 import { REPOSITORY_URL } from "@/modules/settings/constants/settings.constants";
 import { DESKTOP_DOWNLOAD_URL, versionQuery } from "@/modules/system/api/system.api";
 import { ExternalLinkButton } from "./external-link-button";
+import { SettingsGroup } from "./settings-group";
 import { SettingsRow } from "./settings-row";
-import { SettingsSection } from "./settings-section";
 
 export function AboutSection() {
   const { data: version } = useQuery(versionQuery);
   const t = useT();
 
   return (
-    <SettingsSection icon={InformationCircleIcon} title={t("settings.about.title")}>
-      <SettingsRow label={t("settings.about.version")}>
-        {version ? (
-          <span className="text-[13px] text-muted-foreground tabular-nums">runelay v{version.current}</span>
-        ) : (
-          <Skeleton className="h-4 w-24" />
+    <>
+      <SettingsGroup title={t("settings.about.version")}>
+        <SettingsRow
+          leading={
+            <span className="flex size-13 shrink-0 items-center justify-center rounded-xl bg-app-icon shadow-sm">
+              <LogoMark className="size-7" />
+            </span>
+          }
+          title="runelay"
+          detail={
+            version ? <span className="tabular-nums">v{version.current}</span> : <Skeleton className="mt-1 h-3 w-14" />
+          }
+        />
+      </SettingsGroup>
+      <SettingsGroup title={t("settings.about.links")}>
+        {!window.runelayDesktop && (
+          <SettingsRow
+            icon={ComputerIcon}
+            color="blue"
+            title={t("settings.about.desktopApp")}
+            detail={t("settings.about.desktopDescription")}
+          >
+            <ExternalLinkButton href={DESKTOP_DOWNLOAD_URL}>{t("settings.about.download")}</ExternalLinkButton>
+          </SettingsRow>
         )}
-      </SettingsRow>
-      {!window.runelayDesktop && (
-        <SettingsRow label={t("settings.about.desktopApp")} description={t("settings.about.desktopDescription")}>
-          <ExternalLinkButton href={DESKTOP_DOWNLOAD_URL}>
-            <HugeiconsIcon icon={Download04Icon} size={15} strokeWidth={1.7} />
-            {t("settings.about.download")}
+        <SettingsRow
+          icon={GithubIcon}
+          color="gray"
+          title={t("settings.about.openSource")}
+          detail={t("settings.about.starDescription")}
+        >
+          <ExternalLinkButton href={REPOSITORY_URL}>{t("settings.about.star")}</ExternalLinkButton>
+        </SettingsRow>
+        <SettingsRow
+          icon={SecurityCheckIcon}
+          color="green"
+          title={t("settings.about.privacy")}
+          detail={t("settings.about.privacyDescription")}
+        >
+          <ExternalLinkButton href={t("settings.about.privacyUrl")}>
+            {t("settings.about.privacyLink")}
           </ExternalLinkButton>
         </SettingsRow>
-      )}
-      <SettingsRow label={t("settings.about.openSource")} description={t("settings.about.starDescription")}>
-        <ExternalLinkButton href={REPOSITORY_URL}>
-          <HugeiconsIcon icon={GithubIcon} size={15} strokeWidth={1.7} />
-          <HugeiconsIcon
-            icon={StarIcon}
-            size={14}
-            strokeWidth={1.8}
-            className="text-chart-1 transition-transform duration-200 group-hover:rotate-[72deg] group-hover:scale-110"
-          />
-          {t("settings.about.star")}
-        </ExternalLinkButton>
-      </SettingsRow>
-      <SettingsRow label={t("settings.about.privacy")} description={t("settings.about.privacyDescription")}>
-        <ExternalLinkButton href={t("settings.about.privacyUrl")}>
-          <HugeiconsIcon icon={SecurityCheckIcon} size={15} strokeWidth={1.7} />
-          {t("settings.about.privacyLink")}
-        </ExternalLinkButton>
-      </SettingsRow>
-    </SettingsSection>
+      </SettingsGroup>
+    </>
   );
 }

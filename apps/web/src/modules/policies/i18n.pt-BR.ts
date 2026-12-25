@@ -1,10 +1,23 @@
 export const policiesMessages = {
   title: "Políticas",
-  description:
-    "Regras checadas antes de toda chamada de conector feita por um agente. A primeira regra ligada que casar decide: liberar, bloquear ou pedir aprovação de uma pessoa.",
+  tabs: {
+    label: "Ver regras ou pedidos",
+    rules: "Regras",
+    requests: "Pedidos",
+  },
+  description: "Escolha o que passa, o que espera você e o que é bloqueado.",
+  order: "Ordem em que são checadas",
+  options: "Opções de {name}",
+  emptyTitle: "Nenhuma regra ainda",
   newPolicy: "Nova política",
-  empty: "Nenhuma política. Toda chamada passa como hoje.",
+  empty: "Sem regras, toda chamada passa direto.",
   readOnly: "Só quem tem permissão para gerenciar políticas muda estas regras.",
+  agents: {
+    title: "Agentes podem mudar políticas e decidir aprovações",
+    off: "Só pessoas fazem isso.",
+    on: "Valem as permissões do dono da chave.",
+    readOnly: "Só quem gerencia políticas pode mudar isto.",
+  },
   actions: {
     allow: "Liberar",
     deny: "Bloquear",

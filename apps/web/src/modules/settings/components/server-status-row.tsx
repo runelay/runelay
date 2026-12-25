@@ -1,3 +1,4 @@
+import { Pulse01Icon } from "@hugeicons/core-free-icons";
 import { useQuery } from "@tanstack/react-query";
 import { Skeleton } from "@/components/ui/display/skeleton";
 import { useT } from "@/lib/i18n";
@@ -18,7 +19,12 @@ export function ServerStatusRow() {
       : undefined;
 
   return (
-    <SettingsRow label={t("settings.server.status")} description={description}>
+    <SettingsRow
+      icon={Pulse01Icon}
+      color={isError && !version ? "red" : "green"}
+      title={t("settings.server.status")}
+      detail={description}
+    >
       {version || isError ? (
         <span className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
           <span aria-hidden className={cn("size-2 rounded-full", version ? "bg-success" : "bg-destructive")} />

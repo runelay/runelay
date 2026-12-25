@@ -2,6 +2,7 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 import { meQuery } from "@/modules/auth/api/session.api";
 import { CliAuthorizeError } from "@/modules/cli/components/cli-authorize-error";
 import { CliAuthorizeFlow } from "@/modules/cli/components/cli-authorize-flow";
+import { ProtectionDialogs } from "@/modules/protection/components/protection-dialogs";
 
 export const Route = createFileRoute("/cli/authorize")({
   beforeLoad: async ({ context, location }) => {
@@ -18,6 +19,7 @@ function CliAuthorizePage() {
       <div className="flex w-full max-w-sm flex-col">
         <CliAuthorizeFlow />
       </div>
+      <ProtectionDialogs />
     </main>
   );
 }

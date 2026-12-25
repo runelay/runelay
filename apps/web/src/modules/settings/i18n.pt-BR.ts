@@ -1,4 +1,5 @@
 export const settingsMessages = {
+  save: "Salvar",
   pages: {
     server: {
       title: "Servidor",
@@ -14,7 +15,7 @@ export const settingsMessages = {
     },
     preferences: {
       title: "Preferências",
-      description: "Valem só para este aparelho.",
+      description: "Tema, idioma, sons e o que os agentes salvam.",
     },
     about: {
       title: "Sobre",
@@ -22,7 +23,7 @@ export const settingsMessages = {
     },
   },
   about: {
-    title: "Sobre",
+    links: "Links",
     version: "Versão",
     desktopApp: "App desktop",
     desktopDescription: "Baixe o runelay para Mac, Windows e Linux.",
@@ -36,7 +37,16 @@ export const settingsMessages = {
     privacyUrl: "https://runelay.com/pt-br/privacy/",
   },
   preferences: {
-    title: "Preferências",
+    agents: "Agentes",
+    agentItems: {
+      title: "O que os agentes salvam",
+      private: "Só para mim",
+      shared: "Para o time",
+      privateDescription: "Novos itens ficam privados.",
+      sharedDescription: "Novos itens aparecem para o time.",
+    },
+    languageAndSound: "Idioma e sons",
+    languageDescription: "Idioma do painel.",
     sounds: "Sons",
     soundsDescription: "Pequenos sons ao clicar e ao receber avisos.",
     soundsOff: "Desligar sons",
@@ -55,13 +65,13 @@ export const settingsMessages = {
     },
   },
   profile: {
-    title: "Perfil",
+    photo: "Foto",
+    photoTitle: "Foto de perfil",
+    imageHint: "JPG, PNG, WebP ou GIF, até 5 MB.",
+    account: "Dados",
     email: "E-mail",
     name: "Nome",
     nameSaved: "Nome salvo.",
-    saveName: "Salvar nome",
-    cancel: "Cancelar",
-    editName: "Alterar nome",
     invalidImageType: "Escolha uma imagem JPG, PNG, WebP ou GIF.",
     imageTooLarge: "A imagem passa de 5 MB.",
     unreadableImage: "Não foi possível ler essa imagem.",
@@ -90,7 +100,7 @@ export const settingsMessages = {
     urlPlaceholder: "https://runelay.exemplo.com",
     telemetry: "Enviar estatísticas anônimas de uso",
     telemetryDescription:
-      "Uma vez por dia: versão do runelay, tipo de instalação (Docker, desktop ou Bun), sistema operacional e CPU, e um id anônimo da instância. O runelay cloud deduz país e cidade aproximados pela requisição.",
+      "Uma vez por dia: versão, tipo de instalação, sistema, CPU e um id anônimo. País e cidade são aproximados pela conexão.",
     telemetryOn: "Enviar estatísticas anônimas de uso",
     telemetryOff: "Parar de enviar estatísticas anônimas de uso",
     telemetryForcedOff: "Desligado por RUNELAY_TELEMETRY ou DO_NOT_TRACK neste servidor.",
@@ -137,6 +147,7 @@ export const settingsMessages = {
   },
   agents: {
     title: "Agentes",
+    connect: "Conectar um agente",
     hint: "Use esse endereço em cada agente.",
     setup: "Configurar agentes",
   },

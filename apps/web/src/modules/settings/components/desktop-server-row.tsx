@@ -1,15 +1,16 @@
-import { ComputerIcon, Delete02Icon, ServerStack01Icon } from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { ComputerIcon, Delete02Icon } from "@hugeicons/core-free-icons";
 import { m, useReducedMotion } from "motion/react";
 import { useState } from "react";
-import { Button } from "@/components/ui/action/button";
+import { PanelServerIcon } from "@/components/layout/panel-icons";
 import { IconAction } from "@/components/ui/action/icon-action";
+import { GlassTile } from "@/components/ui/display/glass-tile";
 import { UI_REDUCED_MOTION, UI_SPRING } from "@/components/ui/display/spring";
 import { ConfirmPopover } from "@/components/ui/overlay/confirm-popover";
 import { useT } from "@/lib/i18n";
 import { SERVER_NAME_MAX_LENGTH } from "@/modules/settings/constants/settings.constants";
 import type { DesktopServer } from "@/types/runelay-desktop";
 import { InlineEditText } from "./inline-edit-text";
+import { SettingsAction } from "./settings-action";
 
 interface DesktopServerRowProps {
   server: DesktopServer;
@@ -47,11 +48,9 @@ export function DesktopServerRow({
       animate={{ opacity: 1, y: 0 }}
       exit={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.98 }}
       transition={reducedMotion ? UI_REDUCED_MOTION : UI_SPRING}
-      className="flex min-h-12 items-center gap-3"
+      className="flex min-h-14 items-center gap-3 px-3.5 py-1.5"
     >
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted/70 text-muted-foreground">
-        <HugeiconsIcon icon={local ? ComputerIcon : ServerStack01Icon} size={16} strokeWidth={1.6} />
-      </span>
+      <GlassTile icon={local ? ComputerIcon : PanelServerIcon} color={active ? "blue" : "gray"} size="md" />
       <div className="flex min-w-0 flex-1 flex-col">
         {local ? (
           <span className="flex h-8 items-center truncate text-[13px] font-medium">{server.name}</span>
@@ -73,20 +72,18 @@ export function DesktopServerRow({
       </div>
       <div className="flex shrink-0 items-center gap-1">
         {active ? (
-          <span className="rounded-full bg-success/12 px-2 py-0.5 text-[11px] font-medium text-success">
+          <span className="rounded-md bg-success/15 px-1.5 text-[11px] leading-[18px] font-medium text-success">
             {t("settings.servers.active")}
           </span>
         ) : (
-          <Button
-            variant="glass"
-            size="sm"
+          <SettingsAction
             loading={restarting}
             loadingText={t("settings.servers.restarting")}
             disabled={switchDisabled}
             onClick={onSwitch}
           >
             {t("settings.servers.use")}
-          </Button>
+          </SettingsAction>
         )}
         {!local && !active && (
           <ConfirmPopover

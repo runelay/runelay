@@ -1,44 +1,97 @@
-import { Building03Icon, Delete02Icon } from "@hugeicons/core-free-icons";
+import { Delete02Icon, HashtagIcon } from "@hugeicons/core-free-icons";
+import { updateOrganizationSchema } from "@runelay/shared";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { Button } from "@/components/ui/action/button";
-import { useT } from "@/lib/i18n";
+import { PanelOrganizationIcon } from "@/components/layout/panel-icons";
+import { translate, useT } from "@/lib/i18n";
+import { toast } from "@/lib/toast";
 import { meQuery } from "@/modules/auth/api/session.api";
+import { useUpdateOrganization } from "@/modules/organizations/hooks/use-update-organization";
+import { SettingsAction } from "@/modules/settings/components/settings-action";
+import { SettingsGroup } from "@/modules/settings/components/settings-group";
+import { SettingsImageRow } from "@/modules/settings/components/settings-image-row";
 import { SettingsRow } from "@/modules/settings/components/settings-row";
-import { SettingsSection } from "@/modules/settings/components/settings-section";
+import { SettingsTextRow } from "@/modules/settings/components/settings-text-row";
 import { useCan } from "@/modules/teams/hooks/use-can";
 import { DeleteOrganizationDialog } from "./delete-organization-dialog";
-import { OrganizationLogoField } from "./organization-logo-field";
-import { OrganizationNameField } from "./organization-name-field";
+import { OrganizationTile } from "./organization-tile";
+
+const normalizeName = (draft: string) => updateOrganizationSchema.safeParse({ name: draft }).data?.name ?? null;
 
 export function OrganizationSettingsSection() {
-  const { data: me } = useSuspenseQuery(meQuery);
   const t = useT();
+  const {
+    data: { organization, organizations },
+  } = useSuspenseQuery(meQuery);
+  const update = useUpdateOrganization(organization.id);
   const [deleting, setDeleting] = useState(false);
-  const organization = me.organization;
   const editable = useCan("organization.settings");
-  const onlyOne = me.organizations.length < 2;
+  const onlyOne = organizations.length < 2;
 
   return (
     <>
-      <SettingsSection icon={Building03Icon} title={t("organizations.settings.title")}>
-        <OrganizationLogoField organization={organization} editable={editable} />
-        <OrganizationNameField organization={organization} editable={editable} />
-        <SettingsRow label={t("organizations.settings.slug")} description={organization.slug} />
-      </SettingsSection>
+      <SettingsGroup title={t("organizations.settings.logo")}>
+        <SettingsImageRow
+          leading={
+            <OrganizationTile
+              name={organization.name}
+              seed={organization.id}
+              logo={organization.logo}
+              className="size-13 rounded-xl text-lg"
+            />
+          }
+          title={t("organizations.settings.logoTitle")}
+          pickLabel={t(organization.logo ? "organizations.settings.changeLogo" : "organizations.settings.uploadLogo")}
+          removeTitle={t("organizations.settings.removeLogoTitle")}
+          removeDescription={t("organizations.settings.removeLogoDescription")}
+          present={Boolean(organization.logo)}
+          busy={update.isPending}
+          editable={editable}
+          onPick={(logo) =>
+            update.mutate({ logo }, { onSuccess: () => toast(translate("organizations.settings.logoUpdated")) })
+          }
+          onRemove={() =>
+            update.mutate({ logo: null }, { onSuccess: () => toast(translate("organizations.settings.logoRemoved")) })
+          }
+        />
+      </SettingsGroup>
+      <SettingsGroup title={t("organizations.settings.identity")}>
+        <SettingsTextRow
+          key={organization.id}
+          icon={PanelOrganizationIcon}
+          color="blue"
+          label={t("organizations.settings.name")}
+          value={organization.name}
+          editable={editable}
+          normalize={normalizeName}
+          onSave={(name) =>
+            update.mutate({ name }, { onSuccess: () => toast(translate("organizations.settings.nameSaved")) })
+          }
+        />
+        <SettingsRow
+          icon={HashtagIcon}
+          color="gray"
+          title={t("organizations.settings.slug")}
+          detail={organization.slug}
+        />
+      </SettingsGroup>
       {organization.role === "owner" && (
-        <SettingsSection icon={Delete02Icon} title={t("organizations.settings.dangerTitle")}>
+        <SettingsGroup title={t("organizations.settings.dangerTitle")}>
           <SettingsRow
-            label={t("organizations.settings.deleteLabel")}
-            description={
-              onlyOne ? t("organizations.settings.deleteOnlyOne") : t("organizations.settings.deleteDescription")
-            }
+            icon={Delete02Icon}
+            color="red"
+            title={t("organizations.settings.deleteLabel")}
+            detail={t(onlyOne ? "organizations.settings.deleteOnlyOne" : "organizations.settings.deleteDescription")}
           >
-            <Button variant="destructive" size="sm" disabled={onlyOne} onClick={() => setDeleting(true)}>
+            <SettingsAction
+              disabled={onlyOne}
+              onClick={() => setDeleting(true)}
+              className="text-destructive not-disabled:hover:bg-destructive/10 not-disabled:hover:text-destructive"
+            >
               {t("organizations.settings.deleteSubmit")}
-            </Button>
+            </SettingsAction>
           </SettingsRow>
-        </SettingsSection>
+        </SettingsGroup>
       )}
       <DeleteOrganizationDialog organization={organization} open={deleting} onOpenChange={setDeleting} />
     </>

@@ -1,29 +1,31 @@
 import type { ApprovalView } from "@runelay/shared";
 import { Link } from "@tanstack/react-router";
+import { VisibleText } from "@/components/ui/display/visible-text";
 import { formatRelative } from "@/lib/format";
 import { useT } from "@/lib/i18n";
+import { revealHidden } from "@/lib/visible-text";
 import { argsPreview, personLabel } from "./approval-person";
 import { ApprovalStatusBadge } from "./approval-status-badge";
 
 export function ApprovalRow({ approval }: { approval: ApprovalView }) {
   const t = useT();
   const keyLabel = approval.apiKeyName
-    ? t("approvals.viaNamedKey", { key: approval.apiKeyName })
+    ? t("approvals.viaNamedKey", { key: revealHidden(approval.apiKeyName) })
     : t("approvals.viaKey");
 
   return (
     <Link
       to="/approvals/$id"
       params={{ id: approval.id }}
-      className="flex items-center gap-3 rounded-xl bg-card p-4 shadow-xs outline-none transition-[background-color,scale] duration-200 hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring/30 active:scale-[0.99]"
+      className="flex items-center gap-3 rounded-xl bg-muted/60 p-4 outline-none transition-[background-color,scale] duration-200 hover:bg-muted dark:bg-card dark:hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring/30 active:scale-[0.99]"
     >
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex min-w-0 items-baseline gap-2">
           <code className="truncate font-mono text-sm font-semibold">
-            {approval.source}.{approval.tool}
+            <VisibleText text={`${approval.source}.${approval.tool}`} />
           </code>
           <span className="min-w-0 truncate text-xs text-muted-foreground">
-            {approval.policyName ?? t("approvals.detail.deletedPolicy")}
+            <VisibleText text={approval.policyName ?? t("approvals.detail.deletedPolicy")} />
           </span>
         </div>
         <code className="truncate font-mono text-xs text-muted-foreground">{argsPreview(approval.args)}</code>

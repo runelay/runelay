@@ -1,17 +1,30 @@
-import { ArrowDown01Icon, ArrowUp01Icon, Delete02Icon, PencilEdit02Icon } from "@hugeicons/core-free-icons";
-import { POLICY_WILDCARD, type PolicyAction, type PolicyView } from "@runelay/shared";
-import { useState } from "react";
+import {
+  ArrowDown01Icon,
+  ArrowUp01Icon,
+  CancelCircleIcon,
+  CheckmarkCircle02Icon,
+  Delete02Icon,
+  MoreHorizontalIcon,
+  PencilEdit02Icon,
+  UserCheck01Icon,
+} from "@hugeicons/core-free-icons";
+import type { IconSvgElement } from "@hugeicons/react";
+import { type MemoryFolderColor, POLICY_WILDCARD, type PolicyAction, type PolicyView } from "@runelay/shared";
+import { useRef, useState } from "react";
 import { IconAction } from "@/components/ui/action/icon-action";
 import { Switch } from "@/components/ui/form/switch";
 import { ConfirmPopover } from "@/components/ui/overlay/confirm-popover";
+import { DropdownMenu } from "@/components/ui/overlay/dropdown-menu";
+import { DropdownMenuItem } from "@/components/ui/overlay/dropdown-menu-item";
 import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { SettingsRow } from "@/modules/settings/components/settings-row";
 import { PolicyDialog } from "./policy-dialog";
 
-const ACTION_TONES: Record<PolicyAction, string> = {
-  allow: "bg-success/10 text-success",
-  deny: "bg-destructive/10 text-destructive",
-  approve: "bg-warning/10 text-warning",
+const ACTION_TILE: Record<PolicyAction, { icon: IconSvgElement; color: MemoryFolderColor }> = {
+  allow: { icon: CheckmarkCircle02Icon, color: "green" },
+  deny: { icon: CancelCircleIcon, color: "red" },
+  approve: { icon: UserCheck01Icon, color: "yellow" },
 };
 
 interface PolicyRowProps {
@@ -26,6 +39,9 @@ interface PolicyRowProps {
 
 export function PolicyRow({ policy, editable, first, last, onToggle, onMove, onDelete }: PolicyRowProps) {
   const t = useT();
+  const anchor = useRef<HTMLDivElement>(null);
+  const afterMenu = useRef<(() => void) | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [editing, setEditing] = useState(false);
   const anySource = policy.source === POLICY_WILDCARD;
@@ -35,51 +51,92 @@ export function PolicyRow({ policy, editable, first, last, onToggle, onMove, onD
   const target = anySource || anyTool ? `${source} · ${tool}` : `${source}.${tool}`;
   const count = policy.conditions.length;
 
+  const move = (event: Event, offset: -1 | 1) => {
+    event.preventDefault();
+    onMove(offset);
+  };
+
+  const openNext = (event: Event) => {
+    if (!afterMenu.current) return;
+    event.preventDefault();
+    afterMenu.current();
+    afterMenu.current = null;
+  };
+
   return (
-    <div
-      className={cn(
-        "flex items-center gap-3 rounded-xl bg-card p-4 shadow-xs transition-opacity duration-200",
-        !policy.enabled && "opacity-60",
-      )}
-    >
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <div className="flex min-w-0 items-center gap-2">
-          <span className="truncate text-sm font-semibold">{policy.name}</span>
-          <span
-            className={cn("shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium", ACTION_TONES[policy.action])}
+    <div ref={anchor} className={cn("transition-opacity duration-200", !policy.enabled && "opacity-60")}>
+      <SettingsRow
+        {...ACTION_TILE[policy.action]}
+        title={policy.name}
+        detail={[
+          t(`policies.actions.${policy.action}`),
+          target,
+          count > 0 && t.plural("policies.conditionCount", count),
+          !policy.enabled && t("policies.disabled"),
+        ]
+          .filter(Boolean)
+          .join(" · ")}
+      >
+        {editable && (
+          <DropdownMenu
+            open={menuOpen}
+            onOpenChange={setMenuOpen}
+            onCloseAutoFocus={openNext}
+            className="w-44"
+            trigger={
+              <IconAction
+                icon={MoreHorizontalIcon}
+                label={t("policies.options", { name: policy.name })}
+                className="size-11 sm:size-8"
+              />
+            }
           >
-            {t(`policies.actions.${policy.action}`)}
-          </span>
-        </div>
-        <span className="truncate text-xs text-muted-foreground">
-          <code className="font-mono">{target}</code>
-          {count > 0 && ` · ${t.plural("policies.conditionCount", count)}`}
-          {!policy.enabled && ` · ${t("policies.disabled")}`}
-        </span>
-      </div>
+            <DropdownMenuItem
+              icon={PencilEdit02Icon}
+              onSelect={() => {
+                afterMenu.current = () => setEditing(true);
+              }}
+            >
+              {t("policies.edit")}
+            </DropdownMenuItem>
+            <DropdownMenuItem icon={ArrowUp01Icon} disabled={first} onSelect={(event) => move(event, -1)}>
+              {t("policies.moveUp")}
+            </DropdownMenuItem>
+            <DropdownMenuItem icon={ArrowDown01Icon} disabled={last} onSelect={(event) => move(event, 1)}>
+              {t("policies.moveDown")}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              icon={Delete02Icon}
+              destructive
+              onSelect={() => {
+                afterMenu.current = () => setConfirming(true);
+              }}
+            >
+              {t("policies.delete")}
+            </DropdownMenuItem>
+          </DropdownMenu>
+        )}
+        <Switch
+          checked={policy.enabled}
+          onCheckedChange={onToggle}
+          disabled={!editable}
+          label={t("policies.toggle", { name: policy.name })}
+        />
+      </SettingsRow>
       {editable && (
         <>
-          <IconAction icon={ArrowUp01Icon} label={t("policies.moveUp")} disabled={first} onClick={() => onMove(-1)} />
-          <IconAction icon={ArrowDown01Icon} label={t("policies.moveDown")} disabled={last} onClick={() => onMove(1)} />
-          <IconAction icon={PencilEdit02Icon} label={t("policies.edit")} onClick={() => setEditing(true)} />
           <ConfirmPopover
             open={confirming}
             onOpenChange={setConfirming}
-            trigger={<IconAction icon={Delete02Icon} label={t("policies.delete")} tone="destructive" />}
+            anchorRef={anchor}
             title={t("policies.deleteTitle", { name: policy.name })}
             description={t("policies.deleteDescription")}
             confirmLabel={t("policies.delete")}
             onConfirm={onDelete}
           />
+          <PolicyDialog open={editing} onOpenChange={setEditing} policy={policy} />
         </>
       )}
-      <Switch
-        checked={policy.enabled}
-        onCheckedChange={onToggle}
-        disabled={!editable}
-        label={t("policies.toggle", { name: policy.name })}
-      />
-      {editable && <PolicyDialog open={editing} onOpenChange={setEditing} policy={policy} />}
     </div>
   );
 }

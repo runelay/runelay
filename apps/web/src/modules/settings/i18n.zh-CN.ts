@@ -2,6 +2,7 @@ import type { MessagesShape } from "@/lib/i18n/define-messages";
 import type { settingsMessages as ptBR } from "./i18n.pt-BR";
 
 export const settingsMessages: MessagesShape<typeof ptBR> = {
+  save: "保存",
   pages: {
     server: {
       title: "服务器",
@@ -17,7 +18,7 @@ export const settingsMessages: MessagesShape<typeof ptBR> = {
     },
     preferences: {
       title: "偏好设置",
-      description: "仅对此设备生效。",
+      description: "主题、语言、声音，以及智能体保存的内容。",
     },
     about: {
       title: "关于",
@@ -25,7 +26,7 @@ export const settingsMessages: MessagesShape<typeof ptBR> = {
     },
   },
   about: {
-    title: "关于",
+    links: "链接",
     version: "版本",
     desktopApp: "桌面应用",
     desktopDescription: "获取适用于 Mac、Windows 和 Linux 的 runelay。",
@@ -39,7 +40,16 @@ export const settingsMessages: MessagesShape<typeof ptBR> = {
     privacyUrl: "https://runelay.com/privacy/",
   },
   preferences: {
-    title: "偏好设置",
+    agents: "智能体",
+    agentItems: {
+      title: "智能体保存的内容",
+      private: "仅自己可见",
+      shared: "团队可见",
+      privateDescription: "新内容保持私有。",
+      sharedDescription: "新内容对团队可见。",
+    },
+    languageAndSound: "语言和声音",
+    languageDescription: "控制台的语言。",
     sounds: "声音",
     soundsDescription: "点击和通知时播放轻柔的提示音。",
     soundsOff: "关闭声音",
@@ -58,13 +68,13 @@ export const settingsMessages: MessagesShape<typeof ptBR> = {
     },
   },
   profile: {
-    title: "个人资料",
+    photo: "照片",
+    photoTitle: "个人照片",
+    imageHint: "JPG、PNG、WebP 或 GIF，最大 5 MB。",
+    account: "资料",
     email: "邮箱",
     name: "姓名",
     nameSaved: "姓名已保存。",
-    saveName: "保存姓名",
-    cancel: "取消",
-    editName: "编辑姓名",
     invalidImageType: "请选择 JPG、PNG、WebP 或 GIF 图片。",
     imageTooLarge: "图片超过 5 MB。",
     unreadableImage: "无法读取该图片。",
@@ -92,8 +102,7 @@ export const settingsMessages: MessagesShape<typeof ptBR> = {
     serverAddress: "服务器地址",
     urlPlaceholder: "https://runelay.example.com",
     telemetry: "发送匿名使用统计",
-    telemetryDescription:
-      "每天一次：runelay 版本、安装类型（Docker、桌面版或 Bun）、操作系统和 CPU，以及一个匿名实例 ID。runelay cloud 会根据请求推断大致的国家和城市。",
+    telemetryDescription: "每天一次：版本、安装类型、系统、CPU 和匿名 ID。国家和城市根据连接估算。",
     telemetryOn: "发送匿名使用统计",
     telemetryOff: "停止发送匿名使用统计",
     telemetryForcedOff: "已被此服务器上的 RUNELAY_TELEMETRY 或 DO_NOT_TRACK 关闭。",
@@ -140,6 +149,7 @@ export const settingsMessages: MessagesShape<typeof ptBR> = {
   },
   agents: {
     title: "智能体",
+    connect: "连接代理",
     hint: "在每个智能体中使用此地址。",
     setup: "设置智能体",
   },
