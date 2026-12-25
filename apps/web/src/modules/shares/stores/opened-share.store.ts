@@ -1,16 +1,17 @@
-import type { SharePayload } from "@runelay/shared";
-import { canShare, openShare, parseShareLink, type ShareKey, shareAccess } from "@runelay/shared/share-crypto";
+import type { ShareKind } from "@runelay/shared";
+import { canShare, parseShareLink, type ShareKey, shareAccess } from "@runelay/shared/share-crypto";
 import { useSyncExternalStore } from "react";
 import { ApiError } from "@/lib/api-client";
 import { requestOpening } from "@/modules/shares/api/open-share.api";
+import { type OpenedItem, openItem } from "@/modules/shares/utils/shared-item";
 
 export type ShareScreen =
-  | { step: "opening" }
+  | { step: "opening"; kind?: ShareKind }
   | { step: "insecure" }
   | { step: "gone" }
-  | { step: "waiting"; expiresAt: string | null; busy: boolean }
+  | { step: "waiting"; kind: ShareKind; expiresAt: string | null; busy: boolean }
   | { step: "failed"; retryAt: number; confirm: boolean; busy: boolean }
-  | { step: "opened"; payload: SharePayload<"secret">; oneTime: boolean; expiresAt: string | null };
+  | { step: "opened"; opened: OpenedItem; oneTime: boolean; expiresAt: string | null };
 
 const OPENING: ShareScreen = { step: "opening" };
 
@@ -33,13 +34,14 @@ const load = async (confirm: boolean) => {
   const attempt = ++run;
   const settle = (next: ShareScreen) => attempt === run && show(next);
   try {
-    const opened = await requestOpening(current.id, await shareAccess(current.key), confirm);
+    const answer = await requestOpening(current.id, await shareAccess(current.key), confirm);
     if (attempt !== run) return;
-    const { kind, oneTime, expiresAt, sealed } = opened;
-    if (!sealed) return settle({ step: "waiting", expiresAt, busy: false });
+    const { kind, oneTime, expiresAt, sealed } = answer;
+    if (!sealed) return settle({ step: "waiting", kind, expiresAt, busy: false });
     if (oneTime) dropFragment();
-    const payload = kind === "secret" ? await openShare(current, kind, sealed) : null;
-    settle(payload ? { step: "opened", payload, oneTime, expiresAt } : { step: "gone" });
+    if (screen.step === "opening") show({ step: "opening", kind });
+    const opened = await openItem(current, kind, sealed);
+    settle(opened ? { step: "opened", opened, oneTime, expiresAt } : { step: "gone" });
   } catch (error) {
     if (error instanceof ApiError && error.code === "SHARE_UNAVAILABLE") return settle({ step: "gone" });
     const wait = error instanceof ApiError ? error.retryAfter : 0;

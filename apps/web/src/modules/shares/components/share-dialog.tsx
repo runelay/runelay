@@ -21,11 +21,23 @@ interface ShareDialogProps {
   target: ShareTarget;
   tile: ReactNode;
   read: () => Promise<SharePayload>;
+  notes?: ReactNode;
+  preparing?: boolean;
+  blocked?: boolean;
 }
 
 const SLIDE = { duration: 0.2, ease: [0.2, 0, 0, 1] } as const;
 
-export function ShareDialog({ open, onOpenChange, target, tile, read }: ShareDialogProps) {
+export function ShareDialog({
+  open,
+  onOpenChange,
+  target,
+  tile,
+  read,
+  notes,
+  preparing = false,
+  blocked = false,
+}: ShareDialogProps) {
   const t = useT();
   const secret = target.kind === "secret";
   const { link, creating, create, reset } = useCreateShare(target, read);
@@ -86,8 +98,10 @@ export function ShareDialog({ open, onOpenChange, target, tile, read }: ShareDia
                   onOneTimeChange={setOneTime}
                   onValidityChange={setValidity}
                 />
+                {notes}
                 <Button
-                  loading={creating}
+                  loading={creating || preparing}
+                  disabled={blocked}
                   onClick={start}
                   className="mt-4.5 h-11 text-sm font-semibold sm:h-10.5"
                 >

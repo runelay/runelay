@@ -1,6 +1,13 @@
 /// <reference types="bun" />
 import { afterAll, beforeEach, expect, test } from "bun:test";
-import { createShareSchema, type SharePayload, type ShareView } from "@runelay/shared";
+import {
+  createShareSchema,
+  importShareSchema,
+  type ShareKind,
+  type SharePayload,
+  type ShareView,
+} from "@runelay/shared";
+import { sealShare, shareLink } from "@runelay/shared/share-crypto";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Window } from "happy-dom";
 import { act } from "react";
@@ -32,6 +39,7 @@ KEYS.forEach((key, index) => {
 
 const { createRoot } = await import("react-dom/client");
 const { useCreateShare } = await import("@/modules/shares/hooks/use-create-share");
+const { useImportLink } = await import("@/modules/shares/hooks/use-import-link");
 const { confirmOpening, useOpenedShare } = await import("@/modules/shares/stores/opened-share.store");
 
 const PAYLOAD: SharePayload<"secret"> = {
@@ -117,7 +125,7 @@ test("a normal link opens at once, without cookies, and the key stays in the pag
   answer = () => ({ kind: "secret", oneTime: false, expiresAt: "2099-01-01T00:00:00Z", sealed });
   const unmount = await mount(<Reader />);
   await reach("opened", "waiting", "gone");
-  expect(screen).toMatchObject({ step: "opened", payload: PAYLOAD });
+  expect(screen).toMatchObject({ step: "opened", opened: { item: { kind: "secret", payload: PAYLOAD } } });
   expect(window.location.hash).toBe(`#${key}`);
   expect(sent).toHaveLength(1);
   expect(sent[0]?.init.credentials).toBe("omit");
@@ -144,7 +152,7 @@ test("a one time link waits for the person, then drops the key from the address"
     confirmOpening();
   });
   await reach("opened");
-  expect(screen).toMatchObject({ step: "opened", payload: PAYLOAD, oneTime: true });
+  expect(screen).toMatchObject({ step: "opened", opened: { item: { payload: PAYLOAD } }, oneTime: true });
   expect(sent).toHaveLength(2);
   expect(window.location.hash).toBe("");
   expect(wire()).not.toContain(key);
@@ -167,4 +175,125 @@ test("a refused, changed or incomplete link ends on the same screen", async () =
     expect(screen).toEqual({ step: "gone" });
     await unmount();
   }
+});
+
+const SKILL: SharePayload<"skill"> = {
+  name: "Publicar notas",
+  description: "Quando publicar",
+  body: "# Passos\nleia",
+  files: [{ path: "scripts/enviar.sh", content: "echo ok\necho \u202Efim" }],
+};
+const MEMORY: SharePayload<"memory"> = { name: "Regra de sexta", description: "", type: "project", body: "corpo" };
+
+let importing: ReturnType<typeof useImportLink>;
+
+const Importer = ({ kind }: { kind: ShareKind }) => {
+  importing = useImportLink(kind);
+  return null;
+};
+
+const settle = async () => {
+  await pause();
+  for (let round = 0; round < 200 && importing.busy; round += 1) await pause();
+};
+
+const remoteLink = async (kind: "memory" | "skill", payload: SharePayload<"memory"> | SharePayload<"skill">) => {
+  const { key, ...sealed } = await sealShare(kind, payload);
+  return { url: shareLink("https://other.example", { id: sealed.id, key }), key, sealed };
+};
+
+const bodies = () => sent.map(({ url, init }) => ({ url, body: JSON.parse(String(init.body)) }));
+
+test("a skill opens with its files and the invisible characters found in them", async () => {
+  const { url, key, sealed } = await remoteLink("skill", SKILL);
+  dom.location.href = "about:blank";
+  dom.location.href = url;
+  answer = () => ({ kind: "skill", oneTime: false, expiresAt: null, sealed });
+  const unmount = await mount(<Reader />);
+  await reach("opened", "gone");
+  expect(screen).toMatchObject({
+    step: "opened",
+    opened: {
+      item: { kind: "skill", payload: SKILL },
+      hidden: [{ source: "scripts/enviar.sh", line: 2, found: ["U+202E"] }],
+    },
+  });
+  expect(wire()).not.toContain(key);
+  await unmount();
+});
+
+test("importing a one time skill asks first, opens once, keeps the key here and saves it turned off", async () => {
+  const { url, key, sealed } = await remoteLink("skill", SKILL);
+  let failures = 1;
+  answer = (path, body) => {
+    if (path.endsWith("/shares/import")) {
+      return { kind: "skill", oneTime: true, expiresAt: null, sealed: body.confirm ? sealed : null };
+    }
+    failures -= 1;
+    return failures < 0 ? { slug: body.slug } : null;
+  };
+  const unmount = await mount(<Importer kind="skill" />);
+  await act(async () => importing.look(`  ${url} `));
+  await settle();
+  expect(importing.screen.step).toBe("confirm");
+  await act(async () => void importing.confirm());
+  await settle();
+  expect(importing.screen).toMatchObject({ step: "preview", oneTime: true, opened: { item: { payload: SKILL } } });
+  expect(bodies().map(({ body }) => body.confirm)).toEqual([false, true]);
+  for (const { url: path, body } of bodies()) {
+    expect(path).toBe("/v1/shares/import");
+    expect(Object.keys(body).sort()).toEqual(["access", "confirm", "id", "kind", "origin"]);
+    expect(importShareSchema.safeParse(body).success).toBe(true);
+  }
+
+  await act(async () => void importing.save(() => undefined));
+  await settle();
+  expect(importing.error).not.toBeNull();
+  expect(importing.screen.step).toBe("preview");
+  await act(async () => void importing.save(() => undefined));
+  await settle();
+  expect(importing.screen).toEqual({ step: "saved", id: "publicar-notas", name: SKILL.name });
+  expect(bodies().at(-1)?.body).toMatchObject({
+    enabled: false,
+    visibility: "private",
+    receivedFrom: "other.example",
+    files: SKILL.files,
+  });
+  expect(wire()).not.toContain(key);
+  await unmount();
+});
+
+test("a link of another kind, an incomplete one and plain http never open anything", async () => {
+  const { url, key } = await remoteLink("memory", MEMORY);
+  answer = () => ({ kind: "memory", oneTime: false, expiresAt: null, sealed: null });
+  const unmount = await mount(<Importer kind="secret" />);
+  await act(async () => importing.look(url));
+  await settle();
+  expect(importing.foundKind).toBe("memory");
+  expect(importing.screen.step).toBe("paste");
+  expect(sent).toHaveLength(1);
+  expect(wire()).not.toContain(key);
+
+  for (const bad of [url.replace(/#.*/, ""), "https://github.com/a/b", "", url.replace("https", "http")]) {
+    await act(async () => importing.look(bad));
+    expect(importing.error).not.toBeNull();
+    expect(importing.foundKind).toBeNull();
+  }
+  expect(sent).toHaveLength(1);
+  await unmount();
+});
+
+test("an answer that arrives after closing is ignored", async () => {
+  const { url, sealed } = await remoteLink("memory", MEMORY);
+  answer = () => ({ kind: "memory", oneTime: false, expiresAt: null, sealed });
+  const unmount = await mount(<Importer kind="memory" />);
+  await act(async () => {
+    importing.look(url);
+    importing.reset();
+  });
+  await pause();
+  await pause();
+  expect(importing.screen.step).toBe("paste");
+  expect(importing.busy).toBe(false);
+  await unmount();
 });

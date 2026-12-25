@@ -21,6 +21,7 @@ export const errorMessages: MessagesShape<typeof ptBR> = {
     SECRET_NOT_FOUND: "未找到机密。",
     SECRET_VAULT_NOT_FOUND: "未找到保险库。",
     SKILL_NOT_FOUND: "未找到技能。",
+    SKILL_DISABLED: "此技能已关闭。",
     SKILL_FILE_NOT_FOUND: "未找到技能文件。",
     CATALOG_ITEM_NOT_FOUND: "目录中没有此连接器。",
     ALREADY_EXISTS: "已存在使用此标识符的项目。",

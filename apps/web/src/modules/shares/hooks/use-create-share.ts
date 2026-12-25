@@ -40,7 +40,7 @@ export const useCreateShare = (target: ShareTarget, read: () => Promise<SharePay
 
   const fail = (error: unknown) => {
     if (error instanceof ApiError && GIVEN_UP.includes(error.code)) return;
-    toast(translateError(error), "error");
+    toast(translateError(error instanceof ApiError ? error : null), "error");
     void queryClient.invalidateQueries({ queryKey: queryKey.slice(0, 1) });
     void queryClient.invalidateQueries({ queryKey: shareSettingsQuery.queryKey });
   };

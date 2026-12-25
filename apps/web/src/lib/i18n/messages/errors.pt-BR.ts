@@ -18,6 +18,7 @@ export const errorMessages = {
     SECRET_NOT_FOUND: "Segredo não encontrado.",
     SECRET_VAULT_NOT_FOUND: "Cofre não encontrado.",
     SKILL_NOT_FOUND: "Habilidade não encontrada.",
+    SKILL_DISABLED: "Esta habilidade está desligada.",
     SKILL_FILE_NOT_FOUND: "Arquivo da habilidade não encontrado.",
     CATALOG_ITEM_NOT_FOUND: "Conector não está no catálogo.",
     ALREADY_EXISTS: "Já existe um item com esse identificador.",

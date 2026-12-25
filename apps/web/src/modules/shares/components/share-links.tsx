@@ -37,12 +37,14 @@ export function ShareLinks({ target, onCancelled }: ShareLinksProps) {
   return (
     <div className="contents">
       <ShareLinkGroup
+        kind={target.kind}
         title={t("shares.list.active")}
         shares={shares.filter(({ status }) => status === "active")}
         myId={myId}
         onCancel={cancelOne}
       />
       <ShareLinkGroup
+        kind={target.kind}
         title={t("shares.list.used")}
         shares={shares.filter(({ status }) => status === "used")}
         myId={myId}

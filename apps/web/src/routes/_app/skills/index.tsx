@@ -4,6 +4,7 @@ import { PageHeader } from "@/components/ui/display/page-header";
 import { SearchField } from "@/components/ui/form/search-field";
 import { useT } from "@/lib/i18n";
 import { type RawSearch, searchEnum, searchString, searchValidator } from "@/lib/search-params";
+import { ImportLinkButton } from "@/modules/shares/components/import-link-button";
 import { skillsQuery } from "@/modules/skills/api/skills.api";
 import { AddSkillDialog } from "@/modules/skills/components/add-skill-dialog";
 import { SkillList } from "@/modules/skills/components/skill-list";
@@ -42,6 +43,7 @@ function SkillsPage() {
         actions={
           <>
             <HideNamesToggle />
+            {canWrite && <ImportLinkButton kind="skill" />}
             {canWrite && <AddSkillDialog />}
           </>
         }

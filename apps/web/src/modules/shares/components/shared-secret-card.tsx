@@ -1,6 +1,7 @@
 import type { SharePayload } from "@runelay/shared";
 import { useState } from "react";
 import { useT } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
 import { fieldLabelKey } from "@/modules/secrets/utils/secret-fields";
 import { isPlainField, sharedFields } from "@/modules/shares/utils/shared-fields";
 import { SharedValueRow } from "./shared-value-row";
@@ -8,7 +9,12 @@ import { SharedValueRow } from "./shared-value-row";
 const SINGLE_LABEL = { ssh: "secrets.detail.privateKey", note: "secrets.detail.noteText" } as const;
 const NOTHING: readonly string[] = [];
 
-export function SharedSecretCard({ payload }: { payload: SharePayload<"secret"> }) {
+interface SharedSecretCardProps {
+  payload: SharePayload<"secret">;
+  className: string;
+}
+
+export function SharedSecretCard({ payload, className }: SharedSecretCardProps) {
   const t = useT();
   const [shown, setShown] = useState(NOTHING);
   const { type } = payload;
@@ -35,7 +41,7 @@ export function SharedSecretCard({ payload }: { payload: SharePayload<"secret"> 
     <section
       ref={hideWhenAway}
       aria-label={payload.name}
-      className="mt-6.5 w-full overflow-hidden rounded-xl panel-lit [&>*+*]:hairline-t"
+      className={cn("w-full overflow-hidden rounded-xl [&>*+*]:hairline-t", className)}
     >
       {sharedFields(payload).map(({ name, value }) => (
         <SharedValueRow

@@ -1,4 +1,5 @@
 import { PERSONAL_VAULT, SECRET_TYPES, type SecretView } from "@runelay/shared";
+import { canShare } from "@runelay/shared/share-crypto";
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
@@ -21,6 +22,7 @@ import { SecretVaultTile } from "@/modules/secrets/components/secret-vault-tile"
 import { SecretsSkeleton } from "@/modules/secrets/components/secrets-skeleton";
 import { vaultParam } from "@/modules/secrets/utils/secret-cache";
 import { shareSettingsQuery } from "@/modules/shares/api/shares.api";
+import { ImportLinkDialog } from "@/modules/shares/components/import-link-dialog";
 
 const validateSearch = searchValidator((search: RawSearch) => ({
   vault: searchString(search.vault),
@@ -49,6 +51,7 @@ function SecretsPage() {
   const navigate = useNavigate({ from: Route.fullPath });
   const { item, ...filter } = Route.useSearch();
   const [creating, setCreating] = useState(false);
+  const [importing, setImporting] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const { data: vaultsView } = useQuery(secretVaultsQuery);
   const list = useInfiniteQuery({
@@ -152,7 +155,16 @@ function SecretsPage() {
         vaultId={vault?.level === "edit" ? vault.id : null}
         vaults={vaults}
         onCreated={showCreated}
+        onImport={
+          canShare()
+            ? () => {
+                setCreating(false);
+                setImporting(true);
+              }
+            : undefined
+        }
       />
+      <ImportLinkDialog kind="secret" open={importing} onOpenChange={setImporting} />
     </div>
   );
 }

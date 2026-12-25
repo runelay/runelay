@@ -20,12 +20,20 @@ interface SecretCreateDialogProps {
   vaultId: string | null;
   vaults: SecretVaultView[];
   onCreated: (secret: SecretView) => void;
+  onImport?: () => void;
 }
 
 const START: Step = { name: "type" };
 const SLIDE = { duration: 0.2, ease: [0.2, 0, 0, 1] } as const;
 
-export function SecretCreateDialog({ open, onOpenChange, vaultId, vaults, onCreated }: SecretCreateDialogProps) {
+export function SecretCreateDialog({
+  open,
+  onOpenChange,
+  vaultId,
+  vaults,
+  onCreated,
+  onImport,
+}: SecretCreateDialogProps) {
   const t = useT();
   const id = useId();
   const { create } = useSecretActions();
@@ -105,6 +113,7 @@ export function SecretCreateDialog({ open, onOpenChange, vaultId, vaults, onCrea
                 <SecretTypePicker
                   onPick={(type) => setStep({ name: "form", type })}
                   onPaste={() => setStep({ name: "paste" })}
+                  onImport={onImport}
                 />
               )}
               {step.name === "paste" && <SecretEnvPaste value={envText} onChange={setEnvText} />}

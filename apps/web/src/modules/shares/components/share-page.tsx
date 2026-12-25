@@ -3,7 +3,9 @@ import { skeletonOnScreen } from "@/components/ui/display/skeleton-fade";
 import { useT } from "@/lib/i18n";
 import { useCountdown } from "@/lib/use-countdown";
 import { SECRET_TYPE_COLOR } from "@/modules/secrets/constants/secret.constants";
+import { SHARE_KIND_COLOR } from "@/modules/shares/constants/share-kind.constants";
 import { useOpenedShare } from "@/modules/shares/stores/opened-share.store";
+import type { SharedItem } from "@/modules/shares/utils/shared-item";
 import { ShareFailed } from "./share-failed";
 import { ShareNotice } from "./share-notice";
 import { ShareOpened } from "./share-opened";
@@ -20,12 +22,14 @@ export function SharePage() {
   const lasting = expiresAt && !(screen.step === "opened" && screen.oneTime);
   const expired = useCountdown(lasting ? Date.parse(expiresAt) : Number.POSITIVE_INFINITY) === 0;
 
-  if (screen.step === "opening") return <SharePageSkeleton />;
+  if (screen.step === "opening") return <SharePageSkeleton kind={screen.kind} />;
 
+  const colorOf = ({ kind, payload }: SharedItem) =>
+    kind === "secret" ? SECRET_TYPE_COLOR[payload.type] : SHARE_KIND_COLOR[kind];
   const step = expired ? "gone" : screen.step;
 
   return (
-    <ShareStage color={screen.step === "opened" && !expired ? SECRET_TYPE_COLOR[screen.payload.type] : "gray"}>
+    <ShareStage color={screen.step === "opened" && !expired ? colorOf(screen.opened.item) : "gray"}>
       <m.div
         key={step}
         initial={skeletonOnScreen() ? false : { opacity: 0, y: 8, filter: "blur(6px)" }}
@@ -36,9 +40,11 @@ export function SharePage() {
         {(expired || screen.step === "gone") && <ShareNotice title={t("shares.page.gone")} />}
         {screen.step === "insecure" && <ShareNotice title={t("shares.page.insecure")} />}
         {screen.step === "failed" && <ShareFailed retryAt={screen.retryAt} busy={screen.busy} />}
-        {!expired && screen.step === "waiting" && <ShareWaiting expiresAt={screen.expiresAt} busy={screen.busy} />}
+        {!expired && screen.step === "waiting" && (
+          <ShareWaiting kind={screen.kind} expiresAt={screen.expiresAt} busy={screen.busy} />
+        )}
         {!expired && screen.step === "opened" && (
-          <ShareOpened payload={screen.payload} oneTime={screen.oneTime} expiresAt={screen.expiresAt} />
+          <ShareOpened opened={screen.opened} oneTime={screen.oneTime} expiresAt={screen.expiresAt} />
         )}
       </m.div>
     </ShareStage>

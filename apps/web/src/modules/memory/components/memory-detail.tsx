@@ -1,4 +1,4 @@
-import { ArrowLeft02Icon, HistoryIcon } from "@hugeicons/core-free-icons";
+import { ArrowLeft02Icon, HistoryIcon, Share08Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { MemoryView } from "@runelay/shared";
 import { Link } from "@tanstack/react-router";
@@ -6,6 +6,8 @@ import { useState } from "react";
 import { IconAction } from "@/components/ui/action/icon-action";
 import { formatDate } from "@/lib/format";
 import { useT } from "@/lib/i18n";
+import { ShareContentDialog } from "@/modules/shares/components/share-content-dialog";
+import { useCanShare } from "@/modules/shares/hooks/use-can-share";
 import { useCan } from "@/modules/teams/hooks/use-can";
 import { DeleteMemoryButton } from "./delete-memory-button";
 import { MemoryEditor } from "./memory-editor";
@@ -21,6 +23,10 @@ export function MemoryDetail({ memory }: MemoryDetailProps) {
   const t = useT();
   const [revision, setRevision] = useState(0);
   const [showingVersions, setShowingVersions] = useState(false);
+  const [sharing, setSharing] = useState(false);
+  const canWrite = useCan("memories.write");
+  const canPin = useCan("memories.pin");
+  const shareable = useCanShare(canWrite && (canPin || !memory.pinned));
   const canDelete = useCan("memories.delete");
 
   return (
@@ -42,8 +48,10 @@ export function MemoryDetail({ memory }: MemoryDetailProps) {
           <p className="text-[12px] text-muted-foreground">
             <span className="font-mono">[[{memory.slug}]]</span> ·{" "}
             {t("memory.detail.updatedAt", { date: formatDate(memory.updatedAt) })}
+            {memory.receivedFrom && ` · ${t("shares.receivedFrom", { host: memory.receivedFrom })}`}
           </p>
         </div>
+        {shareable && <IconAction icon={Share08Icon} label={t("shares.action")} onClick={() => setSharing(true)} />}
         <IconAction icon={HistoryIcon} label={t("memory.detail.versions")} onClick={() => setShowingVersions(true)} />
         {canDelete && <DeleteMemoryButton memory={memory} />}
       </header>
@@ -53,6 +61,17 @@ export function MemoryDetail({ memory }: MemoryDetailProps) {
         <MemoryLinks memory={memory} />
       </div>
 
+      {shareable && (
+        <ShareContentDialog
+          key={memory.slug}
+          kind="memory"
+          slug={memory.slug}
+          name={memory.name}
+          linked={memory.links.length - memory.brokenLinks.length}
+          open={sharing}
+          onOpenChange={setSharing}
+        />
+      )}
       <MemoryVersionsDialog
         slug={memory.slug}
         open={showingVersions}

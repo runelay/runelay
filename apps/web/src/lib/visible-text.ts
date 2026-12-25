@@ -9,7 +9,7 @@ export interface TextPart {
   hidden: boolean;
 }
 
-const codePoint = (character: string) =>
+export const codePoint = (character: string) =>
   `U+${(character.codePointAt(0) ?? 0).toString(16).toUpperCase().padStart(4, "0")}`;
 
 export const splitHidden = (value: string, keep = ""): TextPart[] => {

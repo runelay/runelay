@@ -1,16 +1,17 @@
-import type { ShareView } from "@runelay/shared";
+import type { ShareKind, ShareView } from "@runelay/shared";
 import { AnimatePresence, m } from "motion/react";
 import { UI_SPRING } from "@/components/ui/display/spring";
 import { ShareLinkRow } from "./share-link-row";
 
 interface ShareLinkGroupProps {
+  kind: ShareKind;
   title: string;
   shares: ShareView[];
   myId?: string;
   onCancel: (shareId: string) => void;
 }
 
-export function ShareLinkGroup({ title, shares, myId, onCancel }: ShareLinkGroupProps) {
+export function ShareLinkGroup({ kind, title, shares, myId, onCancel }: ShareLinkGroupProps) {
   return (
     <AnimatePresence initial={false}>
       {shares.length > 0 && (
@@ -36,6 +37,7 @@ export function ShareLinkGroup({ title, shares, myId, onCancel }: ShareLinkGroup
                   className="overflow-hidden"
                 >
                   <ShareLinkRow
+                    kind={kind}
                     share={share}
                     mine={!myId || share.creatorId === myId}
                     onCancel={() => onCancel(share.id)}

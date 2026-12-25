@@ -21,6 +21,7 @@ export const errorMessages: MessagesShape<typeof ptBR> = {
     SECRET_NOT_FOUND: "Secret not found.",
     SECRET_VAULT_NOT_FOUND: "Vault not found.",
     SKILL_NOT_FOUND: "Skill not found.",
+    SKILL_DISABLED: "This skill is turned off.",
     SKILL_FILE_NOT_FOUND: "Skill file not found.",
     CATALOG_ITEM_NOT_FOUND: "Connector isn't in the catalog.",
     ALREADY_EXISTS: "An item with this identifier already exists.",

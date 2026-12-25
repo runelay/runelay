@@ -1,30 +1,37 @@
-import type { SharePayload } from "@runelay/shared";
 import { useT } from "@/lib/i18n";
-import { SecretTypeTile } from "@/modules/secrets/components/secret-type-tile";
-import { SaveSharedSecret } from "./save-shared-secret";
+import { cn } from "@/lib/utils";
+import type { OpenedItem } from "@/modules/shares/utils/shared-item";
+import { SaveShared } from "./save-shared";
 import { ShareAvailability } from "./share-availability";
 import { ShareHero } from "./share-hero";
-import { SharedSecretCard } from "./shared-secret-card";
+import { SharedItemTile } from "./shared-item-tile";
+import { SharedItemView } from "./shared-item-view";
+import { SharedText } from "./shared-text";
 
 interface ShareOpenedProps {
-  payload: SharePayload<"secret">;
+  opened: OpenedItem;
   oneTime: boolean;
   expiresAt: string | null;
 }
 
-export function ShareOpened({ payload, oneTime, expiresAt }: ShareOpenedProps) {
+export function ShareOpened({ opened, oneTime, expiresAt }: ShareOpenedProps) {
   const t = useT();
+  const { item } = opened;
 
   return (
-    <div className="flex w-full max-w-105 flex-col items-center">
+    <div className={cn("flex w-full flex-col items-center", item.kind === "secret" ? "max-w-105" : "max-w-170")}>
       <ShareHero
-        tile={<SecretTypeTile type={payload.type} size="hero" />}
-        title={<bdi>{payload.name}</bdi>}
-        description={t(oneTime ? "shares.page.lastLook" : "shares.page.from")}
+        tile={<SharedItemTile item={item} size="hero" />}
+        title={
+          <bdi>
+            <SharedText text={item.payload.name} />
+          </bdi>
+        }
+        description={t(oneTime ? "shares.page.lastLook" : `shares.page.from.${item.kind}`)}
         availability={!oneTime && <ShareAvailability expiresAt={expiresAt} />}
       />
-      <SharedSecretCard payload={payload} />
-      <SaveSharedSecret payload={payload} />
+      <SharedItemView opened={opened} surface="panel-lit" className="mt-6.5" />
+      <SaveShared item={item} oneTime={oneTime} />
     </div>
   );
 }

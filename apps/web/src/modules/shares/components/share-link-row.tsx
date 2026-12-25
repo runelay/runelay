@@ -1,21 +1,22 @@
-import type { ShareView } from "@runelay/shared";
+import type { ShareKind, ShareView } from "@runelay/shared";
 import { Button } from "@/components/ui/action/button";
 import { formatRelative, formatRemaining } from "@/lib/format";
 import { useT } from "@/lib/i18n";
 
 interface ShareLinkRowProps {
+  kind: ShareKind;
   share: ShareView;
   mine: boolean;
   onCancel: () => void;
 }
 
-export function ShareLinkRow({ share, mine, onCancel }: ShareLinkRowProps) {
+export function ShareLinkRow({ kind, share, mine, onCancel }: ShareLinkRowProps) {
   const t = useT();
   const { status, oneTime, outdated, expiresAt, openedAt, creatorName } = share;
   const active = status === "active";
   const opened = openedAt ? t("shares.list.opened", { when: formatRelative(openedAt) }) : t("shares.list.unopened");
   const expiry = expiresAt ? t("shares.list.expires", { time: formatRemaining(expiresAt) }) : t("shares.list.never");
-  const tags = [oneTime && active && t("shares.list.oneTime"), outdated && active && t("shares.list.outdated")];
+  const tags = [oneTime && active && t("shares.list.oneTime"), outdated && active && t(`shares.list.outdated.${kind}`)];
   const details = [active && opened, !mine && creatorName && t("shares.list.by", { name: creatorName })];
 
   return (
