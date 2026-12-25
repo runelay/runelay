@@ -32,6 +32,8 @@
 
 ### Secrets
 
+- Secrets have their own page, with vaults. A vault is personal or shared with the roles you choose, and each role can use or edit its items. An item is an API key, a login, a database, an SSH key, a note or a set of variables, each with its own fields.
+- Showing or copying a stored value needs account protection turned on, in Settings > Security: Touch ID in the desktop app on a Mac, or an authenticator app, with recovery codes. A protected account also unlocks before sensitive changes.
 - An agent that reads a secret now waits for you to authorize it. Each secret has "Ask for approval": once per hour (the default for new secrets), always, or don't ask. Secrets you already had stay on "don't ask" until you change them.
 - `runelay.read_secret` and the secrets used by `runelay.add_connection` wait up to 45 seconds for your answer. After that the agent gets `APPROVAL_REQUIRED` with the link to `/secrets/requests/:id`, where only you can authorize or deny. After you deny, the same key cannot ask again for 5 minutes. At most two runs per organization wait at the same time; the others get the link right away.
 - `runelay.add_connection` checks the input, the address and the name before asking, and uses the approvals only when every secret it needs is approved.
