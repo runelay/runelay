@@ -1,6 +1,7 @@
 services:
   runelay:
     image: ghcr.io/runelay/runelay:${RUNELAY_VERSION:-latest}
+    init: true
     restart: unless-stopped
     env_file: .env
     environment:

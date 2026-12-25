@@ -8,7 +8,7 @@ import type {
   Page,
 } from "@runelay/shared";
 import { db } from "@/db/connection";
-import { MEMORY_PIN_API_KEY_MESSAGE } from "@/modules/memories/constants/memory.constants";
+import { IMPORT_MAX_YIELD_MS, MEMORY_PIN_API_KEY_MESSAGE } from "@/modules/memories/constants/memory.constants";
 import {
   deleteMemoryRow,
   describeHealth,
@@ -22,8 +22,9 @@ import {
 } from "@/modules/memories/repositories/memory.repository";
 import { importMemories, importMemoryItems, writeMemory } from "@/modules/memories/services/memory.service";
 import { parseLinks } from "@/modules/memories/utils/parse-links";
+import { createMemoryFolder, deleteMemoryFolder } from "@/modules/memory-folders/services/memory-folder.service";
 import { createAccount } from "../../../../test/account-helpers";
-import { withQueryFault } from "../../../../test/db-fault-helpers";
+import { withQueryFaultAsync } from "../../../../test/db-fault-helpers";
 import { body, call, createApiKey, resetDatabase, signUp, type TestAccount } from "../../../../test/helpers";
 
 let owner: TestAccount;
@@ -423,9 +424,9 @@ describe("duplicate hints", () => {
 });
 
 describe("importMemoryItems", () => {
-  test("creates, updates, skips and reports invalid items without aborting", () => {
+  test("creates, updates, skips and reports invalid items without aborting", async () => {
     const org = owner.organizationId;
-    const first = importMemoryItems(org, [
+    const first = await importMemoryItems(org, [
       { slug: "wombat-intake", name: "Wombat intake", body: "one", createdAt: "2020-05-01T10:00:00+02:00" },
       { slug: "wombat-intake-form", name: "Wombat intake form", body: "two" },
       { slug: "Bad Slug", body: "x" },
@@ -437,7 +438,7 @@ describe("importMemoryItems", () => {
     expect(first.items[2]?.error).toBeTruthy();
     expect(first.hint).toContain("write_memory");
     expect(findMemory(org, "wombat-intake").data?.createdAt).toBe("2020-05-01T08:00:00.000Z");
-    const second = importMemoryItems(org, [
+    const second = await importMemoryItems(org, [
       { slug: "wombat-intake", body: "one" },
       { slug: "wombat-intake-form", body: "changed" },
     ]);
@@ -449,13 +450,13 @@ describe("importMemoryItems", () => {
     expect(listVersions(org, "wombat-intake-form").data?.map((version) => version.body)).toEqual(["two"]);
   });
 
-  test("reads each stored memory once and sees earlier items of the same batch", () => {
+  test("reads each stored memory once and sees earlier items of the same batch", async () => {
     const org = owner.organizationId;
     writeMemory(org, { slug: "numbat-same", body: "same" });
     writeMemory(org, { slug: "numbat-empty", body: "x" });
     db.query("UPDATE memories SET body = '' WHERE organization_id = ? AND slug = 'numbat-empty'").run(org);
     const query = spyOn(db, "query");
-    const result = importMemoryItems(org, [
+    const result = await importMemoryItems(org, [
       { slug: "numbat-same", body: "same" },
       { slug: "numbat-empty", body: "filled" },
       { slug: "numbat-twice", body: "first" },
@@ -471,15 +472,96 @@ describe("importMemoryItems", () => {
     expect(listVersions(org, "numbat-twice").data?.map(({ body }) => body)).toEqual(["first"]);
   });
 
-  test("reports storage failures per item", () => {
+  test("lets another request write between items and keeps both versions", async () => {
     const org = owner.organizationId;
-    const lookup = withQueryFault(
+    const running = importMemoryItems(
+      org,
+      ["one", "two", "three"].map((name) => ({ slug: `quokka-${name}`, body: "imported" })),
+    );
+    expect(memoryExists(org, "quokka-one").data).toBe(true);
+    expect(memoryExists(org, "quokka-two").data).toBe(false);
+    expect(writeMemory(org, { slug: "quokka-two", body: "other request" }).error).toBeNull();
+    const result = await running;
+    expect(result.items.map(({ slug, status }) => [slug, status])).toEqual([
+      ["quokka-one", "created"],
+      ["quokka-two", "updated"],
+      ["quokka-three", "created"],
+    ]);
+    expect(findMemory(org, "quokka-two").data?.body).toBe("imported");
+    expect(listVersions(org, "quokka-two").data?.map(({ body }) => body)).toEqual(["other request"]);
+  });
+
+  test("follows a deletion and a removed folder that happen between items", async () => {
+    const org = owner.organizationId;
+    const folder = createMemoryFolder(org, { name: "Quoll", color: "blue", parentId: null });
+    writeMemory(org, { slug: "quoll-deleted", body: "before" });
+    const running = importMemoryItems(org, [
+      { slug: "quoll-filed", body: "x", folder: "Quoll" },
+      { slug: "quoll-deleted", body: "after" },
+      { slug: "quoll-orphan", body: "x", folder: "Quoll" },
+      { slug: "Quoll Invalid", body: "x" },
+      { slug: "quoll-last", body: "x" },
+    ]);
+    expect(deleteMemoryRow(org, "quoll-deleted").error).toBeNull();
+    expect(deleteMemoryFolder(org, folder.data?.id ?? "").error).toBeNull();
+    const result = await running;
+    expect(result.items.map(({ slug, status }) => [slug, status])).toEqual([
+      ["quoll-filed", "created"],
+      ["quoll-deleted", "created"],
+      ["quoll-orphan", "failed"],
+      ["Quoll Invalid", "failed"],
+      ["quoll-last", "created"],
+    ]);
+    expect(findMemory(org, "quoll-filed").data?.folderId).toBeNull();
+    expect(findMemory(org, "quoll-deleted").data?.body).toBe("after");
+    expect(memoryExists(org, "quoll-orphan").data).toBe(false);
+  });
+
+  test("keeps every body when two imports write the same memories at once", async () => {
+    const org = owner.organizationId;
+    const batch = (body: string) => ["one", "two", "three"].map((name) => ({ slug: `dingo-${name}`, body }));
+    const [first, second] = await Promise.all([
+      importMemoryItems(org, batch("first")),
+      importMemoryItems(org, batch("second")),
+    ]);
+    expect(first).toMatchObject({ created: 3, failed: 0 });
+    expect(second).toMatchObject({ updated: 3, failed: 0 });
+    for (const { slug } of batch("")) {
+      expect(findMemory(org, slug).data?.body).toBe("second");
+      expect(listVersions(org, slug).data?.map(({ body }) => body)).toEqual(["first"]);
+    }
+  });
+
+  test("stops yielding once other requests have used the whole wait", async () => {
+    const org = owner.organizationId;
+    let now = 0;
+    const clock = spyOn(performance, "now").mockImplementation(() => {
+      now += IMPORT_MAX_YIELD_MS;
+      return now;
+    });
+    const running = importMemoryItems(
+      org,
+      ["one", "two", "three"].map((name) => ({ slug: `bilby-${name}`, body: "imported" })),
+    );
+    const seen = ["bilby-two", "bilby-three"].map((slug) => memoryExists(org, slug).data);
+    const seenAfterYield = await new Promise((resolve) =>
+      setImmediate(() => resolve(memoryExists(org, "bilby-three").data)),
+    );
+    clock.mockRestore();
+    expect(seen).toEqual([false, false]);
+    expect(seenAfterYield).toBe(true);
+    expect(await running).toMatchObject({ created: 3, failed: 0 });
+  });
+
+  test("reports storage failures per item", async () => {
+    const org = owner.organizationId;
+    const lookup = await withQueryFaultAsync(
       (sql) => sql.startsWith("SELECT body FROM memories"),
       () => importMemoryItems(org, [{ slug: "wombat-lookup", body: "x" }]),
     );
     expect(lookup.items[0]).toMatchObject({ slug: "wombat-lookup", status: "failed" });
     expect(memoryExists(org, "wombat-lookup").data).toBe(false);
-    const insert = withQueryFault(
+    const insert = await withQueryFaultAsync(
       (sql) => sql.startsWith("INSERT INTO memories ("),
       () => importMemoryItems(org, [{ slug: "wombat-insert", body: "x" }]),
     );

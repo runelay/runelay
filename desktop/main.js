@@ -35,6 +35,7 @@ import {
 } from "electron";
 import { canStoreKey, createAgentKeyChecks, createConfirmGate, keyApproval, readKeyStatus } from "./agent-key.js";
 import { answersHealth, chooserFocus, chooserOptions, listedServers, planChoice, reconnectDelay, waitForHealth } from "./server-choice.js";
+import { serverEnv } from "./server-env.js";
 import { createServerGuard } from "./server-guard.js";
 import { isOAuthHandoff, isOpenLink, MAX_URL_LENGTH, parseServerUrl, readConnectLink, URL_ERRORS } from "./server-url.js";
 import electronUpdater from "electron-updater";
@@ -1328,21 +1329,14 @@ const startServer = (secrets) => {
   const userData = app.getPath("userData");
   const log = createWriteStream(join(userData, "server.log"), { flags: "a", mode: 0o600 });
   server = spawn(resource(SERVER), [], {
-    env: {
-      HOME: process.env.HOME,
-      USERPROFILE: process.env.USERPROFILE,
-      SYSTEMROOT: process.env.SYSTEMROOT,
-      PATH: process.env.PATH,
-      RUNELAY_SECRET: secrets.secret,
-      RUNELAY_SETUP_TOKEN: secrets.setupToken,
-      RUNELAY_DATA: join(userData, "data"),
-      RUNELAY_DESKTOP: "true",
-      RUNELAY_ENABLE_STDIO: "true",
-      WEB_DIST: webDist(),
-      PUBLIC_URL: localOrigin,
-      HOST: "127.0.0.1",
-      PORT: String(localPort),
-    },
+    env: serverEnv({
+      inherited: process.env,
+      secrets,
+      dataDir: join(userData, "data"),
+      webDist: webDist(),
+      origin: localOrigin,
+      port: localPort,
+    }),
     stdio: ["ignore", "pipe", "pipe"],
   });
   server.stdout.pipe(log);

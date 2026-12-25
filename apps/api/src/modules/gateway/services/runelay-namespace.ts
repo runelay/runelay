@@ -268,14 +268,15 @@ export const runelayNamespace = (
       caller,
       memoryImportToolSchema,
       () => [memories, "import_memory"],
-      ({ items }) =>
-        permittedWrite(caller, "memories.write", privateImport(items), () =>
-          ok(
-            importMemoryItems(organizationId, items, viewerId, ({ slug, visibility }) =>
-              itemVisibility(agentAuthor(caller), "memories", slug, visibility),
-            ),
+      async ({ items }) => {
+        const allowed = await permittedWrite(caller, "memories.write", privateImport(items), () => ok(null));
+        if (allowed.error) return allowed;
+        return ok(
+          await importMemoryItems(organizationId, items, viewerId, ({ slug, visibility }) =>
+            itemVisibility(agentAuthor(caller), "memories", slug, visibility),
           ),
-        ),
+        );
+      },
     ),
     list_memories: trackedMethod(
       caller,
