@@ -238,6 +238,8 @@ export const secretsMessages: MessagesShape<typeof ptBR> = {
     fieldName: "字段名称",
     fieldValue: "{name} 的值",
     fieldValuePlaceholder: "值",
+    expiryExample: "月/年",
+    cardCheck: "请检查卡号。",
     addField: "添加字段",
     removeField: "移除 {name}",
     showValue: "显示我输入的内容",

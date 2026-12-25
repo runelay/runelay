@@ -75,7 +75,7 @@ export function SecretForm({ id, type, secret, fields: pasted, vaultId = null, v
     if (nameError || issue || valueError()) return;
     onSubmit({
       name: finalSecretName(name),
-      ...(multiple ? { fields: fieldPayload(fields) } : value && { value }),
+      ...(multiple ? { fields: fieldPayload(fields, type) } : value && { value }),
       vaultId: vault,
       apiKeyIds: pickedKeys.map((apiKey) => apiKey.id),
       approval,

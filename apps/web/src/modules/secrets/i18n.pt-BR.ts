@@ -235,6 +235,8 @@ export const secretsMessages = {
     fieldName: "Nome do campo",
     fieldValue: "Valor de {name}",
     fieldValuePlaceholder: "Valor",
+    expiryExample: "MM/AA",
+    cardCheck: "Confira o número do cartão.",
     addField: "Adicionar campo",
     removeField: "Tirar {name}",
     showValue: "Mostrar o que digitei",

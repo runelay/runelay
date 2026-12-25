@@ -15,6 +15,7 @@ import {
   fieldLabelKey,
   skippedFields,
 } from "@/modules/secrets/utils/secret-fields";
+import { CardFieldInput } from "./card-field-input";
 import { SecretValueInput } from "./secret-value-input";
 
 interface SecretFieldsEditorProps {
@@ -49,13 +50,13 @@ export function SecretFieldsEditor({ type, value, onChange, issue }: SecretField
                 transition={{ ...UI_SPRING, mass: 0.7 }}
                 className="-mx-1 overflow-hidden px-1"
               >
-                <div className="flex items-end gap-1 py-1 sm:items-center">
-                  <div className="flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:items-center sm:gap-2">
+                <div className="flex items-start gap-1 py-1">
+                  <div className="flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:items-start sm:gap-2">
                     {fixed ? (
                       <span
                         title={field.name}
                         className={cn(
-                          "truncate px-1 text-[13px] sm:w-[42%] sm:shrink-0 sm:px-3",
+                          "truncate px-1 text-[13px] sm:w-[42%] sm:shrink-0 sm:px-3 sm:leading-9",
                           !labelKey && "font-mono",
                         )}
                       >
@@ -73,12 +74,22 @@ export function SecretFieldsEditor({ type, value, onChange, issue }: SecretField
                         className="h-11 font-mono placeholder:font-sans sm:h-9 sm:w-[42%] sm:shrink-0"
                       />
                     )}
-                    <SecretValueInput
-                      value={field.value}
-                      onChange={(event) => edit(field.key, { value: event.target.value })}
-                      aria-label={t("secrets.form.fieldValue", { name: label })}
-                      placeholder={t(field.stored ? "secrets.form.keepValue" : "secrets.form.fieldValuePlaceholder")}
-                    />
+                    {type === "card" && labelKey ? (
+                      <CardFieldInput
+                        field={field.name}
+                        value={field.value}
+                        stored={field.stored}
+                        label={t("secrets.form.fieldValue", { name: label })}
+                        onChange={(next) => edit(field.key, { value: next })}
+                      />
+                    ) : (
+                      <SecretValueInput
+                        value={field.value}
+                        onChange={(event) => edit(field.key, { value: event.target.value })}
+                        aria-label={t("secrets.form.fieldValue", { name: label })}
+                        placeholder={t(field.stored ? "secrets.form.keepValue" : "secrets.form.fieldValuePlaceholder")}
+                      />
+                    )}
                   </div>
                   <IconAction
                     type="button"
@@ -86,7 +97,7 @@ export function SecretFieldsEditor({ type, value, onChange, issue }: SecretField
                     label={t("secrets.form.removeField", { name: label })}
                     disabled={value.length === 1}
                     onClick={() => onChange((fields) => fields.filter(({ key }) => key !== field.key))}
-                    className="size-11 sm:size-8"
+                    className={cn("size-11 sm:mt-0.5 sm:size-8", fixed ? "mt-6" : "mt-12")}
                   />
                 </div>
               </m.li>

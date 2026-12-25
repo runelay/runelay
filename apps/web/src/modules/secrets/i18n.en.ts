@@ -238,6 +238,8 @@ export const secretsMessages: MessagesShape<typeof ptBR> = {
     fieldName: "Field name",
     fieldValue: "Value of {name}",
     fieldValuePlaceholder: "Value",
+    expiryExample: "MM/YY",
+    cardCheck: "Check the card number.",
     addField: "Add field",
     removeField: "Remove {name}",
     showValue: "Show what I typed",

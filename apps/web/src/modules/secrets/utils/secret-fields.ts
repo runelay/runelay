@@ -6,6 +6,7 @@ import {
   type SecretView,
 } from "@runelay/shared";
 import { SECRET_FIELD_LABELS, SECRET_PRESET_FIELDS } from "@/modules/secrets/constants/secret.constants";
+import { storedCardValue } from "./card";
 
 export const SECRET_FIELD_NAME_PATTERN = /^[A-Za-z_][A-Za-z0-9_.-]{0,63}$/;
 
@@ -44,8 +45,13 @@ export const savedFields = (fields: FieldDraft[]) => fields.filter(({ stored, va
 export const skippedFields = (fields: FieldDraft[]) =>
   fields.filter(({ stored, name, value }) => !stored && name !== "" && value === "").length;
 
-export const fieldPayload = (fields: FieldDraft[]) =>
-  savedFields(fields).map(({ name, value }) => (value === "" ? { name } : { name, value }));
+const storedValue = (type: SecretType, name: string, value: string) =>
+  type === "card" ? storedCardValue(name, value) : value;
+
+export const fieldPayload = (fields: FieldDraft[], type: SecretType) =>
+  savedFields(fields).map(({ name, value }) =>
+    value === "" ? { name } : { name, value: storedValue(type, name, value) },
+  );
 
 export const fieldIssue = (fields: FieldDraft[]): FieldIssue | null => {
   const saved = savedFields(fields);

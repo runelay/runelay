@@ -7,9 +7,9 @@ import { finalSecretName, typedSecretName } from "../secret-name";
 describe("secret fields", () => {
   test("a stored field without a new value is sent by name only", () => {
     const fields = [fieldDraft("HOST", "", true), fieldDraft("TOKEN", "new", true), fieldDraft("EXTRA", "")];
-    expect(fieldPayload(fields)).toEqual([{ name: "HOST" }, { name: "TOKEN", value: "new" }]);
+    expect(fieldPayload(fields, "login")).toEqual([{ name: "HOST" }, { name: "TOKEN", value: "new" }]);
     expect(skippedFields(fields)).toBe(1);
-    expect(updateSecretSchema.safeParse({ fields: fieldPayload(fields) }).success).toBe(true);
+    expect(updateSecretSchema.safeParse({ fields: fieldPayload(fields, "login") }).success).toBe(true);
   });
 
   test("labels only the known fields of logins and databases, and sends the raw names", () => {
@@ -19,7 +19,7 @@ describe("secret fields", () => {
     expect(fieldLabelKey("env", "password")).toBeUndefined();
     expect(fieldLabelKey("login", "constructor")).toBeUndefined();
     const fields = initialFields("login").map((field) => ({ ...field, value: "x" }));
-    expect(fieldPayload(fields).map(({ name }) => name)).toEqual(["username", "password"]);
+    expect(fieldPayload(fields, "login").map(({ name }) => name)).toEqual(["username", "password"]);
   });
 
   test("names what is wrong before the request", () => {
