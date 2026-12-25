@@ -1,6 +1,7 @@
 services:
   runelay:
     build: .
+    init: true
     restart: unless-stopped
     env_file: .env
     ports:
