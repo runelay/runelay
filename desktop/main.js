@@ -1293,6 +1293,7 @@ const startServer = (secrets) => {
       PUBLIC_URL: localOrigin,
       HOST: "127.0.0.1",
       PORT: String(localPort),
+      BUN_CONFIG_MAX_HTTP_REQUESTS: process.env.BUN_CONFIG_MAX_HTTP_REQUESTS || "2048",
     },
     stdio: ["ignore", "pipe", "pipe"],
   });
