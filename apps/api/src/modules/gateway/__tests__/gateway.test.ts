@@ -546,7 +546,7 @@ describe("read_secret", () => {
     const response = await call("/v1/secrets", {
       method: "POST",
       cookie: account.cookie,
-      json: { name, value: VALUE, apiKeyIds },
+      json: { name, value: VALUE, apiKeyIds, approval: "never" },
     });
     expect(response.status).toBe(201);
   };
@@ -609,12 +609,12 @@ describe("read_secret", () => {
 
   test("list_secrets returns only granted names inside plain execute and logs the call", async () => {
     const result = (await execute(`return await runelay.list_secrets();`)) as {
-      data: { name: string; updatedAt: string }[];
+      data: { name: string; approval: string; updatedAt: string }[];
       error: null;
     };
     expect(result.error).toBeNull();
     expect(result.data.map(({ name }) => name)).toEqual(["qa-login"]);
-    expect(Object.keys(result.data[0] ?? {}).sort()).toEqual(["name", "updatedAt"]);
+    expect(Object.keys(result.data[0] ?? {}).sort()).toEqual(["approval", "name", "updatedAt"]);
     expect(JSON.stringify(result)).not.toContain(VALUE);
     const row = db
       .query<{ source: string; ok: number; apiKeyId: string }, [string]>(

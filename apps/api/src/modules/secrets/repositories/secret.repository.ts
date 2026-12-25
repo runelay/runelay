@@ -1,7 +1,14 @@
 import { attemptSync, type GrantedSecretView, ok, type Result, type SecretView } from "@runelay/shared";
 import { db } from "@/db/connection";
 import { SECRET_VIEW_SELECT } from "@/modules/secrets/constants/secret.constants";
-import type { SealedSecretRow, SecretViewRow } from "@/modules/secrets/types/secret.types";
+import { deleteSecretRequests, dropLiveRequests } from "@/modules/secrets/repositories/secret-request.repository";
+import type {
+  NewSecretRow,
+  SealedSecretRow,
+  SecretGrantRow,
+  SecretRowPatch,
+  SecretViewRow,
+} from "@/modules/secrets/types/secret.types";
 import { SQL_NOW } from "@/shared/constants/sql.constants";
 
 const toView = ({ apiKeyIds, ...row }: SecretViewRow): SecretView => ({
@@ -69,17 +76,13 @@ export const countOrganizationKeys = (organizationId: string, apiKeyIds: string[
 
 export const insertSecret = (
   organizationId: string,
-  { id, name, sealed, ownerId, apiKeyIds }: SealedSecretRow & { name: string; ownerId: string; apiKeyIds: string[] },
+  { id, name, sealed, ownerId, apiKeyIds, approval }: NewSecretRow,
 ): Result<null> =>
   attemptSync(
     db.transaction(() => {
-      db.query("INSERT INTO user_secrets (organization_id, id, name, sealed, owner_id) VALUES (?, ?, ?, ?, ?)").run(
-        organizationId,
-        id,
-        name,
-        sealed,
-        ownerId,
-      );
+      db.query(
+        "INSERT INTO user_secrets (organization_id, id, name, sealed, owner_id, approval) VALUES (?, ?, ?, ?, ?, ?)",
+      ).run(organizationId, id, name, sealed, ownerId, approval);
       replaceGrants(organizationId, id, apiKeyIds);
       return null;
     }),
@@ -90,18 +93,20 @@ export const updateSecretRow = (
   organizationId: string,
   ownerId: string,
   id: string,
-  { name, sealed, apiKeyIds }: { name?: string; sealed?: string; apiKeyIds?: string[] },
+  { name, sealed, apiKeyIds, approval, dropRequests }: SecretRowPatch,
 ): Result<boolean> =>
   attemptSync(
     db.transaction(() => {
       const updated = db
         .query(
-          `UPDATE user_secrets SET name = COALESCE(?, name), sealed = COALESCE(?, sealed), updated_at = ${SQL_NOW}
+          `UPDATE user_secrets SET name = COALESCE(?, name), sealed = COALESCE(?, sealed),
+             approval = COALESCE(?, approval), updated_at = ${SQL_NOW}
            WHERE organization_id = ? AND owner_id = ? AND id = ?`,
         )
-        .run(name ?? null, sealed ?? null, organizationId, ownerId, id);
+        .run(name ?? null, sealed ?? null, approval ?? null, organizationId, ownerId, id);
       if (!updated.changes) return false;
       if (apiKeyIds) replaceGrants(organizationId, id, apiKeyIds);
+      if (dropRequests) dropLiveRequests(organizationId, id);
       return true;
     }),
     "STORAGE_FAILED",
@@ -115,6 +120,7 @@ export const deleteSecretRow = (organizationId: string, ownerId: string, id: str
         .run(organizationId, ownerId, id);
       if (!deleted.changes) return false;
       db.query("DELETE FROM user_secret_grants WHERE organization_id = ? AND secret_id = ?").run(organizationId, id);
+      deleteSecretRequests(organizationId, id);
       return true;
     }),
     "STORAGE_FAILED",
@@ -123,7 +129,24 @@ export const deleteSecretRow = (organizationId: string, ownerId: string, id: str
 const GRANTED_TO_KEY = `FROM user_secrets s
   JOIN user_secret_grants g ON g.organization_id = s.organization_id AND g.secret_id = s.id
   JOIN apikey k ON k.id = g.api_key_id AND k.referenceId = s.organization_id
-  WHERE s.organization_id = ? AND s.owner_id = ? AND g.api_key_id = ?`;
+  WHERE k.enabled IS NOT 0 AND (k.expiresAt IS NULL OR julianday(k.expiresAt) > julianday('now'))
+    AND s.organization_id = ? AND s.owner_id = ? AND g.api_key_id = ?`;
+
+export const findSecretGrant = (
+  organizationId: string,
+  ownerId: string,
+  apiKeyId: string,
+  name: string,
+): Result<SecretGrantRow | null> =>
+  attemptSync(
+    () =>
+      db
+        .query<SecretGrantRow, [string, string, string, string]>(
+          `SELECT s.id, s.approval ${GRANTED_TO_KEY} AND s.name = ?`,
+        )
+        .get(organizationId, ownerId, apiKeyId, name),
+    "STORAGE_FAILED",
+  );
 
 export const findGrantedSecret = (
   organizationId: string,
@@ -150,7 +173,7 @@ export const listGrantedSecretNames = (
     () =>
       db
         .query<GrantedSecretView, [string, string, string]>(
-          `SELECT s.name, s.updated_at AS updatedAt ${GRANTED_TO_KEY} ORDER BY s.name`,
+          `SELECT s.name, s.approval, s.updated_at AS updatedAt ${GRANTED_TO_KEY} ORDER BY s.name`,
         )
         .all(organizationId, ownerId, apiKeyId),
     "STORAGE_FAILED",

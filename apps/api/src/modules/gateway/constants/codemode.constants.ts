@@ -95,13 +95,13 @@ export const RUNELAY_METHODS: Record<string, { description: string; signature: s
   },
   read_secret: {
     description:
-      "Value of a secret the user stored in the runelay dashboard, such as a test login. Works only inside execute_write and only for secrets granted to this API key; every read is logged. Use the value, never echo it back or save it anywhere.",
+      "Value of a secret the user stored in the runelay dashboard, such as a test login. Works only inside execute_write and only for secrets granted to this API key; every read is logged. The user may have to approve the read first: the call waits up to 45 seconds, and APPROVAL_REQUIRED carries the link to give them. Use the value, never echo it back or save it anywhere.",
     signature: "(args: { name: string }): Result<{ name: string; value: string }>",
   },
   list_secrets: {
     description:
-      "Names of the secrets granted to this API key, newest value change in updatedAt. Never returns values; works in plain execute. Read a value with read_secret inside execute_write.",
-    signature: "(): Result<Array<{ name: string; updatedAt: string }>>",
+      "Names of the secrets granted to this API key, newest value change in updatedAt and whether a read asks the user first in approval. Never returns values; works in plain execute. Read a value with read_secret inside execute_write.",
+    signature: '(): Result<Array<{ name: string; approval: "always" | "hour" | "never"; updatedAt: string }>>',
   },
   list_policies: {
     description:

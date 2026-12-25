@@ -275,4 +275,19 @@ export const MIGRATIONS = [
    WHERE source IN ('memories', 'skills')`,
   "CREATE INDEX IF NOT EXISTS memories_pinned ON memories (organization_id, name, folder_id) WHERE pinned = 1",
   "CREATE INDEX IF NOT EXISTS tool_cache_created ON tool_cache (organization_id, created_at)",
+  `ALTER TABLE user_secrets ADD COLUMN approval TEXT NOT NULL DEFAULT 'never'
+   CHECK (approval IN ('always', 'hour', 'never'))`,
+  `CREATE TABLE IF NOT EXISTS secret_requests (
+    organization_id TEXT NOT NULL,
+    id TEXT NOT NULL PRIMARY KEY,
+    secret_id TEXT NOT NULL,
+    api_key_id TEXT NOT NULL,
+    owner_id TEXT NOT NULL,
+    status TEXT NOT NULL CHECK (status IN ('pending', 'approved', 'denied', 'used', 'expired')),
+    created_at TEXT NOT NULL,
+    decided_at TEXT,
+    expires_at TEXT NOT NULL
+  )`,
+  "CREATE INDEX IF NOT EXISTS secret_requests_key ON secret_requests (secret_id, api_key_id, status)",
+  "CREATE INDEX IF NOT EXISTS secret_requests_owner ON secret_requests (owner_id, status)",
 ];

@@ -23,6 +23,7 @@ import {
   readSecretSchema,
   recordIdSchema,
   removeConnectionToolSchema,
+  type SecretValueView,
   skillFileSchema,
   skillSlugSchema,
   skillWriteSchema,
@@ -64,7 +65,10 @@ import { POLICY_WRITE_ACCESS } from "@/modules/policies/constants/policy.constan
 import { getApproval, listApprovals } from "@/modules/policies/services/approval.service";
 import { ensureGovernance } from "@/modules/policies/services/governance-access.service";
 import { createPolicy, deletePolicy, listPolicies, updatePolicy } from "@/modules/policies/services/policy.service";
-import { listGrantedSecrets, readGrantedSecret } from "@/modules/secrets/services/secret.service";
+import { listGrantedSecrets } from "@/modules/secrets/services/secret.service";
+import { readApprovedSecrets } from "@/modules/secrets/services/secret-gate.service";
+import { createSecretWait } from "@/modules/secrets/services/secret-wait";
+import type { SecretWait } from "@/modules/secrets/types/secret.types";
 import {
   deleteSkill,
   findSkill,
@@ -123,12 +127,18 @@ export const trackedMethod =
     return result;
   };
 
-const readSecret = ({ organizationId, apiKeyId }: GatewayCaller, name: string, allowWrites: boolean) => {
+const readSecret = async (
+  { organizationId, apiKeyId }: GatewayCaller,
+  name: string,
+  allowWrites: boolean,
+  secretWait: SecretWait,
+): Promise<Result<SecretValueView>> => {
   if (!allowWrites) return fail("FORBIDDEN", CODEMODE_MESSAGES.secretNeedsApproval);
   if (!apiKeyId) return fail("FORBIDDEN", CODEMODE_MESSAGES.secretNeedsKey);
-  const secret = readGrantedSecret(organizationId, apiKeyId, name);
-  if (secret.error) return secret;
-  return secret.data ? ok(secret.data) : fail("FORBIDDEN", CODEMODE_MESSAGES.secretNotGranted(name));
+  const read = await readApprovedSecrets({ organizationId, apiKeyId, names: [name], wait: secretWait });
+  if (read.error) return read;
+  const [secret] = read.data;
+  return secret ? ok(secret) : fail("FORBIDDEN", CODEMODE_MESSAGES.secretNotGranted(name));
 };
 
 const writeOnly = (allowWrites: boolean, method: string, run: () => Result<unknown> | Promise<Result<unknown>>) =>
@@ -198,7 +208,10 @@ const policyWrite = <T>(
 const listSecrets = ({ organizationId, apiKeyId }: GatewayCaller) =>
   apiKeyId ? listGrantedSecrets(organizationId, apiKeyId) : fail("FORBIDDEN", CODEMODE_MESSAGES.secretListNeedsKey);
 
-export const runelayNamespace = (caller: GatewayCaller, { allowWrites = false }: { allowWrites?: boolean } = {}) => {
+export const runelayNamespace = (
+  caller: GatewayCaller,
+  { allowWrites = false, secretWait = createSecretWait() }: { allowWrites?: boolean; secretWait?: SecretWait } = {},
+) => {
   const { organizationId, viewerId } = caller;
   const { runelay, memories, skills } = RESERVED_SOURCES;
   return {
@@ -313,7 +326,7 @@ export const runelayNamespace = (caller: GatewayCaller, { allowWrites = false }:
       caller,
       readSecretSchema,
       ({ name }) => [runelay, `${READ_SECRET_TOOL}:${name}`],
-      ({ name }) => readSecret(caller, name, allowWrites),
+      ({ name }) => readSecret(caller, name, allowWrites, secretWait),
     ),
     list_secrets: trackedMethod(
       caller,
@@ -389,7 +402,7 @@ export const runelayNamespace = (caller: GatewayCaller, { allowWrites = false }:
       caller,
       addConnectionToolSchema,
       () => [runelay, "add_connection"],
-      (input) => writeOnly(allowWrites, "add_connection", () => addConnection(caller, input)),
+      (input) => writeOnly(allowWrites, "add_connection", () => addConnection(caller, input, secretWait)),
     ),
     remove_connection: trackedMethod(
       caller,

@@ -17,6 +17,8 @@ export const SANDBOX_WORKER_SOURCE = "apps/api/src/modules/gateway/sandbox/sandb
 
 export const EXECUTE_CONCURRENCY = { perOrganization: 4, perProcess: 32 };
 
+export const SECRET_WAIT_CONCURRENCY = { perOrganization: 2, perProcess: 8 };
+
 export const MCP_BATCH_LIMIT = 20;
 
 export const MCP_RATE_WINDOW_MS = 60_000;

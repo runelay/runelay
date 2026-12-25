@@ -69,6 +69,12 @@ const clearedLogin = (kind: string): Partial<OAuthState> =>
 
 const nameTaken = (name: string) => fail("ALREADY_EXISTS", `Já existe uma conexão chamada "${name}".`);
 
+export const ensureSourceNameFree = (key: SourceKey): Result<null> => {
+  const taken = findSource(key);
+  if (!taken.error) return nameTaken(key.name);
+  return taken.error.code === "SOURCE_NOT_FOUND" ? ok(null) : taken;
+};
+
 export const ensureSourceVisible = (key: SourceKey, viewerId: string | null): Result<null> => {
   const hidden = isSourceHidden(key, viewerId);
   if (hidden.error) return hidden;
@@ -254,9 +260,8 @@ export const updateSource = async (
 const renameTo = async (key: SourceKey, name: string | undefined): Promise<Result<SourceKey>> => {
   if (name === undefined || name === key.name) return ok(key);
   const target = { organizationId: key.organizationId, name };
-  const taken = findSource(target);
-  if (!taken.error) return nameTaken(name);
-  if (taken.error.code !== "SOURCE_NOT_FOUND") return taken;
+  const free = ensureSourceNameFree(target);
+  if (free.error) return free;
   await disconnectSource(key);
   const renamed = renameSource(key, name);
   return renamed.error ? renamed : ok(target);

@@ -3,6 +3,7 @@ import {
   type AgentConnectionView,
   type CatalogMatchView,
   type ConnectionSecretRef,
+  type CreateSourceInput,
   createSourceSchema,
   fail,
   ok,
@@ -19,11 +20,15 @@ import { CODEMODE_MESSAGES, READ_SECRET_TOOL } from "@/modules/gateway/constants
 import type { GatewayCaller } from "@/modules/gateway/types/gateway.types";
 import { OAUTH_DONE_PATH } from "@/modules/oauth/constants/oauth.constants";
 import { ensurePermission } from "@/modules/organizations/services/permission.service";
-import { readGrantedSecret } from "@/modules/secrets/services/secret.service";
-import { createSource, removeSource } from "@/modules/sources/services/source.service";
+import { readApprovedSecrets } from "@/modules/secrets/services/secret-gate.service";
+import type { SecretWait } from "@/modules/secrets/types/secret.types";
+import { createSource, ensureSourceNameFree, removeSource } from "@/modules/sources/services/source.service";
+import { checkSourcePolicy } from "@/modules/sources/services/source-policy.service";
 import type { SourceActor } from "@/modules/sources/types/source-policy.types";
 
 const SECRET_FIELD = /auth|cookie|token|secret|password|key/i;
+
+const NO_SECRETS: ReadonlyMap<string, string> = new Map();
 
 const agentActor = ({ viewerId }: GatewayCaller): SourceActor => ({ authMethod: "api_key", role: null, viewerId });
 
@@ -54,62 +59,76 @@ const connectionOutcome = async (organizationId: string, view: SourceView): Prom
   return ok({ status: "connected", name, tools: tools.data?.map((tool) => tool.name) ?? [] });
 };
 
-const readSecretRef = ({ organizationId, apiKeyId, viewerId }: GatewayCaller, secret: string): Result<string> => {
+const readSecretRefs = async (
+  { organizationId, apiKeyId, viewerId }: GatewayCaller,
+  names: string[],
+  wait: SecretWait,
+  recheck: () => Result<null>,
+): Promise<Result<ReadonlyMap<string, string>>> => {
+  if (names.length === 0) return ok(NO_SECRETS);
   if (!apiKeyId) return fail("FORBIDDEN", CODEMODE_MESSAGES.connectionSecretNeedsKey);
   const startedAt = performance.now();
-  const read = readGrantedSecret(organizationId, apiKeyId, secret);
-  recordToolCall({
-    organizationId,
-    apiKeyId,
-    callerUserId: viewerId,
-    source: RESERVED_SOURCES.runelay,
-    tool: `${READ_SECRET_TOOL}:${secret}`,
-    ok: Boolean(read.data),
-    durationMs: performance.now() - startedAt,
-  });
-  if (read.error) return read;
-  return read.data ? ok(read.data.value) : fail("FORBIDDEN", CODEMODE_MESSAGES.secretNotGranted(secret));
+  const read = await readApprovedSecrets({ organizationId, apiKeyId, names, wait, recheck });
+  const durationMs = performance.now() - startedAt;
+  for (const name of names)
+    recordToolCall({
+      organizationId,
+      apiKeyId,
+      callerUserId: viewerId,
+      source: RESERVED_SOURCES.runelay,
+      tool: `${READ_SECRET_TOOL}:${name}`,
+      ok: !read.error,
+      durationMs,
+    });
+  return read.error ? read : ok(new Map(read.data.map(({ name, value }) => [name, value] as const)));
 };
 
-const resolveSecretRefs = (
-  caller: GatewayCaller,
-  refs: Record<string, ConnectionSecretRef>,
-): Result<Record<string, string>> => {
-  const resolved: Record<string, string> = {};
-  for (const [field, { secret, prefix = "" }] of Object.entries(refs)) {
-    const value = readSecretRef(caller, secret);
-    if (value.error) return value;
-    resolved[field] = `${prefix}${value.data}`;
-  }
-  return ok(resolved);
-};
+const resolveSecretRefs = (refs: Record<string, ConnectionSecretRef>, values: ReadonlyMap<string, string>) =>
+  Object.fromEntries(
+    Object.entries(refs).map(([field, { secret, prefix = "" }]) => [field, `${prefix}${values.get(secret) ?? ""}`]),
+  );
 
 const configOf = (input: AddConnectionToolInput, headers: Record<string, string>, query: Record<string, string>) =>
   input.kind === "mcp"
     ? { kind: input.kind, url: input.url, headers }
     : { kind: input.kind, spec: input.specUrl, baseUrl: input.baseUrl ?? null, headers, query };
 
+const sourceInputOf = (
+  input: AddConnectionToolInput,
+  secrets: ReadonlyMap<string, string>,
+): Result<CreateSourceInput> => {
+  const headers = { ...input.headers, ...resolveSecretRefs(input.secretHeaders, secrets) };
+  const query = { ...input.query, ...resolveSecretRefs(input.secretQuery, secrets) };
+  const parsed = createSourceSchema.safeParse({ name: input.name, config: configOf(input, headers, query) });
+  return parsed.success ? ok(parsed.data) : fail("INVALID_INPUT", z.prettifyError(parsed.error));
+};
+
 export const addConnection = async (
   caller: GatewayCaller,
   input: AddConnectionToolInput,
+  secretWait: SecretWait,
 ): Promise<Result<AgentConnectionView>> => {
   const { organizationId, viewerId } = caller;
-  const allowed = ensurePermission(organizationId, viewerId, "connections.create");
-  if (allowed.error) return allowed;
+  const actor = agentActor(caller);
+  const ensureCreatable = (): Result<null> => {
+    const allowed = ensurePermission(organizationId, viewerId, "connections.create");
+    return allowed.error ? allowed : ensureSourceNameFree({ organizationId, name: input.name });
+  };
+  const creatable = ensureCreatable();
+  if (creatable.error) return creatable;
   const plain = [...Object.keys(input.headers), ...Object.keys(input.query)].find((field) => SECRET_FIELD.test(field));
   if (plain) return fail("INVALID_INPUT", CODEMODE_MESSAGES.plainConnectionSecret(plain));
-  const secretHeaders = resolveSecretRefs(caller, input.secretHeaders);
-  if (secretHeaders.error) return secretHeaders;
-  const secretQuery = resolveSecretRefs(caller, input.secretQuery);
-  if (secretQuery.error) return secretQuery;
-  const parsed = createSourceSchema.safeParse({
-    name: input.name,
-    config: configOf(input, { ...input.headers, ...secretHeaders.data }, { ...input.query, ...secretQuery.data }),
-  });
-  if (!parsed.success) return fail("INVALID_INPUT", z.prettifyError(parsed.error));
-  const created = await createSource(organizationId, parsed.data, agentActor(caller), {
-    createOnly: true,
-  });
+  const draft = sourceInputOf(input, NO_SECRETS);
+  if (draft.error) return draft;
+  const policy = await checkSourcePolicy(draft.data.config, actor);
+  if (policy.error) return policy;
+  const refs = [...Object.values(input.secretHeaders), ...Object.values(input.secretQuery)];
+  const names = [...new Set(refs.map(({ secret }) => secret))];
+  const secrets = await readSecretRefs(caller, names, secretWait, ensureCreatable);
+  if (secrets.error) return secrets;
+  const source = sourceInputOf(input, secrets.data);
+  if (source.error) return source;
+  const created = await createSource(organizationId, source.data, actor, { createOnly: true });
   return created.error ? created : connectionOutcome(organizationId, created.data);
 };
 

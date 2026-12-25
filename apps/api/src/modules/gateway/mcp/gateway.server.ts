@@ -48,7 +48,7 @@ const DESTRUCTIVE = { readOnlyHint: false, destructiveHint: true, openWorldHint:
 
 const WRITE = { readOnlyHint: false, destructiveHint: false, openWorldHint: false } as const;
 
-export const createGatewayServer = (caller: GatewayCaller) => {
+export const createGatewayServer = (caller: GatewayCaller, signal?: AbortSignal) => {
   const { organizationId, viewerId } = caller;
   const codeMode = env.RUNELAY_ENABLE_EXECUTE;
   const lead = codeMode ? GATEWAY_INSTRUCTIONS : LEGACY_GATEWAY_INSTRUCTIONS;
@@ -75,7 +75,7 @@ export const createGatewayServer = (caller: GatewayCaller) => {
         inputSchema: { code: codeSchema },
         annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: true },
       },
-      async ({ code }) => toToolResponse(await runCode(caller, code, { allowWrites: true })),
+      async ({ code }) => toToolResponse(await runCode(caller, code, { allowWrites: true, secretWait: { signal } })),
     );
     return server;
   }

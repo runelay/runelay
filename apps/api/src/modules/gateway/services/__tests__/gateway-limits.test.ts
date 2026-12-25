@@ -1,8 +1,14 @@
 import { describe, expect, setSystemTime, test } from "bun:test";
-import { EXECUTE_CONCURRENCY, EXECUTE_LIMITS, MCP_RATE_WINDOW_MS } from "@/modules/gateway/constants/sandbox.constants";
+import {
+  EXECUTE_CONCURRENCY,
+  EXECUTE_LIMITS,
+  MCP_RATE_WINDOW_MS,
+  SECRET_WAIT_CONCURRENCY,
+} from "@/modules/gateway/constants/sandbox.constants";
 import { runInSandbox } from "@/modules/gateway/sandbox/run-in-sandbox";
 import {
   acquireExecuteSlot,
+  acquireSecretWaitSlot,
   consumeMessages,
   countMessages,
   trackedMessageKeys,
@@ -47,6 +53,23 @@ describe("execute concurrency", () => {
     const freed = acquireExecuteSlot("org-extra");
     expect(freed.error).toBeNull();
     freed.data?.();
+  });
+});
+
+describe("secret wait concurrency", () => {
+  test("leaves execute slots free in every organization and caps the process", () => {
+    expect(SECRET_WAIT_CONCURRENCY.perOrganization).toBeLessThan(EXECUTE_CONCURRENCY.perOrganization);
+    const slots = Array.from({ length: SECRET_WAIT_CONCURRENCY.perProcess }, (_, index) =>
+      acquireSecretWaitSlot(`org-${Math.floor(index / SECRET_WAIT_CONCURRENCY.perOrganization)}`),
+    );
+    expect(slots.every((slot) => slot.error === null)).toBe(true);
+    expect(acquireSecretWaitSlot("org-extra").error?.code).toBe("RATE_LIMITED");
+    slots[0]?.data?.();
+    expect(acquireSecretWaitSlot("org-1").error?.code).toBe("RATE_LIMITED");
+    const freed = acquireSecretWaitSlot("org-extra");
+    expect(freed.error).toBeNull();
+    freed.data?.();
+    for (const slot of slots) slot.data?.();
   });
 });
 

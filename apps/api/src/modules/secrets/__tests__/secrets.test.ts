@@ -285,7 +285,7 @@ describe("granted secret names", () => {
     expect(text).not.toContain("sealed");
     const { data } = JSON.parse(text) as { data: GrantedSecretView[] };
     expect(data.map(({ name }) => name)).toEqual(["granted-a", "granted-b"]);
-    for (const item of data) expect(Object.keys(item).sort()).toEqual(["name", "updatedAt"]);
+    for (const item of data) expect(Object.keys(item).sort()).toEqual(["approval", "name", "updatedAt"]);
   });
 
   test("a session caller is refused with 403", async () => {

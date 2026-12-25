@@ -5,23 +5,35 @@ import { CODEMODE_MESSAGES } from "@/modules/gateway/constants/codemode.constant
 import { EXECUTE_LIMITS } from "@/modules/gateway/constants/sandbox.constants";
 import { runInSandbox } from "@/modules/gateway/sandbox/run-in-sandbox";
 import { codemodeNamespace, connectorSources } from "@/modules/gateway/services/codemode.service";
-import { acquireExecuteSlot } from "@/modules/gateway/services/gateway-limits";
+import { acquireExecuteSlot, acquireSecretWaitSlot } from "@/modules/gateway/services/gateway-limits";
 import { runelayNamespace } from "@/modules/gateway/services/runelay-namespace";
 import { callTrackedTool } from "@/modules/gateway/services/tool-call.service";
-import type { ExecuteOutput, GatewayCaller, LazyToolSet, ToolNamespace } from "@/modules/gateway/types/gateway.types";
+import type {
+  ExecuteOutput,
+  GatewayCaller,
+  LazyToolSet,
+  RunCodeOptions,
+  ToolNamespace,
+} from "@/modules/gateway/types/gateway.types";
 import { toIdentifier } from "@/modules/gateway/utils/schema-to-typescript";
+import { createSecretWait } from "@/modules/secrets/services/secret-wait";
+import type { SecretWait } from "@/modules/secrets/types/secret.types";
 import { listEnabledSources } from "@/modules/sources/repositories/source.repository";
 
 export const runCode = async (
   caller: GatewayCaller,
   code: string,
-  { allowWrites = false }: { allowWrites?: boolean } = {},
+  { allowWrites = false, secretWait = {} }: RunCodeOptions = {},
 ): Promise<Result<ExecuteOutput>> => {
   const slot = acquireExecuteSlot(caller.organizationId);
   if (slot.error) return slot;
+  const finished = new AbortController();
+  const signal = secretWait.signal ? AbortSignal.any([secretWait.signal, finished.signal]) : finished.signal;
+  const acquireSlot = () => acquireSecretWaitSlot(caller.organizationId);
   try {
-    return await runCodeInSlot(caller, code, allowWrites);
+    return await runCodeInSlot(caller, code, allowWrites, createSecretWait({ ...secretWait, signal, acquireSlot }));
   } finally {
+    finished.abort();
     slot.data();
   }
 };
@@ -30,6 +42,7 @@ const runCodeInSlot = async (
   caller: GatewayCaller,
   code: string,
   allowWrites: boolean,
+  secretWait: SecretWait,
 ): Promise<Result<ExecuteOutput>> => {
   const { organizationId, viewerId } = caller;
   const listed = listEnabledSources(organizationId, viewerId);
@@ -58,7 +71,7 @@ const runCodeInSlot = async (
     };
 
   const namespace: ToolNamespace = {
-    runelay: runelayNamespace(caller, { allowWrites }),
+    runelay: runelayNamespace(caller, { allowWrites, secretWait }),
     codemode: codemodeNamespace(caller, { sources, toolsOf }),
     ...Object.fromEntries(sources.map(({ name }) => [name, connector(name)])),
   };

@@ -12,7 +12,7 @@ export const SECRET_UNKNOWN_KEYS_MESSAGE = "Alguma das chaves escolhidas não ex
 
 export const SECRET_FOREIGN_KEYS_MESSAGE = "Um segredo só pode ser liberado para as suas próprias chaves de API.";
 
-export const SECRET_VIEW_SELECT = `SELECT s.id, s.name, s.owner_id AS ownerId, s.created_at AS createdAt, s.updated_at AS updatedAt,
+export const SECRET_VIEW_SELECT = `SELECT s.id, s.name, s.approval, s.owner_id AS ownerId, s.created_at AS createdAt, s.updated_at AS updatedAt,
     (SELECT json_group_array(g.api_key_id) FROM user_secret_grants g
      JOIN apikey k ON k.id = g.api_key_id AND k.referenceId = g.organization_id
      WHERE g.organization_id = s.organization_id AND g.secret_id = s.id) AS apiKeyIds

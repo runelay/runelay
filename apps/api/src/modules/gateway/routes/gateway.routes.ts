@@ -1,13 +1,24 @@
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
-import { Hono } from "hono";
+import { type Context, Hono } from "hono";
 import { env } from "@/config/env";
 import { requireOrganization } from "@/modules/auth/middlewares/authenticate";
+import { EXECUTE_TIMEOUT_MS } from "@/modules/gateway/constants/gateway.constants";
 import { MCP_BATCH_LIMIT, SANDBOX_MESSAGES } from "@/modules/gateway/constants/sandbox.constants";
 import { createGatewayServer } from "@/modules/gateway/mcp/gateway.server";
 import { trackOutput } from "@/modules/gateway/mcp/track-output";
 import { consumeMessages, countMessages } from "@/modules/gateway/services/gateway-limits";
+import { SECRET_WAIT_BUDGET_MS } from "@/modules/secrets/constants/secret-request.constants";
 import { respondError } from "@/shared/http";
 import type { AppEnv } from "@/shared/types/app.types";
+
+type IdleServer = { timeout?: (request: Request, seconds: number) => void };
+
+const keepAliveForSecretWait = (c: Context<AppEnv>) => {
+  const idleSeconds = env.RUNELAY_IDLE_TIMEOUT_SECONDS;
+  if (idleSeconds * 1_000 >= EXECUTE_TIMEOUT_MS) return;
+  const seconds = idleSeconds + Math.ceil(SECRET_WAIT_BUDGET_MS / 1_000);
+  (c.env as IdleServer | undefined)?.timeout?.(c.req.raw, seconds);
+};
 
 export const gatewayRoutes = new Hono<AppEnv>()
   .post("/", requireOrganization, async (c) => {
@@ -29,7 +40,8 @@ export const gatewayRoutes = new Hono<AppEnv>()
     });
     const caller = { organizationId: c.var.organizationId, apiKeyId: c.var.apiKeyId, viewerId: c.var.viewerId };
     trackOutput(transport, caller);
-    await createGatewayServer(caller).connect(transport);
+    keepAliveForSecretWait(c);
+    await createGatewayServer(caller, c.req.raw.signal).connect(transport);
     return transport.handleRequest(c.req.raw);
   })
   .all("/", requireOrganization, (c) => {

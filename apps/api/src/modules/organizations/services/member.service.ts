@@ -22,6 +22,7 @@ import {
 import { accessOf, ensurePermission } from "@/modules/organizations/services/permission.service";
 import { assignableRole, withinReach } from "@/modules/organizations/services/role.service";
 import type { InvitationRow, TeamActor } from "@/modules/organizations/types/team.types";
+import { notifySecretOwner } from "@/modules/secrets/services/secret-request-hub";
 import { foldText } from "@/shared/utils/fold-text";
 
 const NO_INVITES = ok<InvitationRow[]>([]);
@@ -101,6 +102,7 @@ export const removeMember = async (
   await Promise.all(privateSources.data.map((name) => disconnectSource({ organizationId, name })));
   const removed = deleteMemberRow(organizationId, memberId, userId);
   if (removed.error) return removed;
+  notifySecretOwner(userId);
   const personal = ensurePersonalOrganization(userId);
   if (personal.error) return personal;
   const moved = moveSessionsOff(userId, organizationId);

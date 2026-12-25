@@ -81,6 +81,12 @@ export const requireOrganization = createMiddleware<AppEnv>(async (c, next) => {
   await next();
 });
 
+export const refuseBearer = (message?: string) =>
+  createMiddleware(async (c, next) => {
+    if (hasBearer(c.req.raw.headers)) return respondError(c, "FORBIDDEN", message);
+    await next();
+  });
+
 export const refuseApiKeys = (message?: string) =>
   createMiddleware<AppEnv>(async (c, next) => {
     if (c.var.authMethod !== "session") return respondError(c, "FORBIDDEN", message);

@@ -1,5 +1,7 @@
 import { type ApiKeyView, attemptSync, fail, ok, type Result } from "@runelay/shared";
 import { db } from "@/db/connection";
+import { deleteKeyRequests } from "@/modules/secrets/repositories/secret-request.repository";
+import { notifySecretOwner } from "@/modules/secrets/services/secret-request-hub";
 import { likePattern } from "@/shared/utils/like-pattern";
 
 const VIEW_SELECT = `SELECT k.id, k.name, k.start, k.createdAt, k.lastRequest, k.expiresAt, o.user_id AS ownerId
@@ -85,7 +87,9 @@ export const backfillApiKeyOwners = (): Result<number> =>
 const removeKeyRows = (organizationId: string, id: string) => {
   db.query("DELETE FROM api_key_owners WHERE organization_id = ? AND key_id = ?").run(organizationId, id);
   db.query("DELETE FROM user_secret_grants WHERE organization_id = ? AND api_key_id = ?").run(organizationId, id);
-  return db.query("DELETE FROM apikey WHERE referenceId = ? AND id = ?").run(organizationId, id);
+  const requestOwners = deleteKeyRequests(organizationId, id);
+  const { changes } = db.query("DELETE FROM apikey WHERE referenceId = ? AND id = ?").run(organizationId, id);
+  return { changes, requestOwners };
 };
 
 export const deleteApiKeyRow = (organizationId: string, id: string): Result<null> => {
@@ -94,12 +98,14 @@ export const deleteApiKeyRow = (organizationId: string, id: string): Result<null
     "STORAGE_FAILED",
   );
   if (deleted.error) return deleted;
+  for (const ownerId of new Set(deleted.data.requestOwners)) notifySecretOwner(ownerId);
   return deleted.data.changes ? ok(null) : fail("API_KEY_NOT_FOUND");
 };
 
-export const replaceApiKeyRows = (organizationId: string, previousIds: string[], nextId: string): Result<null> =>
-  attemptSync(
+export const replaceApiKeyRows = (organizationId: string, previousIds: string[], nextId: string): Result<null> => {
+  const replaced = attemptSync(
     db.transaction(() => {
+      const requestOwners = new Set<string>();
       for (const previousId of previousIds) {
         db.query("UPDATE tool_calls SET api_key_id = ? WHERE organization_id = ? AND api_key_id = ?").run(
           nextId,
@@ -117,12 +123,16 @@ export const replaceApiKeyRows = (organizationId: string, previousIds: string[],
           organizationId,
           previousId,
         );
-        removeKeyRows(organizationId, previousId);
+        for (const ownerId of removeKeyRows(organizationId, previousId).requestOwners) requestOwners.add(ownerId);
       }
-      return null;
+      return requestOwners;
     }),
     "STORAGE_FAILED",
   );
+  if (replaced.error) return replaced;
+  for (const ownerId of replaced.data) notifySecretOwner(ownerId);
+  return ok(null);
+};
 
 const OWNED_BY_NAME = `FROM apikey k JOIN api_key_owners o ON o.key_id = k.id AND o.organization_id = k.referenceId
   WHERE k.referenceId = ? AND o.user_id = ? AND k.name = ?`;

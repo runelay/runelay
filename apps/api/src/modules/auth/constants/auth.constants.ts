@@ -61,6 +61,7 @@ export const ORGANIZATION_DATA_TABLES = [
   "organization_roles",
   "user_secrets",
   "user_secret_grants",
+  "secret_requests",
   "tool_policies",
   "tool_approvals",
   "tool_cache",

@@ -60,7 +60,7 @@ beforeAll(async () => {
     const created = await call("/v1/secrets", {
       method: "POST",
       cookie: owner.cookie,
-      json: { name, value: SECRET_VALUE, apiKeyIds },
+      json: { name, value: SECRET_VALUE, apiKeyIds, approval: "never" },
     });
     expect(created.status).toBe(201);
   }

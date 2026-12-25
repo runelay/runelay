@@ -21,6 +21,8 @@ import {
 import { disconnectSource } from "@/modules/connectors/services/connection.service";
 import { ORGANIZATION_SETTINGS_FORBIDDEN_MESSAGE } from "@/modules/organizations/constants/role.constants";
 import { ensurePermission, permissionsOf } from "@/modules/organizations/services/permission.service";
+import { listRequestOwners } from "@/modules/secrets/repositories/secret-request.repository";
+import { notifySecretOwner } from "@/modules/secrets/services/secret-request-hub";
 import { listSources } from "@/modules/sources/repositories/source.repository";
 
 export { listMemberships as listOrganizations } from "@/modules/auth/repositories/membership.repository";
@@ -102,8 +104,11 @@ export const removeOrganization = async (user: AuthUser, organizationId: string)
   const sources = listSources(organizationId);
   if (sources.error) return sources;
   await Promise.all(sources.data.map((source) => disconnectSource({ organizationId, name: source.name })));
+  const requestOwners = listRequestOwners(organizationId);
+  if (requestOwners.error) return requestOwners;
   const deleted = deleteOrganizationRows(organizationId);
   if (deleted.error) return deleted;
+  for (const ownerId of requestOwners.data) notifySecretOwner(ownerId);
   const remaining = listMemberships(user.id);
   if (remaining.error) return remaining;
   const next = remaining.data[0];

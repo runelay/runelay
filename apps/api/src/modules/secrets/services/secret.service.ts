@@ -25,6 +25,7 @@ import {
   secretNameTaken,
   updateSecretRow,
 } from "@/modules/secrets/repositories/secret.repository";
+import { notifySecretOwner } from "@/modules/secrets/services/secret-request-hub";
 import { seal, unseal } from "@/shared/crypto";
 
 export { listSecretViews as listSecrets } from "@/modules/secrets/repositories/secret.repository";
@@ -58,10 +59,15 @@ const viewOf = (organizationId: string, ownerId: string, id: string): Result<Sec
   return view.data ? ok(view.data) : fail("SECRET_NOT_FOUND");
 };
 
+const sameKeys = (current: string[], next: string[]) => {
+  const wanted = new Set(next);
+  return wanted.size === current.length && current.every((id) => wanted.has(id));
+};
+
 export const createSecret = (
   organizationId: string,
   ownerId: string,
-  { name, value, apiKeyIds }: CreateSecretInput,
+  { name, value, apiKeyIds, approval }: CreateSecretInput,
 ): Result<SecretView> => {
   const free = ensureNameFree(organizationId, ownerId, name);
   if (free.error) return free;
@@ -74,6 +80,7 @@ export const createSecret = (
     sealed: sealValue(organizationId, id, value),
     ownerId,
     apiKeyIds,
+    approval,
   });
   return inserted.error ? inserted : viewOf(organizationId, ownerId, id);
 };
@@ -82,7 +89,7 @@ export const updateSecret = (
   organizationId: string,
   ownerId: string,
   id: string,
-  { name, value, apiKeyIds }: UpdateSecretInput,
+  { name, value, apiKeyIds, approval }: UpdateSecretInput,
 ): Result<SecretView> => {
   const current = viewOf(organizationId, ownerId, id);
   if (current.error) return current;
@@ -92,19 +99,28 @@ export const updateSecret = (
   }
   const keys = ensureOwnKeys(organizationId, ownerId, apiKeyIds);
   if (keys.error) return keys;
+  const dropRequests =
+    value !== undefined ||
+    (approval !== undefined && approval !== current.data.approval) ||
+    (apiKeyIds !== undefined && !sameKeys(current.data.apiKeyIds, apiKeyIds));
   const updated = updateSecretRow(organizationId, ownerId, id, {
     name,
     sealed: value === undefined ? undefined : sealValue(organizationId, id, value),
     apiKeyIds,
+    approval,
+    dropRequests,
   });
   if (updated.error) return updated;
+  if (dropRequests) notifySecretOwner(ownerId);
   return updated.data ? viewOf(organizationId, ownerId, id) : fail("SECRET_NOT_FOUND");
 };
 
 export const deleteSecret = (organizationId: string, ownerId: string, id: string): Result<null> => {
   const deleted = deleteSecretRow(organizationId, ownerId, id);
   if (deleted.error) return deleted;
-  return deleted.data ? ok(null) : fail("SECRET_NOT_FOUND");
+  if (!deleted.data) return fail("SECRET_NOT_FOUND");
+  notifySecretOwner(ownerId);
+  return ok(null);
 };
 
 export const listGrantedSecrets = (organizationId: string, apiKeyId: string): Result<GrantedSecretView[]> => {
