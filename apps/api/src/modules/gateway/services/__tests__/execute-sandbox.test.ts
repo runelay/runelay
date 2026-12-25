@@ -232,6 +232,16 @@ describe("runInSandbox", () => {
     }
   });
 
+  test("keeps an error with its own message when the wasm memory is above the limit", async () => {
+    const failing = (statement: string) =>
+      run(`const kept = new Uint8Array(30 * 1024 * 1024).fill(7); if (kept[5] === 7) ${statement}`, EXECUTE_LIMITS);
+    expect((await failing("return 'fits';")).data?.result).toBe("fits");
+    expect((await failing('throw new Error("invoice not found");')).error?.message).toBe("Error: invoice not found");
+    for (const statement of ["throw new Error();", "throw null;", "await new Promise(() => {});"]) {
+      expect((await failing(statement)).error?.message).toBe(SANDBOX_MESSAGES.memory(EXECUTE_LIMITS));
+    }
+  });
+
   test("drops a worker that reports a crashed teardown", async () => {
     const crashed = fail("EXECUTE_FAILED", "original error");
     const terminate = spyOn(Worker.prototype, "terminate");
