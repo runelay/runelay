@@ -1,7 +1,7 @@
 import { createPrivateKey, generateKeyPairSync, sign } from "node:crypto";
-import { readdirSync, writeFileSync } from "node:fs";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { MANIFEST_NAME, sha256File, SIGNATURE_NAME } from "../update.js";
+import { MANIFEST_NAME, parseVersion, sha256File, SIGNATURE_NAME, versionLine } from "../update.js";
 
 const INSTALLERS = /^runelay-(mac|win|linux)-[A-Za-z0-9_]+\.(dmg|zip|exe|AppImage)$/;
 
@@ -29,7 +29,15 @@ if (installers.length === 0) {
   process.exit(1);
 }
 
-let manifest = "";
+const feeds = readdirSync(directory).filter((name) => /^latest.*\.yml$/.test(name));
+const versions = new Set(feeds.map((name) => /^version: *(\S+) *$/m.exec(readFileSync(join(directory, name), "utf8"))?.[1]));
+const [version] = versions;
+if (versions.size !== 1 || !parseVersion(version)) {
+  console.error(`expected one release version in the latest*.yml files of ${directory}, found: ${[...versions].join(", ") || "none"}`);
+  process.exit(1);
+}
+
+let manifest = `${versionLine(version)}\n`;
 for (const name of installers) {
   const hash = await sha256File(join(directory, name));
   manifest += `${hash}  ${name}\n`;
@@ -37,4 +45,4 @@ for (const name of installers) {
 const signature = sign(null, Buffer.from(manifest, "utf8"), createPrivateKey(secret)).toString("base64");
 writeFileSync(join(directory, MANIFEST_NAME), manifest);
 writeFileSync(join(directory, SIGNATURE_NAME), `${signature}\n`);
-console.log(`signed ${installers.length} installers into ${MANIFEST_NAME}`);
+console.log(`signed ${installers.length} installers of ${version} into ${MANIFEST_NAME}`);

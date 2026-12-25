@@ -34,6 +34,8 @@ export const verifyRelease = async (directory, tag, publicKey) => {
     }
   }
 
+  if (verified.version !== version) throw new Error(`${MANIFEST_NAME} is signed for ${verified.version ?? "no version"}, not ${tag}`);
+
   for (const name of required) {
     const expected = verified.hashes.get(name);
     if (!expected) throw new Error(`${MANIFEST_NAME} does not list ${name}`);

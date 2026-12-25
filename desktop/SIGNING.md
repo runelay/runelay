@@ -7,6 +7,8 @@ Until `update-key.js` holds a public key, it sends the user to the releases page
 
 The app checks GitHub releases with `electron-updater`, downloads in the background and offers "Restart to update".
 Before `quitAndInstall` it checks the downloaded file against the signed `SHA256SUMS` of that release; if the check fails it does not install.
+The manifest starts with a signed `# version: X.Y.Z` line. The app refuses a manifest whose version is missing, differs from the release or is not newer than the installed app.
+Apps up to 1.4.0 ignore that line and keep accepting the manifest. Manifests signed before it existed are refused by newer apps, so an old build cannot be offered again under a higher tag.
 Each release must carry, next to the installers:
 
 - `runelay-mac-arm64.zip`, `runelay-mac-x64.zip` and `latest-mac.yml` (both archs come from one `dist:mac` run, so one `latest-mac.yml` lists both)
@@ -40,8 +42,9 @@ Check that the tag is intended to become latest before publishing.
 3. In the release job, after downloading the desktop artifacts and before `gh release create`:
    `RUNELAY_UPDATE_SIGNING_KEY="${{ secrets.RUNELAY_UPDATE_SIGNING_KEY }}" node desktop/scripts/sign-update-manifest.js dist/desktop`.
    It adds `SHA256SUMS` and `SHA256SUMS.sig` to `dist/desktop`, which the existing `dist/desktop/*` upload publishes, along with the `latest*.yml` and `.blockmap` files.
+   The signed version comes from the `latest*.yml` files, which must all agree.
 4. Both release workflows run `bun desktop/scripts/verify-release.js dist/desktop "$TAG"` before publishing.
-   This checks the signature with the app's public key, compares all seven installers with the signed hashes and checks each update feed against the tag and expected filenames.
+   This checks the signature with the app's public key, the signed version against the tag, compares all seven installers with the signed hashes and checks each update feed against the tag and expected filenames.
    Both Mac architectures require a DMG and a ZIP. Only the ZIPs belong in the Mac update feed.
 
 ## macOS (Developer ID, hardened runtime, notarization)

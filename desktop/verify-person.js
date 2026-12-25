@@ -156,33 +156,30 @@ const macPrompt =
         );
     });
 
-const macTouchView =
-  ({ touchView, touchSpot, copy }) =>
-  async ({ signal }) => {
-    if (signal?.aborted) return "cancelled";
-    const spot = touchSpot();
-    if (!spot) return "unavailable";
-    const abort = () => {
-      touchView.cancel();
-      touchView.detach();
-    };
-    signal?.addEventListener("abort", abort, { once: true });
-    try {
-      touchView.attach(spot.handle, spot.x, spot.y, spot.size);
-      const outcome = await touchView.start(copy().reason);
-      return signal?.aborted ? "cancelled" : outcome;
-    } catch {
-      return "unavailable";
-    } finally {
-      signal?.removeEventListener("abort", abort);
-      if (!signal?.aborted) touchView.detach();
-    }
+export const inTouchView = async ({ touchView, touchSpot, signal }, listen) => {
+  if (signal?.aborted) return "cancelled";
+  const spot = touchSpot();
+  if (!spot) return "unavailable";
+  const abort = () => {
+    touchView.cancel();
+    touchView.detach();
   };
+  signal?.addEventListener("abort", abort, { once: true });
+  try {
+    touchView.attach(spot.handle, spot.x, spot.y, spot.size);
+    const outcome = await listen();
+    return signal?.aborted ? "cancelled" : outcome;
+  } catch {
+    return "unavailable";
+  } finally {
+    signal?.removeEventListener("abort", abort);
+    if (!signal?.aborted) touchView.detach();
+  }
+};
 
 const macVerifier = (options) => {
   const { systemPreferences, touchView } = options;
   const prompt = macPrompt(options);
-  const inWindow = macTouchView(options);
   return {
     method: async () => {
       try {
@@ -194,7 +191,8 @@ const macVerifier = (options) => {
         return "password";
       }
     },
-    confirm: ({ signal, method }) => (method === "touchView" ? inWindow({ signal }) : prompt({ signal })),
+    confirm: ({ signal, method }) =>
+      method === "touchView" ? inTouchView({ ...options, signal }, () => touchView.start(options.copy().reason)) : prompt({ signal }),
   };
 };
 

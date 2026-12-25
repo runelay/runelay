@@ -1,15 +1,16 @@
 import { expect, mock, test } from "bun:test";
 import { EventEmitter } from "node:events";
-import { writeFileSync } from "node:fs";
+import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-const { TEST_USER_DATA: userData, TEST_NEEDS_SETUP: needsSetup } = process.env;
+const { TEST_USER_DATA: userData, TEST_NEEDS_SETUP: needsSetup, TEST_SERVER: server } = process.env;
 const REQUEST = {
   id: "11111111-1111-4111-8111-111111111111",
   status: "pending",
   approval: "hour",
   apiKeyName: "Claude Code",
-  secretName: "stripe-live",
+  secretName: "stripe & live",
+  destination: "api.stripe.com.evil.example:8443",
   organizationName: "Acme",
   expiresAt: "2099-01-01T00:00:00.000Z",
 };
@@ -18,11 +19,20 @@ Object.defineProperty(process, "platform", { value: "linux" });
 process.argv.push("--hidden");
 writeFileSync(
   join(userData, "config.json"),
-  JSON.stringify({ active: "local", servers: [{ id: "local", name: "This computer", kind: "local" }], syncSkills: false }),
+  JSON.stringify({
+    active: server,
+    servers: [
+      { id: "local", name: "This computer", kind: "local" },
+      { id: "remote", name: "Remote", kind: "remote", url: "https://remote.example" },
+    ],
+    syncSkills: false,
+  }),
 );
 
 const windows = [];
 const handlers = new Map();
+const menus = [];
+const dialogs = [];
 
 class BrowserWindow extends EventEmitter {
   static getAllWindows = () => windows;
@@ -97,9 +107,9 @@ mock.module("electron", () => ({
   BrowserWindow,
   Tray,
   clipboard: {},
-  dialog: {},
+  dialog: { showMessageBox: (...args) => new Promise((resolve) => dialogs.push({ options: args.at(-1), resolve })) },
   ipcMain: { handle: (channel, handler) => handlers.set(channel, handler), on: () => {}, removeHandler: () => {} },
-  Menu: { buildFromTemplate: () => ({}), setApplicationMenu: () => {} },
+  Menu: { buildFromTemplate: (items) => menus.push(items), setApplicationMenu: () => {} },
   Notification: { isSupported: () => false },
   nativeImage: { createFromPath: () => image },
   nativeTheme: new EventEmitter(),
@@ -142,6 +152,11 @@ test("opening a request after a hidden start", async () => {
   await Bun.sleep(50);
   const [approval] = windows;
   expect(windows).toHaveLength(1);
+  const [, payload] = approval.sent[0];
+  expect(payload.sentence.map(({ text, name }) => text ?? name).join("")).toBe(
+    "Allow Claude Code to send stripe & live to api.stripe.com.evil.example:8443",
+  );
+  expect(menus.flat().map(({ label }) => label)).toContain("Send \u2068stripe && live\u2069 to api.stripe.com.evil.example:8443…");
   const event = { sender: approval.webContents, senderFrame: { url: "file:///approval", parent: null } };
   await handlers.get("approval:rendered")(event, REQUEST.id, 331, null);
   await handlers.get("approval:open-panel")(event, REQUEST.id);
@@ -154,4 +169,46 @@ test("opening a request after a hidden start", async () => {
   } else {
     expect(pathname).toBe(`/secrets/requests/${REQUEST.id}`);
   }
+  const unlock = handlers.get("runelay:unlock-with-device");
+  const enroll = handlers.get("runelay:enroll-device");
+  const main = { sender: windows[1].webContents, senderFrame: { url, parent: null } };
+  for (const other of [event, { ...main, senderFrame: { url: "https://evil.example/", parent: null } }, { ...main, senderFrame: { url, parent: {} } }]) {
+    expect(() => unlock(other)).toThrow("forbidden");
+    expect(() => enroll(other, "token")).toThrow("forbidden");
+  }
+  const setStartup = handlers.get("runelay:set-startup");
+  const autostart = join(userData, ".config", "autostart");
+  if (server === "remote") {
+    const entry = join(autostart, "runelay.desktop");
+    const accepted = setStartup(main, true);
+    await until(() => dialogs.length);
+    expect(dialogs).toHaveLength(1);
+    expect(dialogs[0].options).toMatchObject({ buttons: ["Cancel", "Open at login"], defaultId: 0, cancelId: 0 });
+    expect(dialogs[0].options.message).toContain("remote.example");
+    expect(await setStartup(main, true)).toMatchObject({ error: expect.any(String), openAtLogin: false });
+    expect(dialogs).toHaveLength(1);
+    expect(existsSync(entry)).toBe(false);
+    dialogs[0].resolve({ response: 1 });
+    expect(await accepted).toEqual({ error: null, openAtLogin: true });
+    expect(existsSync(entry)).toBe(true);
+    expect(await setStartup(main, false)).toEqual({ error: null, openAtLogin: false });
+    expect(dialogs).toHaveLength(1);
+    expect(existsSync(entry)).toBe(false);
+    const refused = setStartup(main, true);
+    await until(() => dialogs.length === 2);
+    dialogs[1].resolve({ response: 0 });
+    expect(await refused).toMatchObject({ error: "Cancelado.", openAtLogin: false });
+    expect(await setStartup(main, true)).toMatchObject({ error: expect.any(String), openAtLogin: false });
+    expect(dialogs).toHaveLength(2);
+    expect(existsSync(entry)).toBe(false);
+  } else {
+    expect(await setStartup(main, true)).toEqual({ error: null, openAtLogin: true });
+    expect(await setStartup(main, false)).toEqual({ error: null, openAtLogin: false });
+    expect(dialogs).toHaveLength(0);
+  }
+  expect(await setStartup(main, "yes")).toMatchObject({ error: expect.any(String), openAtLogin: false });
+  expect(() => setStartup(event, true)).toThrow("forbidden");
+  expect(await unlock(main)).toMatchObject({ code: "unsupported", retryAfterMs: null });
+  expect((await enroll(main, "token")).code).toBe("unsupported");
+  expect((await enroll(main, { token: "x" })).code).toBe("needsUnlock");
 });

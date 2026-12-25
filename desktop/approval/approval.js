@@ -3,11 +3,12 @@ const byId = (id) => document.getElementById(id);
 const page = document.documentElement.dataset;
 const DECISION_DELAY_MS = 650;
 const RETRY_DELAY_MS = 100;
-const FINGER = "touchView";
-const ERROR_STATUSES = new Set(["cancelled", "unavailable", "signedOut", "failed"]);
-const PANEL_STATUSES = new Set(["cancelled", "unavailable", "signedOut"]);
+const FINGERS = new Set(["touchView", "device"]);
+const ERROR_STATUSES = new Set(["cancelled", "unavailable", "signedOut", "failed", "fingersChanged", "refused"]);
+const PANEL_STATUSES = new Set(["cancelled", "unavailable", "signedOut", "fingersChanged", "refused"]);
 const UNCONFIRMED_STATUSES = new Set(["cancelled", "unavailable"]);
-const MARKS = { touchView: "finger", touchId: "lock", password: "lock", windowsHello: "face", systemPassword: "lock" };
+const PANEL_ONLY_STATUSES = new Set(["fingersChanged", "refused"]);
+const MARKS = { touchView: "finger", device: "finger", touchId: "lock", password: "lock", windowsHello: "face", systemPassword: "lock" };
 const LOGOS = [
   { pattern: /claude/i, light: "claude.svg", dark: "claude.svg" },
   { pattern: /codex|openai|chatgpt/i, light: "openai-light.svg", dark: "openai-dark.svg", large: true },
@@ -28,7 +29,19 @@ const textPart = (part) => {
   return name;
 };
 
+const isFinger = () => FINGERS.has(method);
+
 const setText = (id, parts) => byId(id).replaceChildren(...parts.map(textPart));
+
+const rowParts = ({ label, value }) => {
+  const term = document.createElement("dt");
+  term.textContent = label;
+  const text = document.createElement("dd");
+  const isolated = document.createElement("bdi");
+  isolated.textContent = value;
+  text.append(isolated);
+  return [term, text];
+};
 
 const showLogo = (agent) => {
   const logo = LOGOS.find(({ pattern }) => pattern.test(agent));
@@ -52,13 +65,13 @@ const setMethod = (next) => {
 
 const setMessage = (message, withPanel = false) => {
   byId("message").textContent = message;
-  byId("open-panel").hidden = !withPanel;
+  byId("open-panel").hidden = !withPanel || method === "panel" || !current?.labels.openPanel;
   byId("status").hidden = !message;
 };
 
 const lock = (locked) => {
   byId("deny").disabled = locked;
-  byId("authorize").disabled = locked || method === FINGER;
+  byId("authorize").disabled = locked || isFinger();
 };
 
 const layout = (request) => {
@@ -97,14 +110,16 @@ const send = async (request, decision) => {
     authorized();
     return layout(request);
   }
-  if (status === "early" && method === FINGER) return listen(request, RETRY_DELAY_MS);
+  if (status === "early" && isFinger()) return listen(request, RETRY_DELAY_MS);
   if (status !== "early" && !ERROR_STATUSES.has(status)) return;
   page.state = "ready";
-  if (method === FINGER && UNCONFIRMED_STATUSES.has(status)) setMethod("password");
+  if (method === "touchView" && UNCONFIRMED_STATUSES.has(status)) setMethod("password");
+  if (method === "device" && UNCONFIRMED_STATUSES.has(status)) setMethod("retry");
+  if (PANEL_ONLY_STATUSES.has(status)) setMethod("panel");
   lock(false);
   setMessage(request.errors[status] ?? "", PANEL_STATUSES.has(status));
   await layout(request);
-  if (current === request && method === FINGER) listen(request, RETRY_DELAY_MS);
+  if (current === request && isFinger()) listen(request, RETRY_DELAY_MS);
 };
 
 const show = async (request) => {
@@ -117,12 +132,17 @@ const show = async (request) => {
   byId("title").textContent = request.title;
   showLogo(request.agent);
   setText("sentence", request.sentence);
+  page.kind = request.kind ?? "approval";
   byId("secret").textContent = request.secret;
+  byId("secret").hidden = !request.secret;
   byId("detail").textContent = request.detail;
+  byId("detail").hidden = !request.detail;
+  byId("card-key").toggleAttribute("hidden", !request.secret);
+  byId("rows").replaceChildren(...(request.rows ?? []).flatMap(rowParts));
   byId("deny").textContent = request.labels.deny;
   byId("open-panel").textContent = request.labels.openPanel;
   setMethod(request.method);
-  setMessage("");
+  setMessage(request.method === "panel" ? (request.hints.panel ?? "") : "");
   byId("approval").focus();
   await layout(request);
   if (current !== request) return;
@@ -130,14 +150,22 @@ const show = async (request) => {
   timer = setTimeout(() => {
     if (current !== request) return;
     lock(false);
-    if (method === FINGER) send(request, "approve");
+    if (isFinger()) send(request, "approve");
   }, DECISION_DELAY_MS);
 };
 
 const authorize = async () => {
   const request = current;
-  if (!request || method === FINGER) return;
+  if (!request || isFinger()) return;
+  if (method === "panel") return bridge.openPanel(request.id);
   clearTimeout(timer);
+  if (method === "retry") {
+    setMethod("device");
+    setMessage("");
+    lock(false);
+    await layout(request);
+    return current === request ? send(request, "approve") : undefined;
+  }
   byId("authorize").disabled = true;
   setMessage("");
   if (method !== "button") {
@@ -146,10 +174,10 @@ const authorize = async () => {
     setMessage(request.hints[method] ?? "");
   }
   const chosen = method;
-  const decision = request.method === FINGER ? "password" : "approve";
+  const decision = request.method === "touchView" ? "password" : "approve";
   layout(request);
   await send(request, decision);
-  if (current === request && page.state === "ready") setMethod(chosen);
+  if (current === request && page.state === "ready" && method !== "panel") setMethod(chosen);
 };
 
 const deny = () => {

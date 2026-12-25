@@ -24,6 +24,7 @@ const setup = ({ platform = "linux", arch = "x64", verify, hash = "h", hashFile,
   const events = [];
   const autoUpdate = createAutoUpdate({
     updater,
+    current: "1.4.0",
     platform,
     arch,
     verify: verify ?? (async () => ({ hash })),
@@ -54,8 +55,8 @@ test("the updater never installs on quit, never takes prereleases nor downgrades
 test("a verified download offers Restart to update and installs in place", async () => {
   const verified = [];
   const { updater, events, autoUpdate } = setup({
-    verify: async ({ file, release }) => {
-      verified.push([file, release.fileName, release.manifestUrl]);
+    verify: async ({ file, release, current }) => {
+      verified.push([current, file, release.fileName, release.manifestUrl]);
       return { hash: "h" };
     },
   });
@@ -63,6 +64,7 @@ test("a verified download offers Restart to update and installs in place", async
   expect(updater.calls.download).toBe(1);
   expect(verified).toEqual([
     [
+      "1.4.0",
       "/cache/update",
       "runelay-linux-x86_64.AppImage",
       "https://github.com/runelay/runelay/releases/download/v9.0.0/SHA256SUMS",

@@ -293,6 +293,41 @@ bdi {
   overflow-wrap: anywhere;
 }
 
+.rows {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 3px 12px;
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.rows:empty {
+  display: none;
+}
+
+.secret:not([hidden]) ~ .rows {
+  margin-top: 6px;
+}
+
+.rows dt {
+  color: var(--muted);
+}
+
+.rows dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.rows bdi {
+  font-weight: 500;
+}
+
+[data-kind="device"] .agent,
+[data-kind="device"] .link {
+  display: none;
+}
+
 .status {
   margin: -4px 0 16px;
   font-size: 12px;

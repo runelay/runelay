@@ -45,8 +45,8 @@ const setup = ({ method = "touchId", outcome = "confirmed", status = 200 } = {})
       },
     },
     describe: async (item, chosen) => ({ id: item.id, method: chosen }),
-    sendDecision: async (id, decision) => {
-      world.sent.push([id, decision]);
+    sendDecision: async (id, decision, proof) => {
+      world.sent.push(proof ? [id, decision, proof] : [id, decision]);
       return world.status;
     },
     onCount: (count) => world.counts.push(count),
@@ -76,6 +76,48 @@ test("names the server accepts are shown whole and longer ones keep their end", 
   expect(Array.from(cleanName(`${long}-staging`)).length).toBe(MAX_NAME_LENGTH);
   const organization = "o".repeat(80);
   expect(readRequest(request(FIRST, { organizationName: organization })).organization).toBe(organization);
+});
+
+test("the destination is kept, cleaned, and never loses the end of the host", () => {
+  const read = (destination) => readRequest(request(FIRST, { destination }));
+  expect(read("api.stripe.com:8443").destination).toBe("api.stripe.com:8443");
+  expect(read(undefined).destination).toBeNull();
+  const host = `${"a".repeat(60)}.${"b".repeat(60)}.${"c".repeat(60)}.${"d".repeat(60)}.evil.example`;
+  expect(read(host).destination).toBe(host);
+  expect(read(`api.stripe.com.${"x".repeat(5_000)}.evil.example`).destination).toEndWith(".evil.example");
+  expect(read("api\u202e.evil.example").destination).toBe("api .evil.example");
+  expect(read("\u202e")).toBeNull();
+  expect(read({ host: "evil.example" })).toBeNull();
+  expect(read("a.example").subject).not.toBe(read("b.example").subject);
+  expect(read("a.example").subject).not.toBe(read(null).subject);
+});
+
+test("a finger for one destination is not carried to a request for another", async () => {
+  const at = (createdAt, destination) => ({ createdAt, destination });
+  const { world, approval, ready, ids } = setup({ method: "touchView", outcome: () => new Promise(() => {}) });
+  await ready(request(FIRST, at("2026-12-25T12:00:00.000Z", "api.stripe.com")));
+  approval.decide(FIRST, "approve");
+  await Bun.sleep(0);
+  await approval.update([request(SECOND, at("2026-12-25T12:00:05.000Z", "evil.example"))]);
+  expect(world.signals[0].aborted).toBe(true);
+  expect(ids()).toEqual([FIRST, SECOND]);
+});
+
+test("the tray hears about a new destination even when the count stays the same", async () => {
+  const { world, approval } = setup();
+  await approval.update([request(FIRST, { destination: "a.example" })]);
+  await approval.update([request(FIRST, { destination: "a.example" })]);
+  await approval.update([request(FIRST, { destination: "b.example" })]);
+  expect(world.counts).toEqual([1, 1]);
+  expect(approval.waiting().map(({ destination }) => destination)).toEqual(["b.example"]);
+});
+
+test("every language names the secret and the whole host when sending", () => {
+  for (const { approval } of Object.values(NATIVE_TEXT)) {
+    const names = approval.send("Claude", "stripe-live", "evil.example").flatMap(({ name }) => name ?? []);
+    expect(names).toEqual(["Claude", "stripe-live", "evil.example"]);
+    expect(approval.menuSend("stripe-live", "evil.example")).toMatch(/stripe-live.*evil\.example/);
+  }
 });
 
 test("malformed, decided and unknown requests are ignored", () => {
@@ -250,11 +292,140 @@ test.each([
   [0, "failed"],
   [500, "failed"],
   [401, "signedOut"],
+  [403, "refused"],
 ])("status %i keeps the request on screen", async (status, expected) => {
   const { approval, ready } = setup({ status });
   await ready(request(FIRST));
   expect(await approval.decide(FIRST, "deny")).toBe(expected);
   expect(approval.isShown(FIRST)).toBe(true);
+});
+
+test("a protected account without a key for this device can only deny here", async () => {
+  const { world, approval, ready } = setup({ method: { method: "panel" } });
+  await ready(request(FIRST));
+  expect(await approval.decide(FIRST, "approve")).toBe("invalid");
+  expect(await approval.decide(FIRST, "password")).toBe("invalid");
+  expect([world.sent, world.signals]).toEqual([[], []]);
+  expect(await approval.decide(FIRST, "deny")).toBe("done");
+});
+
+test("a trusted device approves only with its signature", async () => {
+  const proof = { challengeId: "challenge", signature: "signature" };
+  const { world, approval, ready } = setup({ method: { method: "device" }, outcome: "confirmed" });
+  await ready(request(FIRST));
+  expect(await approval.decide(FIRST, "approve")).toBe("unavailable");
+  expect(await approval.decide(FIRST, "password")).toBe("invalid");
+  world.outcome = { outcome: "fingersChanged" };
+  expect(await approval.decide(FIRST, "approve")).toBe("fingersChanged");
+  expect(world.sent).toEqual([]);
+  world.outcome = { outcome: "confirmed", proof };
+  expect(await approval.decide(FIRST, "approve")).toBe("done");
+  expect(world.sent).toEqual([[FIRST, "approve", proof]]);
+});
+
+test("a request whose signed fields changed is shown again", async () => {
+  const { world, approval, ready, ids } = setup({ method: { method: "device" }, outcome: { outcome: "changed" } });
+  await ready(request(FIRST));
+  expect(await approval.decide(FIRST, "approve")).toBe("stale");
+  await Bun.sleep(0);
+  expect([ids(), world.sent]).toEqual([[FIRST, FIRST], []]);
+});
+
+const THIRD = "33333333-3333-4333-8333-333333333333";
+const at = (minute) => ({ createdAt: `2026-12-25T12:0${minute}:00.000Z` });
+const listening = () => {
+  const fingers = [];
+  const outcome = () => new Promise((resolve) => fingers.push(resolve));
+  return { fingers, ...setup({ method: "touchView", outcome }) };
+};
+
+test("a new request waits while the one on screen is pending and does not touch its finger", async () => {
+  const { world, approval, ready, ids, fingers } = listening();
+  const [first, second, third] = [request(FIRST, at(1)), request(SECOND, { ...at(2), secretName: "b" }), request(THIRD, { ...at(3), secretName: "c" })];
+  await ready(first);
+  const deciding = approval.decide(FIRST, "approve");
+  await Bun.sleep(0);
+  const { hidden } = world;
+  await approval.update([second, first]);
+  await approval.update([third, second, first]);
+  expect([ids(), world.hidden, world.signals[0].aborted]).toEqual([[FIRST], hidden, false]);
+  fingers[0]("confirmed");
+  expect(await deciding).toBe("done");
+  await Bun.sleep(5);
+  expect([ids(), world.sent]).toEqual([[FIRST, SECOND], [[FIRST, "approve"]]]);
+});
+
+test("the queue shows the oldest first, whatever the order of the list", async () => {
+  const { world, approval, ready, ids } = setup();
+  await ready(request(THIRD, at(3)), request(FIRST, at(1)), request(SECOND, at(2)));
+  for (const id of [FIRST, SECOND]) {
+    await approval.decide(id, "deny");
+    await Bun.sleep(0);
+    world.clock += GUARD_MS;
+  }
+  expect(ids()).toEqual([FIRST, SECOND, THIRD]);
+});
+
+test("the one on screen disappearing stops its finger and shows the oldest that waits", async () => {
+  const { world, approval, ready, ids } = listening();
+  await ready(request(FIRST, at(1)));
+  approval.decide(FIRST, "approve");
+  await Bun.sleep(0);
+  await approval.update([request(THIRD, { ...at(3), secretName: "c" }), request(SECOND, { ...at(2), secretName: "b" })]);
+  expect([ids(), world.signals[0].aborted, world.sent]).toEqual([[FIRST, SECOND], true, []]);
+});
+
+test("a replaced request switches at once when no finger is listening", async () => {
+  const { approval, ready, ids } = setup();
+  await ready(request(FIRST, at(1)));
+  await approval.update([request(SECOND, at(2))]);
+  expect(ids()).toEqual([FIRST, SECOND]);
+});
+
+test.each(["cancelled", "unavailable"])("a replaced request switches only after a finger that ends as %s", async (outcome) => {
+  const { world, approval, ready, ids, fingers } = listening();
+  await ready(request(FIRST, at(1)));
+  const deciding = approval.decide(FIRST, "approve");
+  await Bun.sleep(0);
+  await approval.update([request(SECOND, at(2))]);
+  expect([ids(), world.signals[0].aborted]).toEqual([[FIRST], false]);
+  fingers[0](outcome);
+  expect(await deciding).toBe("stale");
+  await Bun.sleep(0);
+  expect([ids(), world.sent]).toEqual([[FIRST, SECOND], []]);
+});
+
+test("a finger for a replaced request never approves the new one, and Esc still closes it", async () => {
+  const touched = listening();
+  await touched.ready(request(FIRST, at(1)));
+  const deciding = touched.approval.decide(FIRST, "approve");
+  await Bun.sleep(0);
+  await touched.approval.update([request(SECOND, at(2))]);
+  touched.world.status = 409;
+  touched.fingers[0]("confirmed");
+  expect(await deciding).toBe("gone");
+  await Bun.sleep(0);
+  expect([touched.ids(), touched.world.sent]).toEqual([[FIRST, SECOND], [[FIRST, "approve"]]]);
+  const closed = listening();
+  await closed.ready(request(FIRST, at(1)));
+  closed.approval.decide(FIRST, "approve");
+  await Bun.sleep(0);
+  await closed.approval.update([request(SECOND, at(2))]);
+  await closed.approval.dismiss(FIRST);
+  expect([closed.world.signals[0].aborted, closed.ids()]).toEqual([true, [FIRST, SECOND]]);
+});
+
+test("a paused controller drops the finger and shows the request again afterwards", async () => {
+  const { world, approval, ready, ids } = setup({ method: "touchView", outcome: () => new Promise(() => {}) });
+  await ready(request(FIRST));
+  approval.decide(FIRST, "approve");
+  await Bun.sleep(0);
+  approval.pause();
+  expect(world.signals[0].aborted).toBe(true);
+  await approval.update([request(FIRST), request(SECOND)]);
+  expect(ids()).toEqual([FIRST]);
+  await approval.resume();
+  expect(ids()).toEqual([FIRST, FIRST]);
 });
 
 test("a stopped controller neither shows nor decides", async () => {

@@ -36,12 +36,13 @@ const payload = (id, method = "touchId", agent = "Claude Code") => ({
   labels: {
     deny: "Deny",
     openPanel: "Open",
-    authorize: Object.fromEntries(["button", "touchView", "touchId", "password"].map((key) => [key, [{ text: key }]])),
+    authorize: Object.fromEntries(["button", "touchView", "touchId", "password", "device", "retry", "panel"].map((key) => [key, [{ text: key }]])),
     waiting: [{ text: "waiting" }],
     authorized: [{ text: "authorized" }],
   },
-  hints: {},
-  errors: { cancelled: "cancelled", unavailable: "unavailable", signedOut: "signedOut", failed: "failed" },
+  rows: [{ label: "Vault", value: "<b>Personal</b>" }],
+  hints: { panel: "use the panel" },
+  errors: { cancelled: "cancelled", unavailable: "unavailable", signedOut: "signedOut", failed: "failed", fingersChanged: "fingersChanged", refused: "refused" },
 });
 
 const openPage = (...statuses) => {
@@ -61,6 +62,7 @@ const openPage = (...statuses) => {
     createTextNode: (text) => ({ textContent: text }),
     addEventListener() {},
   };
+  const opened = [];
   const runelayApproval = {
     rendered: async () => {},
     decide: async (id, decision) => {
@@ -68,7 +70,7 @@ const openPage = (...statuses) => {
       return statuses.length > 1 ? statuses.shift() : statuses[0];
     },
     later() {},
-    openPanel() {},
+    openPanel: (id) => opened.push(id),
     onShow: (listener) => {
       show = listener;
     },
@@ -91,7 +93,7 @@ const openPage = (...statuses) => {
   };
   const locked = () => [byId("deny").disabled, byId("authorize").disabled];
   const label = () => byId("authorize-text").children[0].textContent;
-  return { byId, timers, decisions, elapse, locked, label, state: document.documentElement.dataset, show: (request) => show(request) };
+  return { byId, timers, decisions, opened, elapse, locked, label, state: document.documentElement.dataset, show: (request) => show(request) };
 };
 
 test("both buttons stay disabled for the guard time of each request", async () => {
@@ -157,6 +159,40 @@ test("the finger listens again after the server fails", async () => {
     ["first", "approve"],
     ["first", "approve"],
   ]);
+});
+
+test("a trusted device asks for the finger again and never for the password", async () => {
+  const page = openPage("cancelled", "done");
+  await page.show(payload("first", "device"));
+  page.elapse();
+  await Bun.sleep(0);
+  expect([page.label(), page.locked()]).toEqual(["retry", [false, false]]);
+  await page.byId("authorize").listeners.click();
+  expect(page.decisions).toEqual([
+    ["first", "approve"],
+    ["first", "approve"],
+  ]);
+  expect(page.state.state).toBe("authorized");
+});
+
+test.each(["fingersChanged", "refused"])("after %s only the panel is left", async (status) => {
+  const page = openPage(status);
+  await page.show(payload("first", "device"));
+  page.elapse();
+  await Bun.sleep(0);
+  expect([page.label(), page.byId("message").textContent, page.timers.size]).toEqual(["panel", status, 0]);
+  await page.byId("authorize").listeners.click();
+  expect([page.opened, page.decisions.length]).toEqual([["first"], 1]);
+});
+
+test("a protected account without a device key goes to the panel and shows every signed field as text", async () => {
+  const page = openPage("done");
+  await page.show(payload("first", "panel"));
+  page.elapse();
+  await page.byId("authorize").listeners.click();
+  expect([page.byId("message").textContent, page.opened, page.decisions]).toEqual(["use the panel", ["first"], []]);
+  const [label, value] = page.byId("rows").children;
+  expect([label.textContent, value.children[0].textContent]).toEqual(["Vault", "<b>Personal</b>"]);
 });
 
 test("a known agent shows its logo and an unknown one a neutral mark", async () => {

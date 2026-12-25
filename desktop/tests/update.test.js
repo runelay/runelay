@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { createHash, generateKeyPairSync, sign } from "node:crypto";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -19,7 +19,7 @@ const { publicKey, privateKey } = generateKeyPairSync("ed25519");
 const publicPem = publicKey.export({ type: "spki", format: "pem" });
 const other = generateKeyPairSync("ed25519").privateKey;
 const hash = "a".repeat(64);
-const manifest = `${hash}  runelay-mac-arm64.dmg\n${"b".repeat(64)}  runelay-win-x64.exe\n`;
+const manifest = `# version: 9.0.0\n${hash}  runelay-mac-arm64.dmg\n${"b".repeat(64)}  runelay-win-x64.exe\n`;
 const signed = (key = privateKey, text = manifest) => sign(null, Buffer.from(text), key).toString("base64");
 const prefix = "https://github.com/runelay/runelay/releases/download/v9.0.0/";
 
@@ -42,10 +42,13 @@ test("the release script signs only installers in filename order with a trailing
     writeFileSync(join(directory, "runelay-win-x64.exe"), bytes);
     writeFileSync(join(directory, "runelay-mac-arm64.zip"), "zip");
     writeFileSync(join(directory, "runelay-win-x64.exe.blockmap"), "ignored");
+    writeFileSync(join(directory, "latest.yml"), "version: 9.0.0\nfiles: []\n");
+    writeFileSync(join(directory, "latest-mac.yml"), "version: 9.0.0\nfiles: []\n");
     execFileSync("node", [join(import.meta.dirname, "../scripts/sign-update-manifest.js"), directory], {
       env: { ...process.env, RUNELAY_UPDATE_SIGNING_KEY: privateKey.export({ type: "pkcs8", format: "pem" }) },
     });
     const expected =
+      "# version: 9.0.0\n" +
       `${createHash("sha256").update("zip").digest("hex")}  runelay-mac-arm64.zip\n` +
       `${createHash("sha256").update(bytes).digest("hex")}  runelay-win-x64.exe\n`;
     expect(readFileSync(join(directory, "SHA256SUMS"), "utf8")).toBe(expected);
@@ -53,6 +56,47 @@ test("the release script signs only installers in filename order with a trailing
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
+});
+
+test("the release script refuses to sign without one release version", () => {
+  const directory = mkdtempSync(join(tmpdir(), "runelay-sign-"));
+  const run = () =>
+    spawnSync("node", [join(import.meta.dirname, "../scripts/sign-update-manifest.js"), directory], {
+      env: { ...process.env, RUNELAY_UPDATE_SIGNING_KEY: privateKey.export({ type: "pkcs8", format: "pem" }) },
+    }).status;
+  try {
+    writeFileSync(join(directory, "runelay-win-x64.exe"), "exe");
+    expect(run()).toBe(1);
+    writeFileSync(join(directory, "latest.yml"), "version: 9.0.0\n");
+    writeFileSync(join(directory, "latest-mac.yml"), "version: 9.0.1\n");
+    expect(run()).toBe(1);
+    expect(existsSync(join(directory, "SHA256SUMS"))).toBe(false);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test("apps up to 1.4.0 still read the installers of a manifest with a version", () => {
+  const installedLine = /^([a-f0-9]{64}) [ *]?([A-Za-z0-9._-]+)$/;
+  const read = manifest.split(/\r?\n/).flatMap((line) => installedLine.exec(line.trim())?.slice(1) ?? []);
+  expect(read).toEqual([hash, "runelay-mac-arm64.dmg", "b".repeat(64), "runelay-win-x64.exe"]);
+});
+
+test("the signed version must be the one offered and newer than the installed one", async () => {
+  const check = (text, current, version = "9.0.0") =>
+    fetchExpectedHash(
+      { ...releaseFor(version, "win32", "x64"), manifestUrl: "m", signatureUrl: "s" },
+      { current, publicKey: publicPem, fetchFn: respond({ m: text, s: signed(privateKey, text) }) },
+    );
+  const old = manifest.replace("9.0.0", "1.3.0");
+  expect(await check(manifest, "8.9.9")).toEqual({ hash: "b".repeat(64) });
+  expect(await check(old, "1.4.0")).toEqual({ error: "wrong_version" });
+  expect(await check(old, "1.4.0", "1.3.0")).toEqual({ error: "wrong_version" });
+  expect(await check(manifest, "9.0.0")).toEqual({ error: "wrong_version" });
+  expect(await check(manifest, "10.0.0")).toEqual({ error: "wrong_version" });
+  expect(await check(manifest, undefined)).toEqual({ error: "wrong_version" });
+  expect(await check(manifest.replace("# version: 9.0.0\n", ""), "8.9.9")).toEqual({ error: "missing_version" });
+  expect(await check(`# version: 9.0.1\n${manifest}`, "8.9.9")).toEqual({ error: "missing_version" });
 });
 
 test("a manifest signed with the embedded key yields the installer hashes", () => {
@@ -88,7 +132,7 @@ test("the expected hash comes from the signed manifest of the same release", asy
   });
   const update = await findUpdate({ current: "1.0.0", platform: "darwin", arch: "arm64", fetchFn });
   expect(update).toMatchObject({ version: "9.0.0", manifestUrl: `${prefix}SHA256SUMS` });
-  expect(await fetchExpectedHash(update, { fetchFn, publicKey: publicPem })).toEqual({ hash });
+  expect(await fetchExpectedHash(update, { current: "1.0.0", fetchFn, publicKey: publicPem })).toEqual({ hash });
 });
 
 test("a release without the signed manifest can't be installed automatically", async () => {
@@ -96,7 +140,7 @@ test("a release without the signed manifest can't be installed automatically", a
     "https://api.github.com/repos/runelay/runelay/releases/latest": release(["runelay-mac-arm64.dmg"]),
   });
   const update = await findUpdate({ current: "1.0.0", platform: "darwin", arch: "arm64", fetchFn });
-  expect(await fetchExpectedHash(update, { fetchFn, publicKey: publicPem })).toEqual({ error: "missing_manifest" });
+  expect(await fetchExpectedHash(update, { current: "1.0.0", fetchFn, publicKey: publicPem })).toEqual({ error: "missing_manifest" });
 });
 
 test("the downloaded file hash is computed over its bytes", async () => {
@@ -131,7 +175,7 @@ const downloaded = (bytes) => {
   return file;
 };
 
-const zipManifest = (bytes) => `${createHash("sha256").update(bytes).digest("hex")}  runelay-mac-arm64.zip\n`;
+const zipManifest = (bytes) => `# version: 9.0.0\n${createHash("sha256").update(bytes).digest("hex")}  runelay-mac-arm64.zip\n`;
 
 test("a download that matches the signed manifest passes the gate", async () => {
   const text = zipManifest("update");
@@ -139,6 +183,7 @@ test("a download that matches the signed manifest passes the gate", async () => 
   const result = await verifyDownload({
     file: downloaded("update"),
     release: releaseFor("9.0.0", "darwin", "arm64"),
+    current: "1.0.0",
     fetchFn,
     publicKey: publicPem,
   });
@@ -149,7 +194,7 @@ test("a download that differs from the signed manifest is refused", async () => 
   const text = zipManifest("update");
   const fetchFn = respond({ [`${prefix}SHA256SUMS`]: text, [`${prefix}SHA256SUMS.sig`]: signed(privateKey, text) });
   const release = releaseFor("9.0.0", "darwin", "arm64");
-  expect(await verifyDownload({ file: downloaded("tampered"), release, fetchFn, publicKey: publicPem })).toEqual({
+  expect(await verifyDownload({ file: downloaded("tampered"), release, current: "1.0.0", fetchFn, publicKey: publicPem })).toEqual({
     error: "mismatch",
   });
 });

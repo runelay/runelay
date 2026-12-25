@@ -21,6 +21,8 @@ export const UPDATE_TEXT = {
       unsigned: "This build of runelay has no key to verify updates.",
       missing_manifest: "The new version has no signed manifest.",
       bad_signature: "The signature on the new version's manifest doesn't match.",
+      missing_version: "The new version's signed manifest doesn't state its version.",
+      wrong_version: "The signed version doesn't match this update or isn't newer than the installed one.",
       missing_hash: "The signed manifest doesn't list the update for this platform.",
       mismatch: "The downloaded update doesn't match the signed manifest.",
       manifest_unreachable: "Couldn't fetch the signed manifest of the new version.",
@@ -45,6 +47,8 @@ export const UPDATE_TEXT = {
       unsigned: "Esta versão do runelay não tem a chave para conferir atualizações.",
       missing_manifest: "A versão nova não tem o manifesto assinado.",
       bad_signature: "A assinatura do manifesto da versão nova não confere.",
+      missing_version: "A versão nova não tem o número da versão assinado.",
+      wrong_version: "A versão assinada não confere com esta atualização ou não é mais nova que a instalada.",
       missing_hash: "O manifesto assinado não cita a atualização desta plataforma.",
       mismatch: "A atualização baixada não confere com o manifesto assinado.",
       manifest_unreachable: "Não consegui baixar o manifesto assinado da versão nova.",
@@ -69,6 +73,8 @@ export const UPDATE_TEXT = {
       unsigned: "此版本的 runelay 没有用于验证更新的密钥。",
       missing_manifest: "新版本缺少签名清单。",
       bad_signature: "新版本清单的签名不匹配。",
+      missing_version: "新版本的签名清单中没有版本号。",
+      wrong_version: "签名的版本与此更新不符，或不比已安装的版本新。",
       missing_hash: "签名清单中没有此平台的更新。",
       mismatch: "下载的更新与签名清单不匹配。",
       manifest_unreachable: "无法获取新版本的签名清单。",
@@ -101,6 +107,7 @@ export const canUpdateInPlace = ({ packaged, publicKey, platform, developerId })
 
 export const createAutoUpdate = ({
   updater,
+  current,
   platform,
   arch,
   verify = verifyDownload,
@@ -150,7 +157,7 @@ export const createAutoUpdate = ({
   updater.on("update-downloaded", async (event) => {
     const release = releaseFor(event.version, platform, arch);
     if (!release) return fail(event.version, "missing_hash");
-    const result = await verify({ file: event.downloadedFile, release }).catch(() => ({ error: "mismatch" }));
+    const result = await verify({ file: event.downloadedFile, release, current }).catch(() => ({ error: "mismatch" }));
     if (result.error) return fail(release.version, result.error);
     pending = null;
     ready = { version: release.version, file: event.downloadedFile, hash: result.hash };
