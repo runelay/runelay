@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.4.0
 
 ### Desktop
 
@@ -10,6 +10,7 @@
 - With a slow remote server the window appears after 1 second instead of only when the page is ready. If the server accepts the connection and does not answer within 30 seconds, the app tries again and then shows the usual "Couldn't reach the server" message.
 - Skill sync groups uploads by size as well as count. A skill larger than 25 MB is sent on its own, so servers with a higher import limit accept it. If the server refuses its size, the tray names the skill and it is only tried again after it changes, while the other skills keep syncing.
 - On Linux, skill sync notices changes in nested folders, including folders created or renamed while the app is open.
+- With many skills waiting to sync, the app reads them from disk in batches instead of all at once, which shortens the pauses in the window, mainly when the server is down.
 
 ### Teams
 
@@ -84,6 +85,7 @@
 
 - `.env.example` starts with only `PUBLIC_URL` and `RUNELAY_SECRET` to fill in. The optional setup and updater tokens are now commented out, because leaving them blank stopped the server from starting.
 - When another process, such as a backup, holds the database for a moment, runelay waits up to 100 ms for it. Before, a valid API key got a 401, saving failed with a 500 and the call was missing from the activity.
+- The Docker container stops right away instead of waiting for Docker's stop timeout. New installs get this from the Compose file. On an existing install, add `init: true` to the `runelay` service, or use the new Compose file, and run `docker compose up -d` to recreate the container; updating only the image is not enough. Requests in progress when the container stops can still be interrupted.
 
 ## v1.3.9
 
