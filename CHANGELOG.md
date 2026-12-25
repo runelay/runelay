@@ -72,6 +72,7 @@
 ### Self-hosting
 
 - `.env.example` starts with only `PUBLIC_URL` and `RUNELAY_SECRET` to fill in. The optional setup and updater tokens are now commented out, because leaving them blank stopped the server from starting.
+- The Docker image starts faster, because the server is now compiled ahead of time like in the desktop app. The download is about 4 MB larger.
 
 ## v1.3.9
 
