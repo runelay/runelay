@@ -30,7 +30,7 @@ const WASM_PAGE_BYTES = 64 * 1024;
 const QUICKJS_INITIAL_PAGES = 256;
 const WASM_OVERHEAD_BYTES = 5 * 1024 * 1024;
 const WASM_HEADROOM_BYTES = 4 * 1024;
-const UNDESCRIBED_ERRORS = ["null", "Error", "Error: "];
+const UNDESCRIBED_ERRORS = ["null", "Error", "Error: ", SANDBOX_MESSAGES.stalled];
 
 let quickjsModule: Promise<WebAssembly.Module> | undefined;
 

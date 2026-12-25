@@ -216,6 +216,22 @@ describe("runInSandbox", () => {
     expect((await run("throw null;")).error?.message).toBe("null");
   });
 
+  test("reports the limit when the last bytes run out while tool calls are pending", async () => {
+    for (const [bytes, calls] of [
+      [33_382_554, 3],
+      [33_380_250, 7],
+      [33_377_690, 6],
+      [33_377_562, 7],
+    ]) {
+      const result = await runInSandbox(
+        `const kept = new ArrayBuffer(${bytes}); const w = []; for (let i = 0; i < ${calls}; i++) w.push(c.ping({ i })); let ok = 0; for (const r of await Promise.all(w)) if (r.data.length === 1) ok++; return ok + kept.byteLength`,
+        { c: { ping: async () => ok("r") } },
+        EXECUTE_LIMITS,
+      );
+      expect(result.error?.message).toBe(SANDBOX_MESSAGES.memory(EXECUTE_LIMITS));
+    }
+  });
+
   test("drops a worker that reports a crashed teardown", async () => {
     const crashed = fail("EXECUTE_FAILED", "original error");
     const terminate = spyOn(Worker.prototype, "terminate");
