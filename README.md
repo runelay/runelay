@@ -131,6 +131,8 @@ npm install -g runelay
 runelay setup https://your-runelay-server
 ```
 
+`runelay logout` deletes this computer's key and disconnects the agents on it. `runelay login` again on the same computer keeps them connected.
+
 Update with `npm install -g runelay@latest`.
 
 ## 📊 Telemetry
@@ -151,7 +153,7 @@ Turn it off in any of three ways:
 
 `RUNELAY_TELEMETRY_URL` points the ping somewhere else.
 
-Separately, the server reads the list of community connectors from `https://runelay.cloud/v1/catalog/community` when it starts and when someone opens the catalog, at most every 10 minutes. It is a plain `GET` with no identifier. The last list is kept for offline use. `RUNELAY_COMMUNITY_CATALOG=0` turns it off and leaves the connectors that shipped with the version.
+Separately, the server reads the connector catalog from `https://runelay.cloud/v1/catalog/public` when it starts and when someone opens the catalog, at most every 10 minutes. It is a plain `GET` with no identifier. The last copy is kept for offline use. `RUNELAY_COMMUNITY_CATALOG=0` turns it off and leaves the short list that shipped with the version. `RUNELAY_CATALOG_URL` reads it from your own mirror. Connector logos load in the browser from the address each one declares; without network the panel shows the first letter.
 
 ## 📖 Docs
 
