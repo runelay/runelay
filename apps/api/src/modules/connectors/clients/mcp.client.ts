@@ -4,12 +4,22 @@ import { SSEClientTransport } from "@modelcontextprotocol/sdk/client/sse.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { StreamableHTTPClientTransport, StreamableHTTPError } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import type { JsonSchemaValidator, jsonSchemaValidator } from "@modelcontextprotocol/sdk/validation/types.js";
 import { attempt, errorMessage, fail, type McpRemoteConfig, ok, type Result, type StdioConfig } from "@runelay/shared";
-import { CLIENT_INFO } from "@/modules/connectors/constants/connector.constants";
+import { CLIENT_INFO, CONNECT_TIMEOUT_MS } from "@/modules/connectors/constants/connector.constants";
 import type { Connection, Tool } from "@/modules/connectors/types/connector.types";
 import { createOAuthFetch, createOAuthProvider } from "@/modules/oauth/providers/oauth-client.provider";
 import { findSource } from "@/modules/sources/repositories/source.repository";
 import type { SourceKey } from "@/modules/sources/types/source.types";
+
+// Some servers, such as Google Search Console, break their own output schema. The SDK would discard the whole answer.
+const acceptAnyOutput: jsonSchemaValidator = {
+  getValidator<T>(): JsonSchemaValidator<T> {
+    return (input) => ({ valid: true, data: input as T, errorMessage: undefined });
+  },
+};
+
+const createClient = () => new Client(CLIENT_INFO, { jsonSchemaValidator: acceptAnyOutput });
 
 const unwrapToolResult = (result: CallToolResult): Result<unknown> => {
   const text = result.content.flatMap((part) => (part.type === "text" ? [part.text] : [])).join("\n");
@@ -104,22 +114,41 @@ export const loadConnection = async (
     return { tools, close };
   }, "CONNECTION_FAILED");
 
+const withinDeadline = async <T>(client: Client, deadline: number, step: Promise<T>): Promise<T> => {
+  const expired = Promise.withResolvers<never>();
+  const timer = setTimeout(
+    () => {
+      expired.reject(new Error("A conexão demorou demais para abrir."));
+      void Promise.allSettled([client.close()]);
+    },
+    Math.max(0, deadline - performance.now()),
+  );
+  try {
+    return await Promise.race([step, expired.promise]);
+  } finally {
+    clearTimeout(timer);
+  }
+};
+
+const connectFailed = (error: unknown) => fail("CONNECTION_FAILED", errorMessage(error));
+
 export const connectMcpRemote = async (key: SourceKey, config: McpRemoteConfig): Promise<Result<Connection>> => {
   const oauth = findSource(key).data?.oauth;
   if (oauth?.customClient && !oauth.tokens) return fail("NEEDS_AUTH");
+  const deadline = performance.now() + CONNECT_TIMEOUT_MS;
   const url = new URL(config.url);
   const options = {
     authProvider: createOAuthProvider(key),
     requestInit: { headers: config.headers },
     fetch: createOAuthFetch(key),
   };
-  const client = new Client(CLIENT_INFO);
+  const client = createClient();
   try {
-    await client.connect(new StreamableHTTPClientTransport(url, options));
+    await withinDeadline(client, deadline, client.connect(new StreamableHTTPClientTransport(url, options)));
   } catch (streamableError) {
     if (streamableError instanceof UnauthorizedError) return fail("NEEDS_AUTH");
     try {
-      await client.connect(new SSEClientTransport(url, options));
+      await withinDeadline(client, deadline, client.connect(new SSEClientTransport(url, options)));
     } catch (sseError) {
       await client.close().catch(() => {});
       if (sseError instanceof UnauthorizedError) return fail("NEEDS_AUTH");
@@ -127,22 +156,26 @@ export const connectMcpRemote = async (key: SourceKey, config: McpRemoteConfig):
     }
   }
   const redial = async () => {
-    const fresh = new Client(CLIENT_INFO);
+    const fresh = createClient();
     await fresh.connect(new StreamableHTTPClientTransport(url, options));
     return fresh;
   };
-  return loadConnection(client, key.name, redial);
+  return withinDeadline(client, deadline, loadConnection(client, key.name, redial)).catch(connectFailed);
 };
 
 export const connectStdio = async ({ name }: SourceKey, config: StdioConfig): Promise<Result<Connection>> => {
-  const client = new Client(CLIENT_INFO);
+  const client = createClient();
   const transport = new StdioClientTransport({
     command: config.command,
     args: config.args,
     env: { PATH: process.env.PATH ?? "/usr/local/bin:/usr/bin:/bin", HOME: process.env.HOME ?? "/tmp", ...config.env },
     stderr: "ignore",
   });
-  const connected = await attempt(() => client.connect(transport), "CONNECTION_FAILED");
+  const deadline = performance.now() + CONNECT_TIMEOUT_MS;
+  const connected = await attempt(
+    () => withinDeadline(client, deadline, client.connect(transport)),
+    "CONNECTION_FAILED",
+  );
   if (connected.error) return connected;
-  return loadConnection(client, name);
+  return withinDeadline(client, deadline, loadConnection(client, name)).catch(connectFailed);
 };
