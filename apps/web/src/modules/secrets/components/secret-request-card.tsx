@@ -1,10 +1,8 @@
 import type { SecretRequestView } from "@runelay/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { AnimatePresence, m } from "motion/react";
+import { useRef } from "react";
+import { AnimatedHeight } from "@/components/layout/animated-height";
 import { Button } from "@/components/ui/action/button";
-import { PageHeader } from "@/components/ui/display/page-header";
-import { UI_SPRING } from "@/components/ui/display/spring";
-import { formatDateTime } from "@/lib/format";
 import { translateError, useT } from "@/lib/i18n";
 import { toast } from "@/lib/toast";
 import {
@@ -12,18 +10,28 @@ import {
   type SecretRequestDecision,
   secretRequestQuery,
 } from "@/modules/secrets/api/secret-requests.api";
-import { SecretRequestMeta } from "./secret-request-meta";
-import { SecretRequestOutcome } from "./secret-request-outcome";
+import { SecretRequestItem } from "./secret-request-item";
+import { SecretRequestMarks } from "./secret-request-marks";
+import { SecretRequestSentence } from "./secret-request-sentence";
+import { SecretRequestSwap } from "./secret-request-swap";
+
+const TITLE_ID = "secret-request-title";
 
 export function SecretRequestCard({ request }: { request: SecretRequestView }) {
   const t = useT();
   const queryClient = useQueryClient();
+  const card = useRef<HTMLElement>(null);
   const { queryKey } = secretRequestQuery(request.id);
+  const { status } = request;
+  const agent = request.apiKeyName ?? t("secrets.request.unnamedAgent");
 
   const decide = useMutation({
     mutationFn: (decision: SecretRequestDecision) => decideSecretRequest(request.id, decision),
     onMutate: () => queryClient.cancelQueries({ queryKey }),
-    onSuccess: (decided) => queryClient.setQueryData(queryKey, decided),
+    onSuccess: (decided) => {
+      queryClient.setQueryData(queryKey, decided);
+      card.current?.focus();
+    },
     onError: (error) => {
       toast(translateError(error), "error");
       void queryClient.invalidateQueries({ queryKey });
@@ -33,67 +41,55 @@ export function SecretRequestCard({ request }: { request: SecretRequestView }) {
   const running = decide.isPending ? decide.variables : null;
 
   return (
-    <section className="flex w-full max-w-md flex-col gap-5">
-      <PageHeader title={t("secrets.request.title")} description={t("secrets.request.description")} />
-      <dl className="flex flex-col gap-3 rounded-xl bg-card p-4 shadow-xs">
-        <SecretRequestMeta label={t("secrets.request.agent")}>
-          {request.apiKeyName ?? t("secrets.form.unnamedKey")}
-        </SecretRequestMeta>
-        <SecretRequestMeta label={t("secrets.request.secret")}>
-          <code className="font-mono font-semibold">{request.secretName}</code>
-        </SecretRequestMeta>
-        <SecretRequestMeta label={t("secrets.request.organization")}>{request.organizationName}</SecretRequestMeta>
-        <SecretRequestMeta label={t("secrets.request.requestedAt")}>
-          {formatDateTime(request.createdAt)}
-        </SecretRequestMeta>
-        {request.decidedAt ? (
-          <SecretRequestMeta label={t("secrets.request.decidedAt")}>
-            {formatDateTime(request.decidedAt)}
-          </SecretRequestMeta>
-        ) : (
-          <SecretRequestMeta label={t("secrets.request.expiresAt")}>
-            {formatDateTime(request.expiresAt)}
-          </SecretRequestMeta>
-        )}
-      </dl>
-      <AnimatePresence mode="wait" initial={false}>
-        <m.div
-          key={request.status}
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -6 }}
-          transition={UI_SPRING}
-        >
-          {request.status === "pending" ? (
-            <div className="flex flex-col gap-4">
-              <p className="text-[13px] text-pretty text-muted-foreground">
-                {t(`secrets.request.scope.${request.approval}`)}
-              </p>
-              <div className="flex justify-end gap-2">
-                <Button
-                  size="lg"
-                  variant="ghost"
-                  loading={running === "deny"}
-                  disabled={decide.isPending}
-                  onClick={() => decide.mutate("deny")}
-                >
-                  {t("secrets.request.deny")}
-                </Button>
-                <Button
-                  size="lg"
-                  loading={running === "approve"}
-                  disabled={decide.isPending}
-                  onClick={() => decide.mutate("approve")}
-                >
-                  {t("secrets.request.authorize")}
-                </Button>
-              </div>
-            </div>
-          ) : (
-            <SecretRequestOutcome status={request.status} />
-          )}
-        </m.div>
-      </AnimatePresence>
+    <section
+      ref={card}
+      tabIndex={-1}
+      aria-labelledby={TITLE_ID}
+      className="w-full max-w-100 rounded-xl bg-muted shadow-lg outline-none"
+    >
+      <AnimatedHeight>
+        <div className="flex flex-col gap-5 p-5 sm:p-6">
+          <h1 id={TITLE_ID} aria-live="polite" className="text-center text-[17px] font-semibold tracking-[-0.01em]">
+            <SecretRequestSwap state={status}>{t(`secrets.request.${status}.title`)}</SecretRequestSwap>
+          </h1>
+          <SecretRequestMarks agent={agent} status={status} />
+          <SecretRequestSwap state={status}>
+            <SecretRequestSentence agent={agent} status={status} />
+          </SecretRequestSwap>
+          <SecretRequestItem request={request} />
+          <div aria-live="polite">
+            <SecretRequestSwap state={status}>
+              {status === "pending" ? (
+                <div className="flex items-center justify-between gap-4">
+                  <Button
+                    size="lg"
+                    variant="glass"
+                    className="h-11 sm:h-9"
+                    loading={running === "deny"}
+                    disabled={decide.isPending}
+                    onClick={() => decide.mutate("deny")}
+                  >
+                    {t("secrets.request.deny")}
+                  </Button>
+                  <Button
+                    size="lg"
+                    className="h-11 sm:h-9"
+                    loading={running === "approve"}
+                    disabled={decide.isPending}
+                    onClick={() => decide.mutate("approve")}
+                  >
+                    {t("secrets.request.authorize")}
+                  </Button>
+                </div>
+              ) : (
+                <p className="text-center text-[13px] text-balance text-muted-foreground">
+                  {t(`secrets.request.${status}.hint`)}
+                </p>
+              )}
+            </SecretRequestSwap>
+          </div>
+        </div>
+      </AnimatedHeight>
     </section>
   );
 }
