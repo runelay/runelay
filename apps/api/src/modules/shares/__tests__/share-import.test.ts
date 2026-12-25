@@ -159,6 +159,25 @@ test("a one-time link is only spent after the confirmation, for the right kind, 
   expect(await outcome({ ...reference, confirm: true })).toEqual([404, "SHARE_UNAVAILABLE"]);
 });
 
+test("a member who only reads brings and keeps a secret, but not a memory or a skill", async () => {
+  const payload = { name: "Received", type: "key" as const, value: "value-from-afar" };
+  const { id, key, ciphertext, nonce } = await sealShare("secret", payload);
+  answerJson({ kind: "secret", oneTime: false, expiresAt: null, sealed: { ciphertext, nonce } });
+  for (const kind of ["memory", "skill"]) expect(await outcome({ id, kind }, viewer)).toEqual([403, "FORBIDDEN"]);
+  expect(sent).toEqual([]);
+  const { data } = await bring({ id, kind: "secret" }, viewer);
+  const opened = data.sealed && (await openShare({ id, key }, "secret", data.sealed));
+  expect(opened).toEqual(payload);
+  if (!opened) return;
+  const saved = await ask<SecretView>(
+    viewer,
+    "POST",
+    "/v1/secrets",
+    importedItem("secret", opened, { host: "box.example" }),
+  );
+  expect(saved.data).toMatchObject({ name: "received", vaultId: null, receivedFrom: "box.example" });
+});
+
 test("a link of this same server is answered without any request", async () => {
   const link = await shareMemory();
   answerWith(() => new Response("never"));
