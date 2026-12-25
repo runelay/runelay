@@ -1,4 +1,5 @@
 import { upgradeWebSocket } from "@hono/bun";
+import { approveSecretRequestSchema, deviceProofSchema } from "@runelay/shared";
 import { Hono } from "hono";
 import { refuseBearer, requireAccount } from "@/modules/auth/middlewares/authenticate";
 import { SECRET_SESSION_ONLY_MESSAGE } from "@/modules/secrets/constants/secret.constants";
@@ -24,5 +25,10 @@ export const secretRequestsRoutes = new Hono<AccountEnv>()
     return upgradeWebSocket(c, secretSocketEvents(c.var.userId));
   })
   .get("/:id", (c) => respond(c, getSecretRequest(c.var.userId, c.req.param("id"))))
-  .post("/:id/approve", requireOwnOrigin, (c) => respond(c, approveSecretRequest(c.var.userId, c.req.param("id"))))
+  .post("/:id/approve", requireOwnOrigin, async (c) => {
+    const input = approveSecretRequestSchema.safeParse(await c.req.json().catch(() => ({})));
+    if (!input.success) return respondError(c, "INVALID_INPUT");
+    const proof = deviceProofSchema.safeParse(input.data).data ?? null;
+    return respond(c, approveSecretRequest(c.var, c.req.param("id"), proof));
+  })
   .post("/:id/deny", requireOwnOrigin, (c) => respond(c, denySecretRequest(c.var.userId, c.req.param("id"))));

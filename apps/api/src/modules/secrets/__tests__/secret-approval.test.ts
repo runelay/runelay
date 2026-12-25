@@ -13,6 +13,7 @@ import { MIGRATIONS } from "@/db/schema";
 import { runCode } from "@/modules/gateway/services/execute.service";
 import { acquireSecretWaitSlot } from "@/modules/gateway/services/gateway-limits";
 import type { GatewayCaller } from "@/modules/gateway/types/gateway.types";
+import { findOrCreatePendingRequest } from "@/modules/secrets/repositories/secret-request.repository";
 import { createSecretWait } from "@/modules/secrets/services/secret-wait";
 import type { SecretWaitOptions } from "@/modules/secrets/types/secret.types";
 import { findSource } from "@/modules/sources/repositories/source.repository";
@@ -456,6 +457,7 @@ describe("request routes", () => {
     const response = await call(`/v1/secrets/requests/${id}`, { cookie: owner.cookie });
     const text = await response.text();
     expect(text).not.toContain(VALUE);
+    expect(text).not.toContain("destinationShared");
     expect((JSON.parse(text) as { data: SecretRequestView }).data).toMatchObject({
       id,
       secretName: secret.name,
@@ -687,22 +689,81 @@ describe("idle timeout of the gateway", () => {
   });
 });
 
-test("an upgraded database keeps existing secrets without approval", async () => {
+test("an upgraded database asks for existing secrets once per hour and keeps a later choice", async () => {
   const dir = mkdtempSync(join(tmpdir(), "runelay-secret-approval-"));
   const version = MIGRATIONS.findIndex((sql) => sql.startsWith("ALTER TABLE user_secrets ADD COLUMN approval"));
   const old = new Database(join(dir, DATABASE_FILE), { create: true });
   for (const sql of MIGRATIONS.slice(0, version)) old.run(sql);
   old.run(`PRAGMA user_version = ${version}`);
-  old.run("INSERT INTO user_secrets (organization_id, id, name, sealed, owner_id) VALUES ('org', 'id', 'n', 's', 'u')");
+  old.run(`INSERT INTO user_secrets (organization_id, id, name, sealed, owner_id)
+    VALUES ('org', 'a', 'first', 's', 'u'), ('org', 'b', 'second', 's', 'u')`);
   old.close();
   const restore = withEnv("RUNELAY_DATA", dir);
+  const approvals = (database: Database) =>
+    database.query("SELECT id, approval FROM user_secrets ORDER BY id").values();
   try {
-    const module = await loadConnection("secret-approval");
-    const row = module.db.query<{ approval: string }, []>("SELECT approval FROM user_secrets").get();
-    expect(row?.approval).toBe("never");
-    expect(module.db.query("SELECT 1 FROM secret_requests").get()).toBeNull();
-    module.db.close();
+    const upgraded = await loadConnection("secret-approval");
+    expect(approvals(upgraded.db)).toEqual([
+      ["a", "hour"],
+      ["b", "hour"],
+    ]);
+    expect(upgraded.db.query("SELECT 1 FROM secret_requests").get()).toBeNull();
+    upgraded.db.run("UPDATE user_secrets SET approval = 'never' WHERE id = 'a'");
+    upgraded.db.close();
+    const restarted = await loadConnection("secret-approval-restart");
+    expect(approvals(restarted.db)).toEqual([
+      ["a", "never"],
+      ["b", "hour"],
+    ]);
+    restarted.db.close();
   } finally {
     restore();
   }
+});
+
+test("a key keeps at most five live requests for a secret, so it cannot bury the others", async () => {
+  const real = await createSecret("always");
+  const noisy = await createSecret("always");
+  expect((await read(real.name)).error?.code).toBe("APPROVAL_REQUIRED");
+  const base = { organizationId: owner.organizationId, secretId: noisy.id, apiKeyId: key.id, ownerId: owner.userId };
+  for (let index = 0; index < 60; index += 1) {
+    const times = {
+      now: new Date(Date.now() + index).toISOString(),
+      expiresAt: new Date(Date.now() + 60_000).toISOString(),
+      pruneBefore: new Date(0).toISOString(),
+    };
+    expect(
+      findOrCreatePendingRequest({ ...base, destination: `made-up-${index}.test`, destinationShared: true }, times)
+        .error,
+    ).toBeNull();
+  }
+  await Bun.sleep(70);
+  expect((await pendingOf(noisy)).map(({ destination }) => destination)).toEqual(
+    [59, 58, 57, 56, 55].map((index) => `made-up-${index}.test`),
+  );
+  expect(await pendingOf(real)).toHaveLength(1);
+});
+
+test("a key keeps at most twenty live requests, newest first, and other keys are not touched", async () => {
+  const account = await signUp("Crowded");
+  const [loud, quiet] = [await createApiKey(account, "loud"), await createApiKey(account, "quiet")];
+  const ask = async (apiKey: { id: string }, name: string) => {
+    const response = await call("/v1/secrets", {
+      method: "POST",
+      cookie: account.cookie,
+      json: { name, value: VALUE, apiKeyIds: [apiKey.id], approval: "always" },
+    });
+    expect(response.status).toBe(201);
+    const agent = { organizationId: account.organizationId, apiKeyId: apiKey.id, viewerId: account.userId };
+    const code = `return await runelay.read_secret({ name: "${name}" });`;
+    await runCode(agent, code, { allowWrites: true, secretWait: IMPATIENT });
+  };
+  await ask(quiet, "quiet-one");
+  for (let index = 0; index < 23; index += 1) await ask(loud, `loud-${index}`);
+  const response = await call("/v1/secrets/requests", { cookie: account.cookie });
+  const { items } = (await body<{ items: SecretRequestView[] }>(response)).data;
+  expect(items.map(({ secretName }) => secretName)).toEqual([
+    ...Array.from({ length: 20 }, (_, index) => `loud-${22 - index}`),
+    "quiet-one",
+  ]);
 });

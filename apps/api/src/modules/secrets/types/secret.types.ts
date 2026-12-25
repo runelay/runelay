@@ -1,12 +1,37 @@
-import type { Result, SecretApproval, SecretView } from "@runelay/shared";
+import type {
+  GrantedSecretView,
+  ReadSecretInput,
+  Result,
+  SecretApproval,
+  SecretRequestView,
+  SecretView,
+} from "@runelay/shared";
 
-export interface SecretViewRow extends Omit<SecretView, "apiKeyIds"> {
+export interface SecretViewRow extends Omit<SecretView, "apiKeyIds" | "fieldNames"> {
   apiKeyIds: string;
+  fieldNames: string | null;
 }
+
+export type SecretFieldPair = [name: string, value: string];
 
 export interface SecretGrantRow {
   id: string;
+  sealed: string;
   approval: SecretApproval;
+  fieldNames: string | null;
+  vaultName: string | null;
+}
+
+export interface SecretGrant extends Omit<SecretGrantRow, "fieldNames"> {
+  fieldNames: string[] | null;
+}
+
+export interface GrantedSecretRow extends Omit<GrantedSecretView, "fields"> {
+  fields: string | null;
+}
+
+export interface SecretRequestRow extends Omit<SecretRequestView, "destinationShared"> {
+  destinationShared: number | null;
 }
 
 export interface SecretRequestKey {
@@ -14,6 +39,8 @@ export interface SecretRequestKey {
   secretId: string;
   apiKeyId: string;
   ownerId: string;
+  destination: string | null;
+  destinationShared: boolean;
 }
 
 export interface SecretWaitOptions {
@@ -26,6 +53,11 @@ export interface SecretWaitOptions {
 export interface SecretWait {
   enter: () => (() => void) | null;
   pause: () => Promise<boolean>;
+}
+
+export interface UnapprovedSecret {
+  name: string;
+  key: SecretRequestKey;
 }
 
 export interface PendingSecret {
@@ -42,18 +74,21 @@ export interface SecretAccess {
 export interface SecretReadInput {
   organizationId: string;
   apiKeyId: string;
-  names: string[];
+  refs: ReadSecretInput[];
+  singleValue?: boolean;
+  destination?: string | null;
+  destinationShared?: boolean;
   wait: SecretWait;
   recheck?: () => Result<null>;
 }
 
-export interface SealedSecretRow {
+export interface NewSecretRow {
   id: string;
   sealed: string;
-}
-
-export interface NewSecretRow extends SealedSecretRow {
   name: string;
+  type: SecretView["type"];
+  fieldNames: string[] | null;
+  vaultId: string | null;
   ownerId: string;
   apiKeyIds: string[];
   approval: SecretApproval;
@@ -62,7 +97,10 @@ export interface NewSecretRow extends SealedSecretRow {
 export interface SecretRowPatch {
   name?: string;
   sealed?: string;
-  apiKeyIds?: string[];
+  fieldNames?: string[] | null;
   approval?: SecretApproval;
-  dropRequests: boolean;
+  apiKeyIds?: string[];
+  move?: { vaultId: string | null; ownerId: string };
+  touch: boolean;
+  drop: "all" | string[];
 }
