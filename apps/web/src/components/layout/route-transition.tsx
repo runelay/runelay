@@ -2,7 +2,7 @@ import { Outlet, useRouterState } from "@tanstack/react-router";
 import { m } from "motion/react";
 
 export function RouteTransition() {
-  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const pathname = useRouterState({ select: (state) => state.matches.at(-1)?.pathname });
 
   return (
     <m.div
