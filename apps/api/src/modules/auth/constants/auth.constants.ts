@@ -2,6 +2,10 @@ export const API_KEY_PREFIX = "rnl_";
 
 export const AUTH_BASE_PATH = "/v1/auth";
 
+export const CREDENTIAL_PROVIDER = "credential";
+
+export const NO_PROVIDER_TOKENS = { accessToken: null, refreshToken: null, idToken: null };
+
 export const CLOUD_COOKIE_OPTIONS = {
   useSecureCookies: false,
   cookiePrefix: "__Host-runelay",
@@ -25,8 +29,6 @@ export const PUBLIC_AUTH_ROUTES = [
   /^\/sign-out$/,
   /^\/update-user$/,
   /^\/change-password$/,
-  /^\/list-sessions$/,
-  /^\/revoke-session$/,
   /^\/revoke-other-sessions$/,
   /^\/verify-email$/,
   /^\/ok$/,
@@ -62,7 +64,11 @@ export const ORGANIZATION_DATA_TABLES = [
   "user_secrets",
   "user_secret_grants",
   "secret_requests",
+  "secret_vaults",
+  "secret_vault_roles",
   "tool_policies",
   "tool_approvals",
   "tool_cache",
+  "member_agent_settings",
+  "organization_agent_settings",
 ] as const;

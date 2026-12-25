@@ -9,6 +9,8 @@ import {
   API_KEY_PREFIX,
   AUTH_BASE_PATH,
   CLOUD_COOKIE_OPTIONS,
+  CREDENTIAL_PROVIDER,
+  NO_PROVIDER_TOKENS,
   PROFILE_INVALID_MESSAGE,
   SETUP_TOKEN_REQUIRED_MESSAGE,
   SIGNUP_CLOSED_MESSAGE,
@@ -20,11 +22,16 @@ import {
   findLandingOrganization,
   instanceAdminBelongsTo,
 } from "@/modules/auth/repositories/membership.repository";
-import { countUsers } from "@/modules/auth/repositories/user.repository";
+import { countUsers, isEmailVerified } from "@/modules/auth/repositories/user.repository";
 import { MEMBER_INVITE_FORBIDDEN_MESSAGE } from "@/modules/organizations/constants/role.constants";
 import { findInviteByHash } from "@/modules/organizations/repositories/invitation.repository";
 import { assignableRole } from "@/modules/organizations/services/role.service";
+import { hasProtection, wipeProtection } from "@/modules/protection/repositories/protection.repository";
 import { hashToken } from "@/shared/crypto";
+import { publicError } from "@/shared/http";
+import { describeError } from "@/shared/utils/safe-error";
+
+const AUTH_LOG_TEXT = /^[^:"'`\n]*/;
 
 const hasValidInvite = (headers: Headers | undefined, email: string) => {
   const token = headers?.get(INVITE_TOKEN_HEADER);
@@ -35,6 +42,12 @@ const hasValidInvite = (headers: Headers | undefined, email: string) => {
   return !assignableRole(organizationId, createdBy, role, "members.invite", MEMBER_INVITE_FORBIDDEN_MESSAGE).error;
 };
 
+const logAuth = (level: string, message: unknown, ...details: unknown[]) => {
+  const text = typeof message === "string" ? (AUTH_LOG_TEXT.exec(message)?.[0] ?? "").trim() : "";
+  const errors = [message, ...details].filter((detail) => detail instanceof Error).map(describeError);
+  console[level === "error" ? "error" : "warn"]([`[auth] ${text}`, ...errors].join("\n"));
+};
+
 export const createAuth = () =>
   betterAuth({
     appName: "runelay",
@@ -43,6 +56,8 @@ export const createAuth = () =>
     secret: env.RUNELAY_SECRET,
     database: db,
     trustedOrigins: [env.PUBLIC_URL],
+    logger: { log: logAuth },
+    onAPIError: { throw: true },
     rateLimit: { enabled: false },
     advanced: env.RUNELAY_CLOUD_MODE ? CLOUD_COOKIE_OPTIONS : {},
     emailAndPassword: { enabled: true },
@@ -65,7 +80,8 @@ export const createAuth = () =>
           },
           after: async (user) => {
             const created = ensurePersonalOrganization(user.id);
-            if (created.error) throw new APIError("INTERNAL_SERVER_ERROR", { message: created.error.message });
+            if (created.error)
+              throw new APIError("INTERNAL_SERVER_ERROR", { message: publicError(created.error).message });
           },
         },
         update: {
@@ -75,6 +91,16 @@ export const createAuth = () =>
             return { data: profile.data.name === undefined ? user : { ...user, name: profile.data.name } };
           },
         },
+        delete: { after: async ({ id }) => wipeProtection(id) },
+      },
+      account: {
+        create: {
+          before: async ({ providerId, userId }) => {
+            const refused = providerId !== CREDENTIAL_PROVIDER && !isEmailVerified(userId) && hasProtection(userId);
+            return refused ? false : { data: NO_PROVIDER_TOKENS };
+          },
+        },
+        update: { before: async () => ({ data: NO_PROVIDER_TOKENS }) },
       },
       session: {
         create: {
@@ -82,7 +108,7 @@ export const createAuth = () =>
             if ("activeOrganizationId" in session && session.activeOrganizationId) return { data: session };
             const organizationId = findLandingOrganization(session.userId);
             if (organizationId.error)
-              throw new APIError("INTERNAL_SERVER_ERROR", { message: organizationId.error.message });
+              throw new APIError("INTERNAL_SERVER_ERROR", { message: publicError(organizationId.error).message });
             return { data: { ...session, activeOrganizationId: organizationId.data } };
           },
         },

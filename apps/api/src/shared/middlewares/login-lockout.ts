@@ -9,6 +9,7 @@ import {
   LOGIN_LOCKOUT,
 } from "@/shared/constants/edge.constants";
 import { rejectTooMany } from "@/shared/middlewares/rate-limit";
+import { clientIp, rateLimitIp } from "@/shared/utils/client-ip";
 
 type LoginState = { failures: number; lastFailure: number; lockedUntil: number };
 
@@ -28,15 +29,13 @@ const sweep = (now: number) => {
   }
 };
 
-export const lockoutFor = (failures: number) =>
-  failures < env.RUNELAY_LOGIN_MAX_FAILURES
-    ? 0
-    : Math.min(LOGIN_LOCKOUT.baseMs * 2 ** (failures - env.RUNELAY_LOGIN_MAX_FAILURES), LOGIN_LOCKOUT.maxMs);
+export const lockoutFor = (failures: number, max = env.RUNELAY_LOGIN_MAX_FAILURES) =>
+  failures < max ? 0 : Math.min(LOGIN_LOCKOUT.baseMs * 2 ** (failures - max), LOGIN_LOCKOUT.maxMs);
 
-export const recordLoginFailure = (account: string, now = Date.now()) => {
+export const recordLoginFailure = (account: string, now = Date.now(), max = env.RUNELAY_LOGIN_MAX_FAILURES) => {
   const previous = states.get(account);
   const failures = previous && now - previous.lastFailure < LOGIN_LOCKOUT.failureWindowMs ? previous.failures + 1 : 1;
-  const lockout = lockoutFor(failures);
+  const lockout = lockoutFor(failures, max);
   states.delete(account);
   states.set(account, { failures, lastFailure: now, lockedUntil: lockout ? now + lockout : 0 });
 };
@@ -62,9 +61,9 @@ const accountOf = async (request: Request) => {
 const rejectInput = (c: Context, status: 400 | 415) =>
   c.json({ code: "INVALID_INPUT", message: ERROR_CATALOG.INVALID_INPUT.message }, status);
 
-const reserveAttempt = (account: string) => {
+const reserveAttempt = (account: string, limit: number) => {
   const pending = inFlight.get(account) ?? 0;
-  if (pending >= LOGIN_LOCKOUT.maxInFlight) return false;
+  if (pending >= limit) return false;
   inFlight.set(account, pending + 1);
   return true;
 };
@@ -86,14 +85,28 @@ export const loginLockout = createMiddleware(async (c, next) => {
   if (c.req.method !== "POST") return next();
   const account = await accountOf(c.req.raw);
   if (!account) return rejectInput(c, 400);
-  const retryAfter = lockedFor(account);
+  const address = clientIp(c);
+  const pair = `${account}|${address ? rateLimitIp(address) : "unknown"}`;
+  const retryAfter = Math.max(lockedFor(pair), lockedFor(account));
   if (retryAfter) return rejectTooMany(c, "LOGIN_LOCKED", retryAfter);
-  if (!reserveAttempt(account)) return rejectTooMany(c, "LOGIN_LOCKED", LOGIN_LOCKOUT.inFlightRetryAfterSeconds);
+  if (!reserveAttempt(pair, LOGIN_LOCKOUT.maxInFlight))
+    return rejectTooMany(c, "LOGIN_LOCKED", LOGIN_LOCKOUT.inFlightRetryAfterSeconds);
   try {
-    await next();
-    if (c.res.status === 401) recordLoginFailure(account);
-    else if (c.res.ok) clearLoginFailures(account);
+    if (!reserveAttempt(account, LOGIN_LOCKOUT.maxInFlight * LOGIN_LOCKOUT.accountFactor))
+      return rejectTooMany(c, "LOGIN_LOCKED", LOGIN_LOCKOUT.inFlightRetryAfterSeconds);
+    try {
+      await next();
+      if (c.res.status === 401) {
+        recordLoginFailure(pair);
+        recordLoginFailure(account, Date.now(), env.RUNELAY_LOGIN_MAX_FAILURES * LOGIN_LOCKOUT.accountFactor);
+      } else if (c.res.ok) {
+        clearLoginFailures(pair);
+        clearLoginFailures(account);
+      }
+    } finally {
+      releaseAttempt(account);
+    }
   } finally {
-    releaseAttempt(account);
+    releaseAttempt(pair);
   }
 });
