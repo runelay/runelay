@@ -4,6 +4,7 @@ import {
   bulkSourceVisibilitySchema,
   createSourceSchema,
   detectSourceAuthSchema,
+  fail,
   importSourcesSchema,
   listSourcesSchema,
   listSourceToolsSchema,
@@ -16,6 +17,7 @@ import { Hono } from "hono";
 import { requireOrganization } from "@/modules/auth/middlewares/authenticate";
 import { startLogin } from "@/modules/oauth/services/oauth.service";
 import { requirePermission } from "@/modules/organizations/middlewares/require-permission";
+import { showSourcesToAgent } from "@/modules/sources/services/agent-source-view.service";
 import { detectSourceAuth } from "@/modules/sources/services/auth-detection.service";
 import {
   addSourceAccount,
@@ -45,16 +47,30 @@ const actorOf = ({ authMethod, role, viewerId, sessionId, unlockToken }: AppEnv[
   unlockToken,
 });
 
-const redacted = (view: Result<SourceView>): Result<SourceView> => (view.error ? view : ok(redactView(view.data)));
+const shownAll = (
+  { authMethod, organizationId }: AppEnv["Variables"],
+  views: Result<SourceView[]>,
+): Result<SourceView[]> => {
+  if (views.error) return views;
+  return authMethod === "session" ? ok(views.data.map(redactView)) : showSourcesToAgent(organizationId, views.data);
+};
+
+const shown = (variables: AppEnv["Variables"], view: Result<SourceView>): Result<SourceView> => {
+  if (view.error) return view;
+  const views = shownAll(variables, ok([view.data]));
+  if (views.error) return views;
+  const [only] = views.data;
+  return only ? ok(only) : fail("SOURCE_NOT_FOUND");
+};
 
 export const sourcesRoutes = new Hono<AppEnv>()
   .use(requireOrganization)
   .get("/", validate("query", listSourcesSchema), (c) => {
     const views = listSourceViews(c.var.organizationId, c.req.valid("query").status, c.var.viewerId);
-    return respond(c, views.error ? views : ok(views.data.map(redactView)));
+    return respond(c, shownAll(c.var, views));
   })
   .post("/", requirePermission("connections.create"), validate("json", createSourceSchema), async (c) =>
-    respond(c, redacted(await createSource(c.var.organizationId, c.req.valid("json"), actorOf(c.var))), 201),
+    respond(c, shown(c.var, await createSource(c.var.organizationId, c.req.valid("json"), actorOf(c.var))), 201),
   )
   .get("/summary", (c) => respond(c, summarizeSources(c.var.organizationId, c.var.viewerId)))
   .patch(
@@ -67,7 +83,8 @@ export const sourcesRoutes = new Hono<AppEnv>()
     "/bulk/context",
     requirePermission("connections.context"),
     validate("json", bulkSourceContextSchema),
-    async (c) => respond(c, await linkSourcesContext(c.var.organizationId, c.req.valid("json"), c.var.viewerId)),
+    async (c) =>
+      respond(c, await linkSourcesContext(c.var.organizationId, c.req.valid("json"), c.var.viewerId, c.var.authMethod)),
   )
   .post("/import", requirePermission("connections.create"), validate("json", importSourcesSchema), async (c) =>
     respond(c, await importSources(c.var.organizationId, c.req.valid("json"), actorOf(c.var))),
@@ -77,7 +94,7 @@ export const sourcesRoutes = new Hono<AppEnv>()
   )
   .get("/:name", (c) => {
     const view = findSourceView({ organizationId: c.var.organizationId, name: c.req.param("name") }, c.var.viewerId);
-    return respond(c, redacted(view));
+    return respond(c, shown(c.var, view));
   })
   .get("/:name/tools", validate("query", listSourceToolsSchema), async (c) =>
     respond(
@@ -92,7 +109,8 @@ export const sourcesRoutes = new Hono<AppEnv>()
   .patch("/:name", requirePermission("connections.edit"), validate("json", updateSourceSchema), async (c) =>
     respond(
       c,
-      redacted(
+      shown(
+        c.var,
         await updateSource(
           { organizationId: c.var.organizationId, name: c.req.param("name") },
           c.req.valid("json"),
@@ -111,7 +129,8 @@ export const sourcesRoutes = new Hono<AppEnv>()
     async (c) =>
       respond(
         c,
-        redacted(
+        shown(
+          c.var,
           await addSourceAccount(
             { organizationId: c.var.organizationId, name: c.req.param("name") },
             c.req.valid("json").name,
@@ -124,7 +143,10 @@ export const sourcesRoutes = new Hono<AppEnv>()
   .post("/:name/test", async (c) =>
     respond(
       c,
-      redacted(await testSource({ organizationId: c.var.organizationId, name: c.req.param("name") }, c.var.viewerId)),
+      shown(
+        c.var,
+        await testSource({ organizationId: c.var.organizationId, name: c.req.param("name") }, c.var.viewerId),
+      ),
     ),
   )
   .post("/:name/oauth", requirePermission("connections.edit"), async (c) => {

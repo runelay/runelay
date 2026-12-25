@@ -80,15 +80,15 @@ import { readApprovedSecrets } from "@/modules/secrets/services/secret-gate.serv
 import { createSecretWait } from "@/modules/secrets/services/secret-wait";
 import type { SecretWait } from "@/modules/secrets/types/secret.types";
 import {
+  allowSkill,
   deleteSkill,
   findSkill,
   findSkillFile,
   writeSkill,
   writeSkillFile,
 } from "@/modules/skills/services/skill.service";
+import { listAgentSources } from "@/modules/sources/services/agent-source-view.service";
 import { detectSourceAuth } from "@/modules/sources/services/auth-detection.service";
-import { listSourceViews } from "@/modules/sources/services/source.service";
-import { redactView } from "@/modules/sources/utils/redact-config";
 import { allowVisibility } from "@/shared/utils/visibility";
 
 export const permitted = <T>(
@@ -324,13 +324,19 @@ export const runelayNamespace = (
       caller,
       z.object({ slug: skillSlugSchema }),
       ({ slug }) => [skills, slug],
-      ({ slug }) => findSkill(organizationId, slug, viewerId),
+      ({ slug }) => {
+        const allowed = allowSkill(agentAuthor(caller), slug);
+        return allowed.error ? allowed : findSkill(organizationId, slug, viewerId);
+      },
     ),
     read_skill_file: trackedMethod(
       caller,
       z.object({ slug: skillSlugSchema, path: z.string().min(1) }),
       ({ slug }) => [skills, slug],
-      ({ slug, path }) => findSkillFile(organizationId, slug, path, viewerId),
+      ({ slug, path }) => {
+        const allowed = allowSkill(agentAuthor(caller), slug);
+        return allowed.error ? allowed : findSkillFile(organizationId, slug, path, viewerId);
+      },
     ),
     write_skill: trackedMethod(
       caller,
@@ -416,10 +422,7 @@ export const runelayNamespace = (
       caller,
       z.object({}),
       () => [runelay, "list_connections"],
-      () => {
-        const views = listSourceViews(organizationId, undefined, viewerId);
-        return views.error ? views : ok(views.data.map(redactView));
-      },
+      () => listAgentSources(organizationId, viewerId),
     ),
     search_catalog: trackedMethod(
       caller,

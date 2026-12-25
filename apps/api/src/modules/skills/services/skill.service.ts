@@ -3,6 +3,7 @@ import {
   createSkillSchema,
   fail,
   type ImportSkillsInput,
+  ok,
   type Result,
   type SkillFileInput,
   type SkillView,
@@ -11,9 +12,11 @@ import {
   type Visibility,
 } from "@runelay/shared";
 import { splitFrontmatter } from "@runelay/shared/frontmatter";
+import type { ItemAuthor } from "@/modules/agent-settings/types/agent-settings.types";
 import {
   findSkill,
   insertSkill,
+  isSkillDisabled,
   skillExists,
   skillFileQuota,
   updateSkillRow,
@@ -30,6 +33,13 @@ export {
   findSkillFile,
   listSkills,
 } from "@/modules/skills/repositories/skill.repository";
+
+export const allowSkill = ({ organizationId, viewerId, authMethod }: ItemAuthor, slug: string): Result<null> => {
+  if (authMethod === "session") return ok(null);
+  const disabled = isSkillDisabled(organizationId, slug, viewerId);
+  if (disabled.error) return disabled;
+  return disabled.data ? fail("SKILL_DISABLED") : ok(null);
+};
 
 export const createSkill = (
   organizationId: string,
@@ -97,6 +107,8 @@ export const writeSkill = (
   { slug, ...fields }: SkillWriteInput,
   viewerId: string | null = null,
 ): Result<SkillView> => {
+  const allowed = allowSkill({ organizationId, viewerId, authMethod: "api_key" }, slug);
+  if (allowed.error) return allowed;
   const exists = skillExists(organizationId, slug, viewerId);
   if (exists.error) return exists;
   if (exists.data) return updateSkill(organizationId, slug, fields, viewerId);
@@ -121,11 +133,18 @@ export const writeSkillFile = (
   file: SkillFileInput,
   viewerId: string | null = null,
 ): Result<SkillView> => {
+  const allowed = allowSkill({ organizationId, viewerId, authMethod: "api_key" }, slug);
+  if (allowed.error) return allowed;
   const written = upsertSkillFile(organizationId, slug, file, viewerId);
   return written.error ? written : findSkill(organizationId, slug, viewerId);
 };
 
-export const importSkills = (organizationId: string, { skills }: ImportSkillsInput, viewerId: string | null = null) => {
+export const importSkills = (
+  organizationId: string,
+  { skills }: ImportSkillsInput,
+  viewerId: string | null = null,
+  onlyEnabled = false,
+) => {
   const size = importSizeQuota(skills.length);
   if (size.error) return size;
   const allowed = allowPrivateImport(skills, viewerId);
@@ -136,5 +155,5 @@ export const importSkills = (organizationId: string, { skills }: ImportSkillsInp
     adding,
     skills.map(({ slug }) => slug),
   );
-  return quota.error ? quota : upsertSkills(organizationId, skills, viewerId);
+  return quota.error ? quota : upsertSkills(organizationId, skills, viewerId, onlyEnabled);
 };

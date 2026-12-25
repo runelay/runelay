@@ -15,6 +15,7 @@ import {
   type UpdateSourceInput,
 } from "@runelay/shared";
 import { parseClientConfig } from "@runelay/shared/importers";
+import type { AuthMethod } from "@/modules/auth/types/auth.types";
 import { connectSource, disconnectSource } from "@/modules/connectors/services/connection.service";
 import { PRIVATE_OWNER_REQUIRED_MESSAGE } from "@/modules/organizations/constants/team.constants";
 import { can, ensurePermission } from "@/modules/organizations/services/permission.service";
@@ -411,7 +412,8 @@ export const linkSourcesContext = async (
   organizationId: string,
   input: BulkSourceContextInput,
   viewerId: string | null,
+  authMethod: AuthMethod,
 ): Promise<Result<BulkUpdateView>> => {
-  const linked = linkSourceContext(organizationId, input, viewerId);
+  const linked = linkSourceContext(organizationId, input, viewerId, authMethod !== "session");
   return linked.error ? linked : ok({ updated: linked.data });
 };

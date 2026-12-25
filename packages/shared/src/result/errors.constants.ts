@@ -23,6 +23,7 @@ export const ERROR_CATALOG = {
   SECRET_NOT_FOUND: { status: 404, message: "Segredo não encontrado." },
   SECRET_VAULT_NOT_FOUND: { status: 404, message: "Cofre não encontrado." },
   SKILL_NOT_FOUND: { status: 404, message: "Habilidade não encontrada." },
+  SKILL_DISABLED: { status: 403, message: "Esta habilidade está desligada." },
   SKILL_FILE_NOT_FOUND: { status: 404, message: "Arquivo da habilidade não encontrado." },
   CATALOG_ITEM_NOT_FOUND: { status: 404, message: "Conector não está no catálogo." },
   ALREADY_EXISTS: { status: 409, message: "Já existe um item com esse identificador." },
