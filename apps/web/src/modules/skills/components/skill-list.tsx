@@ -5,14 +5,12 @@ import { AnimatePresence, m } from "motion/react";
 import { LoadMoreSentinel } from "@/components/ui/data/load-more-sentinel";
 import { EmptyState } from "@/components/ui/display/empty-state";
 import { FadeIn } from "@/components/ui/display/fade-in";
-import { Skeleton } from "@/components/ui/display/skeleton";
 import { UI_SPRING } from "@/components/ui/display/spring";
 import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { skillsQuery } from "@/modules/skills/api/skills.api";
 import { SkillRow } from "./skill-row";
-
-const PLACEHOLDERS = [0, 1, 2, 3, 4, 5];
+import { SkillRowsSkeleton } from "./skill-rows-skeleton";
 
 interface SkillListProps {
   query: string;
@@ -26,15 +24,7 @@ export function SkillList({ query, visibility }: SkillListProps) {
     placeholderData: keepPreviousData,
   });
 
-  if (isPending) {
-    return (
-      <div className="grid gap-2 md:grid-cols-2" aria-busy="true">
-        {PLACEHOLDERS.map((item) => (
-          <Skeleton key={item} className="h-16 rounded-xl bg-muted/60" />
-        ))}
-      </div>
-    );
-  }
+  if (isPending) return <SkillRowsSkeleton />;
 
   const skills = data?.pages.flatMap((page) => page.items) ?? [];
 

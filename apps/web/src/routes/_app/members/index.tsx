@@ -5,7 +5,6 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { Button } from "@/components/ui/action/button";
-import { ListSkeleton } from "@/components/ui/display/list-skeleton";
 import { PageHeader } from "@/components/ui/display/page-header";
 import { RouteError } from "@/components/ui/display/route-error";
 import { SearchField } from "@/components/ui/form/search-field";
@@ -16,6 +15,7 @@ import { meQuery } from "@/modules/auth/api/session.api";
 import { rolesQuery, teamQuery } from "@/modules/teams/api/teams.api";
 import { CreateInvitationDialog } from "@/modules/teams/components/create-invitation-dialog";
 import { MemberTable } from "@/modules/teams/components/member-table";
+import { MembersSkeleton } from "@/modules/teams/components/members-skeleton";
 import { useCan } from "@/modules/teams/hooks/use-can";
 
 const validateSearch = searchValidator((search: RawSearch) => ({
@@ -30,7 +30,7 @@ export const Route = createFileRoute("/_app/members/")({
     void queryClient.prefetchQuery(teamQuery({ query: q, status }));
     return Promise.all([queryClient.ensureQueryData(meQuery), queryClient.ensureQueryData(rolesQuery)]);
   },
-  pendingComponent: ListSkeleton,
+  pendingComponent: MembersSkeleton,
   errorComponent: RouteError,
   component: MembersPage,
 });

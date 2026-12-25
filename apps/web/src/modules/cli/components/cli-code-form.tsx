@@ -4,6 +4,7 @@ import { m } from "motion/react";
 import { type FormEvent, useState } from "react";
 import { LogoMark } from "@/components/brand/logo-mark";
 import { Button } from "@/components/ui/action/button";
+import { skeletonOnScreen } from "@/components/ui/display/skeleton-fade";
 import { UI_SPRING } from "@/components/ui/display/spring";
 import { Input } from "@/components/ui/form/input";
 import { translateError, useT } from "@/lib/i18n";
@@ -31,7 +32,7 @@ export function CliCodeForm({ onFound }: CliCodeFormProps) {
 
   return (
     <m.form
-      initial={{ opacity: 0, y: 8 }}
+      initial={skeletonOnScreen() ? false : { opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -6, filter: "blur(2px)" }}
       transition={UI_SPRING}

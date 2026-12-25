@@ -3,7 +3,6 @@ import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-qu
 import { AnimatePresence, m } from "motion/react";
 import { LoadMoreSentinel } from "@/components/ui/data/load-more-sentinel";
 import { EmptyState } from "@/components/ui/display/empty-state";
-import { Skeleton } from "@/components/ui/display/skeleton";
 import { UI_SPRING } from "@/components/ui/display/spring";
 import { formatDay, formatNumber } from "@/lib/format";
 import { useT } from "@/lib/i18n";
@@ -11,8 +10,7 @@ import { cn } from "@/lib/utils";
 import { type ActivityCallsFilter, activityCallsQuery } from "@/modules/activity/api/activity-calls.api";
 import { sourcesQuery } from "@/modules/sources/api/sources.api";
 import { ActivityRow } from "./activity-row";
-
-const PLACEHOLDERS = [0, 1, 2, 3, 4, 5, 6, 7];
+import { ActivityRowsSkeleton } from "./activity-rows-skeleton";
 
 interface ActivityListProps {
   filter: ActivityCallsFilter;
@@ -27,15 +25,7 @@ export function ActivityList({ filter, filtered }: ActivityListProps) {
     placeholderData: keepPreviousData,
   });
 
-  if (isPending) {
-    return (
-      <div className="flex flex-col gap-1.5" aria-busy="true">
-        {PLACEHOLDERS.map((item) => (
-          <Skeleton key={item} className="h-11 rounded-lg bg-muted/60" />
-        ))}
-      </div>
-    );
-  }
+  if (isPending) return <ActivityRowsSkeleton />;
 
   const calls = data?.pages.flatMap((page) => page.items) ?? [];
 

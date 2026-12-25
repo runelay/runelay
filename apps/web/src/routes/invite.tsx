@@ -2,10 +2,12 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { m } from "motion/react";
 import { Button } from "@/components/ui/action/button";
+import { skeletonOnScreen } from "@/components/ui/display/skeleton-fade";
 import { UI_SPRING } from "@/components/ui/display/spring";
 import { translate, useT } from "@/lib/i18n";
 import { type RawSearch, searchEnum, searchString, searchValidator } from "@/lib/search-params";
 import { meQuery } from "@/modules/auth/api/session.api";
+import { InviteSkeleton } from "@/modules/auth/components/invite-skeleton";
 import { LoginForm } from "@/modules/auth/components/login-form";
 import { invitationPreviewQuery } from "@/modules/teams/api/teams.api";
 import { InviteError } from "@/modules/teams/components/invite-error";
@@ -29,6 +31,7 @@ export const Route = createFileRoute("/invite")({
     ]);
     return { signedInEmail: me?.user.email ?? null };
   },
+  pendingComponent: InviteSkeleton,
   errorComponent: InviteError,
   component: InvitePage,
 });
@@ -45,7 +48,7 @@ function InvitePage() {
     <main className="flex min-h-dvh items-center justify-center px-4 py-10">
       {signedInEmail ? (
         <m.div
-          initial={{ opacity: 0, y: 8 }}
+          initial={skeletonOnScreen() ? false : { opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={UI_SPRING}
           className="flex w-full max-w-sm flex-col gap-6"

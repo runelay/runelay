@@ -1,13 +1,13 @@
 import { Activity01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useQuery } from "@tanstack/react-query";
-import { Skeleton } from "@/components/ui/display/skeleton";
 import { formatDate } from "@/lib/format";
 import { useT } from "@/lib/i18n";
 import { memoryHealthQuery } from "@/modules/memory/api/memories.api";
 import { HEALTH_DAYS } from "@/modules/memory/constants/memory.constants";
 import { HealthGroup } from "./health-group";
 import { HealthLinkItem } from "./health-link-item";
+import { MemoryHealthRowsSkeleton } from "./memory-health-rows-skeleton";
 
 export function MemoryHealthCard() {
   const t = useT();
@@ -50,11 +50,7 @@ export function MemoryHealthCard() {
             </HealthGroup>
           </div>
         ) : (
-          <div className="flex flex-col gap-2 p-2" aria-busy="true">
-            <Skeleton className="h-5" />
-            <Skeleton className="h-5" />
-            <Skeleton className="h-5" />
-          </div>
+          <MemoryHealthRowsSkeleton />
         )}
       </div>
     </section>

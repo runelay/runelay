@@ -4,18 +4,18 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { Button } from "@/components/ui/action/button";
-import { ListSkeleton } from "@/components/ui/display/list-skeleton";
 import { PageHeader } from "@/components/ui/display/page-header";
 import { RouteError } from "@/components/ui/display/route-error";
 import { useT } from "@/lib/i18n";
 import { policiesQuery } from "@/modules/policies/api/policies.api";
+import { PoliciesSkeleton } from "@/modules/policies/components/policies-skeleton";
 import { PolicyDialog } from "@/modules/policies/components/policy-dialog";
 import { PolicyList } from "@/modules/policies/components/policy-list";
 import { useCan } from "@/modules/teams/hooks/use-can";
 
 export const Route = createFileRoute("/_app/settings/policies")({
   loader: ({ context }) => context.queryClient.ensureQueryData(policiesQuery),
-  pendingComponent: ListSkeleton,
+  pendingComponent: PoliciesSkeleton,
   errorComponent: RouteError,
   component: PoliciesPage,
 });

@@ -3,14 +3,12 @@ import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
 import { AnimatePresence, m } from "motion/react";
 import { LoadMoreSentinel } from "@/components/ui/data/load-more-sentinel";
 import { EmptyState } from "@/components/ui/display/empty-state";
-import { Skeleton } from "@/components/ui/display/skeleton";
 import { UI_SPRING } from "@/components/ui/display/spring";
 import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { approvalsQuery } from "@/modules/approvals/api/approvals.api";
 import { ApprovalRow } from "./approval-row";
-
-const PLACEHOLDERS = [0, 1, 2, 3, 4];
+import { ApprovalRowsSkeleton } from "./approval-rows-skeleton";
 
 export type ApprovalTab = "pending" | "history";
 
@@ -21,15 +19,7 @@ export function ApprovalList({ tab }: { tab: ApprovalTab }) {
     placeholderData: keepPreviousData,
   });
 
-  if (isPending) {
-    return (
-      <div className="flex flex-col gap-2" aria-busy="true">
-        {PLACEHOLDERS.map((item) => (
-          <Skeleton key={item} className="h-[68px] rounded-xl bg-muted/60" />
-        ))}
-      </div>
-    );
-  }
+  if (isPending) return <ApprovalRowsSkeleton />;
 
   const approvals = data?.pages.flatMap((page) => page.items) ?? [];
 

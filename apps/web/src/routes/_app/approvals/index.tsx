@@ -6,6 +6,7 @@ import { useT } from "@/lib/i18n";
 import { type RawSearch, searchEnum, searchValidator } from "@/lib/search-params";
 import { approvalsQuery } from "@/modules/approvals/api/approvals.api";
 import { ApprovalList, type ApprovalTab } from "@/modules/approvals/components/approval-list";
+import { ApprovalsSkeleton } from "@/modules/approvals/components/approvals-skeleton";
 import { useCan } from "@/modules/teams/hooks/use-can";
 
 const TABS = ["pending", "history"] as const;
@@ -18,6 +19,7 @@ export const Route = createFileRoute("/_app/approvals/")({
   loader: ({ context, deps: { tab = "pending" } }) => {
     void context.queryClient.prefetchInfiniteQuery(approvalsQuery(tab));
   },
+  pendingComponent: ApprovalsSkeleton,
   errorComponent: RouteError,
   component: ApprovalsPage,
 });

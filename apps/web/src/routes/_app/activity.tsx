@@ -8,8 +8,8 @@ import { type ActivityCallsFilter, activityCallsQuery } from "@/modules/activity
 import { type ActivityUsageFilter, activityUsageQuery, usageFilterOf } from "@/modules/activity/api/activity-usage.api";
 import { ActivityFilters } from "@/modules/activity/components/activity-filters";
 import { ActivityList } from "@/modules/activity/components/activity-list";
+import { ActivitySkeleton } from "@/modules/activity/components/activity-skeleton";
 import { ActivityStats, STATS_RANGE_DAYS } from "@/modules/activity/components/activity-stats";
-import { ActivityStatsSkeleton } from "@/modules/activity/components/activity-stats-skeleton";
 import { UsagePanel } from "@/modules/activity/components/usage-panel";
 import { USAGE_RANGES } from "@/modules/activity/constants/usage.constants";
 import { usageAccessOf } from "@/modules/activity/utils/usage-access";
@@ -53,7 +53,7 @@ export const Route = createFileRoute("/_app/activity")({
       context.queryClient.ensureQueryData(apiKeysQuery),
     ]);
   },
-  pendingComponent: ActivityStatsSkeleton,
+  pendingComponent: ActivitySkeleton,
   errorComponent: RouteError,
   component: ActivityPage,
 });

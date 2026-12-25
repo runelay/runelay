@@ -3,11 +3,11 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { StaggerIn } from "@/components/layout/stagger-in";
 import { StaggerItem } from "@/components/layout/stagger-item";
 import { EmptyState } from "@/components/ui/display/empty-state";
-import { ListSkeleton } from "@/components/ui/display/list-skeleton";
 import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { catalogQuery } from "@/modules/catalog/api/catalog.api";
 import { CatalogSection } from "./catalog-section";
+import { CatalogSkeleton } from "./catalog-skeleton";
 import { FeaturedConnectorCard } from "./featured-connector-card";
 
 interface CatalogViewProps {
@@ -25,7 +25,7 @@ export function CatalogView({ query }: CatalogViewProps) {
     placeholderData: keepPreviousData,
   });
 
-  if (isPending) return <ListSkeleton columns={2} />;
+  if (isPending) return <CatalogSkeleton />;
 
   const featured = catalog?.sections.flatMap((section) => section.items.filter((item) => item.featured)) ?? [];
   const sections =
