@@ -1,5 +1,8 @@
 import { type AppError, appError, type MeView, ORGANIZATION_HEADER, type Result } from "@runelay/shared";
 import { ME_QUERY_KEY, queryClient } from "@/lib/query-client";
+import { openUnlockGate, unlockHeaders } from "@/lib/unlock-gate";
+
+const MAX_UNLOCKS = 3;
 
 export class ApiError extends Error {
   readonly code: AppError["code"];
@@ -17,10 +20,11 @@ const headersFor = (method: string, body: unknown) => {
   return {
     ...(body === undefined ? {} : { "content-type": "application/json" }),
     ...(organizationId ? { [ORGANIZATION_HEADER]: organizationId } : {}),
+    ...(method === "GET" ? {} : unlockHeaders()),
   };
 };
 
-const request = async <T>(method: string, path: string, body?: unknown): Promise<T> => {
+const request = async <T>(method: string, path: string, body?: unknown, unlocks = 0): Promise<T> => {
   const response = await fetch(`/v1${path}`, {
     method,
     credentials: "include",
@@ -31,6 +35,8 @@ const request = async <T>(method: string, path: string, body?: unknown): Promise
   if (!payload) throw new ApiError(appError("INTERNAL"));
   if (payload.error) {
     if (payload.error.code === "ORGANIZATION_CHANGED") void queryClient.invalidateQueries({ queryKey: ME_QUERY_KEY });
+    if (unlocks < MAX_UNLOCKS && (await openUnlockGate(payload.error.code, path)))
+      return request(method, path, body, unlocks + 1);
     throw new ApiError(payload.error);
   }
   return payload.data;
