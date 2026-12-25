@@ -27,6 +27,7 @@ import {
   MEMORY_GRAPH_EDGES,
   MEMORY_LIST_COLUMNS,
   MEMORY_REF_COLUMNS,
+  MEMORY_SEARCH_MATCH_DELETE_LIMIT,
 } from "@/modules/memories/constants/memory.constants";
 import type {
   AccessChange,
@@ -53,17 +54,25 @@ import { pageOf } from "@/shared/utils/page";
 import { isStoredNewer } from "@/shared/utils/stored-newer";
 import { ownerFor } from "@/shared/utils/visibility";
 
-const syncDerived = (organizationId: string, { slug, name, description, body }: MemoryContent) => {
-  db.query("DELETE FROM memory_links WHERE organization_id = ? AND from_slug = ?").run(organizationId, slug);
-  const insertLink = db.query(
-    "INSERT OR IGNORE INTO memory_links (organization_id, from_slug, to_slug) VALUES (?, ?, ?)",
-  );
-  for (const target of parseLinks(body, slug)) insertLink.run(organizationId, slug, target);
+const deleteSearchRow = (organizationId: string, slug: string) => {
   db.query("DELETE FROM memories_fts WHERE memories_fts MATCH ? AND organization_id = ? AND slug = ?").run(
     ftsSlugMatch(slug),
     organizationId,
     slug,
   );
+};
+
+const syncDerived = (
+  organizationId: string,
+  { slug, name, description, body }: MemoryContent,
+  alreadyStored = true,
+) => {
+  db.query("DELETE FROM memory_links WHERE organization_id = ? AND from_slug = ?").run(organizationId, slug);
+  const insertLink = db.query(
+    "INSERT OR IGNORE INTO memory_links (organization_id, from_slug, to_slug) VALUES (?, ?, ?)",
+  );
+  for (const target of parseLinks(body, slug)) insertLink.run(organizationId, slug, target);
+  if (alreadyStored) deleteSearchRow(organizationId, slug);
   db.query("INSERT INTO memories_fts (slug, name, description, body, organization_id) VALUES (?, ?, ?, ?, ?)").run(
     slug,
     name,
@@ -158,7 +167,10 @@ export const listMemories = (
   return attemptSync(() => {
     const rows = db
       .query<MemoryListRow, SQLQueryBindings[]>(
-        `SELECT ${MEMORY_LIST_COLUMNS} FROM ${from} WHERE ${where.join(" AND ")} ORDER BY ${order} LIMIT ? OFFSET ?`,
+        `SELECT ${MEMORY_LIST_COLUMNS} FROM (
+           SELECT m.organization_id, m.slug, m.name, m.description, m.type, m.pinned, m.folder_id, m.owner_user_id,
+             m.updated_at
+           FROM ${from} WHERE ${where.join(" AND ")} ORDER BY ${order} LIMIT ? OFFSET ?) m`,
       )
       .all(viewerId, ...params, limit, cursor);
     const items = rows.map((row) => ({ ...row, pinned: row.pinned === 1 }));
@@ -187,7 +199,7 @@ export const findMemory = (
                SELECT to_slug FROM memory_links WHERE organization_id = m.organization_id AND from_slug = m.slug
                ORDER BY to_slug)) AS links,
              (SELECT json_group_array(from_slug) FROM (
-               SELECT l.from_slug FROM memory_links l
+               SELECT l.from_slug FROM memory_links l INDEXED BY memory_links_to
                JOIN memories f ON f.organization_id = l.organization_id AND f.slug = l.from_slug
                WHERE l.organization_id = m.organization_id AND l.to_slug = m.slug AND ${memoryVisibleTo("f")}
                ORDER BY l.from_slug)) AS backlinks,
@@ -285,7 +297,7 @@ export const insertMemory = (
           input.folderId ?? null,
         );
       if (!inserted.changes) return false;
-      syncDerived(organizationId, input);
+      syncDerived(organizationId, input, false);
       return true;
     }),
     "STORAGE_FAILED",
@@ -373,11 +385,7 @@ export const deleteMemoryRow = (organizationId: string, slug: string, viewerId: 
       );
       db.query("DELETE FROM memory_links WHERE organization_id = ? AND from_slug = ?").run(organizationId, slug);
       db.query("DELETE FROM memory_versions WHERE organization_id = ? AND slug = ?").run(organizationId, slug);
-      db.query("DELETE FROM memories_fts WHERE memories_fts MATCH ? AND organization_id = ? AND slug = ?").run(
-        ftsSlugMatch(slug),
-        organizationId,
-        slug,
-      );
+      deleteSearchRow(organizationId, slug);
       return true;
     }),
     "STORAGE_FAILED",
@@ -412,7 +420,11 @@ export const deleteMemoryRows = (
         targets,
       );
       db.query(`DELETE FROM memory_versions WHERE organization_id = ? AND slug ${bySlug}`).run(organizationId, targets);
-      db.query(`DELETE FROM memories_fts WHERE organization_id = ? AND slug ${bySlug}`).run(organizationId, targets);
+      if (removed.length <= MEMORY_SEARCH_MATCH_DELETE_LIMIT) {
+        for (const { slug } of removed) deleteSearchRow(organizationId, slug);
+      } else {
+        db.query(`DELETE FROM memories_fts WHERE organization_id = ? AND slug ${bySlug}`).run(organizationId, targets);
+      }
       return removed.length;
     }),
     "STORAGE_FAILED",
@@ -466,7 +478,7 @@ export const describeHealth = (
         `SELECT ${MEMORY_REF_COLUMNS} FROM memories m
          WHERE m.organization_id = ? AND ${memoryVisibleTo("m")}
            AND NOT EXISTS (SELECT 1 FROM memory_links l WHERE l.organization_id = m.organization_id AND l.from_slug = m.slug)
-           AND NOT EXISTS (SELECT 1 FROM memory_links l
+           AND NOT EXISTS (SELECT 1 FROM memory_links l INDEXED BY memory_links_to
              JOIN memories f ON f.organization_id = l.organization_id AND f.slug = l.from_slug
              WHERE l.organization_id = m.organization_id AND l.to_slug = m.slug AND ${memoryVisibleTo("f")})
          ORDER BY m.name`,
@@ -657,7 +669,7 @@ export const upsertMemories = (
           ownerFor(memory.visibility, viewerId) ?? null,
           memory.folderId ?? null,
         );
-        syncDerived(organizationId, memory);
+        syncDerived(organizationId, memory, current !== null);
       }
       const written = memories.length - skipped.length - unchanged.length;
       return { imported: written + unchanged.length, written, skipped, unchanged };
