@@ -69,11 +69,11 @@ describe("memories", () => {
     expect(over.error?.code).toBe("QUOTA_EXCEEDED");
   });
 
-  test("limits the size of an import", () => {
+  test("limits the size of an import", async () => {
     env.RUNELAY_MAX_IMPORT_ITEMS = 1;
     const rejected = importMemories(account.organizationId, { memories: [memory("a"), memory("b")] });
     expect(rejected.error?.code).toBe("QUOTA_EXCEEDED");
-    const items = importMemoryItems(account.organizationId, [memory("a"), memory("b")]);
+    const items = await importMemoryItems(account.organizationId, [memory("a"), memory("b")]);
     expect(items.created).toBe(1);
     expect(items.items[1]).toMatchObject({ slug: "b", status: "failed" });
   });

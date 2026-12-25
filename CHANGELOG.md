@@ -62,6 +62,7 @@
 - Creating a restricted folder from the panel, or with `POST /v1/memory-folders/restricted`, applies the roles in the same write: the folder is never visible to the whole team, and a failure creates nothing.
 - Moving a team memory between folders with different access follows the access it changes: hiding it from a role requires permission to delete memories, and showing it to more roles requires managing roles, from the panel. A bulk move is applied in full or not at all.
 - `POST /v1/memories/import` and `POST /v1/skills/import` keep a new private item private to the person who imports it, and memories keep their folder. An import with a private item and no identified owner, or with a new memory in a folder that does not exist or that you cannot see, is refused in full. A private item never overwrites a shared one with the same slug: it is listed in `skipped`.
+- Importing many memories through an agent no longer freezes the server: other requests are answered between items. If the member loses permission to write memories during the import, the remaining items fail.
 - The memory graph and the memory health list open much faster on slow connections: the server now sends them compressed, about 8 to 10 times smaller.
 
 ### Skills

@@ -3,6 +3,7 @@ import type { ImportResultView, MemoryFolderView, MemoryListItemView, MemoryView
 import { db } from "@/db/connection";
 import { MEMORY_PIN_FORBIDDEN_MESSAGE } from "@/modules/memories/constants/memory.constants";
 import { importMemories, importMemoryItems } from "@/modules/memories/services/memory.service";
+import { ROLE_FORBIDDEN_MESSAGE } from "@/modules/organizations/constants/role.constants";
 import { withQueryFault } from "../../../../test/db-fault-helpers";
 import { body, call, createApiKey, signUp, type TestAccount } from "../../../../test/helpers";
 import { joinTeam } from "../../../../test/team-helpers";
@@ -57,15 +58,28 @@ describe("private memories", () => {
     expect(kept.data.body).toBe("notes about owner-secret");
   });
 
-  test("a gateway import never reads or changes another member's private memory", () => {
+  test("a gateway import never reads or changes another member's private memory", async () => {
     const { organizationId } = owner;
     const item = { slug: "owner-secret", body: "notes about owner-secret" };
-    const refused = importMemoryItems(organizationId, [item], teammate.userId);
+    const refused = await importMemoryItems(organizationId, [item], teammate.userId);
     expect(refused.items).toEqual([
       { slug: "owner-secret", status: "failed", error: 'Já existe uma memória "owner-secret".' },
     ]);
-    expect(importMemoryItems(organizationId, [item], null).items).toEqual(refused.items);
-    expect(importMemoryItems(organizationId, [item], owner.userId)).toMatchObject({ skipped: 1, failed: 0 });
+    expect((await importMemoryItems(organizationId, [item], null)).items).toEqual(refused.items);
+    expect(await importMemoryItems(organizationId, [item], owner.userId)).toMatchObject({ skipped: 1, failed: 0 });
+  });
+
+  test("a gateway import stops writing when the member leaves the team midway", async () => {
+    const { organizationId } = owner;
+    const leaver = await joinTeam(owner, "Memory Leaver");
+    const items = ["leaver-one", "leaver-two"].map((slug) => ({ slug, body: slug, visibility: "private" as const }));
+    const running = importMemoryItems(organizationId, items, leaver.userId);
+    db.query("DELETE FROM member WHERE organizationId = ? AND userId = ?").run(organizationId, leaver.userId);
+    expect((await running).items).toEqual([
+      { slug: "leaver-one", status: "created" },
+      { slug: "leaver-two", status: "failed", error: ROLE_FORBIDDEN_MESSAGE },
+    ]);
+    db.query("DELETE FROM memories WHERE organization_id = ? AND slug = 'leaver-one'").run(organizationId);
   });
 
   test("filter by visibility", async () => {
