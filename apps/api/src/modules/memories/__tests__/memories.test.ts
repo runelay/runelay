@@ -22,6 +22,7 @@ import {
 } from "@/modules/memories/repositories/memory.repository";
 import { importMemories, importMemoryItems, writeMemory } from "@/modules/memories/services/memory.service";
 import { parseLinks } from "@/modules/memories/utils/parse-links";
+import { createMemoryFolder, deleteMemoryFolder } from "@/modules/memory-folders/services/memory-folder.service";
 import { createAccount } from "../../../../test/account-helpers";
 import { withQueryFaultAsync } from "../../../../test/db-fault-helpers";
 import { body, call, createApiKey, resetDatabase, signUp, type TestAccount } from "../../../../test/helpers";
@@ -484,6 +485,47 @@ describe("importMemoryItems", () => {
     ]);
     expect(findMemory(org, "quokka-two").data?.body).toBe("imported");
     expect(listVersions(org, "quokka-two").data?.map(({ body }) => body)).toEqual(["other request"]);
+  });
+
+  test("follows a deletion and a removed folder that happen between items", async () => {
+    const org = owner.organizationId;
+    const folder = createMemoryFolder(org, { name: "Quoll", color: "blue", parentId: null });
+    writeMemory(org, { slug: "quoll-deleted", body: "before" });
+    const running = importMemoryItems(org, [
+      { slug: "quoll-filed", body: "x", folder: "Quoll" },
+      { slug: "quoll-deleted", body: "after" },
+      { slug: "quoll-orphan", body: "x", folder: "Quoll" },
+      { slug: "Quoll Invalid", body: "x" },
+      { slug: "quoll-last", body: "x" },
+    ]);
+    expect(deleteMemoryRow(org, "quoll-deleted").error).toBeNull();
+    expect(deleteMemoryFolder(org, folder.data?.id ?? "").error).toBeNull();
+    const result = await running;
+    expect(result.items.map(({ slug, status }) => [slug, status])).toEqual([
+      ["quoll-filed", "created"],
+      ["quoll-deleted", "created"],
+      ["quoll-orphan", "failed"],
+      ["Quoll Invalid", "failed"],
+      ["quoll-last", "created"],
+    ]);
+    expect(findMemory(org, "quoll-filed").data?.folderId).toBeNull();
+    expect(findMemory(org, "quoll-deleted").data?.body).toBe("after");
+    expect(memoryExists(org, "quoll-orphan").data).toBe(false);
+  });
+
+  test("keeps every body when two imports write the same memories at once", async () => {
+    const org = owner.organizationId;
+    const batch = (body: string) => ["one", "two", "three"].map((name) => ({ slug: `dingo-${name}`, body }));
+    const [first, second] = await Promise.all([
+      importMemoryItems(org, batch("first")),
+      importMemoryItems(org, batch("second")),
+    ]);
+    expect(first).toMatchObject({ created: 3, failed: 0 });
+    expect(second).toMatchObject({ updated: 3, failed: 0 });
+    for (const { slug } of batch("")) {
+      expect(findMemory(org, slug).data?.body).toBe("second");
+      expect(listVersions(org, slug).data?.map(({ body }) => body)).toEqual(["first"]);
+    }
   });
 
   test("stops yielding once other requests have used the whole wait", async () => {
