@@ -1,11 +1,11 @@
-import { beforeAll, beforeEach, expect, spyOn, test } from "bun:test";
+import { beforeAll, beforeEach, expect, jest, spyOn, test } from "bun:test";
 import type { ActivityCallView, OpenedShareView, Page, ShareSettingsView, ShareView } from "@runelay/shared";
 import { openShare, type SealedShare, sealShare, shareAccess } from "@runelay/shared/share-crypto";
 import { app } from "@/app";
 import { db } from "@/db/connection";
 import { resetRateLimits } from "@/modules/auth/services/rate-limit.service";
 import { RUNELAY_METHODS } from "@/modules/gateway/constants/codemode.constants";
-import { sweepShares } from "@/modules/shares/services/share.service";
+import { startShareSweep, sweepShares } from "@/modules/shares/services/share.service";
 import { body, call, createApiKey, resetDatabase, signUp, type TestAccount } from "../../../../test/helpers";
 import { ask, type Guarded, protect, secondSession, unlocked } from "../../../../test/protection-helpers";
 import { joinTeam, memberIdOf } from "../../../../test/team-helpers";
@@ -172,6 +172,31 @@ test("content is erased when the link expires or is cancelled", async () => {
   expect((await cancel()).status).toBe(200);
   expect(stored(cancelled.id)).toBeNull();
   expect((await cancel()).error?.code).toBe("SHARE_UNAVAILABLE");
+});
+
+test("the sweep erases what expired when the server starts and every minute after", async () => {
+  const item = await newItem(owner);
+  const [first, second, active] = [
+    await share(owner, ownerToken, item.id),
+    await share(owner, ownerToken, item.id),
+    await share(owner, ownerToken, item.id),
+  ];
+  const expire = (id: string) =>
+    db.query("UPDATE item_shares SET expires_at = '2020-01-01T00:00:00.000Z' WHERE id = ?").run(id);
+  jest.useFakeTimers();
+  try {
+    expire(first.id);
+    startShareSweep();
+    expect(stored(first.id)).toBeNull();
+    expire(second.id);
+    expect(stored(second.id)).not.toBeNull();
+    jest.advanceTimersByTime(60_000);
+    expect(stored(second.id)).toBeNull();
+  } finally {
+    jest.clearAllTimers();
+    jest.useRealTimers();
+  }
+  expect(await opens(active)).toBe(true);
 });
 
 test("only who sees the value creates, unlocked and from the panel", async () => {

@@ -14,6 +14,7 @@ import { openShare, type SealedShare, sealShare, shareAccess } from "@runelay/sh
 import { db } from "@/db/connection";
 import { resetRateLimits } from "@/modules/auth/services/rate-limit.service";
 import { sweepShares } from "@/modules/shares/services/share.service";
+import { withQueryFaultAsync } from "../../../../test/db-fault-helpers";
 import { body, call, createApiKey, resetDatabase, signUp, type TestAccount } from "../../../../test/helpers";
 import { ask } from "../../../../test/protection-helpers";
 import { createRole, joinTeam, memberIdOf } from "../../../../test/team-helpers";
@@ -190,6 +191,20 @@ test("an edit of the shared content marks the link as old until it is undone", a
     }
     expect((await open(link)).status).toBe(200);
   }
+});
+
+test("a skill whose files cannot be read gets no link and no wrong old version mark", async () => {
+  const slug = await newItem("skill");
+  const link = await share(owner, "skill", slug);
+  const copy = await sealed("skill");
+  const unreadable = <T>(run: () => Promise<T>) =>
+    withQueryFaultAsync((sql) => sql.includes("content FROM skill_files"), run);
+  const refused = await unreadable(() => send(owner, "skill", slug, copy));
+  expect([refused.status, refused.error?.code]).toEqual([500, "STORAGE_FAILED"]);
+  expect(db.query("SELECT 1 FROM item_shares WHERE id = ?").get(copy.id)).toBeNull();
+  const listed = await unreadable(() => ask(owner, "GET", pathOf("skill", slug)));
+  expect([listed.status, listed.error?.code]).toEqual([500, "STORAGE_FAILED"]);
+  expect(await linksOf(owner, "skill", slug)).toMatchObject([{ id: link.id, outdated: false }]);
 });
 
 test("pin, folder, visibility and turning off do not mark the link as old", async () => {
