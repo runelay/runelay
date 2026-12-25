@@ -31,6 +31,8 @@ export * from "./result/result";
 export type * from "./result/result.types";
 export * from "./secrets/secret.schema";
 export type * from "./secrets/secret.types";
+export * from "./secrets/secret-share.schema";
+export type * from "./secrets/secret-share.types";
 export * from "./settings/agent-settings.schema";
 export type * from "./settings/agent-settings.types";
 export * from "./skills/skill.schema";

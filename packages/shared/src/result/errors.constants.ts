@@ -78,5 +78,11 @@ export const ERROR_CATALOG = {
     message:
       "Agentes não podem mudar políticas nem decidir aprovações nesta organização. Uma pessoa libera no painel, em Configurações > Políticas.",
   },
+  SHARE_UNAVAILABLE: { status: 404, message: "Este link não está mais disponível." },
+  SHARE_LINKS_DISABLED: { status: 403, message: "Links de compartilhamento estão desligados nesta organização." },
+  SHARE_LIMIT_REACHED: {
+    status: 409,
+    message: "Este segredo já tem 20 links ativos. Cancele um para criar outro.",
+  },
   CONFLICT: { status: 409, message: "Este pedido já foi decidido ou expirou." },
 } as const satisfies Record<string, { status: number; message: string }>;
