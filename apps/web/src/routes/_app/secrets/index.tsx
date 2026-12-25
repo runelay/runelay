@@ -12,7 +12,7 @@ import { secretsQuery } from "@/modules/secrets/api/secrets.api";
 import { SecretDialog } from "@/modules/secrets/components/secret-dialog";
 import { SecretList } from "@/modules/secrets/components/secret-list";
 
-export const Route = createFileRoute("/_app/secrets")({
+export const Route = createFileRoute("/_app/secrets/")({
   loader: ({ context }) =>
     Promise.all([
       context.queryClient.ensureQueryData(secretsQuery),

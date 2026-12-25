@@ -42,7 +42,7 @@ export function SecretRow({ secret, apiKeys }: SecretRowProps) {
         <code className="truncate font-mono text-sm font-semibold">{secret.name}</code>
         <span className="truncate text-xs text-muted-foreground">
           {readers === 0 ? t("secrets.keys.none") : t.plural("secrets.keys", readers)} ·{" "}
-          {t("secrets.meta", { updated: formatDate(secret.updatedAt) })}
+          {t(`secrets.approval.${secret.approval}`)} · {t("secrets.meta", { updated: formatDate(secret.updatedAt) })}
         </span>
       </div>
       <IconAction icon={PencilEdit02Icon} label={t("secrets.edit")} onClick={() => setEditing(true)} />

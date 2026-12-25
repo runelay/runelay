@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Secrets
+
+- An agent that reads a secret now waits for you to authorize it. Each secret has "Ask for approval": once per hour (the default for new secrets), always, or don't ask. Secrets you already had stay on "don't ask" until you change them.
+- `runelay.read_secret` and the secrets used by `runelay.add_connection` wait up to 45 seconds for your answer. After that the agent gets `APPROVAL_REQUIRED` with the link to `/secrets/requests/:id`, where only you can authorize or deny. After you deny, the same key cannot ask again for 5 minutes. At most two runs per organization wait at the same time; the others get the link right away.
+- `runelay.add_connection` checks the input, the address and the name before asking, and uses the approvals only when every secret it needs is approved.
+- Changing the value, the keys or the approval of a secret cancels its open requests and authorizations.
+- `/v1/secrets/requests` lists, shows, approves and denies your requests, and `/v1/secrets/requests/stream` is a WebSocket that says when they change. API keys get `403` on all of them.
+
 ### Desktop
 
 - The app recognizes the organization of an agent key again, so replacing a key with another one from the same organization no longer warns about a switch. A page that is not a runelay response no longer counts as a valid key, and the agent check reports the server as unreachable instead of passing.

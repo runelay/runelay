@@ -1,9 +1,18 @@
-import { type ApiKeyView, createSecretSchema, type SecretView, updateSecretSchema } from "@runelay/shared";
+import {
+  type ApiKeyView,
+  createSecretSchema,
+  DEFAULT_SECRET_APPROVAL,
+  SECRET_APPROVALS,
+  type SecretApproval,
+  type SecretView,
+  updateSecretSchema,
+} from "@runelay/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 import { Button } from "@/components/ui/action/button";
 import { Field } from "@/components/ui/form/field";
 import { Input } from "@/components/ui/form/input";
+import { Select } from "@/components/ui/form/select";
 import { translate, translateError, useT } from "@/lib/i18n";
 import { toast } from "@/lib/toast";
 import { createSecret, secretsQuery, updateSecret } from "@/modules/secrets/api/secrets.api";
@@ -23,16 +32,17 @@ export function SecretForm({ secret, apiKeys, onDone }: SecretFormProps) {
   const [pickedKeys, setPickedKeys] = useState<PickedApiKey[]>(() =>
     (secret?.apiKeyIds ?? []).map((id) => ({ id, name: apiKeys.find((apiKey) => apiKey.id === id)?.name ?? null })),
   );
+  const [approval, setApproval] = useState<SecretApproval>(secret?.approval ?? DEFAULT_SECRET_APPROVAL);
   const apiKeyIds = pickedKeys.map(({ id }) => id);
   const renamed = secret && name.trim() !== secret.name ? { name: name.trim() } : {};
-  const changes = { apiKeyIds, ...renamed, ...(value ? { value } : {}) };
+  const changes = { apiKeyIds, approval, ...renamed, ...(value ? { value } : {}) };
   const valid = secret
     ? updateSecretSchema.safeParse(changes).success
-    : createSecretSchema.safeParse({ name, value, apiKeyIds }).success;
+    : createSecretSchema.safeParse({ name, value, apiKeyIds, approval }).success;
 
   const save = useMutation({
     mutationFn: () =>
-      secret ? updateSecret(secret.id, changes) : createSecret({ name: name.trim(), value, apiKeyIds }),
+      secret ? updateSecret(secret.id, changes) : createSecret({ name: name.trim(), value, apiKeyIds, approval }),
     onSuccess: (saved) => {
       queryClient.setQueryData(secretsQuery.queryKey, (secrets = []) =>
         [...secrets.filter(({ id }) => id !== saved.id), saved].sort((a, b) => a.name.localeCompare(b.name)),
@@ -79,6 +89,20 @@ export function SecretForm({ secret, apiKeys, onDone }: SecretFormProps) {
         <span className="text-[13px] font-medium">{t("secrets.form.keys")}</span>
         <ApiKeyPicker value={pickedKeys} onToggle={toggleKey} />
         <span className="text-xs text-muted-foreground">{t("secrets.form.keysHint")}</span>
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <span className="text-[13px] font-medium">{t("secrets.form.approval")}</span>
+        <Select
+          label={t("secrets.form.approval")}
+          value={approval}
+          onChange={setApproval}
+          options={SECRET_APPROVALS.map((mode) => ({
+            value: mode,
+            label: t(`secrets.form.approvalOptions.${mode}`),
+            description: t(`secrets.form.approvalHints.${mode}`),
+          }))}
+        />
+        <span className="text-xs text-muted-foreground">{t(`secrets.form.approvalHints.${approval}`)}</span>
       </div>
       <div className="flex justify-end">
         <Button type="submit" loading={save.isPending} disabled={!valid}>
