@@ -40,6 +40,9 @@ export const MEMORY_VIEWS = ["list", "graph"] as const;
 
 export type MemoryPageView = (typeof MEMORY_VIEWS)[number];
 
+export const MEMORY_GRAPH_FRAME =
+  "relative h-[calc(100dvh-2.75rem)] overflow-hidden max-lg:rounded-t-xl lg:h-[calc(100dvh-1rem)] lg:rounded-xl";
+
 export const MEMORY_GRAPH_GLASS =
   "rounded-xl bg-background/70 shadow-[inset_0_1px_0_var(--glass-highlight),inset_0_0_0_1px_var(--glass-edge)] backdrop-blur-md";
 

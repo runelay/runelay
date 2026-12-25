@@ -13,7 +13,7 @@ export function MembersSkeleton() {
     <SkeletonScreen className="flex flex-col gap-5">
       <PageHeader
         title={t("teams.members.title")}
-        description={<TextBone>{t("teams.members.description", { name: "runelay" })}</TextBone>}
+        description={<TextBone wrap>{t("teams.members.description", { name: "runelay" })}</TextBone>}
         actions={<ButtonBone label={t("teams.members.invite")} />}
       />
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">

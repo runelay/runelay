@@ -26,6 +26,7 @@ export function SourceListSkeleton() {
             </div>
             <TextBone className={cn("text-xs", detail)} />
           </div>
+          <Skeleton className="hidden h-8 w-24 rounded-lg sm:block" />
           <IconBone />
           <IconBone />
           <Skeleton className="h-6 w-10 rounded-full" />

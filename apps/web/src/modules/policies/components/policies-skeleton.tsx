@@ -30,11 +30,11 @@ export function PoliciesSkeleton() {
         </SettingsRow>
       </SecretBox>
       <div className="flex min-h-11 items-center justify-between gap-3 sm:min-h-9">
-        <SegmentedBone labels={[t("policies.tabs.rules"), t("policies.tabs.requests")]} />
+        <SegmentedBone labels={[t("policies.tabs.rules"), t("policies.tabs.requests")]} active={onRequests ? 1 : 0} />
         {onRequests ? (
           <Skeleton className="h-11 w-36 rounded-lg sm:h-9" />
         ) : (
-          <ButtonBone label={t("policies.newPolicy")} className="h-11 sm:h-9" />
+          <ButtonBone label={t("policies.newPolicy")} className="h-11 pr-3 pl-9 sm:h-9" />
         )}
       </div>
       {onRequests ? (

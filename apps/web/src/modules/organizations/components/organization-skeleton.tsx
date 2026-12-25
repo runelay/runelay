@@ -1,4 +1,4 @@
-import { HashtagIcon } from "@hugeicons/core-free-icons";
+import { Delete02Icon, HashtagIcon } from "@hugeicons/core-free-icons";
 import { PanelOrganizationIcon } from "@/components/layout/panel-icons";
 import { ButtonBone } from "@/components/ui/display/button-bone";
 import { Skeleton } from "@/components/ui/display/skeleton";
@@ -35,6 +35,16 @@ export function OrganizationSkeleton() {
           title={t("organizations.settings.slug")}
           detail={<TextBone className="w-28" />}
         />
+      </SettingsGroup>
+      <SettingsGroup title={t("organizations.settings.dangerTitle")}>
+        <SettingsRow
+          icon={Delete02Icon}
+          color="red"
+          title={t("organizations.settings.deleteLabel")}
+          detail={<TextBone className="w-64" />}
+        >
+          <ButtonBone label={t("organizations.settings.deleteSubmit")} className="h-11 px-3 sm:h-8" />
+        </SettingsRow>
       </SettingsGroup>
     </SettingsPageSkeleton>
   );

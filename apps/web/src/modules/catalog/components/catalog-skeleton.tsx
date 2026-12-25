@@ -4,11 +4,15 @@ import { SkeletonScreen } from "@/components/ui/display/skeleton-screen";
 import { TextBone } from "@/components/ui/display/text-bone";
 import { cn } from "@/lib/utils";
 
+const bonesOf = (rows: number) =>
+  Array.from({ length: rows }, (_, key) => ({ key, ...(BONE_WIDTHS[key % BONE_WIDTHS.length] ?? BONE_WIDTHS[0]) }));
+
 interface CatalogSkeletonProps {
   titled?: boolean;
+  rows?: number;
 }
 
-export function CatalogSkeleton({ titled = false }: CatalogSkeletonProps) {
+export function CatalogSkeleton({ titled = false, rows = BONE_WIDTHS.length }: CatalogSkeletonProps) {
   return (
     <SkeletonScreen className="flex flex-col gap-1">
       {titled && (
@@ -17,8 +21,8 @@ export function CatalogSkeleton({ titled = false }: CatalogSkeletonProps) {
         </div>
       )}
       <div className="grid gap-x-2 md:grid-cols-2">
-        {BONE_WIDTHS.map(({ title, detail }) => (
-          <div key={title} className="flex min-h-16 items-center gap-3 px-3 py-2.5">
+        {bonesOf(rows).map(({ key, title, detail }) => (
+          <div key={key} className="flex min-h-16 min-w-0 items-center gap-3 px-3 py-2.5">
             <Skeleton className="size-9 shrink-0 rounded-lg" />
             <div className="flex min-w-0 flex-1 flex-col">
               <TextBone className={cn("text-[13px]", title)} />

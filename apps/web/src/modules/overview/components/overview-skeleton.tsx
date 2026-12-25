@@ -1,19 +1,20 @@
 import {
   Alert02Icon,
   Analytics01Icon,
-  BookOpen01Icon,
-  Brain02Icon,
   ChartHistogramIcon,
   PieChartIcon,
   PlugSocketIcon,
   Wrench01Icon,
 } from "@hugeicons/core-free-icons";
+import { PanelSkillsIcon } from "@/components/layout/panel-icons";
+import { RailBookIcon } from "@/components/layout/rail-icons";
 import { Skeleton } from "@/components/ui/display/skeleton";
 import { BONE_WIDTHS } from "@/components/ui/display/skeleton.constants";
 import { SkeletonScreen } from "@/components/ui/display/skeleton-screen";
 import { TextBone } from "@/components/ui/display/text-bone";
 import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { McpEndpoint } from "@/modules/settings/components/mcp-endpoint";
 import { RankedRowsSkeleton } from "./ranked-rows-skeleton";
 import { StatBone } from "./stat-bone";
 import { UsageRowsSkeleton } from "./usage-rows-skeleton";
@@ -44,9 +45,7 @@ export function OverviewSkeleton() {
       <header className="flex flex-col gap-0.5">
         <TextBone className="w-56 text-xl" />
         <TextBone className="w-64 text-[13px]" />
-        <div className="mt-1.5 flex min-h-8 items-center gap-2 text-[12px]">
-          <TextBone className="w-80" />
-        </div>
+        <McpEndpoint compact className="mt-1.5" />
       </header>
       <div className="grid gap-3 *:min-w-0 md:grid-cols-3">
         <WidgetCard icon={Analytics01Icon} title={t("overview.callsWidget.title")}>
@@ -68,13 +67,15 @@ export function OverviewSkeleton() {
         </WidgetCard>
         <WidgetCard icon={ChartHistogramIcon} title={t("overview.daily.title")} className="md:col-span-3">
           <div className="flex flex-col gap-2 text-[11px]">
-            <div className="flex h-56 items-end gap-1 pt-5">
-              {BARS.map((bar) => (
-                <Skeleton key={bar} className={cn("flex-1 rounded-sm", bar)} />
-              ))}
+            <div>
+              <div className="flex h-56 items-end gap-1 pt-5">
+                {BARS.map((bar) => (
+                  <Skeleton key={bar} className={cn("flex-1 rounded-sm", bar)} />
+                ))}
+              </div>
+              <div className="h-px bg-foreground/10" />
             </div>
             <div className="flex justify-between">
-              <TextBone className="w-12" />
               <TextBone className="w-12" />
               <TextBone className="w-12" />
             </div>
@@ -94,7 +95,7 @@ export function OverviewSkeleton() {
         <WidgetCard icon={PlugSocketIcon} title={t("overview.topConnectors.title")}>
           <RankedRowsSkeleton />
         </WidgetCard>
-        <WidgetCard icon={BookOpen01Icon} title={t("overview.recentSkills.title")}>
+        <WidgetCard icon={PanelSkillsIcon} title={t("overview.recentSkills.title")}>
           <UsageRowsSkeleton />
         </WidgetCard>
         <WidgetCard icon={Wrench01Icon} title={t("overview.topTools.title")} className="md:col-span-2">
@@ -109,7 +110,7 @@ export function OverviewSkeleton() {
             ))}
           </ul>
         </WidgetCard>
-        <WidgetCard icon={Brain02Icon} title={t("overview.recentMemories.title")}>
+        <WidgetCard icon={RailBookIcon} title={t("overview.recentMemories.title")}>
           <UsageRowsSkeleton />
         </WidgetCard>
       </div>

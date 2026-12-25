@@ -10,12 +10,19 @@ import type {
 } from "@runelay/shared";
 import { queryOptions } from "@tanstack/react-query";
 import { api } from "@/lib/api-client";
+import { writeStorage } from "@/lib/storage";
 
 const PROTECTION_KEY = ["protection"] as const;
 
+export const PROTECTED_KEY = "runelay-protected";
+
 export const protectionQuery = queryOptions({
   queryKey: [...PROTECTION_KEY, "state"],
-  queryFn: () => api.get<ProtectionView>("/protection"),
+  queryFn: async () => {
+    const protection = await api.get<ProtectionView>("/protection");
+    writeStorage(PROTECTED_KEY, protection.enabledAt ? "true" : null);
+    return protection;
+  },
 });
 
 export const accountSessionsQuery = queryOptions({
