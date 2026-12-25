@@ -324,6 +324,29 @@ describe("login lockout", () => {
     expect((await signIn(account.email, PASSWORD)).status).toBe(200);
   });
 
+  test("parallel attempts from many addresses share the cap of the account", async () => {
+    const restore = withEnv("RUNELAY_TRUSTED_PROXY", 1);
+    try {
+      const user = await signUp("Spread");
+      const cap = LOGIN_LOCKOUT.maxInFlight * LOGIN_LOCKOUT.accountFactor;
+      const responses = await Promise.all(
+        Array.from({ length: cap + 3 }, (_, index) =>
+          signIn(user.email, "wrong-password", { "x-forwarded-for": `192.0.2.${index + 1}` }),
+        ),
+      );
+      const rejected = responses.filter((response) => response.status === 429);
+      expect(responses.filter((response) => response.status === 401)).toHaveLength(cap);
+      expect(rejected).toHaveLength(3);
+      for (const response of rejected) {
+        expect(await response.json()).toMatchObject({ code: "LOGIN_LOCKED" });
+        expect(response.headers.get("retry-after")).toBe(String(LOGIN_LOCKOUT.inFlightRetryAfterSeconds));
+      }
+      expect((await signIn(user.email, PASSWORD, { "x-forwarded-for": "192.0.2.100" })).status).toBe(200);
+    } finally {
+      restore();
+    }
+  });
+
   test("backs off exponentially up to a cap and forgets old failures", () => {
     const max = env.RUNELAY_LOGIN_MAX_FAILURES;
     expect(lockoutFor(max - 1)).toBe(0);

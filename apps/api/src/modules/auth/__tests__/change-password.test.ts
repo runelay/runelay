@@ -3,9 +3,12 @@ import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, type ProtectionView } from "@
 import { app } from "@/app";
 import { env } from "@/config/env";
 import { db } from "@/db/connection";
+import { findPasswordHash } from "@/modules/protection/repositories/protection.repository";
 import { PASSWORD, signIn } from "../../../../test/auth-helpers";
+import { withQueryFaultAsync } from "../../../../test/db-fault-helpers";
 import { call, createApiKey, signUp, type TestAccount } from "../../../../test/helpers";
 import { ask, protect, secondSession, unlocked } from "../../../../test/protection-helpers";
+import { cookieOf } from "../../../../test/team-helpers";
 
 const PATH = "/v1/auth/change-password";
 const NEXT = "outra-senha-456";
@@ -61,6 +64,24 @@ describe("change password", () => {
     expect(JSON.stringify(refused.error)).not.toContain("senha-errada");
     expect(await isSignedIn(other)).toBe(true);
     expect((await signIn(account.email)).status).toBe(200);
+  });
+
+  test("a password replaced while the current one is being checked is never overwritten", async () => {
+    const account = await signUp("Raced");
+    const stale = findPasswordHash(account.userId);
+    const winner = "senha-vencedora-789";
+    expect((await change(account, { currentPassword: PASSWORD, newPassword: winner })).status).toBe(200);
+    const other = { ...account, cookie: cookieOf(await signInWith(account.email, winner)) };
+    const late = await withQueryFaultAsync(
+      (sql) => sql.startsWith('SELECT password FROM "account"'),
+      () => change(account),
+      () => ({ get: () => ({ password: stale }) }),
+    );
+    expect(late.status).toBe(403);
+    expect(late.error?.code).toBe("PASSWORD_INCORRECT");
+    expect(await isSignedIn(other)).toBe(true);
+    expect((await signInWith(account.email, NEXT)).status).toBe(401);
+    expect((await signInWith(account.email, winner)).status).toBe(200);
   });
 
   test("shares the lockout of sign-in in both directions", async () => {
