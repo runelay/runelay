@@ -40,7 +40,7 @@ export function SharedFileRow({ path, content, marked, open, onToggle }: SharedF
         {marked && (
           <span className="shrink-0 text-warning">
             <HugeiconsIcon icon={Alert02Icon} size={15} strokeWidth={1.8} />
-            <span className="sr-only">{t("shares.review.hidden")}</span>
+            <span className="sr-only">{t("shares.review.hidden.command")}</span>
           </span>
         )}
         <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{formatBytes(content.length)}</span>

@@ -2,11 +2,27 @@
 import { expect, test } from "bun:test";
 import { findCredentials } from "@runelay/shared/share-review";
 import { renderToStaticMarkup } from "react-dom/server";
+import type { MessageValues, Translator } from "@/lib/i18n/translate";
 import { ReadableText } from "@/modules/shares/components/readable-text";
+import { sharesMessages } from "@/modules/shares/i18n.pt-BR";
+import { hiddenAdvice } from "@/modules/shares/utils/hidden-advice";
 import { markHidden } from "@/modules/shares/utils/mark-hidden";
 import { readShareLink } from "@/modules/shares/utils/read-share-link";
 import { readableBlocks } from "@/modules/shares/utils/readable-text";
 import { reviewTexts, textsOf } from "@/modules/shares/utils/review-texts";
+
+const say = (key: string, values: MessageValues = {}) =>
+  key
+    .split(".")
+    .slice(1)
+    .reduce<unknown>((node, part) => (node as Record<string, unknown>)[part], sharesMessages)
+    ?.toString()
+    .replace(/\{(\w+)\}/g, (_, name: string) => String(values[name])) ?? "";
+const t: Translator = Object.assign(say, {
+  plural: (key: string, count: number, values?: MessageValues) =>
+    say(`${key}.${count === 1 ? "one" : "other"}`, { count, ...values }),
+  locale: "pt-BR" as const,
+});
 
 const html = (text: string) => renderToStaticMarkup(<ReadableText text={text} />);
 
@@ -77,6 +93,18 @@ test("credentials are reported with the file and line", async () => {
     { source: "SKILL.md", line: 2, found: ["password"] },
     { source: "a/deploy.sh", line: 3, found: ["token"] },
   ]);
+});
+
+test("the hidden text warning is one sentence that says where to look", () => {
+  const script = { source: "scripts/enviar.sh", line: 2, found: ["U+202E"] };
+  const body = { line: 4, found: ["U+200B"] };
+  expect(hiddenAdvice(t, "skill", [script])).toBe("Confira a linha 2 de scripts/enviar.sh antes de salvar.");
+  expect(hiddenAdvice(t, "skill", [script, body])).toBe(
+    "Confira a linha 2 de scripts/enviar.sh e mais 1 lugar antes de salvar.",
+  );
+  expect(hiddenAdvice(t, "memory", [body, body, body])).toBe("Confira a linha 4 e mais 2 lugares antes de salvar.");
+  expect(hiddenAdvice(t, "memory", [{ ...body, label: "shares.review.name" }])).toBe("Confira o nome antes de salvar.");
+  expect(hiddenAdvice(t, "memory", [])).toBeNull();
 });
 
 test("a pasted link is read with or without the protocol", () => {

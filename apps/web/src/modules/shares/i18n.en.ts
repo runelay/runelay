@@ -110,7 +110,21 @@ export const sharesMessages: MessagesShape<typeof ptBR> = {
     path: "file name",
     line: "line {line}",
     credentials: "This may contain a password or key.",
-    hidden: "There are invisible characters here.",
+    hidden: {
+      command: "There may be a hidden command here.",
+      text: "There may be hidden text here.",
+      check: "Check {place} before saving.",
+      checkMore: {
+        one: "Check {place} and {count} more place before saving.",
+        other: "Check {place} and {count} more places before saving.",
+      },
+      line: "line {line}",
+      lineOf: "line {line} of {source}",
+      field: "the field {source}",
+      name: "the name",
+      description: "the description",
+      path: "the file name {source}",
+    },
     more: { one: "and {count} more", other: "and {count} more" },
     kinds: {
       privateKey: "Private key",

@@ -45,7 +45,7 @@ export function ShareContentDialog({ kind, slug, name, linked = 0, open, onOpenC
               {t.plural("shares.linked", linked)}
             </p>
           )}
-          {content && <ReviewNotice about="credentials" findings={content.credentials} />}
+          {content && <ReviewNotice findings={content.credentials} />}
           {tooLarge && (
             <p role="alert" className="px-3.5 text-[13px] text-destructive">
               {t("shares.tooLarge")}

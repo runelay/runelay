@@ -107,7 +107,21 @@ export const sharesMessages = {
     path: "nome do arquivo",
     line: "linha {line}",
     credentials: "Parece ter uma senha ou chave aqui.",
-    hidden: "Tem caracteres invisíveis aqui.",
+    hidden: {
+      command: "Pode haver um comando escondido aqui.",
+      text: "Pode haver um texto escondido aqui.",
+      check: "Confira {place} antes de salvar.",
+      checkMore: {
+        one: "Confira {place} e mais {count} lugar antes de salvar.",
+        other: "Confira {place} e mais {count} lugares antes de salvar.",
+      },
+      line: "a linha {line}",
+      lineOf: "a linha {line} de {source}",
+      field: "o campo {source}",
+      name: "o nome",
+      description: "a descrição",
+      path: "o nome do arquivo {source}",
+    },
     more: { one: "e mais {count}", other: "e mais {count}" },
     kinds: {
       privateKey: "Chave privada",
