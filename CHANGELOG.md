@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Security
+
+- An OpenAPI connection only calls the address it was configured with. An operation whose path resolves to another host or port is refused before anything is sent, so the connection's credentials never leave for an address you did not choose.
+
 ## v1.4.0
 
 ### Desktop
