@@ -252,16 +252,23 @@ const importMemoryItem = (
   return { slug: input.slug, status: exists ? "updated" : "created", ...(similar ? { similar } : {}) };
 };
 
-export const importMemoryItems = (
+export const importMemoryItems = async (
   organizationId: string,
   items: RawMemoryImportItem[],
   viewerId: string | null = null,
-): MemoryImportView => {
-  const results = items.map((item, index): MemoryImportItemView => {
+): Promise<MemoryImportView> => {
+  const importAt = (item: RawMemoryImportItem, index: number): MemoryImportItemView => {
     const size = importSizeQuota(index + 1);
     if (size.error) return { slug: item.slug, status: "failed", error: size.error.message };
+    const allowed = viewerId ? ensurePermission(organizationId, viewerId, "memories.write") : ok(null);
+    if (allowed.error) return { slug: item.slug, status: "failed", error: allowed.error.message };
     return importMemoryItem(organizationId, item, viewerId);
-  });
+  };
+  const results: MemoryImportItemView[] = [];
+  for (const [index, item] of items.entries()) {
+    if (index > 0) await new Promise((resolve) => setImmediate(resolve));
+    results.push(importAt(item, index));
+  }
   const count = (status: MemoryImportItemView["status"]) => results.filter((item) => item.status === status).length;
   return {
     created: count("created"),
