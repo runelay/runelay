@@ -24,7 +24,7 @@ import {
 import { insertMember } from "@/modules/organizations/repositories/member.repository";
 import { switchOrganization } from "@/modules/organizations/services/organization.service";
 import { ensurePermission } from "@/modules/organizations/services/permission.service";
-import { assignableRole } from "@/modules/organizations/services/role.service";
+import { assignableRole, unlockForRole } from "@/modules/organizations/services/role.service";
 import type { InviteLookupRow, TeamActor } from "@/modules/organizations/types/team.types";
 import { hashToken } from "@/shared/crypto";
 
@@ -54,6 +54,8 @@ export const createInvitation = async (
     MEMBER_INVITE_FORBIDDEN_MESSAGE,
   );
   if (assigned.error) return assigned;
+  const unlocked = unlockForRole(organizationId, actor, role);
+  if (unlocked.error) return unlocked;
   const token = randomBytes(32).toString("base64url");
   const created = insertInvite(
     {

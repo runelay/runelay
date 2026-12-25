@@ -1,6 +1,6 @@
 import type { MemoryFolderColor } from "../memories/memory-folder.types";
 
-export const INVITE_TOKEN_HEADER = "x-runelay-invite";
+export const INVITE_TOKEN_HEADER = "x-runelay-invite-token";
 
 export const ORGANIZATION_HEADER = "x-runelay-organization";
 

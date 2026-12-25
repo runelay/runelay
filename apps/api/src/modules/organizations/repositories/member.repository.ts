@@ -76,10 +76,14 @@ export const deleteMemberRow = (organizationId: string, memberId: string, userId
       );
       db.query(
         `DELETE FROM user_secret_grants WHERE organization_id = ?1
-         AND secret_id IN (SELECT id FROM user_secrets WHERE organization_id = ?1 AND owner_id = ?2)`,
+         AND secret_id IN (SELECT id FROM user_secrets
+           WHERE organization_id = ?1 AND owner_id = ?2 AND vault_id IS NULL)`,
       ).run(organizationId, userId);
       db.query("DELETE FROM secret_requests WHERE organization_id = ? AND owner_id = ?").run(organizationId, userId);
-      db.query("DELETE FROM user_secrets WHERE organization_id = ? AND owner_id = ?").run(organizationId, userId);
+      db.query("DELETE FROM user_secrets WHERE organization_id = ? AND owner_id = ? AND vault_id IS NULL").run(
+        organizationId,
+        userId,
+      );
       db.query(`DELETE FROM apikey WHERE referenceId = ?1 AND id IN (${ownedKeys})`).run(organizationId, userId);
       db.query("DELETE FROM api_key_owners WHERE organization_id = ? AND user_id = ?").run(organizationId, userId);
       db.query(
@@ -91,6 +95,10 @@ export const deleteMemberRow = (organizationId: string, memberId: string, userId
         `UPDATE organization_invites SET revoked_at = ${SQL_NOW}
          WHERE organization_id = ? AND created_by = ? AND revoked_at IS NULL`,
       ).run(organizationId, userId);
+      db.query("DELETE FROM member_agent_settings WHERE organization_id = ? AND user_id = ?").run(
+        organizationId,
+        userId,
+      );
       db.query("DELETE FROM member WHERE organizationId = ? AND id = ?").run(organizationId, memberId);
       return null;
     }),

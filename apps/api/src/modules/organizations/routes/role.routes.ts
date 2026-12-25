@@ -10,9 +10,9 @@ export const rolesRoutes = new Hono<SessionEnv>()
   .use(requireSession)
   .get("/", (c) => respond(c, listRoles(c.var.organizationId)))
   .post("/", validate("json", createRoleSchema), async (c) =>
-    respond(c, await createRole(c.var.organizationId, c.var.userId, c.req.valid("json")), 201),
+    respond(c, await createRole(c.var.organizationId, c.var, c.req.valid("json")), 201),
   )
   .patch("/:id", validate("json", updateRoleSchema), async (c) =>
-    respond(c, await updateRole(c.var.organizationId, c.var.userId, c.req.param("id"), c.req.valid("json"))),
+    respond(c, await updateRole(c.var.organizationId, c.var, c.req.param("id"), c.req.valid("json"))),
   )
-  .delete("/:id", (c) => respond(c, deleteRole(c.var.organizationId, c.var.userId, c.req.param("id"))));
+  .delete("/:id", (c) => respond(c, deleteRole(c.var.organizationId, c.var, c.req.param("id"))));

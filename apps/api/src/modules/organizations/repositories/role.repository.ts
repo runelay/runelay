@@ -1,6 +1,10 @@
 import { attemptSync, DEFAULT_ROLE, ok, type Result } from "@runelay/shared";
 import { db } from "@/db/connection";
-import { BUILT_IN_ROLE_NAMES, UNRESTRICTED_ROLES } from "@/modules/organizations/constants/role.constants";
+import {
+  BUILT_IN_ROLE_NAMES,
+  UNRESTRICTED_ROLES,
+  UNRESTRICTED_ROLES_SQL,
+} from "@/modules/organizations/constants/role.constants";
 import type {
   CountedRoleRow,
   MemberAccessRow,
@@ -161,6 +165,38 @@ export const roleSeesHiddenFolder = (
     "STORAGE_FAILED",
   );
 
+export const roleOutranksInVault = (
+  organizationId: string,
+  roleId: string,
+  actorRole: string | null,
+): Result<boolean> =>
+  attemptSync(
+    () =>
+      db
+        .query(
+          `SELECT 1 FROM secret_vaults v
+           LEFT JOIN secret_vault_roles target
+             ON target.organization_id = v.organization_id AND target.vault_id = v.id AND target.role_id = ?2
+           LEFT JOIN secret_vault_roles own
+             ON own.organization_id = v.organization_id AND own.vault_id = v.id AND own.role_id = ?3
+           WHERE v.organization_id = ?1 AND own.level IS NOT 'edit'
+             AND (?2 IN (${UNRESTRICTED_ROLES_SQL}) OR target.level = 'edit'
+               OR (target.level = 'use' AND own.level IS NULL)) LIMIT 1`,
+        )
+        .get(organizationId, roleId, actorRole) !== null,
+    "STORAGE_FAILED",
+  );
+
+export const roleReachesVault = (organizationId: string, roleId: string): Result<boolean> =>
+  attemptSync(
+    () =>
+      (UNRESTRICTED_ROLES as readonly string[]).includes(roleId) ||
+      db
+        .query("SELECT 1 FROM secret_vault_roles WHERE organization_id = ? AND role_id = ? LIMIT 1")
+        .get(organizationId, roleId) !== null,
+    "STORAGE_FAILED",
+  );
+
 export const deleteRoleRow = (organizationId: string, id: string): Result<null> =>
   attemptSync(
     db.transaction(() => {
@@ -179,6 +215,7 @@ export const deleteRoleRow = (organizationId: string, id: string): Result<null> 
            SELECT json_group_array(value) FROM json_each(memory_folders.role_ids) WHERE value <> ?2)
          WHERE organization_id = ?1 AND EXISTS (SELECT 1 FROM json_each(memory_folders.role_ids) WHERE value = ?2)`,
       ).run(organizationId, id);
+      db.query("DELETE FROM secret_vault_roles WHERE organization_id = ? AND role_id = ?").run(organizationId, id);
       db.query("DELETE FROM organization_roles WHERE organization_id = ? AND id = ?").run(organizationId, id);
       return null;
     }),

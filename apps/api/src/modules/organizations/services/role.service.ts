@@ -17,6 +17,7 @@ import {
   type UpdateRoleInput,
 } from "@runelay/shared";
 import {
+  ACCESS_PERMISSIONS,
   BUILT_IN_ROLE_LOCKED_MESSAGE,
   BUILT_IN_ROLE_NAMES,
   CUSTOM_ROLE_PREFIX,
@@ -24,6 +25,7 @@ import {
   ROLE_FOLDER_ESCALATION_MESSAGE,
   ROLE_MANAGE_FORBIDDEN_MESSAGE,
   ROLE_NAME_TAKEN_MESSAGE,
+  ROLE_VAULT_ESCALATION_MESSAGE,
 } from "@/modules/organizations/constants/role.constants";
 import {
   countMembersByRole,
@@ -34,6 +36,8 @@ import {
   listRoleRows,
   roleInUse,
   roleNameTaken,
+  roleOutranksInVault,
+  roleReachesVault,
   roleSeesHiddenFolder,
   updateRoleRow,
 } from "@/modules/organizations/repositories/role.repository";
@@ -45,6 +49,9 @@ import {
   resolvePermissions,
 } from "@/modules/organizations/services/permission.service";
 import type { MemberAccess, ResolvedRole, RoleRow } from "@/modules/organizations/types/role.types";
+import { requireUnlock } from "@/modules/protection/services/unlock.service";
+import type { SessionCaller } from "@/modules/protection/types/protection.types";
+import { dropUnreadableSecretRequests } from "@/modules/secrets/services/secret-request-cleanup.service";
 
 const toView = ({ id, name, icon, color, permissions }: RoleRow, memberCount: number): RoleView => ({
   id,
@@ -91,10 +98,14 @@ export const withinReach = (
 ): Result<null> => {
   if (!coversPermissions(access, permissions)) return fail("FORBIDDEN", ROLE_ESCALATION_MESSAGE);
   if (isUnrestricted(access)) return ok(null);
+  if (roleIds.some((role) => isUnrestricted({ role }))) return fail("FORBIDDEN", ROLE_ESCALATION_MESSAGE);
   for (const roleId of roleIds) {
     const hidden = roleSeesHiddenFolder(organizationId, roleId, access.role);
     if (hidden.error) return hidden;
     if (hidden.data) return fail("FORBIDDEN", ROLE_FOLDER_ESCALATION_MESSAGE);
+    const outranks = roleOutranksInVault(organizationId, roleId, access.role);
+    if (outranks.error) return outranks;
+    if (outranks.data) return fail("FORBIDDEN", ROLE_VAULT_ESCALATION_MESSAGE);
   }
   return ok(null);
 };
@@ -113,6 +124,18 @@ export const assignableRole = (
   if (role.error) return role;
   const reach = withinReach(organizationId, access.data, role.data.permissions, [id]);
   return reach.error ? reach : role;
+};
+
+const grantsAccess = (permissions: readonly TeamPermission[]) =>
+  permissions.some((permission) => ACCESS_PERMISSIONS.has(permission));
+
+export const unlockForRole = (organizationId: string, actor: SessionCaller, roleId: OrganizationRole): Result<null> => {
+  const role = resolveRole(organizationId, roleId);
+  if (role.error) return role;
+  if (grantsAccess(role.data.permissions)) return requireUnlock(actor);
+  const reaches = roleReachesVault(organizationId, roleId);
+  if (reaches.error) return reaches;
+  return reaches.data ? requireUnlock(actor) : ok(null);
 };
 
 const manageRoles = (organizationId: string, actorId: string) =>
@@ -140,16 +163,18 @@ const findRoleView = (organizationId: string, id: string): Result<RoleView> => {
 
 export const createRole = async (
   organizationId: string,
-  actorId: string,
+  actor: SessionCaller,
   { name, permissions, icon = DEFAULT_ROLE_ICON, color = DEFAULT_ROLE_COLOR }: CreateRoleInput,
 ): Promise<Result<RoleView>> => {
-  const access = manageRoles(organizationId, actorId);
+  const access = manageRoles(organizationId, actor.userId);
   if (access.error) return access;
   const normalized = normalizePermissions(permissions);
   const reach = withinReach(organizationId, access.data, normalized, []);
   if (reach.error) return reach;
   const free = freeName(organizationId, name, null);
   if (free.error) return free;
+  const unlocked = grantsAccess(normalized) ? requireUnlock(actor) : ok(null);
+  if (unlocked.error) return unlocked;
   const id = `${CUSTOM_ROLE_PREFIX}${crypto.randomUUID().replaceAll("-", "")}`;
   const inserted = insertRoleRow(organizationId, { id, name, icon, color, permissions: normalized });
   return inserted.error ? inserted : findRoleView(organizationId, id);
@@ -157,11 +182,11 @@ export const createRole = async (
 
 export const updateRole = async (
   organizationId: string,
-  actorId: string,
+  actor: SessionCaller,
   id: string,
   input: UpdateRoleInput,
 ): Promise<Result<RoleView>> => {
-  const access = manageRoles(organizationId, actorId);
+  const access = manageRoles(organizationId, actor.userId);
   if (access.error) return access;
   const current = editableRole(organizationId, id);
   if (current.error) return current;
@@ -172,6 +197,8 @@ export const updateRole = async (
   if (reach.error) return reach;
   const free = name === current.data.name ? ok(null) : freeName(organizationId, name, id);
   if (free.error) return free;
+  const unlocked = grantsAccess([...stored, ...permissions]) ? requireUnlock(actor) : ok(null);
+  if (unlocked.error) return unlocked;
   const updated = updateRoleRow(organizationId, id, {
     name,
     icon: input.icon ?? current.data.icon,
@@ -181,8 +208,8 @@ export const updateRole = async (
   return updated.error ? updated : findRoleView(organizationId, id);
 };
 
-export const deleteRole = (organizationId: string, actorId: string, id: string): Result<{ deleted: true }> => {
-  const access = manageRoles(organizationId, actorId);
+export const deleteRole = (organizationId: string, actor: SessionCaller, id: string): Result<{ deleted: true }> => {
+  const access = manageRoles(organizationId, actor.userId);
   if (access.error) return access;
   const current = editableRole(organizationId, id);
   if (current.error) return current;
@@ -196,6 +223,10 @@ export const deleteRole = (organizationId: string, actorId: string, id: string):
     used.data ? [id, DEFAULT_ROLE] : [id],
   );
   if (reach.error) return reach;
+  const unlocked = used.data ? unlockForRole(organizationId, actor, DEFAULT_ROLE) : ok(null);
+  if (unlocked.error) return unlocked;
   const deleted = deleteRoleRow(organizationId, id);
-  return deleted.error ? deleted : ok({ deleted: true as const });
+  if (deleted.error) return deleted;
+  const dropped = dropUnreadableSecretRequests(organizationId);
+  return dropped.error ? dropped : ok({ deleted: true as const });
 };

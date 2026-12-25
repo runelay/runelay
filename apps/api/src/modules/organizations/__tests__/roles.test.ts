@@ -446,3 +446,23 @@ describe("storage failures", () => {
     }
   });
 });
+
+describe("reaching admin without being one", () => {
+  test("a custom role with every admin permission cannot hand out or touch the admin role", async () => {
+    const permissions = TEAM_PERMISSIONS.filter((permission) => BUILT_IN_ROLE_PERMISSIONS.admin.includes(permission));
+    const { account } = await withRole("Almost Admin", permissions);
+    const target = await joinTeam(owner, "Promoted");
+    for (const response of [
+      await changeRole(account, await memberIdOf(owner, target), "admin"),
+      await changeRole(account, await memberIdOf(owner, account), "admin"),
+      await changeRole(account, await memberIdOf(owner, admin), "viewer"),
+    ]) {
+      expect(response.status).toBe(403);
+      expect((await body(response)).error?.message).toBe(ROLE_ESCALATION_MESSAGE);
+    }
+    const reach = assignableRole(owner.organizationId, account.userId, "admin", "members.invite", "x");
+    expect(reach.error?.message).toBe(ROLE_ESCALATION_MESSAGE);
+    expect(await roleOf(admin)).toMatchObject({ role: "admin" });
+    expect((await changeRole(admin, await memberIdOf(owner, target), "admin")).status).toBe(200);
+  });
+});

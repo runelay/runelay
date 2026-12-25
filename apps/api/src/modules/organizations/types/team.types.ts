@@ -1,4 +1,5 @@
 import type { InvitationPreviewView, InvitationView, OrganizationRole } from "@runelay/shared";
+import type { SessionCaller } from "@/modules/protection/types/protection.types";
 
 export type InvitationRow = Omit<InvitationView, "link">;
 
@@ -19,6 +20,4 @@ export interface NewInvite {
   email: string | null;
 }
 
-export interface TeamActor {
-  userId: string;
-}
+export type TeamActor = SessionCaller;
