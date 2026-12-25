@@ -1,5 +1,12 @@
 import { afterAll, afterEach, beforeAll, describe, expect, spyOn, test } from "bun:test";
-import type { ApiKeyView, CliAuthPollView, CliAuthRequestView, CliAuthStartView, CliStatusView } from "@runelay/shared";
+import type {
+  AgentApiKeyView,
+  ApiKeyView,
+  CliAuthPollView,
+  CliAuthRequestView,
+  CliAuthStartView,
+  CliStatusView,
+} from "@runelay/shared";
 import { db } from "@/db/connection";
 import * as apiKeyService from "@/modules/api-keys/services/api-key.service";
 import { CLI_KEY_TTL_SECONDS } from "@/modules/cli/constants/cli-auth.constants";
@@ -9,15 +16,19 @@ import {
   findCliStatus,
 } from "@/modules/cli/repositories/cli-auth.repository";
 import { approveCliAuth, findCliAuthRequest, pollCliAuth, startCliAuth } from "@/modules/cli/services/cli-auth.service";
+import { updateSourceOwner, upsertSource } from "@/modules/sources/repositories/source.repository";
 import { SQL_NOW } from "@/shared/constants/sql.constants";
 import * as crypto from "@/shared/crypto";
 import { withQueryFault, withQueryFaultAsync } from "../../../../test/db-fault-helpers";
-import { body, call, resetDatabase, signUp, type TestAccount } from "../../../../test/helpers";
+import { body, call, createApiKey, resetDatabase, signUp, type TestAccount } from "../../../../test/helpers";
 import { withEnv } from "../../../../test/sources-helpers";
+import { joinTeam } from "../../../../test/team-helpers";
 
 let account: TestAccount;
 let other: TestAccount;
 let restoreProxy: () => void;
+
+const callerOf = ({ userId }: TestAccount) => ({ userId, sessionId: null, unlockToken: null });
 
 const ORIGIN = { ip: null, userAgent: null };
 
@@ -206,10 +217,95 @@ describe("approve and poll", () => {
     expect((await call("/v1/cli/status", { bearer: key })).status).toBe(401);
   });
 
+  describe("login again", () => {
+    const signIn = async (device: string, cookie = account.cookie) => {
+      const { data } = await start(device);
+      expect((await approve(data.code, cookie)).status).toBe(200);
+      return (await poll(data.pollToken)).data.apiKey as string;
+    };
+    const issue = async (bearer: string, name: string) =>
+      (await body<AgentApiKeyView>(await call("/v1/api-keys/agent", { method: "POST", bearer, json: { name } }))).data;
+    const alive = async (bearer: string) => (await call("/v1/cli/status", { bearer })).status === 200;
+    const dropKey = async (bearer: string) =>
+      expect((await call("/v1/cli/key", { method: "DELETE", bearer })).status).toBe(200);
+    const expiresAt = (id: string) =>
+      db.query<{ at: string }, [string]>("SELECT expiresAt AS at FROM apikey WHERE id = ?").get(id)?.at ?? "";
+
+    test("the agents of the same computer keep working and now belong to the new key", async () => {
+      const first = await signIn("again");
+      const agent = await issue(first, "Codex · again");
+      const soon = new Date(Date.now() + 60_000).toISOString();
+      db.query("UPDATE apikey SET expiresAt = ? WHERE id = ?").run(soon, agent.id);
+      const second = await signIn("again");
+      await dropKey(first);
+      expect(await alive(first)).toBe(false);
+      expect(await alive(agent.key)).toBe(true);
+      expect(new Date(expiresAt(agent.id)).getTime()).toBeGreaterThan(Date.now() + (CLI_KEY_TTL_SECONDS - 60) * 1000);
+      const rotated = await issue(second, "Codex · again");
+      expect(rotated.rotated).toBe(1);
+      expect(await alive(agent.key)).toBe(false);
+      await dropKey(second);
+      expect(await alive(rotated.key)).toBe(false);
+    });
+
+    test("the agents are disconnected when no login of the same person and computer replaced the key", async () => {
+      const teammate = await joinTeam(account, "Cli Teammate");
+      const replacements: [string, () => Promise<unknown>][] = [
+        ["logout", async () => null],
+        ["other-device", () => signIn("somewhere-else")],
+        ["other-person", () => signIn("other-person", teammate.cookie)],
+        ["other-team", () => signIn("other-team", other.cookie)],
+        ["not-picked-up", async () => approve((await start("not-picked-up")).data.code)],
+        ["panel-key", () => createApiKey(account, "CLI panel-key")],
+        [
+          "long-ago",
+          async () => {
+            await signIn("long-ago");
+            db.query("UPDATE cli_auth_requests SET expires_at = '2020-01-01T00:00:00.000Z'").run();
+          },
+        ],
+      ];
+      for (const [device, replace] of replacements) {
+        const key = await signIn(device);
+        const agent = await issue(key, `Codex · ${device}`);
+        await replace();
+        await dropKey(key);
+        expect([device, await alive(agent.key)]).toEqual([device, false]);
+      }
+    });
+
+    test("logging out of the newest key or deleting a key by hand never hands its agents over", async () => {
+      const older = await signIn("twins");
+      const newer = await signIn("twins");
+      const agent = await issue(newer, "Codex · twins");
+      await dropKey(newer);
+      expect(await alive(agent.key)).toBe(false);
+      expect(await alive(older)).toBe(true);
+      const kept = await issue(older, "Codex · twins");
+      await signIn("twins");
+      const keys = await body<ApiKeyView[]>(await call("/v1/api-keys", { cookie: account.cookie }));
+      const id = keys.data.find(({ start: prefix }) => prefix && older.startsWith(prefix))?.id;
+      expect((await call(`/v1/api-keys/${id}`, { method: "DELETE", cookie: account.cookie })).status).toBe(200);
+      expect(await alive(kept.key)).toBe(false);
+    });
+  });
+
   test("deleting the key needs an api key, not a session", async () => {
     const response = await call("/v1/cli/key", { method: "DELETE", cookie: account.cookie });
     expect(response.status).toBe(401);
     expect((await body(response)).error?.code).toBe("API_KEY_REQUIRED");
+  });
+
+  test("status does not count what other members keep private", async () => {
+    const owner = await signUp("Status Owner");
+    const teammate = await joinTeam(owner, "Status Teammate");
+    const flow = { slug: "own-flow", name: "x", body: "x", visibility: "private" };
+    expect((await call("/v1/skills", { method: "POST", cookie: owner.cookie, json: flow })).status).toBe(201);
+    upsertSource(owner.organizationId, { name: "own_mail", config: { kind: "google", services: ["gmail"] } });
+    updateSourceOwner({ organizationId: owner.organizationId, name: "own_mail" }, owner.userId);
+    const counts = async (cookie: string) => (await body<CliStatusView>(await call("/v1/cli/status", { cookie }))).data;
+    expect(await counts(teammate.cookie)).toMatchObject({ sources: 0, skills: 0 });
+    expect(await counts(owner.cookie)).toMatchObject({ sources: 1, skills: 1 });
   });
 
   test("status works with a session too", async () => {
@@ -271,9 +367,9 @@ describe("approve and poll", () => {
     expireAt(data.code, EXPIRES_AT);
     const tokenHash = crypto.hashToken(data.pollToken);
     expect(atSqlTime(now, () => findCliAuthStatus(tokenHash)).data).toBe(available ? "approved" : "expired");
-    expect(atSqlTime(now, () => consumeApprovedCliAuth(tokenHash)).data !== null).toBe(available);
+    expect(atSqlTime(now, () => consumeApprovedCliAuth(tokenHash, EXPIRES_AT)).data !== null).toBe(available);
     expect(rowOf(data.code)?.status).toBe(available ? "consumed" : "approved");
-    expect(atSqlTime(now, () => consumeApprovedCliAuth(tokenHash)).data).toBeNull();
+    expect(atSqlTime(now, () => consumeApprovedCliAuth(tokenHash, EXPIRES_AT)).data).toBeNull();
   });
 
   test("approve validates the code shape and requires a session", async () => {
@@ -331,7 +427,7 @@ describe("storage failures", () => {
       error: { code: "STORAGE_FAILED", message: "boom" },
     } as Awaited<ReturnType<typeof apiKeyService.createApiKey>>);
     try {
-      const result = await approveCliAuth(account.organizationId, account.userId, data.code);
+      const result = await approveCliAuth(account.organizationId, callerOf(account), data.code);
       expect(result.error?.code).toBe("STORAGE_FAILED");
     } finally {
       spy.mockRestore();
@@ -343,7 +439,7 @@ describe("storage failures", () => {
     const { data } = await start("rollback-throw");
     const result = await withQueryFaultAsync(
       (sql) => sql.includes("SET status = 'approved'"),
-      () => approveCliAuth(account.organizationId, account.userId, data.code),
+      () => approveCliAuth(account.organizationId, callerOf(account), data.code),
     );
     expect(result.error?.code).toBe("STORAGE_FAILED");
     const keys = db
@@ -358,7 +454,7 @@ describe("storage failures", () => {
       throw new Error("seal failed");
     });
     try {
-      await expect(approveCliAuth(account.organizationId, account.userId, data.code)).rejects.toThrow("seal failed");
+      await expect(approveCliAuth(account.organizationId, callerOf(account), data.code)).rejects.toThrow("seal failed");
     } finally {
       spy.mockRestore();
     }
@@ -378,7 +474,7 @@ describe("storage failures", () => {
       return created;
     });
     try {
-      const result = await approveCliAuth(account.organizationId, account.userId, data.code);
+      const result = await approveCliAuth(account.organizationId, callerOf(account), data.code);
       expect(result.error?.code).toBe("CLI_AUTH_NOT_FOUND");
     } finally {
       spy.mockRestore();

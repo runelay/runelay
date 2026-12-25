@@ -99,7 +99,7 @@ test("repositories report storage failures", async () => {
     expect(saveApiKeyOwner(account.organizationId, "x", "y").error?.code).toBe("STORAGE_FAILED");
     expect(ownedKeyMatches(account.organizationId, "u", "x", "h").error?.code).toBe("STORAGE_FAILED");
     expect(deleteApiKeyRow(account.organizationId, "x").error?.code).toBe("STORAGE_FAILED");
-    expect(listKeyActivity(account.organizationId, "x", 0, 10).error?.code).toBe("STORAGE_FAILED");
+    expect(listKeyActivity(account.organizationId, "x", { cursor: 0, limit: 10 }).error?.code).toBe("STORAGE_FAILED");
     expect(
       recordAuditEvent({ organizationId: "o", apiKeyId: null, method: "GET", path: "/", status: 200, ip: null }).error
         ?.code,
@@ -155,4 +155,35 @@ test("filters the key list by name, case-insensitive and with LIKE wildcards esc
   expect(await search("busca_")).toEqual([prod.id]);
   expect(await search("%")).toEqual([]);
   expect(await search("busca")).not.toContain(foreign.id);
+});
+
+test("activity filters by kind, status and text on the server, with its own total and pages", async () => {
+  const created = await createApiKey(account, "filtros");
+  await call("/v1/memories", { bearer: created.key });
+  await call("/v1/does-not-exist", { bearer: created.key });
+  for (const [tool, ok] of [
+    ["list_issues", 1],
+    ["create_issue", 0],
+    ["get_repo", 1],
+  ] as const)
+    db.query(
+      "INSERT INTO tool_calls (organization_id, api_key_id, source, tool, ok, duration_ms, created_at) VALUES (?, ?, 'github', ?, ?, 1, '2000-01-01T00:00:00.000Z')",
+    ).run(account.organizationId, created.id, tool, ok);
+  const read = async (search: string) => {
+    const response = await call(`/v1/api-keys/${created.id}/activity?${search}`, { cookie: account.cookie });
+    return (await body<Page<AuditEventView>>(response)).data;
+  };
+  const all = await read("");
+  expect(new Set(all.items.map(({ kind }) => kind))).toEqual(new Set(["tool", "http"]));
+  const tools = await read("kind=tool&limit=2");
+  expect(tools).toMatchObject({ total: 3, nextCursor: 2 });
+  expect(tools.items.map(({ action }) => action)).toEqual(["github.get_repo", "github.create_issue"]);
+  expect((await read("kind=tool&limit=2&cursor=2")).items.map(({ action }) => action)).toEqual(["github.list_issues"]);
+  const http = await read("kind=http");
+  expect(http.total).toBe(all.total - 3);
+  expect(http.items.every(({ kind }) => kind === "http")).toBe(true);
+  expect((await read("kind=tool&status=error")).items.map(({ action }) => action)).toEqual(["github.create_issue"]);
+  expect((await read("query=ISSUE")).total).toBe(2);
+  const wrong = await call(`/v1/api-keys/${created.id}/activity?kind=other`, { cookie: account.cookie });
+  expect(wrong.status).toBe(400);
 });

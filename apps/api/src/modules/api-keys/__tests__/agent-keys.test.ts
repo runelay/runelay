@@ -39,7 +39,9 @@ test("an api key creates a named agent key for the same organization", async () 
   expect(data.key.startsWith("rnl_")).toBe(true);
   const status = await call("/v1/cli/status", { bearer: data.key });
   expect(status.status).toBe(200);
-  expect(findApiKeyIdsByName(account.organizationId, account.userId, "Cursor · laptop").data).toEqual([data.id]);
+  expect(findApiKeyIdsByName(account.organizationId, account.userId, "Cursor · laptop", computerKeyId).data).toEqual([
+    data.id,
+  ]);
   expect(auditedPaths(account.organizationId).some((row) => row.status === 201)).toBe(true);
 });
 
@@ -50,7 +52,9 @@ test("issuing the same name again rotates the key and revokes the old one", asyn
   expect(second.key).not.toBe(first.key);
   expect((await call("/v1/cli/status", { bearer: first.key })).status).toBe(401);
   expect((await call("/v1/cli/status", { bearer: second.key })).status).toBe(200);
-  expect(findApiKeyIdsByName(account.organizationId, account.userId, "Codex · laptop").data).toEqual([second.id]);
+  expect(findApiKeyIdsByName(account.organizationId, account.userId, "Codex · laptop", computerKeyId).data).toEqual([
+    second.id,
+  ]);
 });
 
 test("rotating a key keeps the usage of the agent together", async () => {
@@ -85,13 +89,6 @@ test("rotating a key keeps the usage of the agent together", async () => {
       )
       .get(second.id),
   ).toEqual({ responses: 3, chars: 12 });
-});
-
-test("an agent key can rotate itself", async () => {
-  const first = (await body<AgentApiKeyView>(await issue("Kimi Code · laptop"))).data;
-  const second = (await body<AgentApiKeyView>(await issue("Kimi Code · laptop", first.key))).data;
-  expect(second.rotated).toBe(1);
-  expect((await call("/v1/cli/status", { bearer: second.key })).status).toBe(200);
 });
 
 test("keys with the same name in another organization are left alone", async () => {
@@ -194,7 +191,9 @@ test("repository lookups report storage failures", () => {
   withQueryFault(
     (sql) => sql.includes("WHERE k.referenceId = ? AND o.user_id = ? AND k.name = ?") || sql.includes("FROM member"),
     () => {
-      expect(findApiKeyIdsByName(account.organizationId, account.userId, "x").error?.code).toBe("STORAGE_FAILED");
+      expect(findApiKeyIdsByName(account.organizationId, account.userId, "x", computerKeyId).error?.code).toBe(
+        "STORAGE_FAILED",
+      );
       expect(findOrganizationOwner(account.organizationId).error?.code).toBe("STORAGE_FAILED");
     },
   );
@@ -233,7 +232,9 @@ test("a failed revoke removes the new key and keeps the old one", async () => {
     () => issueAgentApiKey(account.organizationId, account.userId, computerKeyId, "Hermes Agent · laptop"),
   );
   expect(result.error?.code).toBe("STORAGE_FAILED");
-  expect(findApiKeyIdsByName(account.organizationId, account.userId, "Hermes Agent · laptop").data).toEqual([first.id]);
+  expect(
+    findApiKeyIdsByName(account.organizationId, account.userId, "Hermes Agent · laptop", computerKeyId).data,
+  ).toEqual([first.id]);
 });
 
 test("a key that disappeared before the revoke does not fail the rotation", async () => {
@@ -254,8 +255,6 @@ test("an agent key inherits the expiry of the key that issued it and cannot outl
     new Date(view?.expiresAt ?? 0).getTime();
   expect(expiry(issued)).toBeGreaterThan(expiry(expiring.data) - 60_000);
   expect(expiry(issued)).toBeLessThan(expiry(expiring.data));
-  const chained = (await body<AgentApiKeyView>(await issue("Codex · expiring", issued.key))).data;
-  expect(expiry(chained)).toBeLessThan(expiry(issued));
   const unlimited = (await body<AgentApiKeyView>(await issue("Cursor · unlimited"))).data;
   expect(unlimited.expiresAt).toBeNull();
 });

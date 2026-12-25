@@ -1,6 +1,5 @@
 import { approveCliAuthSchema, startCliAuthSchema } from "@runelay/shared";
 import { Hono } from "hono";
-import { deleteApiKey } from "@/modules/api-keys/services/api-key.service";
 import { requireOrganization, requireSession } from "@/modules/auth/middlewares/authenticate";
 import { consumeRateLimit } from "@/modules/auth/services/rate-limit.service";
 import { CLI_AUTH_START_LIMIT_PER_MINUTE, CLI_USER_AGENT_MAX } from "@/modules/cli/constants/cli-auth.constants";
@@ -9,6 +8,7 @@ import {
   describeCliStatus,
   findCliAuthRequest,
   pollCliAuth,
+  removeCliKey,
   startCliAuth,
 } from "@/modules/cli/services/cli-auth.service";
 import { respond, respondError } from "@/shared/http";
@@ -20,7 +20,7 @@ const sessionRoutes = new Hono<SessionEnv>()
   .use(requireSession)
   .get("/requests/:code", (c) => respond(c, findCliAuthRequest(c.req.param("code").toUpperCase())))
   .post("/approve", validate("json", approveCliAuthSchema), async (c) =>
-    respond(c, await approveCliAuth(c.var.organizationId, c.var.userId, c.req.valid("json").code)),
+    respond(c, await approveCliAuth(c.var.organizationId, c.var, c.req.valid("json").code)),
   );
 
 const accountRoutes = new Hono<AppEnv>()
@@ -28,7 +28,7 @@ const accountRoutes = new Hono<AppEnv>()
   .get("/status", (c) => respond(c, describeCliStatus(c.var.organizationId, c.var.viewerId)))
   .delete("/key", (c) => {
     if (!c.var.apiKeyId) return respondError(c, "API_KEY_REQUIRED");
-    return respond(c, deleteApiKey(c.var.organizationId, c.var.apiKeyId));
+    return respond(c, removeCliKey(c.var.organizationId, c.var.apiKeyId));
   });
 
 export const cliRoutes = new Hono()
