@@ -435,6 +435,7 @@ export const MIGRATIONS = [
     nonce TEXT NOT NULL,
     one_time INTEGER NOT NULL CHECK (one_time IN (0, 1)),
     outdated INTEGER NOT NULL DEFAULT 0 CHECK (outdated IN (0, 1)),
+    content_hash TEXT,
     size INTEGER NOT NULL,
     created_at TEXT NOT NULL,
     expires_at TEXT,

@@ -6,7 +6,7 @@ import { app } from "@/app";
 import { env } from "@/config/env";
 import { resetRateLimits } from "@/modules/auth/services/rate-limit.service";
 import { dnsResolver } from "@/modules/sources/utils/private-address";
-import { call, resetDatabase, signUp, type TestAccount } from "../../../../test/helpers";
+import { body, call, createApiKey, resetDatabase, signUp, type TestAccount } from "../../../../test/helpers";
 import { ask } from "../../../../test/protection-helpers";
 import { withEnv } from "../../../../test/sources-helpers";
 import { joinTeam } from "../../../../test/team-helpers";
@@ -125,6 +125,22 @@ test("skill and secret are saved private through their normal routes", async () 
     receivedFrom: "box.example",
   });
   expect((await ask(viewer, "POST", "/v1/memories", importedItem("memory", MEMORY, { host: "x.y" }))).status).toBe(403);
+});
+
+test("a skill from a link is saved turned off, whatever the request says, until someone turns it on", async () => {
+  const skill = { name: "Off", description: "", body: "x", files: [] };
+  expect(importedItem("skill", skill, { host: "box.example" }).enabled).toBe(false);
+  const save = (slug: string, json: object) =>
+    ask<SkillView>(person, "POST", "/v1/skills", { ...skill, slug, visibility: "private", ...json });
+  const received = { receivedFrom: "box.example" };
+  expect((await save("off-by-default", received)).data.enabled).toBe(false);
+  expect((await save("off-anyway", { ...received, enabled: true })).data.enabled).toBe(false);
+  expect((await save("own-skill", { enabled: true })).data.enabled).toBe(true);
+  const turnedOn = await ask<SkillView>(person, "PATCH", "/v1/skills/off-anyway", { enabled: true });
+  expect(turnedOn.data).toMatchObject({ enabled: true, receivedFrom: "box.example" });
+  const { key: bearer } = await createApiKey(person, "saver");
+  const byKey = await call("/v1/skills", { method: "POST", bearer, json: { ...skill, slug: "by-key", ...received } });
+  expect((await body<SkillView>(byKey)).data).toMatchObject({ enabled: true, receivedFrom: null });
 });
 
 test("a one-time link is only spent after the confirmation, for the right kind, by who may save", async () => {

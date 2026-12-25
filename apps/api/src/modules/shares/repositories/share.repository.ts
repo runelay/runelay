@@ -17,7 +17,7 @@ import {
   SHARE_USED_KEPT_MS,
 } from "@/modules/shares/constants/share.constants";
 import type { NewShareRow, OpenableShareRow, ShareScope, ShareViewRow } from "@/modules/shares/types/share.types";
-import { SHARE_KEPT, SHARE_OUTDATED } from "@/modules/shares/utils/share-access";
+import { SHARE_KEPT } from "@/modules/shares/utils/share-access";
 
 const clock = () => {
   const now = Date.now();
@@ -50,8 +50,8 @@ export const insertShare = (organizationId: string, share: NewShareRow): Result<
     const inserted = db
       .query(
         `INSERT INTO item_shares (organization_id, id, kind, item_id, creator_id, access_hash, nonce, one_time, size,
-           created_at, expires_at, ciphertext)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO NOTHING`,
+           created_at, expires_at, content_hash, ciphertext)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO NOTHING`,
       )
       .run(
         organizationId,
@@ -65,6 +65,7 @@ export const insertShare = (organizationId: string, share: NewShareRow): Result<
         share.ciphertext.length,
         share.createdAt,
         share.expiresAt,
+        share.contentHash,
         share.ciphertext,
       );
     return inserted.changes ? ok(null) : fail("ALREADY_EXISTS", SHARE_TAKEN_MESSAGE);
@@ -73,18 +74,18 @@ export const insertShare = (organizationId: string, share: NewShareRow): Result<
 const IN_SCOPE = `organization_id = $organizationId AND kind = $kind AND item_id = $itemId
   AND ($seesAll OR creator_id = $viewerId)`;
 
-export const listShareViews = (scope: ShareScope): Result<ShareView[]> =>
+export const listShareViews = (scope: ShareScope, contentHash: string | null): Result<ShareView[]> =>
   attemptSync(
     () =>
       db
-        .query<ShareViewRow, Clock & ShareScope>(
+        .query<ShareViewRow, Clock & ShareScope & { contentHash: string | null }>(
           `SELECT id, creator_id AS creatorId, (SELECT name FROM "user" u WHERE u.id = creator_id) AS creatorName,
              one_time AS oneTime, CASE WHEN ciphertext IS NULL THEN 'used' ELSE 'active' END AS status,
-             ${SHARE_OUTDATED} AS outdated, created_at AS createdAt, expires_at AS expiresAt, opened_at AS openedAt
+             (outdated OR content_hash IS NOT $contentHash) AS outdated, created_at AS createdAt, expires_at AS expiresAt, opened_at AS openedAt
            FROM item_shares WHERE ${IN_SCOPE} AND ${SHARE_KEPT}
            ORDER BY ciphertext IS NULL, created_at DESC, id LIMIT ${SHARE_LIST_LIMIT}`,
         )
-        .all({ ...clock(), ...scope })
+        .all({ ...clock(), ...scope, contentHash })
         .map((row) => ({ ...row, oneTime: row.oneTime === 1, outdated: row.outdated === 1 })),
     "STORAGE_FAILED",
   );

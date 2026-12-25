@@ -98,6 +98,7 @@ export interface NewSecretRow {
 export interface SecretRowPatch {
   name?: string;
   sealed?: string;
+  contentChanged?: boolean;
   fieldNames?: string[] | null;
   approval?: SecretApproval;
   apiKeyIds?: string[];

@@ -84,6 +84,8 @@ export const createShare = (
   const unlocked = kind === "secret" ? requireProtectedUnlock(caller) : ok(null);
   if (unlocked.error) return unlocked;
   const { id: itemId, name } = item.data;
+  const contentHash = item.data.contentHash();
+  if (contentHash.error) return contentHash;
   const now = Date.now();
   const lasts = SHARE_VALIDITY_MS[validity];
   const inserted = insertShare(organizationId, {
@@ -93,10 +95,12 @@ export const createShare = (
     creatorId,
     createdAt: new Date(now).toISOString(),
     expiresAt: lasts === null ? null : new Date(now + lasts).toISOString(),
+    contentHash: contentHash.data,
   });
   if (inserted.error) return inserted;
   recordShare(organizationId, "created", creatorId, { kind, id: itemId, name, creatorId });
-  const shares = listShareViews({ organizationId, kind, itemId, viewerId: creatorId, seesAll: false });
+  const scope = { organizationId, kind, itemId, viewerId: creatorId, seesAll: false };
+  const shares = listShareViews(scope, contentHash.data);
   if (shares.error) return shares;
   const created = shares.data.find(({ id }) => id === input.id);
   return created ? ok(created) : fail("STORAGE_FAILED");
@@ -109,7 +113,9 @@ export const listShares = (
   ref: string,
 ): Result<ShareView[]> => {
   const found = scopeOf(organizationId, viewerId, kind, ref);
-  return found.error ? found : listShareViews(found.data.scope);
+  if (found.error) return found;
+  const contentHash = found.data.item.contentHash();
+  return contentHash.error ? contentHash : listShareViews(found.data.scope, contentHash.data);
 };
 
 export const cancelShare = (

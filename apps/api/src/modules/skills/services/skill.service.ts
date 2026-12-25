@@ -36,7 +36,8 @@ export const createSkill = (
   input: CreateSkillInput,
   viewerId: string | null = null,
 ): Result<SkillView> => {
-  const created = insertSkill(organizationId, input, ownerFor(input.visibility, viewerId) ?? null);
+  const enabled = input.enabled && !input.receivedFrom;
+  const created = insertSkill(organizationId, { ...input, enabled }, ownerFor(input.visibility, viewerId) ?? null);
   return created.error ? created : findSkill(organizationId, input.slug, viewerId);
 };
 

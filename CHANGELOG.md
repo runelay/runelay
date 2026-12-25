@@ -40,7 +40,8 @@
 - Share a secret, a memory or a skill by link. The browser encrypts a copy and the key stays in the part of the link that is never sent, so the server only stores content it cannot read. A link lasts 1 hour, 1 day, 7 days or 30 days (memories and skills can have no end date), can open only once, and is erased when it expires, is cancelled or its only opening is used.
 - `POST`, `GET` and `DELETE /v1/secrets/:id/shares` create, list and cancel links, only from an unlocked panel session of someone who can see the value (listing and cancelling need no unlock). API keys and agents get `403`. Whoever manages the vault sees and cancels every link of its secrets.
 - `/v1/memories/:slug/shares` and `/v1/skills/:slug/shares` do the same for who can edit the item, without unlock.
-- `POST /v1/shares/import` brings a link from another runelay server into yours. Your server fetches the encrypted copy, never sees the key, refuses private addresses and follows no redirect. What you save is private to you and says which server it came from (`receivedFrom`).
+- `POST /v1/shares/import` brings a link from another runelay server into yours. Your server fetches the encrypted copy, never sees the key, refuses private addresses and follows no redirect. What you save is private to you and says which server it came from (`receivedFrom`). A skill saved from a link starts turned off, whatever the request says, until you turn it on.
+- A link is marked as an old version only when the content it carries changed: name, description, type, text and files, or the value and fields of a secret. Pin, folder, visibility and turning a skill off do not count.
 - A link stops working when the item is deleted, or when its creator leaves the organization or loses access to it. `PATCH /v1/settings/sharing` turns links off for the organization and cancels the active ones.
 - New secret type: card, with name, number, expiry and security code.
 

@@ -185,7 +185,7 @@ export const updateSecretRow = (
   organizationId: string,
   viewerId: string,
   id: string,
-  { name, sealed, fieldNames, approval, apiKeyIds, move, touch, drop }: SecretRowPatch,
+  { name, sealed, contentChanged, fieldNames, approval, apiKeyIds, move, touch, drop }: SecretRowPatch,
 ): Result<string[]> =>
   attemptSync(
     db.transaction(() => {
@@ -209,7 +209,7 @@ export const updateSecretRow = (
           organizationId,
           id,
         );
-      if (sealed !== undefined)
+      if (contentChanged)
         db.query(
           "UPDATE item_shares SET outdated = 1 WHERE organization_id = ? AND kind = 'secret' AND item_id = ?",
         ).run(organizationId, id);

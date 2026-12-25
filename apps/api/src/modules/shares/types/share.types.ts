@@ -6,6 +6,7 @@ export interface NewShareRow extends Omit<CreateShareInput, "validity"> {
   creatorId: string;
   createdAt: string;
   expiresAt: string | null;
+  contentHash: string | null;
 }
 
 export interface ShareViewRow extends Omit<ShareView, "oneTime" | "outdated"> {
@@ -38,4 +39,5 @@ export interface ShareableItem {
   id: string;
   name: string;
   editable: Result<null>;
+  contentHash: () => Result<string | null>;
 }

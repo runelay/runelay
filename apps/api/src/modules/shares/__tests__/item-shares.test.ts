@@ -165,15 +165,47 @@ test("a key cannot create, list, cancel or import", async () => {
   }
 });
 
-test("an edit after the link marks it as old", async () => {
+const EDITS: { [Kind in ItemKind]: object[] } = {
+  memory: [{ name: "Other" }, { description: "Other" }, { type: "user" }, { body: "new" }],
+  skill: [
+    { name: "Other" },
+    { description: "Other" },
+    { body: "new" },
+    { files: [{ path: "docs/list.md", content: "new" }] },
+    { files: [{ path: "docs/other.md", content: "words-of-the-file" }] },
+    { files: [] },
+  ],
+};
+
+test("an edit of the shared content marks the link as old until it is undone", async () => {
   for (const kind of KINDS) {
     const slug = await newItem(kind);
     const link = await share(owner, kind, slug);
     expect(link.view.outdated).toBe(false);
-    await Bun.sleep(5);
-    await ask(owner, "PATCH", `${PATHS[kind]}/${slug}`, { body: "new" });
-    expect((await linksOf(owner, kind, slug))[0]?.outdated).toBe(true);
+    for (const edit of EDITS[kind]) {
+      expect((await ask(owner, "PATCH", `${PATHS[kind]}/${slug}`, edit)).error).toBeNull();
+      expect([edit, (await linksOf(owner, kind, slug))[0]?.outdated]).toEqual([edit, true]);
+      await ask(owner, "PATCH", `${PATHS[kind]}/${slug}`, PAYLOADS[kind]);
+      expect([edit, (await linksOf(owner, kind, slug))[0]?.outdated]).toEqual([edit, false]);
+    }
     expect((await open(link)).status).toBe(200);
+  }
+});
+
+test("pin, folder, visibility and turning off do not mark the link as old", async () => {
+  const folder = await ask<MemoryFolderView>(owner, "POST", "/v1/memory-folders", { name: "Outdated", color: "blue" });
+  const changes: { [Kind in ItemKind]: object[] } = {
+    memory: [{ pinned: true }, { folderId: folder.data.id }, { visibility: "private" }],
+    skill: [{ enabled: false }, { visibility: "private" }],
+  };
+  for (const kind of KINDS) {
+    const slug = await newItem(kind);
+    await share(owner, kind, slug);
+    await Bun.sleep(5);
+    for (const change of changes[kind]) {
+      expect((await ask(owner, "PATCH", `${PATHS[kind]}/${slug}`, change)).error).toBeNull();
+      expect([change, (await linksOf(owner, kind, slug))[0]?.outdated]).toEqual([change, false]);
+    }
   }
 });
 

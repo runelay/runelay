@@ -49,10 +49,3 @@ export const SHARE_KEPT = `(CASE WHEN opened_at IS NOT NULL AND one_time THEN op
   AND NOT EXISTS (SELECT 1 FROM organization_share_settings o
     WHERE o.organization_id = item_shares.organization_id AND o.share_links = 0)
   AND ${mayShareItem(SHARED_ITEM, "item_shares.creator_id")})`;
-
-export const SHARE_OUTDATED = `CASE kind
-    WHEN 'memory' THEN EXISTS (SELECT 1 FROM memories item WHERE item.organization_id = item_shares.organization_id
-      AND item.slug = item_id AND item.updated_at > item_shares.created_at)
-    WHEN 'skill' THEN EXISTS (SELECT 1 FROM skills item WHERE item.organization_id = item_shares.organization_id
-      AND item.slug = item_id AND item.updated_at > item_shares.created_at)
-    ELSE outdated END`;

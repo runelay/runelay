@@ -236,6 +236,46 @@ test("the creator sees their links and who manages the vault sees and cancels al
   expect(await opens(mine)).toBe(true);
 });
 
+test("only a different value or field marks the link of a secret", async () => {
+  const fields = [
+    { name: "username", value: "ana" },
+    { name: "password", value: VALUE },
+  ];
+  const cases = [
+    { json: {}, same: { value: VALUE }, different: { value: "other" } },
+    {
+      json: { type: "login", value: undefined, fields },
+      same: { fields: [{ name: "password" }, { name: "username", value: "ana" }] },
+      different: { fields: [{ name: "username" }, { name: "password", value: "other" }] },
+    },
+    {
+      json: { type: "login", value: undefined, fields },
+      same: { fields: [{ name: "username" }, { name: "password" }] },
+      different: { fields: [{ name: "password" }] },
+    },
+  ];
+  for (const { json, same, different } of cases) {
+    const item = await newItem(owner, json);
+    await share(owner, ownerToken, item.id);
+    for (const [edit, outdated] of [
+      [same, false],
+      [{ approval: "always" }, false],
+      [different, true],
+    ] as const) {
+      expect((await ask(owner, "PATCH", `/v1/secrets/${item.id}`, edit)).error).toBeNull();
+      expect([edit, (await linksOf(owner, item.id))[0]?.outdated]).toEqual([edit, outdated]);
+    }
+  }
+});
+
+test("a stored value that cannot be read is replaced and marks the link", async () => {
+  const item = await newItem(owner);
+  await share(owner, ownerToken, item.id);
+  db.query("UPDATE user_secrets SET sealed = 'broken' WHERE id = ?").run(item.id);
+  expect((await ask(owner, "PATCH", `/v1/secrets/${item.id}`, { value: VALUE })).error).toBeNull();
+  expect((await linksOf(owner, item.id))[0]?.outdated).toBe(true);
+});
+
 test("a new value keeps the old copy and marks the link", async () => {
   const item = await newItem(owner);
   const link = await share(owner, ownerToken, item.id);
@@ -329,7 +369,7 @@ test("a repeated id, a malformed body and the 21st link are refused", async () =
     expect((await send(owner, item.id, sealed, ownerToken, wrong)).status).toBe(400);
   const insert = db.query(
     `INSERT INTO item_shares SELECT organization_id, ?, kind, item_id, creator_id, access_hash, nonce, one_time, outdated,
-       size, created_at, expires_at, opened_at, ciphertext FROM item_shares WHERE id = ?`,
+       content_hash, size, created_at, expires_at, opened_at, ciphertext FROM item_shares WHERE id = ?`,
   );
   for (let copy = 1; copy < 20; copy += 1) insert.run(`copy-${item.id}-${copy}`, link.id);
   expect((await send(owner, item.id, sealed, ownerToken)).error?.code).toBe("SHARE_LIMIT_REACHED");
