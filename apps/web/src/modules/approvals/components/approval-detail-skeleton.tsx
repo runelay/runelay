@@ -23,8 +23,12 @@ export function ApprovalDetailSkeleton() {
           <TextBone className="w-56 text-lg" />
           <TextBone className="w-32 text-[13px]" />
         </div>
-        <Skeleton className="h-6 w-20 rounded-full" />
+        <Skeleton className="h-5.5 w-16 shrink-0 rounded-full" />
       </header>
+      <div className="flex flex-col items-center gap-0.5 rounded-xl bg-muted/60 px-4 py-3 dark:bg-card">
+        <TextBone className="w-16 text-[12px] leading-4" />
+        <TextBone className="w-48 text-[15px] leading-snug" />
+      </div>
       <div className="flex flex-col gap-1.5">
         <span className="text-[13px] font-medium">{t("approvals.detail.arguments")}</span>
         <div className="flex flex-col rounded-xl bg-muted/60 p-4 text-[12px] leading-relaxed dark:bg-card">
@@ -37,7 +41,7 @@ export function ApprovalDetailSkeleton() {
       </div>
       <dl className="flex flex-col divide-y divide-border/60 rounded-xl bg-muted/60 px-4 py-1 dark:bg-card">
         {META.map(({ label, width }) => (
-          <div key={label} className="flex items-baseline justify-between gap-4 py-2 text-[13px]">
+          <div key={label} className="flex items-center justify-between gap-4 py-2 text-[13px]">
             <dt className="text-muted-foreground">{t(label)}</dt>
             <dd>
               <TextBone className={width} />

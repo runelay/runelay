@@ -40,7 +40,7 @@ export function SourceDetailSkeleton() {
       <section className="flex flex-col gap-3">
         <h2 className="text-sm font-semibold">{t("sources.toolList.title")}</h2>
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <SegmentedBone labels={ACCESS.map((access) => `${t(access)} 00`)} />
+          <SegmentedBone labels={ACCESS.map((access) => `${t(access)} 0`)} />
           <SearchBone className="sm:max-w-64" />
         </div>
         <SourceToolRowsSkeleton />

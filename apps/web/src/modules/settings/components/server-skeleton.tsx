@@ -1,9 +1,9 @@
-import { Globe02Icon, Link01Icon, Pulse01Icon } from "@hugeicons/core-free-icons";
-import { PanelSetupIcon } from "@/components/layout/panel-icons";
-import { ButtonBone } from "@/components/ui/display/button-bone";
+import { AnalyticsUpIcon, Globe02Icon, Pulse01Icon } from "@hugeicons/core-free-icons";
 import { IconBone } from "@/components/ui/display/icon-bone";
+import { Skeleton } from "@/components/ui/display/skeleton";
 import { TextBone } from "@/components/ui/display/text-bone";
 import { useT } from "@/lib/i18n";
+import { McpEndpointSection } from "./mcp-endpoint-section";
 import { SettingsGroup } from "./settings-group";
 import { SettingsPageSkeleton } from "./settings-page-skeleton";
 import { SettingsRow } from "./settings-row";
@@ -26,29 +26,20 @@ export function ServerSkeleton() {
           icon={Pulse01Icon}
           color="green"
           title={t("settings.server.status")}
-          detail={<TextBone className="w-40" />}
+          detail={<TextBone className="w-20" />}
         >
-          <TextBone className="w-16 text-[13px]" />
-        </SettingsRow>
-      </SettingsGroup>
-      <SettingsGroup title={t("settings.agents.title")}>
-        <SettingsRow
-          icon={Link01Icon}
-          color="purple"
-          title={t("settings.endpoint.label")}
-          detail={<TextBone className="w-56 text-[11.5px]" />}
-        >
-          <IconBone />
+          <TextBone className="w-14 text-[13px]" />
         </SettingsRow>
         <SettingsRow
-          icon={PanelSetupIcon}
-          color="gray"
-          title={t("settings.agents.connect")}
-          detail={t("settings.agents.hint")}
+          icon={AnalyticsUpIcon}
+          color="orange"
+          title={t("settings.server.telemetry")}
+          detail={t("settings.server.telemetryDescription")}
         >
-          <ButtonBone label={t("settings.agents.setup")} className="h-11 pl-2.5 sm:h-8" />
+          <Skeleton className="h-6 w-10 rounded-full" />
         </SettingsRow>
       </SettingsGroup>
+      <McpEndpointSection />
     </SettingsPageSkeleton>
   );
 }

@@ -8,9 +8,10 @@ interface LeafSkeletonProps {
 
 export function LeafSkeleton({ within }: LeafSkeletonProps) {
   const { routesById } = useRouter();
-  const routeId = useRouterState({ select: (state) => state.matches.at(-1)?.routeId });
-  const nested = routeId?.startsWith(`${within}/`) ? routesById[routeId] : undefined;
-  const Pending = nested?.options.pendingComponent as ComponentType | undefined;
+  const routeId = useRouterState({
+    select: (state) => state.matches.find((match) => match.routeId.startsWith(`${within}/`))?.routeId,
+  });
+  const Pending = (routeId && routesById[routeId]?.options.pendingComponent) as ComponentType | undefined;
 
   return Pending ? <Pending /> : <ListSkeleton />;
 }

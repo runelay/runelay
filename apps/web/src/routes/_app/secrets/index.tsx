@@ -11,6 +11,7 @@ import { secretVaultsQuery } from "@/modules/secrets/api/secret-vaults.api";
 import { secretsQuery } from "@/modules/secrets/api/secrets.api";
 import { SecretCreateDialog } from "@/modules/secrets/components/secret-create-dialog";
 import { SecretDetailPane } from "@/modules/secrets/components/secret-detail-pane";
+import { SecretDetailSkeleton } from "@/modules/secrets/components/secret-detail-skeleton";
 import { SecretEmpty } from "@/modules/secrets/components/secret-empty";
 import { SecretFrame } from "@/modules/secrets/components/secret-frame";
 import { SecretListPane } from "@/modules/secrets/components/secret-list-pane";
@@ -126,7 +127,7 @@ function SecretsPage() {
           />
         }
         detail={
-          selectedId && (
+          selectedId ? (
             <SecretDetailPane
               key={selectedId}
               id={selectedId}
@@ -135,6 +136,8 @@ function SecretsPage() {
               onBack={() => select(undefined)}
               onClose={() => select(undefined)}
             />
+          ) : (
+            list.isPending && <SecretDetailSkeleton />
           )
         }
       />

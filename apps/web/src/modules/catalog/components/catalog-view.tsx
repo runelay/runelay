@@ -53,9 +53,13 @@ export function CatalogView({ filter, onChange }: CatalogViewProps) {
 
   return (
     <div className="flex flex-col gap-5">
-      <CatalogToolbar filter={filter} categories={pages[0]?.categories ?? []} onChange={onChange} />
+      <CatalogToolbar
+        filter={filter}
+        categories={isPending ? undefined : (pages[0]?.categories ?? [])}
+        onChange={onChange}
+      />
       {isPending ? (
-        <CatalogPageSkeleton preview={preview} />
+        <CatalogPageSkeleton filter={filter} />
       ) : !data ? (
         <EmptyState
           icon={Alert02Icon}

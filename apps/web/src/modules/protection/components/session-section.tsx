@@ -1,6 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
 import { AnimatePresence, m } from "motion/react";
-import { Skeleton } from "@/components/ui/display/skeleton";
 import { UI_SPRING } from "@/components/ui/display/spring";
 import { formatRelative } from "@/lib/format";
 import { useT } from "@/lib/i18n";
@@ -12,6 +11,7 @@ import { SettingsAction } from "@/modules/settings/components/settings-action";
 import { SettingsConfirm } from "@/modules/settings/components/settings-confirm";
 import { SettingsGroup } from "@/modules/settings/components/settings-group";
 import { SettingsRow } from "@/modules/settings/components/settings-row";
+import { SessionRowSkeleton } from "./session-row-skeleton";
 
 export function SessionSection() {
   const t = useT();
@@ -21,7 +21,7 @@ export function SessionSection() {
 
   return (
     <SettingsGroup title={t("protection.sessions.title")}>
-      {!data && !isError && <Skeleton className="h-14 rounded-none" />}
+      {!data && !isError && <SessionRowSkeleton />}
       {isError && (
         <p role="alert" className="px-3.5 py-4 text-[13px] text-muted-foreground">
           {t("protection.sessions.loadFailed")}

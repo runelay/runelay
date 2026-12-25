@@ -1,4 +1,5 @@
 import type { CatalogCategoryView } from "@runelay/shared";
+import { ButtonBone } from "@/components/ui/display/button-bone";
 import { SearchField } from "@/components/ui/form/search-field";
 import { formatNumber } from "@/lib/format";
 import { useT } from "@/lib/i18n";
@@ -8,13 +9,14 @@ import { CATEGORY_LABEL } from "@/modules/catalog/constants/catalog.constants";
 
 interface CatalogToolbarProps {
   filter: CatalogFilter;
-  categories: CatalogCategoryView[];
+  categories?: CatalogCategoryView[];
   onChange: (next: CatalogFilter) => void;
 }
 
-export function CatalogToolbar({ filter, categories, onChange }: CatalogToolbarProps) {
+export function CatalogToolbar({ filter, categories: loaded, onChange }: CatalogToolbarProps) {
   const t = useT();
   const { query = "", category, section } = filter;
+  const categories = loaded ?? [];
   const labelOf = (id: string) => {
     const label = CATEGORY_LABEL[id];
     return label ? t(label) : id;
@@ -24,6 +26,7 @@ export function CatalogToolbar({ filter, categories, onChange }: CatalogToolbarP
     .sort((left, right) => labelOf(left.id).localeCompare(labelOf(right.id)))
     .map(({ id, total }) => ({ value: id, label: labelOf(id), count: formatNumber(total) }));
   const canFilter = !section && (categories.length > 1 || category !== undefined);
+  const pending = !loaded && !section && !category;
 
   return (
     <div className="flex flex-col gap-2 sm:flex-row">
@@ -44,6 +47,7 @@ export function CatalogToolbar({ filter, categories, onChange }: CatalogToolbarP
           />
         </div>
       )}
+      {pending && <ButtonBone label={t("catalog.allCategories")} className="h-11 sm:h-9" />}
     </div>
   );
 }

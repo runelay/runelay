@@ -1,6 +1,6 @@
 import { Pulse01Icon } from "@hugeicons/core-free-icons";
 import { useQuery } from "@tanstack/react-query";
-import { Skeleton } from "@/components/ui/display/skeleton";
+import { TextBone } from "@/components/ui/display/text-bone";
 import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { versionQuery } from "@/modules/system/api/system.api";
@@ -10,13 +10,17 @@ export function ServerStatusRow() {
   const { data: version, isError } = useQuery(versionQuery);
   const t = useT();
 
-  const description = version
-    ? version.updateAvailable && version.latest
-      ? t("settings.server.versionWithUpdate", { current: version.current, latest: version.latest })
-      : t("settings.server.version", { current: version.current })
-    : isError
-      ? t("settings.server.noResponse")
-      : undefined;
+  const description = version ? (
+    version.updateAvailable && version.latest ? (
+      t("settings.server.versionWithUpdate", { current: version.current, latest: version.latest })
+    ) : (
+      t("settings.server.version", { current: version.current })
+    )
+  ) : isError ? (
+    t("settings.server.noResponse")
+  ) : (
+    <TextBone className="w-20" />
+  );
 
   return (
     <SettingsRow
@@ -31,7 +35,7 @@ export function ServerStatusRow() {
           {version ? t("settings.server.online") : t("settings.server.offline")}
         </span>
       ) : (
-        <Skeleton className="h-4 w-16" />
+        <TextBone className="w-14 text-[13px]" />
       )}
     </SettingsRow>
   );

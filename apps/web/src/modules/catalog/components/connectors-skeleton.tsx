@@ -11,7 +11,7 @@ import { CatalogPageSkeleton } from "./catalog-page-skeleton";
 
 export function ConnectorsSkeleton() {
   const t = useT();
-  const { tab, query, category, section } = useSearch({ strict: false });
+  const { tab, ...filter } = useSearch({ strict: false });
   const installed = tab === "installed";
 
   return (
@@ -22,12 +22,21 @@ export function ConnectorsSkeleton() {
         actions={
           <div className="flex items-center gap-2">
             <IconBone />
-            <ButtonBone label={t("catalog.add")} />
+            <ButtonBone label={t("catalog.add")} className="pr-7.5" />
           </div>
         }
       />
-      {!installed && <SearchBone />}
-      {installed ? <SourceListSkeleton /> : <CatalogPageSkeleton preview={!query && !category && !section} />}
+      {installed ? (
+        <SourceListSkeleton />
+      ) : (
+        <div className="flex flex-col gap-5">
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <SearchBone className="sm:flex-1" />
+            {!filter.section && <ButtonBone label={t("catalog.allCategories")} className="h-11 sm:h-9" />}
+          </div>
+          <CatalogPageSkeleton filter={filter} />
+        </div>
+      )}
     </SkeletonScreen>
   );
 }

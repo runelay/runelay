@@ -5,14 +5,12 @@ import { PanelActivityIcon } from "@/components/layout/panel-icons";
 import { LoadMoreSentinel } from "@/components/ui/data/load-more-sentinel";
 import { EmptyState } from "@/components/ui/display/empty-state";
 import { RouteError } from "@/components/ui/display/route-error";
-import { Skeleton } from "@/components/ui/display/skeleton";
 import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { type ActivityUsageFilter, activityUsageQuery } from "@/modules/activity/api/activity-usage.api";
 import { UsageHeader } from "./usage-header";
+import { UsageListSkeleton } from "./usage-list-skeleton";
 import { UsageRow } from "./usage-row";
-
-const PLACEHOLDERS = [0, 1, 2, 3, 4, 5];
 
 interface UsageListProps {
   filter: ActivityUsageFilter;
@@ -24,15 +22,7 @@ export function UsageList({ filter, onSort }: UsageListProps) {
   const { data, error, isPending, isPlaceholderData, hasNextPage, isFetchingNextPage, fetchNextPage, refetch } =
     useInfiniteQuery({ ...activityUsageQuery(filter), placeholderData: keepPreviousData });
 
-  if (isPending) {
-    return (
-      <div className="flex flex-col gap-1.5" aria-busy="true">
-        {PLACEHOLDERS.map((item) => (
-          <Skeleton key={item} className="h-11 rounded-lg bg-muted/60" />
-        ))}
-      </div>
-    );
-  }
+  if (isPending) return <UsageListSkeleton />;
 
   if (!data) return error && <RouteError error={error} reset={() => void refetch()} />;
 

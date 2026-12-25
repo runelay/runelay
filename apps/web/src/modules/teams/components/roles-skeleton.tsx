@@ -15,7 +15,8 @@ const ROLES = [
 const GROUPS = [
   { name: "w-20", permissions: ["w-32", "w-40", "w-28", "w-36"] },
   { name: "w-28", permissions: ["w-36", "w-28", "w-40", "w-32", "w-44", "w-24"] },
-  { name: "w-24", permissions: ["w-40", "w-32", "w-36", "w-28"] },
+  { name: "w-24", permissions: ["w-40", "w-32", "w-36", "w-28", "w-44", "w-24"] },
+  { name: "w-16", permissions: ["w-36"] },
 ];
 
 export function RolesSkeleton() {
@@ -25,7 +26,7 @@ export function RolesSkeleton() {
     <SkeletonScreen className="flex flex-col gap-5">
       <PageHeader
         title={t("teams.rolesPage.title")}
-        description={<TextBone>{t("teams.rolesPage.description", { name: "runelay" })}</TextBone>}
+        description={<TextBone wrap>{t("teams.rolesPage.description", { name: "runelay" })}</TextBone>}
       />
       <div className="grid gap-4 lg:grid-cols-[288px_minmax(0,1fr)] lg:items-start">
         <div className="flex min-w-0 flex-col gap-px">

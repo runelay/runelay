@@ -8,7 +8,6 @@ import { Button } from "@/components/ui/action/button";
 import { HideNamesToggle } from "@/components/ui/action/hide-names-toggle";
 import { PageHeader } from "@/components/ui/display/page-header";
 import { SegmentedControl } from "@/components/ui/display/segmented-control";
-import { Skeleton } from "@/components/ui/display/skeleton";
 import { SearchField } from "@/components/ui/form/search-field";
 import { useT } from "@/lib/i18n";
 import { type RawSearch, searchBoolean, searchEnum, searchString, searchValidator } from "@/lib/search-params";
@@ -16,11 +15,17 @@ import { type MemoryListFilter, memoriesQuery } from "@/modules/memory/api/memor
 import { memoryFoldersQuery } from "@/modules/memory/api/memory-folders.api";
 import { CreateMemoryDialog } from "@/modules/memory/components/create-memory-dialog";
 import { MemoryFilterPopover } from "@/modules/memory/components/memory-filter-popover";
+import { MemoryGraphSkeleton } from "@/modules/memory/components/memory-graph-skeleton";
 import { MemoryHealthCard } from "@/modules/memory/components/memory-health-card";
 import { MemoryList } from "@/modules/memory/components/memory-list";
 import { MemoryPageSkeleton } from "@/modules/memory/components/memory-page-skeleton";
 import { MemoryTotal } from "@/modules/memory/components/memory-total";
-import { MEMORY_FILTER_TITLE, MEMORY_FILTER_VALUES, MEMORY_VIEWS } from "@/modules/memory/constants/memory.constants";
+import {
+  MEMORY_FILTER_TITLE,
+  MEMORY_FILTER_VALUES,
+  MEMORY_GRAPH_FRAME,
+  MEMORY_VIEWS,
+} from "@/modules/memory/constants/memory.constants";
 import { VISIBILITY_VALUES } from "@/modules/teams/constants/teams.constants";
 import { useCan } from "@/modules/teams/hooks/use-can";
 
@@ -100,11 +105,8 @@ function MemoryPage() {
 
   if (view === "graph") {
     return (
-      <section
-        data-full-bleed
-        className="relative h-[calc(100dvh-2.75rem)] overflow-hidden max-lg:rounded-t-xl lg:h-[calc(100dvh-1rem)] lg:rounded-xl"
-      >
-        <Suspense fallback={<Skeleton className="absolute inset-0 rounded-none bg-muted/40" />}>
+      <section data-full-bleed className={MEMORY_GRAPH_FRAME}>
+        <Suspense fallback={<MemoryGraphSkeleton title={title} />}>
           <MemoryGraph title={title} query={query} onQueryChange={search} actions={actions} />
         </Suspense>
         <CreateMemoryDialog open={creating} onOpenChange={setCreating} folders={folders} />
