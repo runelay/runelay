@@ -27,6 +27,8 @@ export const SIMILAR_TOKEN = /[\p{L}\p{N}_]{4,}/gu;
 export const SIMILAR_HINT =
   "Similar memories already exist: if one of them covers this subject, update it with write_memory instead of keeping a duplicate.";
 
+export const IMPORT_MAX_YIELD_MS = 30_000;
+
 export const FOLDER_AMBIGUOUS_MESSAGE = "Envie folder (nome) ou folderId, não os dois.";
 
 export const MEMORY_SHARE_FOLDER_MESSAGE =

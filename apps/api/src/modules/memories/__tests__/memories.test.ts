@@ -8,7 +8,7 @@ import type {
   Page,
 } from "@runelay/shared";
 import { db } from "@/db/connection";
-import { MEMORY_PIN_API_KEY_MESSAGE } from "@/modules/memories/constants/memory.constants";
+import { IMPORT_MAX_YIELD_MS, MEMORY_PIN_API_KEY_MESSAGE } from "@/modules/memories/constants/memory.constants";
 import {
   deleteMemoryRow,
   describeHealth,
@@ -484,6 +484,27 @@ describe("importMemoryItems", () => {
     ]);
     expect(findMemory(org, "quokka-two").data?.body).toBe("imported");
     expect(listVersions(org, "quokka-two").data?.map(({ body }) => body)).toEqual(["other request"]);
+  });
+
+  test("stops yielding once other requests have used the whole wait", async () => {
+    const org = owner.organizationId;
+    let now = 0;
+    const clock = spyOn(performance, "now").mockImplementation(() => {
+      now += IMPORT_MAX_YIELD_MS;
+      return now;
+    });
+    const running = importMemoryItems(
+      org,
+      ["one", "two", "three"].map((name) => ({ slug: `bilby-${name}`, body: "imported" })),
+    );
+    const seen = ["bilby-two", "bilby-three"].map((slug) => memoryExists(org, slug).data);
+    const seenAfterYield = await new Promise((resolve) =>
+      setImmediate(() => resolve(memoryExists(org, "bilby-three").data)),
+    );
+    clock.mockRestore();
+    expect(seen).toEqual([false, false]);
+    expect(seenAfterYield).toBe(true);
+    expect(await running).toMatchObject({ created: 3, failed: 0 });
   });
 
   test("reports storage failures per item", async () => {

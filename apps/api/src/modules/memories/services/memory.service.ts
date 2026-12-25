@@ -18,6 +18,7 @@ import type { AuthMethod } from "@/modules/auth/types/auth.types";
 import { searchContext } from "@/modules/context/services/context.service";
 import {
   FOLDER_AMBIGUOUS_MESSAGE,
+  IMPORT_MAX_YIELD_MS,
   MEMORY_MOVE_HIDES_MESSAGE,
   MEMORY_MOVE_OPENS_MESSAGE,
   MEMORY_PIN_FORBIDDEN_MESSAGE,
@@ -265,8 +266,13 @@ export const importMemoryItems = async (
     return importMemoryItem(organizationId, item, viewerId);
   };
   const results: MemoryImportItemView[] = [];
+  let yieldedMs = 0;
   for (const [index, item] of items.entries()) {
-    if (index > 0) await new Promise((resolve) => setImmediate(resolve));
+    if (index > 0 && yieldedMs < IMPORT_MAX_YIELD_MS) {
+      const pausedAt = performance.now();
+      await new Promise((resolve) => setImmediate(resolve));
+      yieldedMs += performance.now() - pausedAt;
+    }
     results.push(importAt(item, index));
   }
   const count = (status: MemoryImportItemView["status"]) => results.filter((item) => item.status === status).length;
