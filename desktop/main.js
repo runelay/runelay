@@ -2472,7 +2472,7 @@ const openLocal = async (hidden) => {
   startSecretApprovals();
   const entry = await firstScreen(secrets);
   if (hidden) {
-    pendingEntry = entry;
+    pendingEntry = entry === home ? null : entry;
     return;
   }
   await createWindow(entry);
