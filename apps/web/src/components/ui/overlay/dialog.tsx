@@ -12,6 +12,12 @@ const playOpenCue = (node: HTMLDivElement | null) => {
   if (node) cue("open");
 };
 
+const focusPanel = (event: Event) => {
+  if (!(event.currentTarget instanceof HTMLElement)) return;
+  event.preventDefault();
+  event.currentTarget.focus({ preventScroll: true });
+};
+
 interface DialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -47,7 +53,7 @@ export function Dialog({
   bodyClassName,
   overlayClassName,
   onKeyDown,
-  onOpenAutoFocus,
+  onOpenAutoFocus = hideClose ? undefined : focusPanel,
 }: DialogProps) {
   const t = useT();
 

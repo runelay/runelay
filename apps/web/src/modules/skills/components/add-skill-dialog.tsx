@@ -11,7 +11,7 @@ import {
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { m, useReducedMotion } from "motion/react";
-import { type FormEvent, useId, useState } from "react";
+import { type DragEvent, type FormEvent, useId, useRef, useState } from "react";
 import { PanelSkillsIcon } from "@/components/layout/panel-icons";
 import { Button } from "@/components/ui/action/button";
 import { IconAction } from "@/components/ui/action/icon-action";
@@ -23,6 +23,7 @@ import { Input } from "@/components/ui/form/input";
 import { Dialog } from "@/components/ui/overlay/dialog";
 import { ApiError } from "@/lib/api-client";
 import { translateError, useT } from "@/lib/i18n";
+import { SENSITIVE_CLASS } from "@/lib/sensitive";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { ImportLinkDialog } from "@/modules/shares/components/import-link-dialog";
@@ -45,10 +46,11 @@ const PANEL_MOTION = {
 export function AddSkillDialog() {
   const t = useT();
   const formId = useId();
+  const linkRef = useRef<HTMLInputElement>(null);
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
-  const [mode, setMode] = useState<"file" | "link">("file");
+  const [mode, setMode] = useState<"file" | "link">("link");
   const [dragging, setDragging] = useState(false);
   const reducedMotion = useReducedMotion();
   const [source, setSource] = useState("");
@@ -68,7 +70,7 @@ export function AddSkillDialog() {
 
   const finish = () => {
     setOpen(false);
-    setMode("file");
+    setMode("link");
     setSource("");
     setSelected(NONE_SELECTED);
     setFile(null);
@@ -143,6 +145,7 @@ export function AddSkillDialog() {
       .filter(({ path }) => !existing.has(path))
       .map(({ path, code, message }) => [path, translateError(new ApiError(appError(code, message)))]),
   );
+  const shown = dragging ? "file" : mode;
   const ready = mode === "file" ? file !== null : candidates.length > 0;
   const count = mode === "file" ? 1 : paths.length;
   const installError = mode === "file" ? upload.error : installMany.error;
@@ -150,13 +153,12 @@ export function AddSkillDialog() {
     upload.reset();
     installMany.reset();
   };
+  const openShared = (link: string) => {
+    finish();
+    setShareLink(link);
+  };
   const search = () => {
-    if (readShareLink(source)) {
-      setShareLink(source.trim());
-      setSource("");
-      setOpen(false);
-      return;
-    }
+    if (readShareLink(source)) return openShared(source.trim());
     setSelected(NONE_SELECTED);
     resetInstall();
     discover.mutate(source.trim());
@@ -169,6 +171,22 @@ export function AddSkillDialog() {
     if (invalid) return;
     setFile(next);
     resetInstall();
+  };
+
+  const dragOver = (event: DragEvent) => {
+    if (!open || !event.dataTransfer.types.includes("Files")) return;
+    event.preventDefault();
+    if (!busy) setDragging(true);
+  };
+
+  const drop = (event: DragEvent) => {
+    setDragging(false);
+    if (!open || !event.dataTransfer.types.includes("Files")) return;
+    event.preventDefault();
+    const [next] = event.dataTransfer.files;
+    if (!next || busy) return;
+    setMode("file");
+    chooseFile(next);
   };
 
   const submit = (event: FormEvent) => {
@@ -184,10 +202,24 @@ export function AddSkillDialog() {
   };
 
   return (
-    <div className="contents">
+    <section
+      aria-label={t("skills.add.action")}
+      className="contents"
+      onDragOver={dragOver}
+      onDragLeave={(event) => !event.relatedTarget && setDragging(false)}
+      onDrop={drop}
+    >
       <Dialog
         open={open}
-        onOpenChange={setOpen}
+        onOpenChange={(next) => {
+          if (next && !file) setMode("link");
+          setOpen(next);
+        }}
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          const panel = event.currentTarget instanceof HTMLElement ? event.currentTarget : null;
+          (linkRef.current ?? panel)?.focus();
+        }}
         title={t("skills.add.action")}
         description={t("skills.add.description")}
         icon={PanelSkillsIcon}
@@ -229,7 +261,7 @@ export function AddSkillDialog() {
           <SegmentedControl
             fullWidth
             label={t("skills.add.method")}
-            value={mode}
+            value={shown}
             onChange={(next) => {
               if (busy || next === mode) return;
               setMode(next);
@@ -237,13 +269,13 @@ export function AddSkillDialog() {
               resetInstall();
             }}
             options={[
-              { value: "file", label: t("skills.add.fileTab"), icon: File01Icon },
               { value: "link", label: t("skills.add.linkTab"), icon: Link01Icon },
+              { value: "file", label: t("skills.add.fileTab"), icon: File01Icon },
             ]}
           />
-          {mode === "file" ? (
+          {shown === "file" ? (
             file ? (
-              <div className="flex items-center gap-3 rounded-xl bg-muted/65 p-3">
+              <div className="flex h-17 items-center gap-3 rounded-xl bg-foreground/[0.04] px-3">
                 <GlassTile icon={File01Icon} color="gray" size="md" />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[13px] font-medium">{file.name}</p>
@@ -264,23 +296,9 @@ export function AddSkillDialog() {
             ) : (
               <label
                 className={cn(
-                  "flex min-h-44 cursor-pointer flex-col items-center justify-center gap-3 rounded-xl bg-muted/45 px-4 py-5 text-center ring-1 ring-border/80 ring-inset transition-[background-color,box-shadow] duration-200 hover:bg-muted/65 focus-within:ring-2 focus-within:ring-ring/30",
+                  "flex h-17 cursor-pointer items-center gap-3.5 rounded-xl bg-foreground/[0.04] px-4 transition-[background-color,box-shadow] duration-200 hover:bg-foreground/[0.07] focus-within:ring-2 focus-within:ring-ring/30",
                   dragging && "bg-primary/10 ring-2 ring-primary/50",
                 )}
-                onDragOver={(event) => {
-                  event.preventDefault();
-                  if (!busy && event.dataTransfer.types.includes("Files")) setDragging(true);
-                }}
-                onDragLeave={(event) => {
-                  if (event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)) return;
-                  setDragging(false);
-                }}
-                onDrop={(event) => {
-                  event.preventDefault();
-                  setDragging(false);
-                  const next = event.dataTransfer.files[0];
-                  if (next) chooseFile(next);
-                }}
               >
                 <input
                   type="file"
@@ -294,13 +312,13 @@ export function AddSkillDialog() {
                   }}
                 />
                 <m.span
-                  className="flex text-muted-foreground"
+                  className="flex shrink-0 text-muted-foreground"
                   animate={{ scale: dragging ? 1.1 : 1, y: dragging ? -2 : 0 }}
                   transition={reducedMotion ? UI_REDUCED_MOTION : UI_SPRING}
                 >
                   <HugeiconsIcon icon={Upload04Icon} size={24} strokeWidth={1.8} aria-hidden />
                 </m.span>
-                <span className="flex flex-col gap-1">
+                <span className="flex min-w-0 flex-col gap-0.5">
                   <span className="text-sm font-medium">
                     {t(dragging ? "skills.add.dropNow" : "skills.add.upload")}
                   </span>
@@ -310,16 +328,25 @@ export function AddSkillDialog() {
             )
           ) : (
             <>
-              <div className="flex items-end gap-2">
+              <div className="flex h-17 items-end gap-2">
                 <Field label={t("skills.add.source")} className="min-w-0 flex-1">
                   <Input
+                    ref={linkRef}
                     value={source}
+                    inputMode="url"
+                    autoCapitalize="none"
                     spellCheck={false}
                     autoComplete="off"
                     maxLength={500}
-                    placeholder="https://github.com/owner/repo"
-                    className="h-10 rounded-lg"
+                    placeholder={t("skills.add.sourcePlaceholder")}
+                    className={cn(SENSITIVE_CLASS, "h-10 rounded-lg")}
                     disabled={busy}
+                    onPaste={(event) => {
+                      const pasted = event.clipboardData.getData("text").trim();
+                      if (source || !readShareLink(pasted)) return;
+                      event.preventDefault();
+                      openShared(pasted);
+                    }}
                     onChange={(event) => {
                       setSource(event.target.value);
                       setSelected(NONE_SELECTED);
@@ -332,7 +359,7 @@ export function AddSkillDialog() {
                   type="button"
                   size="lg"
                   variant={candidates.length ? "glass" : "default"}
-                  className="px-3 sm:px-4"
+                  className="h-10 px-3 sm:px-4"
                   disabled={!source.trim() || installing}
                   loading={discover.isPending}
                   onClick={search}
@@ -383,6 +410,6 @@ export function AddSkillDialog() {
           onOpenChange={(next) => !next && setShareLink(null)}
         />
       )}
-    </div>
+    </section>
   );
 }

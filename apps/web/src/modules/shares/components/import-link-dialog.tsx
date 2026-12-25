@@ -32,6 +32,9 @@ export function ImportLinkDialog({ kind, open, onOpenChange, initialLink = "" }:
   const { screen, host, busy, error, foundKind, look, confirm, save, clear, reset } = useImportLink(kind);
   const [text, setText] = useState(initialLink);
   const [leaving, setLeaving] = useState(false);
+  const [start] = useState(() => (node: HTMLDivElement | null) => {
+    if (node && initialLink) look(initialLink);
+  });
   const { step } = screen;
   const item = screen.step === "preview" ? screen.opened.item : null;
   const spent = screen.step === "preview" && screen.oneTime;
@@ -127,44 +130,46 @@ export function ImportLinkDialog({ kind, open, onOpenChange, initialLink = "" }:
       contentClassName={step === "preview" ? "border-0 panel-lit sm:max-w-xl" : "border-0 panel-lit sm:max-w-md"}
       footer={footer}
     >
-      <AnimatedHeight>
-        <AnimatePresence initial={false} mode="wait">
-          <m.div
-            key={step}
-            initial={{ opacity: 0, x: 10 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, transition: { duration: 0.1 } }}
-            transition={SLIDE}
-            className="flex flex-col gap-3 p-px"
-          >
-            {screen.step === "paste" && (
-              <ImportLinkForm
-                id={formId}
-                value={text}
-                error={error}
-                foundKind={foundKind}
-                onChange={(next) => {
-                  setText(next);
-                  clear();
-                }}
-                onPaste={look}
-                onSubmit={submit}
-                onOpenHome={(found) => {
-                  close();
-                  void navigate({ to: SHARE_KIND_HOME[found] });
-                }}
-              />
-            )}
-            {screen.step === "preview" && <SharedItemView opened={screen.opened} surface="bg-foreground/[0.04]" />}
-            {screen.step === "saved" && <ImportSavedSkill slug={screen.id} onOpen={() => openItem(screen.id)} />}
-            {step !== "paste" && error && (
-              <p role="alert" className="text-[13px] text-destructive">
-                {error}
-              </p>
-            )}
-          </m.div>
-        </AnimatePresence>
-      </AnimatedHeight>
+      <div ref={start}>
+        <AnimatedHeight>
+          <AnimatePresence initial={false} mode="wait">
+            <m.div
+              key={step}
+              initial={{ opacity: 0, x: 10 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, transition: { duration: 0.1 } }}
+              transition={SLIDE}
+              className="flex flex-col gap-3 p-px"
+            >
+              {screen.step === "paste" && (
+                <ImportLinkForm
+                  id={formId}
+                  value={text}
+                  error={error}
+                  foundKind={foundKind}
+                  onChange={(next) => {
+                    setText(next);
+                    clear();
+                  }}
+                  onPaste={look}
+                  onSubmit={submit}
+                  onOpenHome={(found) => {
+                    close();
+                    void navigate({ to: SHARE_KIND_HOME[found] });
+                  }}
+                />
+              )}
+              {screen.step === "preview" && <SharedItemView opened={screen.opened} surface="bg-foreground/[0.04]" />}
+              {screen.step === "saved" && <ImportSavedSkill slug={screen.id} onOpen={() => openItem(screen.id)} />}
+              {step !== "paste" && error && (
+                <p role="alert" className="text-[13px] text-destructive">
+                  {error}
+                </p>
+              )}
+            </m.div>
+          </AnimatePresence>
+        </AnimatedHeight>
+      </div>
     </Dialog>
   );
 }
