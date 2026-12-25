@@ -1,6 +1,8 @@
-import { Activity01Icon, Alert02Icon, Clock01Icon, Key01Icon } from "@hugeicons/core-free-icons";
+import { Alert02Icon, Clock01Icon } from "@hugeicons/core-free-icons";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { formatNumber, formatPercent } from "@/lib/format";
+import { PanelActivityIcon } from "@/components/layout/panel-icons";
+import { RailKeyIcon } from "@/components/layout/rail-icons";
+import { formatDuration, formatNumber, formatPercent } from "@/lib/format";
 import { useT } from "@/lib/i18n";
 import { apiKeysQuery } from "@/modules/api-keys/api/api-keys.api";
 import { activitySummaryQuery } from "@/modules/overview/api/activity.api";
@@ -16,29 +18,25 @@ export function ActivityStats() {
   return (
     <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
       <StatTile
-        icon={Activity01Icon}
-        tone="calls"
+        icon={PanelActivityIcon}
         label={t("activity.stats.calls")}
         value={formatNumber(summary.calls)}
         caption={t("activity.stats.callsMeta")}
       />
       <StatTile
         icon={Alert02Icon}
-        tone="errors"
         label={t("activity.stats.errors")}
         value={formatPercent(summary.errorRate)}
         caption={t("activity.stats.errorsCaption", { count: formatNumber(summary.errors) })}
       />
       <StatTile
         icon={Clock01Icon}
-        tone="latency"
         label={t("activity.stats.latency")}
-        value={summary.averageMs === null ? "–" : `${formatNumber(summary.averageMs)} ms`}
+        value={summary.averageMs === null ? "–" : formatDuration(summary.averageMs)}
         caption={t("activity.stats.latencyCaption")}
       />
       <StatTile
-        icon={Key01Icon}
-        tone="agents"
+        icon={RailKeyIcon}
         label={t("activity.stats.agents")}
         value={formatNumber(keys.length)}
         caption={t("activity.stats.agentsCaption")}

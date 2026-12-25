@@ -22,15 +22,6 @@ export const apiKeysMessages = {
     submit: "Criar chave",
     created: "Chave criada.",
   },
-  activityDialog: {
-    title: "Atividade de {name}",
-    description: {
-      one: "{count} eventos: chamadas de tools e requisições à API.",
-      other: "{count} eventos: chamadas de tools e requisições à API.",
-    },
-    loading: "Carregando...",
-    empty: "Essa chave ainda não fez nenhuma chamada.",
-  },
   snippets: {
     install: "Instalar",
     copy: "Copiar config do {client}",

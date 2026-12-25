@@ -1,7 +1,7 @@
-import { Activity01Icon } from "@hugeicons/core-free-icons";
 import type { ActivityUsageSort } from "@runelay/shared";
 import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
 import { AnimatePresence } from "motion/react";
+import { PanelActivityIcon } from "@/components/layout/panel-icons";
 import { LoadMoreSentinel } from "@/components/ui/data/load-more-sentinel";
 import { EmptyState } from "@/components/ui/display/empty-state";
 import { RouteError } from "@/components/ui/display/route-error";
@@ -41,7 +41,7 @@ export function UsageList({ filter, onSort }: UsageListProps) {
   if (rows.length === 0) {
     return (
       <EmptyState
-        icon={Activity01Icon}
+        icon={PanelActivityIcon}
         title={filter.query ? t("activity.usage.emptyFilteredTitle") : t("activity.usage.emptyTitle")}
         description={filter.query ? t("activity.usage.emptyFilteredDescription") : t("activity.usage.emptyDescription")}
       />

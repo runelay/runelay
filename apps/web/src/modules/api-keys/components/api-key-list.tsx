@@ -12,7 +12,11 @@ export function ApiKeyList({ apiKeys }: ApiKeyListProps) {
   const t = useT();
 
   if (apiKeys.length === 0) {
-    return <div className="rounded-xl bg-card p-6 text-center text-sm text-muted-foreground">{t("apiKeys.empty")}</div>;
+    return (
+      <div className="rounded-xl bg-muted/60 dark:bg-card p-6 text-center text-sm text-muted-foreground">
+        {t("apiKeys.empty")}
+      </div>
+    );
   }
 
   return (

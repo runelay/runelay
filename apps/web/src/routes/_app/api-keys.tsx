@@ -1,9 +1,11 @@
 import { Add01Icon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { IconAction } from "@/components/ui/action/icon-action";
+import { Button } from "@/components/ui/action/button";
 import { ListSkeleton } from "@/components/ui/display/list-skeleton";
+import { PageHeader } from "@/components/ui/display/page-header";
 import { RouteError } from "@/components/ui/display/route-error";
 import { useT } from "@/lib/i18n";
 import { apiKeysQuery } from "@/modules/api-keys/api/api-keys.api";
@@ -24,13 +26,16 @@ function ApiKeysPage() {
 
   return (
     <section className="flex flex-col gap-5">
-      <header className="flex items-start gap-3">
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <h1 className="text-lg font-semibold">{t("apiKeys.title")}</h1>
-          <p className="text-[13px] text-muted-foreground">{t("apiKeys.description")}</p>
-        </div>
-        <IconAction icon={Add01Icon} label={t("apiKeys.newKey")} onClick={() => setCreating(true)} />
-      </header>
+      <PageHeader
+        title={t("apiKeys.title")}
+        description={t("apiKeys.description")}
+        actions={
+          <Button onClick={() => setCreating(true)} size="sm">
+            <HugeiconsIcon icon={Add01Icon} strokeWidth={1.8} />
+            {t("apiKeys.newKey")}
+          </Button>
+        }
+      />
       <ApiKeyList apiKeys={apiKeys} />
       <CreateApiKeyDialog open={creating} onOpenChange={setCreating} />
     </section>

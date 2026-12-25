@@ -1,4 +1,11 @@
-import type { ApiKeyView, AuditEventView, CreateApiKeyInput, CreatedApiKeyView, Page } from "@runelay/shared";
+import type {
+  ApiKeyView,
+  AuditEventView,
+  CreateApiKeyInput,
+  CreatedApiKeyView,
+  KeyActivityInput,
+  Page,
+} from "@runelay/shared";
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import { api } from "@/lib/api-client";
 
@@ -16,13 +23,18 @@ export const ownApiKeysQuery = (query = "") =>
 
 const ACTIVITY_PAGE_SIZE = 30;
 
-export const apiKeyActivityQuery = (id: string) =>
+export type KeyActivityFilter = Partial<Pick<KeyActivityInput, "kind" | "status" | "query">>;
+
+export const apiKeyActivityQuery = (id: string, { kind, status, query }: KeyActivityFilter = {}) =>
   infiniteQueryOptions({
-    queryKey: ["api-keys", id, "activity"],
-    queryFn: ({ pageParam }) =>
-      api.get<Page<AuditEventView>>(
-        `/api-keys/${encodeURIComponent(id)}/activity?cursor=${pageParam}&limit=${ACTIVITY_PAGE_SIZE}`,
-      ),
+    queryKey: ["api-keys", id, "activity", { kind, status, query }],
+    queryFn: ({ pageParam }) => {
+      const params = new URLSearchParams({ cursor: String(pageParam), limit: String(ACTIVITY_PAGE_SIZE) });
+      if (kind) params.set("kind", kind);
+      if (status) params.set("status", status);
+      if (query) params.set("query", query);
+      return api.get<Page<AuditEventView>>(`/api-keys/${encodeURIComponent(id)}/activity?${params}`);
+    },
     initialPageParam: 0,
     getNextPageParam: (page) => page.nextCursor,
   });
