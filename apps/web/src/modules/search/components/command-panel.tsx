@@ -27,6 +27,7 @@ export function CommandPanel({ onNavigate }: CommandPanelProps) {
         <HugeiconsIcon icon={Search01Icon} size={17} strokeWidth={1.6} className="shrink-0 text-muted-foreground" />
         <input
           value={draft}
+          maxLength={300}
           onChange={change}
           placeholder={t("search.placeholder")}
           aria-label={t("search.title")}
@@ -36,7 +37,7 @@ export function CommandPanel({ onNavigate }: CommandPanelProps) {
           esc
         </kbd>
       </label>
-      <div className="max-h-[min(60dvh,26rem)] overflow-y-auto overscroll-contain p-1.5">
+      <div className="max-h-[min(64dvh,34rem)] overflow-y-auto overscroll-contain p-1.5">
         <CommandResults term={term} onNavigate={onNavigate} />
       </div>
     </div>
