@@ -10,7 +10,7 @@ import { meQuery } from "@/modules/auth/api/session.api";
 
 const SAVED_MS = 1_600;
 
-export function SaveKeyButton({ entry, secret }: { entry: string; secret: string }) {
+export function SaveKeyButton({ entry, secret, className }: { entry: string; secret: string; className?: string }) {
   const t = useT();
   const { data: me } = useQuery(meQuery);
   const [saved, setSaved] = useState(false);
@@ -39,7 +39,7 @@ export function SaveKeyButton({ entry, secret }: { entry: string; secret: string
       label={t(saved ? "protection.setup.saveKeyDone" : "protection.setup.saveKey")}
       onClick={save}
       cue={false}
-      className={cn(saved && "text-success not-disabled:hover:text-success")}
+      className={cn(className, saved && "text-success not-disabled:hover:text-success")}
     />
   );
 }

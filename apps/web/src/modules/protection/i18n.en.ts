@@ -133,6 +133,7 @@ export const protectionMessages: MessagesShape<typeof ptBR> = {
     totpDescription: "Then type the 6-digit code it shows.",
     qr: "QR code for the authenticator",
     secret: "Or type this key in the authenticator",
+    secretShort: "Or type the key",
     renewKey: "Create another key",
     wrongCode: "That does not match. Use the code from the {entry} entry.",
     copySecret: "Copy key",

@@ -1,8 +1,9 @@
+import { RefreshIcon } from "@hugeicons/core-free-icons";
 import type { ProtectionMethodAddedView, TotpSetupView } from "@runelay/shared";
 import { useMutation } from "@tanstack/react-query";
-import { useState } from "react";
-import { Button } from "@/components/ui/action/button";
+import { type ClipboardEvent, useState } from "react";
 import { CopyButton } from "@/components/ui/action/copy-button";
+import { IconAction } from "@/components/ui/action/icon-action";
 import { ApiError } from "@/lib/api-client";
 import { translateError, useT } from "@/lib/i18n";
 import { SENSITIVE_CLASS } from "@/lib/sensitive";
@@ -10,10 +11,19 @@ import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { confirmTotp, renewTotp } from "@/modules/protection/api/protection.api";
 import { markCodeUsed } from "@/modules/protection/stores/unlock.store";
-import { entryName, keyLines } from "@/modules/protection/utils/authenticator-entry";
+import { entryName } from "@/modules/protection/utils/authenticator-entry";
 import { CodeInput } from "./code-input";
 import { QrCode } from "./qr-code";
 import { SaveKeyButton } from "./save-key-button";
+
+const ACTION = "rounded-md max-sm:size-11";
+
+const copySelectedKey = (event: ClipboardEvent) => {
+  const selected = String(window.getSelection()).replace(/\s/g, "");
+  if (!selected) return;
+  event.preventDefault();
+  event.clipboardData.setData("text/plain", selected);
+};
 
 interface TotpFormProps {
   totp: TotpSetupView;
@@ -48,24 +58,35 @@ export function TotpForm({ totp: started, onConfirmed }: TotpFormProps) {
     <div className="flex flex-col items-center gap-5">
       <QrCode value={totp.uri} label={t("protection.setup.qr")} />
       <div className="flex w-full flex-col gap-1.5">
-        <p className="text-xs text-muted-foreground">{t("protection.setup.secret")}</p>
-        <div className="flex items-center gap-2 rounded-lg bg-foreground/[0.045] py-1 pr-1 pl-3">
-          <code className={cn(SENSITIVE_CLASS, "min-w-0 flex-1 font-mono text-xs leading-5 whitespace-pre")}>
-            {keyLines(totp.secret).join("\n")}
-          </code>
-          <CopyButton value={totp.secret} label={t("protection.setup.copySecret")} />
-          <SaveKeyButton entry={entry} secret={totp.secret} />
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-xs whitespace-nowrap text-muted-foreground">
+            <span className="max-sm:hidden">{t("protection.setup.secret")}</span>
+            <span className="sm:hidden">{t("protection.setup.secretShort")}</span>
+          </p>
+          <div className="flex shrink-0">
+            <IconAction
+              icon={RefreshIcon}
+              label={t("protection.setup.renewKey")}
+              spinning={renew.isPending}
+              disabled={renew.isPending || confirm.isPending}
+              onClick={() => renew.mutate()}
+              className={ACTION}
+            />
+            <CopyButton value={totp.secret} label={t("protection.setup.copySecret")} className={ACTION} />
+            <SaveKeyButton entry={entry} secret={totp.secret} className={ACTION} />
+          </div>
         </div>
-        <Button
-          variant="ghost"
-          size="sm"
-          loading={renew.isPending}
-          disabled={confirm.isPending}
-          onClick={() => renew.mutate()}
-          className="h-11 self-center sm:h-8"
+        <code
+          onCopy={copySelectedKey}
+          className={cn(
+            SENSITIVE_CLASS,
+            "flex h-11 w-full items-center justify-between rounded-lg bg-foreground/[0.045] px-3 font-mono text-[10px] font-medium whitespace-nowrap select-all min-[360px]:text-xs sm:text-[13px]",
+          )}
         >
-          {t("protection.setup.renewKey")}
-        </Button>
+          {Array.from(totp.secret.matchAll(/.{1,4}/g), ({ 0: group, index }) => (
+            <span key={index}>{group}</span>
+          ))}
+        </code>
       </div>
       <CodeInput
         value={code}
