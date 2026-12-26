@@ -97,6 +97,19 @@ describe("search_tools context", () => {
     expect(tools[0]?.context?.memories.map((memory) => memory.slug)).toEqual(["remote-rules", "teammate-tips"]);
   });
 
+  test("direct code-mode search respects the API key owner's private memories", async () => {
+    const restore = withEnv("RUNELAY_ENABLE_EXECUTE", true);
+    try {
+      const request = { name: "search_context", arguments: { query: "paginate", kind: "memory" } };
+      const shared = await ownerGateway.callTool(request);
+      const own = await teammateGateway.callTool(request);
+      expect(JSON.parse(textOf(shared))).toEqual([expect.objectContaining({ slug: "remote-rules" })]);
+      expect(JSON.parse(textOf(own))).toContainEqual(expect.objectContaining({ slug: "teammate-tips" }));
+    } finally {
+      restore();
+    }
+  });
+
   test("a private source is out of the teammate's search and calls", async () => {
     const own = await search(ownerGateway, { query: "echo" });
     expect(own.map((tool) => tool.name)).toEqual(expect.arrayContaining(["remote.echo", "mine.echo"]));
