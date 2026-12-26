@@ -1,9 +1,14 @@
+import { isDeepStrictEqual } from "node:util";
 import { fail, ok, type Result } from "@runelay/shared";
 import { instanceAdminBelongsTo } from "@/modules/auth/repositories/membership.repository";
 import { connectMcpRemote, connectStdio } from "@/modules/connectors/clients/mcp.client";
 import { connectOpenApi } from "@/modules/connectors/clients/openapi.client";
-import { RECONNECT_COOLDOWN_MS, SEARCH_CONNECT_WAIT_MS } from "@/modules/connectors/constants/connector.constants";
-import type { Connection, Tool } from "@/modules/connectors/types/connector.types";
+import {
+  RECONNECT_COOLDOWN_MS,
+  SEARCH_CONNECT_WAIT_MS,
+  STALE_TOOLS_PATTERN,
+} from "@/modules/connectors/constants/connector.constants";
+import type { Connection, Tool, ToolArgs, ToolCallContext } from "@/modules/connectors/types/connector.types";
 import { connectGoogle } from "@/modules/google/clients/google.client";
 import { STDIO_FORBIDDEN_MESSAGE } from "@/modules/sources/constants/source-policy.constants";
 import {
@@ -17,7 +22,12 @@ import { connectionSecrets } from "@/modules/sources/utils/connection-secrets";
 import { clearToolCache } from "@/modules/tool-cache/services/tool-cache.service";
 import { redactValues } from "@/shared/utils/redact-values";
 
-const live = new Map<string, Connection>();
+interface WatchedConnection extends Connection {
+  // Calls a tool without refreshing again, so a server that always reports stale tools cannot loop.
+  send: (name: string, args: ToolArgs, context?: ToolCallContext) => Promise<Result<unknown>>;
+}
+
+const live = new Map<string, WatchedConnection>();
 const opening = new Map<string, { startedAt: number; result: Promise<Result<Connection>> }>();
 const failures = new Map<string, { until: number; result: Result<Connection> }>();
 
@@ -43,19 +53,72 @@ const withoutSecrets = <T>(key: SourceKey, used: Source, result: Result<T>): Res
   return { data: null, error: redactValues(result.error, secrets) };
 };
 
+const toolUnavailable = (name: string) =>
+  fail("TOOL_NOT_FOUND", `O servidor atualizou as ferramentas e "${name}" não existe mais. Use search_tools.`);
+
+// The agent wrote these arguments for the old definition, so a changed one is not retried on its behalf.
+const callRefreshed = async (key: SourceKey, old: Tool, args: ToolArgs, context?: ToolCallContext) => {
+  if (!live.has(liveKey(key))) {
+    const connected = await connectOnDemand(key);
+    if (connected.error) return connected;
+  }
+  const connection = live.get(liveKey(key));
+  const tool = connection?.tools.find((candidate) => candidate.name === old.name);
+  if (!connection || !tool) return toolUnavailable(old.name);
+  if (!isDeepStrictEqual(tool.inputSchema, old.inputSchema) || tool.readOnly !== old.readOnly) {
+    return fail(
+      "TOOL_FAILED",
+      `O servidor atualizou a ferramenta "${old.name}" e a chamada não foi feita. Confira codemode.describe e chame de novo.`,
+    );
+  }
+  return connection.send(tool.name, args, context);
+};
+
 // A token can expire after connecting; without this the dashboard keeps showing "ok" until someone reconnects by hand.
-const watchAuth = (key: SourceKey, source: Source, connection: Connection): Connection => {
-  const watched: Connection = {
+// Tool definitions can change too, and only a new session clears that.
+const watch = (key: SourceKey, source: Source, connection: Connection): WatchedConnection => {
+  const inFlight = new Set<Promise<unknown>>();
+  let retired = false;
+  const retire = () => {
+    if (retired) return;
+    retired = true;
+    if (live.get(liveKey(key)) === watched) {
+      live.delete(liveKey(key));
+      clearToolCache(key);
+    }
+    // Closing right away would abort parallel calls that are still waiting for their answer.
+    void Promise.allSettled([...inFlight])
+      .then(() => connection.close())
+      .catch(() => {});
+  };
+  const send: WatchedConnection["send"] = async (name, args, context) => {
+    const tool = connection.tools.find((candidate) => candidate.name === name);
+    if (!tool) return toolUnavailable(name);
+    const request = tool.call(args, context);
+    inFlight.add(request);
+    try {
+      const result = withoutSecrets(key, source, await request);
+      if (result.error?.code === "NEEDS_AUTH" && live.get(liveKey(key)) === watched) {
+        updateStatus(key, { status: "needs_auth", error: result.error.message });
+        await disconnectSource(key);
+      }
+      return result;
+    } finally {
+      inFlight.delete(request);
+    }
+  };
+  const watched: WatchedConnection = {
     ...connection,
+    send,
     tools: connection.tools.map((tool) => ({
       ...tool,
       call: async (args, context) => {
-        const result = withoutSecrets(key, source, await tool.call(args, context));
-        if (result.error?.code === "NEEDS_AUTH" && live.get(liveKey(key)) === watched) {
-          updateStatus(key, { status: "needs_auth", error: result.error.message });
-          await disconnectSource(key);
-        }
-        return result;
+        // Code that is still running can hold tools of a session that was already replaced.
+        if (retired) return callRefreshed(key, tool, args, context);
+        const result = await send(tool.name, args, context);
+        if (!result.error || !STALE_TOOLS_PATTERN.test(result.error.message)) return result;
+        retire();
+        return callRefreshed(key, tool, args, context);
       },
     })),
   };
@@ -84,7 +147,7 @@ export const connectSource = async (key: SourceKey): Promise<Result<Connection>>
     });
     return connection;
   }
-  const watched = watchAuth(key, source.data, connection.data);
+  const watched = watch(key, source.data, connection.data);
   live.set(liveKey(key), watched);
   updateStatus(key, { status: "ok", error: null, toolCount: watched.tools.length });
   return ok(watched);
