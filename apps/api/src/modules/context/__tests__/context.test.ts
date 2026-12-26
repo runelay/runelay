@@ -124,6 +124,33 @@ describe("context search", () => {
     });
   });
 
+  test("prefers complete matches and ranks exact titles before longer prefixes", async () => {
+    const account = await createAccount("Title Search");
+    await post(account, "/v1/memories/import", {
+      memories: [
+        { slug: "plan-long", name: "Plano Solar 12", type: "project", body: "x" },
+        { slug: "plan", name: "Plano Solar 1", type: "project", body: "Ação da equipe ".repeat(40) },
+        { slug: "other", name: "Plano Lunar 1", type: "project", body: "equipe" },
+      ],
+    });
+    const results = async (query: string) =>
+      (await body<ContextHitView[]>(await search(account, `query=${query}`))).data.map((hit) => hit.slug);
+    expect(await results("plano%20solar%201&limit=1")).toEqual(["plan"]);
+    expect(await results("equi%20aca")).toEqual(["plan"]);
+    expect(await results("lunar%20missing")).toEqual(["other"]);
+    const page = async (query: string) =>
+      (
+        await body<Page<ContextMatchGroup>>(
+          await call(`/v1/context/matches?kind=memory&query=${query}`, { cookie: account.cookie }),
+        )
+      ).data;
+    const ranked = await page("plano%20solar%201");
+    expect(ranked.items.map((hit) => hit.slug)).toEqual(["plan", "plan-long"]);
+    expect(ranked.total).toBe(2);
+    expect((await page("plano%20solar%201&cursor=2")).items).toEqual([]);
+    expect((await page("lunar%20missing")).total).toBe(1);
+  });
+
   test("filters by kind and limit", async () => {
     const memories = (await body<ContextHitView[]>(await search(owner, "query=zorbix&kind=memory"))).data;
     expect(memories.every((hit) => hit.kind === "memory")).toBe(true);

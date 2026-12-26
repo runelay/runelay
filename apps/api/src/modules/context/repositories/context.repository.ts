@@ -12,7 +12,7 @@ import { folderScope } from "@/modules/memory-folders/constants/memory-folder.co
 import { readFolders } from "@/modules/memory-folders/repositories/memory-folder.repository";
 import { resolveMemoryFolder } from "@/modules/memory-folders/services/memory-folder.service";
 import { folderVisibleTo, memoryVisibleTo } from "@/modules/memory-folders/utils/folder-access";
-import { toFtsQuery } from "@/shared/utils/fts-query";
+import { contextQuery, toFtsQuery } from "@/shared/utils/fts-query";
 import { visibleTo } from "@/shared/utils/visibility";
 
 const MEMORY_DETAILS = `m.type, f.id AS folderId,
@@ -58,6 +58,22 @@ const listFolderMemories = (
     "STORAGE_FAILED",
   );
 
+export const relatedMemories = (
+  organizationId: string,
+  query: string,
+  viewerId: string | null,
+  limit: number,
+): Result<ContextHitView[]> =>
+  attemptSync(
+    () =>
+      db
+        .query<ContextHitView, SQLQueryBindings[]>(`SELECT ${HIT_COLUMNS} FROM (${MEMORY_HITS} ORDER BY rank LIMIT ?)`)
+        .all(viewerId, toFtsQuery(query, "OR"), organizationId, viewerId, limit),
+    "STORAGE_FAILED",
+  );
+
+const MIN_RANK_CANDIDATES = 8;
+
 export const searchContext = (
   organizationId: string,
   { query, kind, limit, folder }: ContextSearchInput,
@@ -67,34 +83,35 @@ export const searchContext = (
   const scope = folder ? resolveMemoryFolder(organizationId, folder, viewerId) : null;
   if (scope?.error) return scope;
   const folderId = scope?.data?.id;
-  const match = toFtsQuery(query, "OR");
+  const match = contextQuery(query);
   if (folderId && kind === "skill") return ok([]);
   if (folderId && !match) return listFolderMemories(organizationId, folderId, limit, viewerId);
   if (!match) return ok([]);
   const memoryHits = folderId ? `${MEMORY_HITS} AND ${folderScope("m")}` : MEMORY_HITS;
   const memoryParams = folderId ? [folderId, organizationId, folderId] : [];
   const parts = [...(kind !== "skill" ? [memoryHits] : []), ...(kind !== "memory" && !folderId ? [SKILL_HITS] : [])];
-  const params: SQLQueryBindings[] = parts.flatMap((part) => [
-    ...(part === memoryHits ? [viewerId] : []),
-    match,
-    organizationId,
-    viewerId,
-    ...(part === memoryHits ? memoryParams : []),
-    perKind,
-  ]);
+  const params = (terms: string): SQLQueryBindings[] =>
+    parts.flatMap((part) => [
+      ...(part === memoryHits ? [viewerId] : []),
+      terms,
+      organizationId,
+      viewerId,
+      ...(part === memoryHits ? memoryParams : []),
+      Math.max(perKind, MIN_RANK_CANDIDATES),
+    ]);
   const ranked = parts.map((part) => `SELECT * FROM (${part} ORDER BY rank LIMIT ?)`);
-  return attemptSync(
-    () =>
-      db
-        .query<ContextHitView, SQLQueryBindings[]>(
-          `SELECT ${HIT_COLUMNS} FROM (
-             SELECT *, ROW_NUMBER() OVER (PARTITION BY kind ORDER BY rank) AS position
-             FROM (${ranked.join(" UNION ALL ")})
-           ) ORDER BY position, kind LIMIT ?`,
-        )
-        .all(...params, limit),
-    "STORAGE_FAILED",
-  );
+  return attemptSync(() => {
+    const statement = db.query<ContextHitView, SQLQueryBindings[]>(
+      `SELECT ${HIT_COLUMNS} FROM (
+         SELECT *, ROW_NUMBER() OVER (PARTITION BY kind ORDER BY
+           (name = ? COLLATE NOCASE OR slug = ? COLLATE NOCASE) DESC, rank) AS position
+         FROM (${ranked.join(" UNION ALL ")})
+       ) WHERE position <= ? ORDER BY position, kind LIMIT ?`,
+    );
+    const run = (terms: string) => statement.all(query, query, ...params(terms), perKind, limit);
+    const hits = run(match.primary);
+    return hits.length || !match.fallback ? hits : run(match.fallback);
+  }, "STORAGE_FAILED");
 };
 
 export const memoryBodies = (

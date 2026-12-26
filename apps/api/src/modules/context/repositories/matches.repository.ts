@@ -2,7 +2,7 @@ import { attemptSync, type ContextMatchGroup, contextSearchSchema, ok, type Page
 import { z } from "zod";
 import { db } from "@/db/connection";
 import { memoryVisibleTo } from "@/modules/memory-folders/utils/folder-access";
-import { toFtsQuery } from "@/shared/utils/fts-query";
+import { contextQuery } from "@/shared/utils/fts-query";
 import { pageOf } from "@/shared/utils/page";
 import { visibleTo } from "@/shared/utils/visibility";
 
@@ -19,7 +19,11 @@ export const matchesSchema = commandsSchema.extend({
 });
 
 const MARK = "\u001f";
-const ORDER = { rank: "rank", asc: "m.name COLLATE NOCASE ASC", desc: "m.name COLLATE NOCASE DESC" };
+const ORDER = {
+  rank: "(m.name = ? COLLATE NOCASE OR m.slug = ? COLLATE NOCASE) DESC, rank",
+  asc: "m.name COLLATE NOCASE ASC",
+  desc: "m.name COLLATE NOCASE DESC",
+};
 
 interface MarkedRow {
   slug: string;
@@ -69,17 +73,22 @@ export const matches = (
   { query, kind, sort, cursor, slug, offset }: z.infer<typeof matchesSchema>,
   viewerId: string | null,
 ): Result<Page<ContextMatchGroup>> => {
-  const match = toFtsQuery(query, "OR");
+  const match = contextQuery(query);
   if (!match) return ok(pageOf([], 0, 0));
   const table = kind === "memory" ? "memories" : "skills";
   const index = `${table}_fts`;
   const visible = kind === "memory" ? memoryVisibleTo("m") : `m.enabled=1 AND ${visibleTo("m")}`;
   const from = `FROM ${index} CROSS JOIN ${table} m ON m.organization_id=${index}.organization_id AND m.slug=${index}.slug
     WHERE ${index} MATCH ? AND ${index}.organization_id=? AND ${visible}${slug ? " AND m.slug=?" : ""}`;
-  const args = [match, organizationId, viewerId, ...(slug ? [slug] : [])];
+  const args = [match.primary, organizationId, viewerId, ...(slug ? [slug] : [])];
   return attemptSync(() => {
-    const total =
-      db.query<{ total: number }, (string | null)[]>(`SELECT count(*) AS total ${from}`).get(...args)?.total ?? 0;
+    const count = db.query<{ total: number }, (string | null)[]>(`SELECT count(*) AS total ${from}`);
+    let total = count.get(...args)?.total ?? 0;
+    if (!total && match.fallback) {
+      args[0] = match.fallback;
+      total = count.get(...args)?.total ?? 0;
+    }
+    if (!total) return pageOf([], 0, cursor);
     const rows = db
       .query<
         MarkedRow,
@@ -89,7 +98,7 @@ export const matches = (
       highlight(${index},2,char(31),char(31)) AS description,
       highlight(${index},3,char(31),char(31)) AS body ${from}
       AND ${index}.rank MATCH 'bm25(4, 6, 3, 1)' ORDER BY ${ORDER[sort]}, m.slug LIMIT 6 OFFSET ?`)
-      .all(...args, cursor);
+      .all(...args, ...(sort === "rank" ? [query, query] : []), cursor);
     return pageOf(
       rows.map((row) => group(row, offset, slug ? 12 : 3)),
       total,

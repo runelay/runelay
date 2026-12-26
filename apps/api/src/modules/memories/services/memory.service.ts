@@ -16,7 +16,7 @@ import {
   type Visibility,
 } from "@runelay/shared";
 import type { AuthMethod } from "@/modules/auth/types/auth.types";
-import { searchContext } from "@/modules/context/services/context.service";
+import { relatedMemories } from "@/modules/context/repositories/context.repository";
 import {
   FOLDER_AMBIGUOUS_MESSAGE,
   IMPORT_MAX_YIELD_MS,
@@ -226,7 +226,7 @@ export const findSimilarMemories = (
   const bodyTerms = [...new Set(body.match(SIMILAR_TOKEN))].slice(0, SIMILAR_BODY_TERMS);
   const query = [...head, ...bodyTerms].join(" ");
   if (!query) return [];
-  const hits = searchContext(organizationId, { query, kind: "memory", limit: SIMILAR_LIMIT + 1 }, viewerId);
+  const hits = relatedMemories(organizationId, query, viewerId, SIMILAR_LIMIT + 1);
   return (hits.data ?? [])
     .filter((hit) => hit.slug !== slug)
     .slice(0, SIMILAR_LIMIT)
