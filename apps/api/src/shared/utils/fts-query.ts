@@ -66,6 +66,113 @@ for (const group of aliases) {
   }
 }
 
+const concepts = [
+  [
+    ["perdi", "perdeu", "esquec*", "bloquead*", "trancad*"],
+    ["acesso", "conta", "login", "entrar"],
+    ["recuperacao", "desbloque"],
+  ],
+  [
+    ["esquec*", "perdi", "perdeu", "lembro", "trocar", "mudar"],
+    ["senha", "password"],
+    ["redefin", "reset", "senha"],
+  ],
+  [
+    ["vazad*", "vazou", "roubad*", "expost*", "comprometid*"],
+    ["token", "credencial*", "chave", "segredo"],
+    ["revogacao", "rotacao", "invalidacao"],
+  ],
+  [
+    ["fora", "caiu", "queda", "indisponivel", "parou"],
+    ["servico", "sistema", "producao", "site", "servidor", "api"],
+    ["incident", "indisponib", "interrup"],
+  ],
+  [
+    ["demor*", "lentidao*", "lento", "lenta", "devagar"],
+    ["servico", "sistema", "site", "servidor", "api", "resposta"],
+    ["latencia", "lentidao", "desempenho"],
+  ],
+  [
+    ["desfazer", "voltar", "reverter"],
+    ["deploy", "versao", "publicacao", "release"],
+    ["rollback", "reversao", "reverter"],
+  ],
+  [
+    ["perdi", "perdeu", "apaguei", "apagado*", "deletad*", "restaur*"],
+    ["dados", "arquivo", "banco", "documento"],
+    ["backup", "restauracao"],
+  ],
+  [
+    ["sem", "perdi", "caiu"],
+    ["internet", "rede", "wifi"],
+    ["offline", "desconect", "modo aviao", "conexao perdida"],
+  ],
+  [
+    ["pagar", "pagamento", "processar"],
+    ["funcionario*", "pessoal", "colaborador*", "salario*"],
+    ["folha", "salario", "contracheque"],
+  ],
+  [
+    ["devolv*", "volta", "ressarci*"],
+    ["dinheiro", "valor", "gasto"],
+    ["reembols", "estorno", "ressarc"],
+  ],
+  [
+    ["anex*", "justific*", "comprov*"],
+    ["transporte", "viagem", "corrida", "taxi"],
+    ["recibo", "comprovante"],
+  ],
+  [
+    ["chamar", "incluir", "adicionar", "trazer"],
+    ["extern*", "fora", "convidad*"],
+    ["convit", "convidar"],
+  ],
+  [
+    ["saiu", "chega*", "localizar", "acompan*", "rastre*", "anda"],
+    ["pedido", "encomenda", "compra", "pacote"],
+    ["rastream", "encomenda", "transportadora"],
+  ],
+  [
+    ["desist*", "cancelar", "anular"],
+    ["pedido", "compra", "produto", "envio"],
+    ["cancelamento", "cancelar"],
+  ],
+  [
+    ["analis*", "revis*", "assina*", "aprov*"],
+    ["clausula*", "acordo", "contrato"],
+    ["contrato", "juridico", "clausula"],
+  ],
+  [
+    ["acabou", "trocar", "falta", "repor"],
+    ["tinta", "toner", "cartucho"],
+    ["impressora", "cartucho", "toner"],
+  ],
+  [
+    ["marcar", "agendar", "reservar"],
+    ["encontro", "reuniao", "horario"],
+    ["agendamento", "calendario", "reserva"],
+  ],
+  [
+    ["recusad*", "negad*", "rejeitad*"],
+    ["pagamento", "cartao", "transacao"],
+    ["recusa", "negado", "antifraude"],
+  ],
+  [
+    ["vence", "vencimento", "expira", "pagar", "renovar"],
+    ["hospedagem", "servidor", "dominio"],
+    ["hospedagem", "dominio"],
+  ],
+] as const;
+
+const conceptQuery = (words: string[]) => {
+  const matches = (clues: readonly string[]) =>
+    clues.some((clue) =>
+      words.some((word) => (clue.endsWith("*") ? word.startsWith(clue.slice(0, -1)) : word === clue)),
+    );
+  const found = concepts.filter(([action, subject]) => matches(action) && matches(subject));
+  return found.length === 1 ? found[0]?.[2].map(prefix).join(" OR ") : undefined;
+};
+
 export const contextFallbacks = (query: string): string[] => {
   const tokens = words(query);
   if (tokens.length < 2) return [];
@@ -73,12 +180,9 @@ export const contextFallbacks = (query: string): string[] => {
   if (tokens.length > 16) return [partial];
   const folded = tokens.map(foldText);
   const useful = folded.filter((word) => !functionWords.has(word)).map((word) => corrections.get(word) ?? word);
-  if (
-    !useful.length ||
-    (useful.length === tokens.length && useful.every((word, i) => word === folded[i])) ||
-    !useful.every((word) => /^[a-z]+$/.test(word))
-  )
-    return [partial];
+  if (!useful.length || !useful.every((word) => /^[a-z]+$/.test(word))) return [partial];
+  const concept = conceptQuery(useful);
+  if (!concept && useful.length === tokens.length && useful.every((word, i) => word === folded[i])) return [partial];
   const terms = new Set<string>();
   const partialTerms = new Set<string>();
   for (const word of useful) {
@@ -87,6 +191,7 @@ export const contextFallbacks = (query: string): string[] => {
     terms.add(alternatives ?? prefix(root));
     partialTerms.add(alternatives ?? prefix(/[aei]r$/.test(word) ? word : root));
   }
+  if (concept) return [`(${[...terms].join(" AND ")}) OR (${concept})`, [...partialTerms].join(" OR ")];
   if (terms.size === 1) return [...terms];
   return [[...terms].join(" AND "), [...partialTerms].join(" OR ")];
 };
