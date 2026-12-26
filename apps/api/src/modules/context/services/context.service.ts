@@ -36,6 +36,7 @@ import {
   memoryBodies,
   searchContext,
 } from "@/modules/context/repositories/context.repository";
+import { type CommandInput, matches } from "@/modules/context/repositories/matches.repository";
 import type { MemoryIndexRow, PinnedMemoryRow, SkillIndexRow } from "@/modules/context/types/context.types";
 import { searchToolLinks } from "@/modules/gateway/services/search.service";
 import { listFolders } from "@/modules/memory-folders/repositories/memory-folder.repository";
@@ -45,16 +46,29 @@ export { searchContext };
 
 const COMMAND_LIMIT = 6;
 
-export const searchCommands = async (organizationId: string, query: string, viewerId: string | null) => {
+const commandGroups = (organizationId: string, { query, sort }: CommandInput, viewerId: string | null) => {
+  if (sort) {
+    const page = { query, sort, cursor: 0, offset: 0 };
+    const memories = matches(organizationId, { ...page, kind: "memory" }, viewerId);
+    if (memories.error) return memories;
+    const skills = matches(organizationId, { ...page, kind: "skill" }, viewerId);
+    if (skills.error) return skills;
+    return ok({ memories: memories.data, skills: skills.data });
+  }
   const hits = searchContext(organizationId, { query, limit: COMMAND_LIMIT * 2 }, viewerId, COMMAND_LIMIT);
   if (hits.error) return hits;
-  const tools = await searchToolLinks(organizationId, { query, limit: COMMAND_LIMIT }, viewerId);
-  if (tools.error) return tools;
   return ok({
     memories: hits.data.filter((hit) => hit.kind === "memory"),
     skills: hits.data.filter((hit) => hit.kind === "skill"),
-    tools: tools.data,
   });
+};
+
+export const searchCommands = async (organizationId: string, input: CommandInput, viewerId: string | null) => {
+  const groups = commandGroups(organizationId, input, viewerId);
+  if (groups.error) return groups;
+  const tools = await searchToolLinks(organizationId, { query: input.query, limit: COMMAND_LIMIT }, viewerId);
+  if (tools.error) return tools;
+  return ok({ ...groups.data, tools: tools.data });
 };
 
 export const searchContextWithBodies = (
