@@ -4,6 +4,7 @@ import type { apiKeysMessages as ptBR } from "./i18n.pt-BR";
 export const apiKeysMessages: MessagesShape<typeof ptBR> = {
   title: "API keys",
   description: "Each agent signs in to runelay with its own key.",
+  viewer: "Viewers can use and revoke their existing API keys. Ask an admin to change your role if you need a new key.",
   newKey: "New key",
   empty: "No keys yet. Create one for each agent that will use runelay.",
   unnamed: "Unnamed",

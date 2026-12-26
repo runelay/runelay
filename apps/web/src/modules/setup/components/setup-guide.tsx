@@ -25,8 +25,9 @@ import { SetupProgress } from "./setup-progress";
 import { TimelineStep } from "./timeline-step";
 
 export function SetupGuide() {
+  const { data: me } = useSuspenseQuery(meQuery);
   const bridge = window.runelayDesktop;
-  if (bridge?.setupAgents) return <DesktopSetup bridge={bridge} />;
+  if (bridge?.setupAgents && me.organization.role !== "viewer") return <DesktopSetup bridge={bridge} />;
   return <BrowserSetupGuide />;
 }
 
@@ -47,17 +48,20 @@ function BrowserSetupGuide() {
       body: bridge && <StartupCard bridge={bridge} onToggle={() => keepOpen("desktop")} />,
     },
     agents: {
-      body: (
-        <div className="flex flex-col gap-5">
-          <div className="flex flex-col gap-1.5">
-            <span className="text-[13px] font-medium">{t("setup.agents.commandLabel")}</span>
-            <CommandBlock value={SETUP_COMMAND(window.location.origin)} label={t("setup.agents.copyCommand")} />
-            <span className="text-xs text-pretty text-muted-foreground">{t("setup.agents.commandCaption")}</span>
+      body:
+        me.organization.role === "viewer" ? (
+          <p className="text-sm text-muted-foreground">{t("apiKeys.viewer")}</p>
+        ) : (
+          <div className="flex flex-col gap-5">
+            <div className="flex flex-col gap-1.5">
+              <span className="text-[13px] font-medium">{t("setup.agents.commandLabel")}</span>
+              <CommandBlock value={SETUP_COMMAND(window.location.origin)} label={t("setup.agents.copyCommand")} />
+              <span className="text-xs text-pretty text-muted-foreground">{t("setup.agents.commandCaption")}</span>
+            </div>
+            <AgentPresenceList />
+            <AdvancedAgentSetup />
           </div>
-          <AgentPresenceList />
-          <AdvancedAgentSetup />
-        </div>
-      ),
+        ),
     },
     accounts: {
       body:
