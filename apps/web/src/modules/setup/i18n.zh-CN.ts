@@ -11,15 +11,16 @@ export const setupMessages: MessagesShape<typeof ptBR> = {
   later: "稍后再说",
   openCatalog: "打开目录",
   copyClientConfig: "复制 {client} 配置",
+  copyClientExample: "复制 {client} 示例",
   agentKey: {
     create: "生成 {client} 密钥",
     creating: "正在生成 {client} 密钥…",
+    preview: "示例中用 {placeholder} 代替密钥。尚未创建任何密钥：等到要把配置粘贴到 {client} 时再生成。",
+    failed: "无法生成密钥。没有创建任何密钥，请重试。",
     onceNote: "此密钥仅供 {client} 使用，且只显示这一次。你可以随时在此处撤销：",
   },
-  sourcesConnected: {
-    one: "你已连接 {count} 个账号。",
-    other: "你已连接 {count} 个账号。",
-  },
+  sourcesReady: "你已有一个已连接且可供智能体使用的账号。",
+  sourcesNotReady: "你还没有可用的账号。请检查连接失败、已停用或没有工具的账号。",
   reloginPending: {
     one: "有 1 个账号需要你重新登录。",
     other: "有 {count} 个账号需要你重新登录。",
@@ -29,12 +30,13 @@ export const setupMessages: MessagesShape<typeof ptBR> = {
     commandLabel: "粘贴到“终端”（应用程序 › 实用工具 › 终端）中并按回车",
     copyCommand: "复制命令",
     commandCaption: "安装 runelay，打开浏览器供你授权，并接入你的智能体。只需 1 分钟。",
-    waiting: "正在等待你的智能体出现…",
-    waitingHint: "打开 Claude Code 或 Cursor，随便发送一条消息。",
-    using: "{agent} 正在使用 runelay",
-    notYet: "{agent} 尚未接入",
-    notYetHint: "打开 {agent}，随便发送一条消息。",
-    named: "{agent}",
+    waiting: "你的密钥都还没有被使用",
+    waitingHint: "打开你的智能体，随便发送一条消息。密钥的使用情况会显示在这里。",
+    keyNamed: "密钥 {name}",
+    keyUsed: "上次使用：{when}。",
+    keyUnused: "尚未使用。打开拿到此密钥的智能体，随便发送一条消息。",
+    stateUsed: "密钥已使用",
+    stateUnused: "密钥未使用",
     cursorRules: "可选：将 runelay 规则粘贴到 Cursor → Settings → Rules → User Rules，让它始终使用你的记忆。",
     advanced: "手动设置（高级）",
   },
@@ -46,8 +48,8 @@ export const setupMessages: MessagesShape<typeof ptBR> = {
   },
   done: {
     title: "全部就绪。",
-    using: "正在使用 runelay：",
-    tryIt: "打开 {agent} 并提问：“你对我了解多少？”",
+    using: "你已使用的密钥：",
+    tryIt: "打开你的智能体并提问：“你对我了解多少？”",
     overview: "前往概览",
   },
   steps: {
@@ -60,14 +62,14 @@ export const setupMessages: MessagesShape<typeof ptBR> = {
     agents: {
       title: "接入你的智能体",
       description: "只需一条命令：导入你的记忆、技能和账号，并将电脑上的所有智能体接入 runelay。",
-      doneSummary: "智能体正在使用 runelay。",
-      live: {
-        one: "{agents} 正在使用 runelay。",
-        other: "{agents} 正在使用 runelay。",
+      doneSummary: "你的账号已在使用 runelay。",
+      used: {
+        one: "你有 {count} 个密钥已被使用。",
+        other: "你有 {count} 个密钥已被使用。",
       },
-      pending: {
-        one: "{agents} 会在你打开时加入。",
-        other: "{agents} 会在你打开时加入。",
+      unused: {
+        one: "{count} 个尚未使用。",
+        other: "{count} 个尚未使用。",
       },
     },
     accounts: {

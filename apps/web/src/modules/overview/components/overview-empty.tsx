@@ -3,15 +3,16 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { RailKeyIcon } from "@/components/layout/rail-icons";
 import { buttonVariants } from "@/components/ui/action/button";
+import { formatList } from "@/lib/format";
 import { useT } from "@/lib/i18n";
-import { apiKeysQuery } from "@/modules/api-keys/api/api-keys.api";
-import { namedAgents, usedAgents } from "@/modules/setup/utils/agent-presence";
+import { ownApiKeysQuery } from "@/modules/api-keys/api/api-keys.api";
+import { usedKeyNames } from "@/modules/setup/utils/key-usage";
 
 export function OverviewEmpty() {
   const t = useT();
-  const { data: apiKeys } = useQuery(apiKeysQuery);
-  const liveAgents = usedAgents(apiKeys);
-  const live = liveAgents.length > 0;
+  const { data: apiKeys } = useQuery(ownApiKeysQuery());
+  const usedKeys = usedKeyNames(apiKeys);
+  const live = usedKeys.length > 0;
 
   return (
     <div className="flex w-full max-w-sm flex-col items-center gap-3 rounded-xl bg-background px-6 py-8 text-center shadow-xs">
@@ -20,7 +21,7 @@ export function OverviewEmpty() {
         <p className="text-sm font-semibold">{t("overview.empty.title")}</p>
         <p className="text-[13px] text-pretty text-muted-foreground">
           {live
-            ? t.plural("overview.empty.live", liveAgents.length, { agents: namedAgents(t, liveAgents) })
+            ? t.plural("overview.empty.live", usedKeys.length, { keys: formatList(usedKeys) })
             : t("overview.empty.description")}
         </p>
       </div>

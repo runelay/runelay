@@ -8,15 +8,18 @@ export const setupMessages = {
   later: "Deixar para depois",
   openCatalog: "Abrir catálogo",
   copyClientConfig: "Copiar config do {client}",
+  copyClientExample: "Copiar exemplo do {client}",
   agentKey: {
     create: "Gerar chave do {client}",
     creating: "Gerando a chave do {client}…",
+    preview:
+      "Exemplo com {placeholder} no lugar da chave. Nenhuma chave foi criada: gere uma só quando for colar a configuração no {client}.",
+    failed: "Não deu para gerar a chave. Nenhuma chave foi criada, tente de novo.",
     onceNote: "Esta chave é só do {client} e aparece só agora. Dá para revogar a qualquer momento em",
   },
-  sourcesConnected: {
-    one: "Você já tem {count} conta conectada.",
-    other: "Você já tem {count} contas conectadas.",
-  },
+  sourcesReady: "Você já tem conta conectada e pronta para os seus agentes.",
+  sourcesNotReady:
+    "Nenhuma conta sua está pronta ainda. Confira as que falharam, estão desligadas ou não trouxeram ferramentas.",
   reloginPending: {
     one: "1 conta pede login de novo.",
     other: "{count} contas pedem login de novo.",
@@ -26,12 +29,13 @@ export const setupMessages = {
     commandLabel: "Cole no Terminal (Aplicativos › Utilitários › Terminal) e aperte Enter",
     copyCommand: "Copiar comando",
     commandCaption: "Instala o runelay, abre o navegador para você aprovar e liga seus agentes. Leva 1 minuto.",
-    waiting: "Esperando seus agentes aparecerem…",
-    waitingHint: "Abra o Claude Code ou o Cursor e mande qualquer mensagem.",
-    using: "{agent} está usando o runelay",
-    notYet: "{agent} ainda não",
-    notYetHint: "Abra o {agent} e mande qualquer mensagem.",
-    named: "o {agent}",
+    waiting: "Nenhuma chave sua foi usada ainda",
+    waitingHint: "Abra o seu agente e mande qualquer mensagem. O uso da chave aparece aqui.",
+    keyNamed: "Chave {name}",
+    keyUsed: "Usada pela última vez {when}.",
+    keyUnused: "Ainda não foi usada. Abra o agente que recebeu esta chave e mande qualquer mensagem.",
+    stateUsed: "Chave já usada",
+    stateUnused: "Chave sem uso",
     cursorRules:
       "Opcional: cole a regra do runelay em Cursor → Settings → Rules → User Rules para ele usar as memórias sempre.",
     advanced: "Configurar à mão (avançado)",
@@ -44,8 +48,8 @@ export const setupMessages = {
   },
   done: {
     title: "Tudo pronto.",
-    using: "Usando o runelay:",
-    tryIt: 'Abra o {agent} e peça: "o que você sabe sobre mim?"',
+    using: "Chaves suas já usadas:",
+    tryIt: 'Abra o seu agente e peça: "o que você sabe sobre mim?"',
     overview: "Ir para a visão geral",
   },
   steps: {
@@ -59,14 +63,14 @@ export const setupMessages = {
       title: "Ligue seus agentes",
       description:
         "Um comando só: ele traz suas memórias, habilidades e contas e liga todos os agentes do computador ao runelay.",
-      doneSummary: "Agentes usando o runelay.",
-      live: {
-        one: "{agents} está usando o runelay.",
-        other: "{agents} estão usando o runelay.",
+      doneSummary: "Sua conta já usa o runelay.",
+      used: {
+        one: "{count} chave sua já foi usada.",
+        other: "{count} chaves suas já foram usadas.",
       },
-      pending: {
-        one: "{agents} entra quando você abrir ele.",
-        other: "{agents} entram quando você abrir eles.",
+      unused: {
+        one: "{count} ainda sem uso.",
+        other: "{count} ainda sem uso.",
       },
     },
     accounts: {

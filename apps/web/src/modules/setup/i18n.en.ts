@@ -11,15 +11,18 @@ export const setupMessages: MessagesShape<typeof ptBR> = {
   later: "Leave it for later",
   openCatalog: "Open catalog",
   copyClientConfig: "Copy {client} config",
+  copyClientExample: "Copy {client} example",
   agentKey: {
     create: "Generate {client} key",
     creating: "Generating the {client} key…",
+    preview:
+      "Example with {placeholder} in place of the key. No key was created: generate one only when you are about to paste the config into {client}.",
+    failed: "Couldn't generate the key. No key was created, try again.",
     onceNote: "This key belongs to {client} alone and shows only now. You can revoke it anytime in",
   },
-  sourcesConnected: {
-    one: "You already have {count} connected account.",
-    other: "You already have {count} connected accounts.",
-  },
+  sourcesReady: "You already have a connected account ready for your agents.",
+  sourcesNotReady:
+    "None of your accounts is ready yet. Check the ones that failed, are turned off or brought no tools.",
   reloginPending: {
     one: "1 account needs you to sign in again.",
     other: "{count} accounts need you to sign in again.",
@@ -29,12 +32,13 @@ export const setupMessages: MessagesShape<typeof ptBR> = {
     commandLabel: "Paste it into Terminal (Applications › Utilities › Terminal) and press Enter",
     copyCommand: "Copy command",
     commandCaption: "Installs runelay, opens the browser for you to approve and hooks up your agents. Takes 1 minute.",
-    waiting: "Waiting for your agents to show up…",
-    waitingHint: "Open Claude Code or Cursor and send any message.",
-    using: "{agent} is using runelay",
-    notYet: "{agent} not yet",
-    notYetHint: "Open {agent} and send any message.",
-    named: "{agent}",
+    waiting: "None of your keys has been used yet",
+    waitingHint: "Open your agent and send any message. The key's use shows up here.",
+    keyNamed: "Key {name}",
+    keyUsed: "Last used {when}.",
+    keyUnused: "Not used yet. Open the agent that got this key and send any message.",
+    stateUsed: "Key already used",
+    stateUnused: "Key not used",
     cursorRules:
       "Optional: paste the runelay rule into Cursor → Settings → Rules → User Rules so it always uses your memories.",
     advanced: "Set it up by hand (advanced)",
@@ -47,8 +51,8 @@ export const setupMessages: MessagesShape<typeof ptBR> = {
   },
   done: {
     title: "All set.",
-    using: "Using runelay:",
-    tryIt: 'Open {agent} and ask: "what do you know about me?"',
+    using: "Your keys already used:",
+    tryIt: 'Open your agent and ask: "what do you know about me?"',
     overview: "Go to overview",
   },
   steps: {
@@ -62,14 +66,14 @@ export const setupMessages: MessagesShape<typeof ptBR> = {
       title: "Hook up your agents",
       description:
         "One command: it brings your memories, skills and accounts and hooks every agent on the computer up to runelay.",
-      doneSummary: "Agents using runelay.",
-      live: {
-        one: "{agents} is using runelay.",
-        other: "{agents} are using runelay.",
+      doneSummary: "Your account already uses runelay.",
+      used: {
+        one: "{count} of your keys has been used.",
+        other: "{count} of your keys have been used.",
       },
-      pending: {
-        one: "{agents} joins when you open it.",
-        other: "{agents} join when you open them.",
+      unused: {
+        one: "{count} not used yet.",
+        other: "{count} not used yet.",
       },
     },
     accounts: {

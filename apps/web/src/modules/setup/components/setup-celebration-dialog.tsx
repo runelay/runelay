@@ -1,3 +1,4 @@
+import { useLocation } from "@tanstack/react-router";
 import { useState } from "react";
 import { LogoMark } from "@/components/brand/logo-mark";
 import { openContribute, useContributeVisible } from "@/components/layout/use-contribute";
@@ -20,11 +21,12 @@ const playCelebration = (node: HTMLDivElement | null) => {
 
 export function SetupCelebrationDialog({ organizationId }: SetupCelebrationDialogProps) {
   const t = useT();
-  const storageKey = `runelay-setup-celebrated:${organizationId}`;
-  const { finished, loaded, agentNames } = useSetupProgress(organizationId);
+  const { finished, loaded, usedKeys, scope } = useSetupProgress(organizationId);
+  const storageKey = `runelay-setup-celebrated:${scope}`;
   const contributeVisible = useContributeVisible();
   const [celebrated, setCelebrated] = useState(() => readStorage(storageKey) === "true");
-  const open = loaded && finished && !celebrated;
+  const deciding = useLocation({ select: ({ pathname }) => pathname.startsWith("/approvals") });
+  const open = loaded && finished && !celebrated && !deciding;
 
   const close = (next: boolean) => {
     if (next) return;
@@ -57,7 +59,7 @@ export function SetupCelebrationDialog({ organizationId }: SetupCelebrationDialo
               </span>
             )}
           </span>
-          <SetupDone agents={agentNames} centered onNavigate={() => close(false)}>
+          <SetupDone keys={usedKeys} centered onNavigate={() => close(false)}>
             {contributeVisible && (
               <Button variant="ghost" className="cursor-pointer" onClick={openContribute}>
                 {t("setup.celebration.supportAction")}

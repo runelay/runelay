@@ -84,8 +84,8 @@ export const overviewMessages = {
     description: "Crie uma chave de API e conecte seu primeiro agente. As chamadas aparecem aqui.",
     action: "Criar chave de API",
     live: {
-      one: "{agents} já está ligado. Peça algo a ele e as chamadas aparecem aqui.",
-      other: "{agents} já estão ligados. Peça algo a eles e as chamadas aparecem aqui.",
+      one: "Sua chave {keys} já foi usada. Peça algo ao agente e as chamadas aparecem aqui.",
+      other: "Suas chaves {keys} já foram usadas. Peça algo ao agente e as chamadas aparecem aqui.",
     },
   },
 };

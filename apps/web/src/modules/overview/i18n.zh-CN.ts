@@ -87,8 +87,8 @@ export const overviewMessages: MessagesShape<typeof ptBR> = {
     description: "创建 API 密钥并连接你的第一个智能体。调用记录会显示在这里。",
     action: "创建 API 密钥",
     live: {
-      one: "{agents} 已连接。向它提个问题，调用记录就会显示在这里。",
-      other: "{agents} 已连接。向它们提个问题，调用记录就会显示在这里。",
+      one: "你的密钥 {keys} 已被使用。向智能体提个问题，调用记录就会显示在这里。",
+      other: "你的密钥 {keys} 已被使用。向智能体提个问题，调用记录就会显示在这里。",
     },
   },
 };
