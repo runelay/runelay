@@ -1,7 +1,7 @@
 import { type AppError, UNLOCK_HEADER } from "@runelay/shared";
 
 export interface UnlockGate {
-  token: () => string | null;
+  token: (method: string, path: string) => string | null;
   open: (reason: "unlock" | "setup", path: string) => Promise<boolean>;
 }
 
@@ -11,8 +11,8 @@ export const registerUnlockGate = (next: UnlockGate) => {
   gate = next;
 };
 
-export const unlockHeaders = (): Record<string, string> => {
-  const token = gate?.token();
+export const unlockHeaders = (method: string, path: string): Record<string, string> => {
+  const token = gate?.token(method, path);
   return token ? { [UNLOCK_HEADER]: token } : {};
 };
 

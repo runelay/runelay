@@ -27,7 +27,7 @@ interface UnlockState {
 interface HeldUnlock {
   token: string;
   until: number;
-  scope: UnlockScope;
+  scope: UnlockScope | "totp-enrollment";
 }
 
 let held: HeldUnlock | null = null;
@@ -58,9 +58,18 @@ const subscribe = (listener: () => void) => {
   };
 };
 
-const currentToken = () => {
+const takeToken = (method: string, path: string) => {
   publish();
-  return held?.token ?? null;
+  if (!held) return null;
+  const { token, scope } = held;
+  if (scope === "totp-enrollment" && path !== "/protection/totp/confirm") return null;
+  if (scope === "full" && method === "POST" && path === "/protection/totp") {
+    held.scope = "totp-enrollment";
+    publish();
+  } else if (scope === "full" || scope === "totp-enrollment") {
+    forgetUnlock();
+  }
+  return token;
 };
 
 export const holdUnlock = ({ token, expiresAt }: ProtectionTokenView, scope: UnlockScope) => {
@@ -112,13 +121,13 @@ const askUnlock = (path: string) =>
 export const nameUnlockSubject = (path: string, subject: string) => subjects.set(path, subject);
 
 export const unlockTokenFor = async (path: string) => {
-  const token = currentToken();
+  const token = takeToken("POST", path);
   if (token) return token;
-  return (await askUnlock(path)) ? currentToken() : null;
+  return (await askUnlock(path)) ? takeToken("POST", path) : null;
 };
 
 registerUnlockGate({
-  token: currentToken,
+  token: takeToken,
   open: async (reason, path) => {
     if (prompt && path.startsWith(PROTECTION_PATH)) return false;
     if (reason === "setup") return askSetup();

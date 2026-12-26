@@ -17,12 +17,12 @@ export class ApiError extends Error {
   }
 }
 
-const headersFor = (method: string, body: unknown) => {
+const headersFor = (method: string, path: string, body: unknown) => {
   const organizationId = method === "GET" ? undefined : queryClient.getQueryData<MeView>(ME_QUERY_KEY)?.organization.id;
   return {
     ...(body === undefined ? {} : { "content-type": "application/json" }),
     ...(organizationId ? { [ORGANIZATION_HEADER]: organizationId } : {}),
-    ...(method === "GET" ? {} : unlockHeaders()),
+    ...(method === "GET" ? {} : unlockHeaders(method, path)),
   };
 };
 
@@ -30,7 +30,7 @@ const request = async <T>(method: string, path: string, body?: unknown, unlocks 
   const response = await fetch(`/v1${path}`, {
     method,
     credentials: "include",
-    headers: headersFor(method, body),
+    headers: headersFor(method, path, body),
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   const payload = (await response.json().catch(() => null)) as Result<T> | null;

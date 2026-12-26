@@ -50,3 +50,18 @@ test("gives the error back when the person closes the dialog", async () => {
   await expect(api.post("/secrets/1/reveal")).rejects.toMatchObject({ code: "UNLOCK_REQUIRED" });
   expect(seen).toEqual([null]);
 });
+
+test("a full token is sent once and enrollment only continues at the confirmation endpoint", async () => {
+  const { holdUnlock, isUnlocked } = await import("@/modules/protection/stores/unlock.store");
+  const { unlockHeaders } = await import("../unlock-gate");
+  const unlock = { token: TOKEN, expiresAt: new Date(Date.now() + 60_000).toISOString() };
+  holdUnlock(unlock, "full");
+  expect(unlockHeaders("POST", "/api-keys")[UNLOCK_HEADER]).toBe(TOKEN);
+  expect(isUnlocked()).toBe(false);
+  expect(unlockHeaders("POST", "/api-keys")).toEqual({});
+  holdUnlock(unlock, "full");
+  expect(unlockHeaders("POST", "/protection/totp")[UNLOCK_HEADER]).toBe(TOKEN);
+  expect(unlockHeaders("POST", "/api-keys")).toEqual({});
+  expect(unlockHeaders("POST", "/protection/totp/confirm")[UNLOCK_HEADER]).toBe(TOKEN);
+  expect(unlockHeaders("POST", "/protection/totp/confirm")).toEqual({});
+});

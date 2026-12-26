@@ -97,7 +97,7 @@ export const protectionMessages = {
     recoveryHint: "Cada código funciona uma vez e só serve para trocar o autenticador ou um aparelho.",
     back: "Voltar para o código",
     confirm: "Confirmar",
-    openFor: "Aberto por mais {minutes} min",
+    openFor: "Uma ação em até {minutes} min",
     lock: "Bloquear",
     loadFailed: "Não deu para abrir a confirmação. Feche e tente de novo.",
   },
