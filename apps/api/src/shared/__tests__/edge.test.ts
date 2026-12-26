@@ -78,6 +78,27 @@ describe("security headers", () => {
     }
   });
 
+  test("disables sensitive browser features on the panel, robots.txt and share pages", async () => {
+    for (const path of ["/", "/robots.txt", "/s/example"]) {
+      const { headers } = await call(path);
+      const policy = headers.get("permissions-policy")?.split(", ");
+      expect(policy).toEqual(
+        expect.arrayContaining([
+          "camera=()",
+          "microphone=()",
+          "geolocation=()",
+          "payment=()",
+          "usb=()",
+          "serial=()",
+          "bluetooth=()",
+          "hid=()",
+          "display-capture=()",
+          "midi=()",
+        ]),
+      );
+    }
+  });
+
   test("hashes inline scripts of the built index", () => {
     const html = '<script>a()</script><script type="module" src="/x.js"></script><script> </script>';
     const hashes = inlineScriptHashes(html);
