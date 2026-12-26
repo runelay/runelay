@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.5.0
 
 ### Activity and usage
 
@@ -47,6 +47,11 @@
 - The guide, the quick start card and the empty overview follow your own keys, not the keys of the whole team. They show each key by its name and when it was last used, and no longer say that an app is using runelay because of the name of a key.
 - The accounts step is done only with a connection that is really available to you: turned on, connected and with tools. A failed connection no longer completes it.
 - Skipped steps and the dismissed quick start card are kept per person in each team, so two people sharing a browser do not skip each other's steps. Steps skipped before this version show again once.
+
+### Search
+
+- Searching memories and skills puts complete matches and exact titles first.
+- When a literal search finds nothing, short questions in Portuguese also match word variations, some typos and related terms. It runs on your server, with no outside calls.
 
 ### Skills
 
