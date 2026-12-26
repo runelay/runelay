@@ -41,19 +41,43 @@ export const rankByQuery = <T>(entries: T[], text: (entry: T) => string, query =
     .map(({ entry }) => entry);
 };
 
-export const searchTools = async (
+const matchingTools = async (
   organizationId: string,
   { query, source, limit }: SearchToolsInput,
   viewerId: string | null = null,
-): Promise<Result<ToolSummary[]>> => {
+) => {
   const tools = await listLiveTools(organizationId, viewerId);
   if (tools.error) return tools;
-  const matches = rankByQuery(
-    tools.data.filter((tool) => !source || tool.source === source),
-    (tool) => `${tool.source}.${tool.name} ${tool.description}`,
-    query,
-    limit,
+  return ok(
+    rankByQuery(
+      tools.data.filter((tool) => !source || tool.source === source),
+      (tool) => `${tool.source}.${tool.name} ${tool.description}`,
+      query,
+      limit,
+    ),
   );
+};
+
+const toolLink = (tool: { source: string; name: string; description: string }, detailed: boolean) => ({
+  name: `${tool.source}.${tool.name}`,
+  description: detailed ? tool.description : tool.description.slice(0, SEARCH_PREVIEW_LENGTH),
+});
+
+export const searchToolLinks = async (organizationId: string, input: SearchToolsInput, viewerId: string | null) => {
+  const tools = await matchingTools(organizationId, input, viewerId);
+  if (tools.error) return tools;
+  const detailed = tools.data.length <= SEARCH_DETAIL_LIMIT;
+  return ok(tools.data.map((tool) => toolLink(tool, detailed)));
+};
+
+export const searchTools = async (
+  organizationId: string,
+  input: SearchToolsInput,
+  viewerId: string | null = null,
+): Promise<Result<ToolSummary[]>> => {
+  const tools = await matchingTools(organizationId, input, viewerId);
+  if (tools.error) return tools;
+  const matches = tools.data;
 
   const contexts = loadSourceContexts(
     organizationId,
@@ -69,8 +93,7 @@ export const searchTools = async (
       const context = described.has(tool.source) ? undefined : contexts.data.get(tool.source);
       described.add(tool.source);
       return {
-        name: `${tool.source}.${tool.name}`,
-        description: detailed ? tool.description : tool.description.slice(0, SEARCH_PREVIEW_LENGTH),
+        ...toolLink(tool, detailed),
         ...(detailed ? { inputSchema: tool.inputSchema } : {}),
         ...(context ? { context } : {}),
       };

@@ -26,9 +26,16 @@ const headersFor = (method: string, path: string, body: unknown) => {
   };
 };
 
-const request = async <T>(method: string, path: string, body?: unknown, unlocks = 0): Promise<T> => {
+const request = async <T>(
+  method: string,
+  path: string,
+  body?: unknown,
+  unlocks = 0,
+  signal?: AbortSignal,
+): Promise<T> => {
   const response = await fetch(`/v1${path}`, {
     method,
+    signal,
     credentials: "include",
     headers: headersFor(method, path, body),
     body: body === undefined ? undefined : JSON.stringify(body),
@@ -38,14 +45,14 @@ const request = async <T>(method: string, path: string, body?: unknown, unlocks 
   if (payload.error) {
     if (payload.error.code === "ORGANIZATION_CHANGED") void queryClient.invalidateQueries({ queryKey: ME_QUERY_KEY });
     if (unlocks < MAX_UNLOCKS && (await openUnlockGate(payload.error.code, path)))
-      return request(method, path, body, unlocks + 1);
+      return request(method, path, body, unlocks + 1, signal);
     throw new ApiError(payload.error, Number(response.headers.get("retry-after")) || 0);
   }
   return payload.data;
 };
 
 export const api = {
-  get: <T>(path: string) => request<T>("GET", path),
+  get: <T>(path: string, signal?: AbortSignal) => request<T>("GET", path, undefined, 0, signal),
   post: <T>(path: string, body?: unknown) => request<T>("POST", path, body ?? {}),
   patch: <T>(path: string, body: unknown) => request<T>("PATCH", path, body),
   delete: <T>(path: string) => request<T>("DELETE", path),

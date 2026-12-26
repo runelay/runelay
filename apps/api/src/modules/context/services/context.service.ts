@@ -37,10 +37,25 @@ import {
   searchContext,
 } from "@/modules/context/repositories/context.repository";
 import type { MemoryIndexRow, PinnedMemoryRow, SkillIndexRow } from "@/modules/context/types/context.types";
+import { searchToolLinks } from "@/modules/gateway/services/search.service";
 import { listFolders } from "@/modules/memory-folders/repositories/memory-folder.repository";
 import { resolveMemoryFolder } from "@/modules/memory-folders/services/memory-folder.service";
 
 export { searchContext };
+
+const COMMAND_LIMIT = 6;
+
+export const searchCommands = async (organizationId: string, query: string, viewerId: string | null) => {
+  const hits = searchContext(organizationId, { query, limit: COMMAND_LIMIT * 2 }, viewerId, COMMAND_LIMIT);
+  if (hits.error) return hits;
+  const tools = await searchToolLinks(organizationId, { query, limit: COMMAND_LIMIT }, viewerId);
+  if (tools.error) return tools;
+  return ok({
+    memories: hits.data.filter((hit) => hit.kind === "memory"),
+    skills: hits.data.filter((hit) => hit.kind === "skill"),
+    tools: tools.data,
+  });
+};
 
 export const searchContextWithBodies = (
   organizationId: string,

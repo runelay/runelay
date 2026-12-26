@@ -6,7 +6,7 @@ import { RailBookIcon } from "@/components/layout/rail-icons";
 import { Skeleton } from "@/components/ui/display/skeleton";
 import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { contextSearchQuery, toolSearchQuery } from "@/modules/search/api/search.api";
+import { commandSearchQuery } from "@/modules/search/api/search.api";
 import { CommandGroup } from "./command-group";
 import { CommandResultLink } from "./command-result-link";
 
@@ -19,15 +19,13 @@ interface CommandResultsProps {
 
 export function CommandResults({ term, onNavigate }: CommandResultsProps) {
   const t = useT();
-  const memoryHits = useQuery({ ...contextSearchQuery(term, "memory"), placeholderData: keepPreviousData });
-  const skillHits = useQuery({ ...contextSearchQuery(term, "skill"), placeholderData: keepPreviousData });
-  const tools = useQuery({ ...toolSearchQuery(term), placeholderData: keepPreviousData });
+  const results = useQuery({ ...commandSearchQuery(term), placeholderData: keepPreviousData });
 
   if (!term) {
     return <p className="px-2.5 py-8 text-center text-[13px] text-muted-foreground">{t("search.hint")}</p>;
   }
 
-  if (memoryHits.isPending || skillHits.isPending || tools.isPending) {
+  if (results.isPending) {
     return (
       <div className="flex flex-col gap-2 p-2.5">
         {PLACEHOLDERS.map((item) => (
@@ -37,11 +35,11 @@ export function CommandResults({ term, onNavigate }: CommandResultsProps) {
     );
   }
 
-  const memories = memoryHits.data ?? [];
-  const skills = skillHits.data ?? [];
-  const toolHits = tools.data ?? [];
+  const memories = results.data?.memories ?? [];
+  const skills = results.data?.skills ?? [];
+  const toolHits = results.data?.tools ?? [];
   const empty = memories.length + skills.length + toolHits.length === 0;
-  const stale = memoryHits.isPlaceholderData || skillHits.isPlaceholderData || tools.isPlaceholderData;
+  const stale = results.isPlaceholderData;
 
   return (
     <m.div
