@@ -3,7 +3,7 @@
   "version": "1.4.4",
   "homepage": "https://runelay.com",
   "devDependencies": {
-    "@biomejs/biome": "2.6.11",
+    "@biomejs/biome": "2.6.12",
     "@types/bun": "latest",
     "typescript": "^7.1.2"
   },
