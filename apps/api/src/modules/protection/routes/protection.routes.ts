@@ -2,8 +2,10 @@ import {
   addProtectionDeviceSchema,
   confirmTotpSchema,
   createProtectionChallengeSchema,
+  fail,
   recoverProtectionSchema,
   setupProofSchema,
+  startTotpSchema,
   unlockSchema,
 } from "@runelay/shared";
 import { Hono } from "hono";
@@ -49,7 +51,10 @@ export const protectionRoutes = new Hono<AccountEnv>()
   .post("/setup/verify", validate("json", setupProofSchema), async (c) =>
     respond(c, await proveIdentity(c.var, c.req.valid("json"))),
   )
-  .post("/totp", (c) => respond(c, startTotp(c.var), 201))
+  .post("/totp", async (c) => {
+    const input = startTotpSchema.safeParse(await c.req.json().catch(() => ({})));
+    return respond(c, input.success ? startTotp(c.var, input.data) : fail("INVALID_INPUT"), 201);
+  })
   .post("/totp/confirm", validate("json", confirmTotpSchema), (c) =>
     respond(c, confirmTotp(c.var, c.req.valid("json").code)),
   )

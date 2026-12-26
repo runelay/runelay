@@ -34,14 +34,8 @@ export const matchTotpStep = (secret: Buffer, code: string, lastStep: number, no
   return matched;
 };
 
-export const totpUri = (account: string, secret: string) => {
-  const label = `${encodeURIComponent(TOTP.issuer)}:${encodeURIComponent(account)}`;
-  const params = new URLSearchParams({
-    secret,
-    issuer: TOTP.issuer,
-    algorithm: "SHA1",
-    digits: String(TOTP.digits),
-    period: String(TOTP.periodMs / 1_000),
-  });
-  return `otpauth://totp/${label}?${params}`;
+export const totpUri = (origin: string, account: string, secret: string) => {
+  const issuer = encodeURIComponent(`${TOTP.issuer} (${new URL(origin).hostname.replaceAll(":", "-")})`);
+  const params = `secret=${secret}&issuer=${issuer}&algorithm=SHA1&digits=${TOTP.digits}&period=${TOTP.periodMs / 1_000}`;
+  return `otpauth://totp/${issuer}:${encodeURIComponent(account)}?${params}`;
 };

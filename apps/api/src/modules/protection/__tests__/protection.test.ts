@@ -11,7 +11,7 @@ import type {
 import { db } from "@/db/connection";
 import { auth } from "@/modules/auth/lib/better-auth";
 import { signedBytes } from "@/modules/protection/utils/device-signature";
-import { matchTotpStep, stepAt, toBase32, totpCode } from "@/modules/protection/utils/totp";
+import { matchTotpStep, stepAt, toBase32, totpCode, totpUri } from "@/modules/protection/utils/totp";
 import { PASSWORD } from "../../../../test/auth-helpers";
 import { call, createApiKey, signUp, type TestAccount } from "../../../../test/helpers";
 import {
@@ -75,6 +75,109 @@ describe("totp", () => {
       expect(matchTotpStep(secret, totpCode(secret, step + offset), 0, now)).toBe(step + offset);
     for (const offset of [-2, 2]) expect(matchTotpStep(secret, totpCode(secret, step + offset), 0, now)).toBeNull();
     expect(matchTotpStep(secret, totpCode(secret, step), step, now)).toBeNull();
+  });
+});
+
+describe("authenticator entry", () => {
+  test("names the server in the label and in the issuer", () => {
+    expect(totpUri("https://box.example.com", "ana+x@example.com", "ABCD")).toBe(
+      "otpauth://totp/runelay%20(box.example.com):ana%2Bx%40example.com?secret=ABCD&issuer=runelay%20(box.example.com)&algorithm=SHA1&digits=6&period=30",
+    );
+  });
+
+  test("leaves the port out and keeps a single colon in the label", () => {
+    for (const [origin, name] of [
+      ["http://localhost:4312", "runelay (localhost)"],
+      ["http://192.168.0.10:4312", "runelay (192.168.0.10)"],
+      ["http://[::1]:4312", "runelay ([--1])"],
+    ] as const) {
+      const uri = new URL(totpUri(origin, "ana@example.com", "ABCD"));
+      expect(uri.searchParams.get("issuer")).toBe(name);
+      expect(decodeURIComponent(uri.pathname).split(":")).toEqual([expect.stringContaining(name), "ana@example.com"]);
+    }
+  });
+});
+
+describe("pending authenticator", () => {
+  let account: TestAccount;
+  let token: string;
+
+  const start = (json?: object, who = account, unlock = token) =>
+    ask<TotpSetupView>(who, "POST", `${BASE}/totp`, json, unlock);
+  const confirm = (secret: string, who = account, unlock = token) =>
+    ask<ProtectionMethodAddedView>(who, "POST", `${BASE}/totp/confirm`, { code: codeNow(fromBase32(secret)) }, unlock);
+
+  beforeEach(async () => {
+    account = await signUp("Pending");
+    token = await setupToken(account);
+  });
+
+  test("starting again returns the same key and expiry, and its code confirms", async () => {
+    const first = await start();
+    expect(new URL(first.data.uri).searchParams.get("issuer")).toBe("runelay (localhost)");
+    await Bun.sleep(5);
+    for (const json of [undefined, {}, { renew: false }]) expect((await start(json)).data).toEqual(first.data);
+    token = await setupToken(account);
+    expect((await start()).data).toEqual(first.data);
+    expect((await confirm(first.data.secret)).status).toBe(200);
+  });
+
+  test("the pending key is never returned without the unlock", async () => {
+    await start();
+    for (const json of [undefined, { renew: true }]) {
+      const refused = await start(json, account, "");
+      expect(refused.data).toBeNull();
+      expect(refused.error?.code).toBe("UNLOCK_REQUIRED");
+    }
+  });
+
+  test("an expired key is replaced", async () => {
+    const first = await start();
+    age("user_protection", "pending_totp_expires_at", account.userId);
+    expect((await confirm(first.data.secret)).error?.code).toBe("CONFLICT");
+    const second = await start();
+    expect(second.data.secret).not.toBe(first.data.secret);
+    expect(Date.parse(second.data.expiresAt)).toBeGreaterThan(Date.now());
+    expect((await confirm(second.data.secret)).status).toBe(200);
+  });
+
+  test("another session gets its own key", async () => {
+    const first = await start();
+    const other = await secondSession(account);
+    const otherToken = await setupToken(other);
+    const second = await start(undefined, other, otherToken);
+    expect(second.data.secret).not.toBe(first.data.secret);
+    expect((await confirm(second.data.secret, other, otherToken)).status).toBe(200);
+  });
+
+  test("asking for another key refuses the code of the old one", async () => {
+    const first = await start();
+    const second = await start({ renew: true });
+    expect(second.data.secret).not.toBe(first.data.secret);
+    expect((await start()).data).toEqual(second.data);
+    expect((await confirm(first.data.secret)).error?.code).toBe("PROTECTION_PROOF_INVALID");
+    expect((await confirm(second.data.secret)).status).toBe(200);
+  });
+
+  test("a pending key that cannot be opened is replaced", async () => {
+    const first = await start();
+    db.query("UPDATE user_protection SET pending_totp_sealed = 'broken' WHERE user_id = ?").run(account.userId);
+    const second = await start();
+    expect([second.status, second.data.secret === first.data.secret]).toEqual([201, false]);
+    expect((await confirm(second.data.secret)).status).toBe(200);
+  });
+
+  test("after the confirmation the next setup starts with a new key", async () => {
+    const first = await start();
+    const added = await confirm(first.data.secret);
+    const next = await start(undefined, account, added.data.unlock?.token ?? "");
+    expect(next.status).toBe(201);
+    expect(next.data.secret).not.toBe(first.data.secret);
+  });
+
+  test("an unknown body is refused", async () => {
+    for (const json of [{ renew: "yes" }, { other: true }])
+      expect((await start(json)).error?.code).toBe("INVALID_INPUT");
   });
 });
 
