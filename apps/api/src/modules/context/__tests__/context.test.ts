@@ -210,6 +210,33 @@ describe("context search", () => {
     expect((await page(stranger)).total).toBe(0);
   });
 
+  test("ranks related context before clipping the hybrid window", async () => {
+    const account = await createAccount("Hybrid Retrieval");
+    const memories = [
+      { slug: "contacts", name: "Lista", type: "project", body: "Baixe os contatos dos clientes." },
+      { slug: "report", name: "Exportação", type: "project", body: "CSV da folha salarial." },
+      { slug: "field", name: "Coleta offline", type: "project", body: "Sincronização automática" },
+      { slug: "release", name: "Versão estável", type: "project", body: "Rollback da publicação anterior." },
+      ...Array.from({ length: 12 }, (_, i) => ({
+        slug: `ticket-${i}`,
+        name: "Reversão",
+        type: "project",
+        body: "Multa de trânsito e defesa do motorista.",
+      })),
+    ];
+    await post(account, "/v1/memories/import", { memories });
+    const results = async (user: TestAccount, text: string) =>
+      (
+        await body<ContextHitView[]>(await search(user, `query=${encodeURIComponent(text)}&kind=memory&limit=1`))
+      ).data.map((hit) => hit.slug);
+    const contactHits = await body<ContextHitView[]>(await search(account, "query=como%20baixar%20os%20contatos"));
+    expect(contactHits.data.map((hit) => hit.slug)).toEqual(["contacts"]);
+    expect(await results(account, "E se o sinal sumir?")).toEqual(["field"]);
+    expect(await results(account, "Como desfazer um deploy?")).toEqual(["release"]);
+    expect(await results(account, "sinal sumir 404")).toEqual([]);
+    expect(await results(stranger, "E se o sinal sumir?")).toEqual([]);
+  });
+
   test("filters by kind and limit", async () => {
     const memories = (await body<ContextHitView[]>(await search(owner, "query=zorbix&kind=memory"))).data;
     expect(memories.every((hit) => hit.kind === "memory")).toBe(true);
