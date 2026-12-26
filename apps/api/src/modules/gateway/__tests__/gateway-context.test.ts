@@ -105,6 +105,11 @@ describe("search_tools context", () => {
       const own = await teammateGateway.callTool(request);
       expect(JSON.parse(textOf(shared))).toEqual([expect.objectContaining({ slug: "remote-rules" })]);
       expect(JSON.parse(textOf(own))).toContainEqual(expect.objectContaining({ slug: "teammate-tips" }));
+      const specific = await teammateGateway.callTool({
+        name: "search_context",
+        arguments: { query: "paginate tips" },
+      });
+      expect(JSON.parse(textOf(specific))).toEqual([expect.objectContaining({ slug: "teammate-tips" })]);
     } finally {
       restore();
     }
