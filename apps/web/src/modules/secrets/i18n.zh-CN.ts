@@ -160,7 +160,7 @@ export const secretsMessages: MessagesShape<typeof ptBR> = {
     destinationShared: "该连接将对团队可见。",
     sendTo: "发送到 {host}",
     shareLink: "分享链接",
-    shareNote: "链接只能打开一次。拿到链接的人都能看到这个机密。",
+    shareNote: "代理会收到这个链接，也能打开它。链接只能打开一次，拿到链接的人都能看到这个机密。",
     share: {
       pending: {
         title: "用 {secret} 创建链接？",

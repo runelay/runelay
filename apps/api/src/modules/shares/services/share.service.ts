@@ -7,6 +7,7 @@ import {
   ok,
   openShareSchema,
   type Result,
+  SHARE_CIPHERTEXT_MAX,
   type ShareKind,
   type ShareSettingsView,
   type ShareView,
@@ -91,6 +92,7 @@ export const storeShare = (
   apiKeyId: string | null = null,
 ): Result<ShareView> => {
   const { id: itemId, name } = item;
+  if (input.ciphertext.length > SHARE_CIPHERTEXT_MAX[kind]) return fail("PAYLOAD_TOO_LARGE");
   const contentHash = item.contentHash();
   if (contentHash.error) return contentHash;
   const now = Date.now();

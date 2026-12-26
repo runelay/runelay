@@ -1,4 +1,12 @@
-import { fail, ok, PERSONAL_VAULT, type ReadSecretInput, type Result, type SecretValueView } from "@runelay/shared";
+import {
+  fail,
+  ok,
+  PERSONAL_VAULT,
+  type ReadSecretInput,
+  type Result,
+  type SecretRequestPurpose,
+  type SecretValueView,
+} from "@runelay/shared";
 import { env } from "@/config/env";
 import { findApiKeyOwner } from "@/modules/api-keys/repositories/api-key.repository";
 import { CODEMODE_MESSAGES } from "@/modules/gateway/constants/codemode.constants";
@@ -11,6 +19,8 @@ import {
   secretDeniedMessage,
   secretFieldRequiredMessage,
   secretRequestUrl,
+  secretShareApprovalRequiredMessage,
+  secretShareDeniedMessage,
   secretUnknownFieldMessage,
   secretWithoutFieldsMessage,
 } from "@/modules/secrets/constants/secret-request.constants";
@@ -134,7 +144,7 @@ const checkAccess = (scope: ReadScope): Result<SecretAccess> => {
     }
     const denied = wasDeniedSince(key, isoAt(now - SECRET_DENIED_COOLDOWN_MS));
     if (denied.error) return denied;
-    if (denied.data) return fail("FORBIDDEN", secretDeniedMessage(name));
+    if (denied.data) return fail("FORBIDDEN", (sharing ? secretShareDeniedMessage : secretDeniedMessage)(name));
     unapproved.set(secretId, { name, key });
   }
   const pending = ownerId ? requestApprovals(ownerId, unapproved.values(), now) : ok([]);
@@ -155,9 +165,10 @@ const readAll = (scope: ReadScope): Result<SecretValueView[]> => {
   return ok(secrets);
 };
 
-const approvalRequired = (pending: PendingSecret[]) => {
+const approvalRequired = (pending: PendingSecret[], purpose: SecretRequestPurpose) => {
   const links = pending.map(({ requestId }) => ({ requestId, url: secretRequestUrl(env.PUBLIC_URL, requestId) }));
-  const message = secretApprovalRequiredMessage(
+  const describe = purpose === "share" ? secretShareApprovalRequiredMessage : secretApprovalRequiredMessage;
+  const message = describe(
     pending.map(({ name }) => name),
     links.map(({ url }) => url),
   );
@@ -188,7 +199,7 @@ export const readApprovedSecrets = async ({
         return consumeApprovedRequests(consumable, checkedAt, () => readAll(scope));
       }
       leave ??= wait.enter();
-      if (!leave || !(await wait.pause())) return approvalRequired(pending);
+      if (!leave || !(await wait.pause())) return approvalRequired(pending, purpose);
     }
   } finally {
     leave?.();

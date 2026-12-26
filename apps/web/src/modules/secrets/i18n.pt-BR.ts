@@ -157,7 +157,7 @@ export const secretsMessages = {
     destinationShared: "A conexão ficará visível para o time.",
     sendTo: "Envio para {host}",
     shareLink: "Link de compartilhamento",
-    shareNote: "O link abre uma única vez. Quem tiver o link vê o segredo.",
+    shareNote: "O agente recebe o link e também pode abri-lo. O link abre uma única vez, e quem o tiver vê o segredo.",
     share: {
       pending: {
         title: "Criar um link com {secret}?",

@@ -103,8 +103,10 @@ export const AGENT_SECRET_SHARE_VALIDITIES = ["1h", "1d", "7d"] as const;
 
 export const DEFAULT_AGENT_SECRET_SHARE_VALIDITY = "1d" satisfies (typeof AGENT_SECRET_SHARE_VALIDITIES)[number];
 
+export const AGENT_ITEM_SHARE_VALIDITIES = ["1h", "1d", "7d", "30d"] as const;
+
 const agentItemShareFields = {
-  validity: z.enum(SHARE_VALIDITIES).default(DEFAULT_SHARE_VALIDITY),
+  validity: z.enum(AGENT_ITEM_SHARE_VALIDITIES).default(DEFAULT_SHARE_VALIDITY),
   oneTime: z.boolean().default(false),
 };
 

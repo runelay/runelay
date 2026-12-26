@@ -10,7 +10,7 @@ import {
 } from "@runelay/shared";
 import { transact } from "@/db/transact";
 import { consumeChallenge, issueChallenge } from "@/modules/protection/services/challenge.service";
-import { requireUnlock } from "@/modules/protection/services/unlock.service";
+import { isProtected, requireProtectedUnlock, requireUnlock } from "@/modules/protection/services/unlock.service";
 import type { ActiveSession } from "@/modules/protection/types/protection.types";
 import {
   SECRET_APPROVED_TTL_MS,
@@ -92,7 +92,9 @@ export const approveSecretRequest = (
   decide(caller.userId, id, "approved", (view) =>
     proof
       ? consumeChallenge(caller, proof, { action: "approve", subjectId: id, fields: approvalFields(view) })
-      : requireUnlock(caller),
+      : view.purpose === "share"
+        ? requireProtectedUnlock(caller)
+        : requireUnlock(caller),
   );
 
 export const denySecretRequest = (ownerId: string, id: string) => decide(ownerId, id, "denied", () => ok(null));
@@ -101,5 +103,10 @@ export const startApproval = (caller: ActiveSession, id: string): Result<Protect
   const view = getSecretRequest(caller.userId, id);
   if (view.error) return view;
   if (!decidable(view.data)) return fail("CONFLICT");
+  if (view.data.purpose === "share") {
+    const protectedNow = isProtected(caller.userId);
+    if (protectedNow.error) return protectedNow;
+    if (!protectedNow.data) return fail("PROTECTION_REQUIRED");
+  }
   return issueChallenge(caller, { action: "approve", subjectId: id, fields: approvalFields(view.data) });
 };

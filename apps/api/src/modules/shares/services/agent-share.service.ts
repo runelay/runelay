@@ -1,5 +1,6 @@
 import {
   type AgentShareView,
+  attempt,
   type CreateShareInput,
   fail,
   ok,
@@ -17,11 +18,13 @@ import { newItemVisibility } from "@/modules/agent-settings/services/agent-visib
 import { consumeRateLimit } from "@/modules/auth/services/rate-limit.service";
 import type { GatewayCaller } from "@/modules/gateway/types/gateway.types";
 import { findMemory } from "@/modules/memories/services/memory.service";
+import { isProtected } from "@/modules/protection/services/unlock.service";
 import { getSecret } from "@/modules/secrets/services/secret.service";
 import { findGrantedSecret, readApprovedSecrets } from "@/modules/secrets/services/secret-gate.service";
 import type { SecretWait } from "@/modules/secrets/types/secret.types";
 import {
   AGENT_SHARE_NEEDS_KEY_MESSAGE,
+  AGENT_SHARE_UNSEALABLE_MESSAGE,
   SHARE_CREATE_LIMIT_PER_MINUTE,
 } from "@/modules/shares/constants/share.constants";
 import { checkShareable, storeShare } from "@/modules/shares/services/share.service";
@@ -39,10 +42,15 @@ interface Agent {
   viewerId: string;
 }
 
+const sharingAllowed = ({ organizationId, viewerId }: Agent): Result<null> => {
+  const allowed = newItemVisibility({ organizationId, viewerId, authMethod: "api_key" }, "shared");
+  return allowed.error ? allowed : ok(null);
+};
+
 const agentOf = ({ organizationId, apiKeyId, viewerId }: GatewayCaller): Result<Agent> => {
   if (!apiKeyId || !viewerId) return fail("FORBIDDEN", AGENT_SHARE_NEEDS_KEY_MESSAGE);
   const agent = { organizationId, apiKeyId, viewerId };
-  const allowed = newItemVisibility({ organizationId, viewerId, authMethod: "api_key" }, "shared");
+  const allowed = sharingAllowed(agent);
   if (allowed.error) return allowed;
   const limit = consumeRateLimit(`share-create:${viewerId}`, SHARE_CREATE_LIMIT_PER_MINUTE);
   return limit.allowed ? ok(agent) : fail("RATE_LIMITED");
@@ -55,7 +63,9 @@ const seal = async <Kind extends ShareKind>(
   payload: SharePayload<Kind>,
   options: ShareOptions,
 ): Promise<Result<AgentShareView>> => {
-  const { key, ...sealed } = await sealShare(kind, payload);
+  const sealing = await attempt(() => sealShare(kind, payload), "INVALID_INPUT");
+  if (sealing.error) return fail("INVALID_INPUT", AGENT_SHARE_UNSEALABLE_MESSAGE);
+  const { key, ...sealed } = sealing.data;
   const input: CreateShareInput = { ...sealed, ...options };
   const stored = storeShare(agent.organizationId, agent.viewerId, kind, item, input, agent.apiKeyId);
   if (stored.error) return stored;
@@ -118,12 +128,16 @@ export const shareSecretForAgent = async (
   const agent = agentOf(caller);
   if (agent.error) return agent;
   const { organizationId, apiKeyId, viewerId } = agent.data;
+  const protectedOwner = isProtected(viewerId);
+  if (protectedOwner.error) return protectedOwner;
+  if (!protectedOwner.data) return fail("PROTECTION_REQUIRED");
   const grant = findGrantedSecret(organizationId, apiKeyId, ref);
   if (grant.error) return grant;
-  const shareable = () => checkShareable(organizationId, viewerId, "secret", grant.data.id);
+  const secretId = grant.data.id;
+  const shareable = () => checkShareable(organizationId, viewerId, "secret", secretId);
   const item = shareable();
   if (item.error) return item;
-  const secret = getSecret(organizationId, viewerId, grant.data.id);
+  const secret = getSecret(organizationId, viewerId, secretId);
   if (secret.error) return secret;
   const read = await readApprovedSecrets({
     organizationId,
@@ -132,6 +146,11 @@ export const shareSecretForAgent = async (
     purpose: "share",
     wait,
     recheck: () => {
+      const allowed = sharingAllowed(agent.data);
+      if (allowed.error) return allowed;
+      const same = findGrantedSecret(organizationId, apiKeyId, ref);
+      if (same.error) return same;
+      if (same.data.id !== secretId) return fail("CONFLICT");
       const still = shareable();
       return still.error ? still : ok(null);
     },

@@ -160,7 +160,8 @@ export const secretsMessages: MessagesShape<typeof ptBR> = {
     destinationShared: "The connection will be visible to the team.",
     sendTo: "Send to {host}",
     shareLink: "Share link",
-    shareNote: "The link opens only once. Whoever has the link sees the secret.",
+    shareNote:
+      "The agent receives the link and can open it too. The link opens only once, and whoever has it sees the secret.",
     share: {
       pending: {
         title: "Create a link with {secret}?",

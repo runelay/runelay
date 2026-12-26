@@ -391,20 +391,20 @@ export const runelayNamespace = (
     share_memory: trackedMethod(
       caller,
       agentMemoryShareSchema,
-      () => [runelay, "share_memory"],
+      () => [runelay, "agent_share:memory"],
       ({ slug, ...options }) =>
         writeOnly(allowWrites, "share_memory", () => shareMemoryForAgent(caller, slug, options)),
     ),
     share_skill: trackedMethod(
       caller,
       agentSkillShareSchema,
-      () => [runelay, "share_skill"],
+      () => [runelay, "agent_share:skill"],
       ({ slug, ...options }) => writeOnly(allowWrites, "share_skill", () => shareSkillForAgent(caller, slug, options)),
     ),
     share_secret: trackedMethod(
       caller,
       agentSecretShareSchema,
-      () => [runelay, "share_secret"],
+      () => [runelay, "agent_share:secret"],
       ({ validity, ...ref }) =>
         writeOnly(allowWrites, "share_secret", () => shareSecretForAgent(caller, ref, validity, secretWait)),
     ),

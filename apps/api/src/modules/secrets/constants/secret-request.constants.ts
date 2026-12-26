@@ -61,3 +61,9 @@ export const secretFieldRequiredMessage = (name: string, fields: string[]) =>
 
 export const secretDeniedMessage = (name: string) =>
   `The user denied reading the secret "${name}". Do not retry and do not ask for it again unless the user tells you to.`;
+
+export const secretShareApprovalRequiredMessage = (names: string[], urls: string[]) =>
+  `Creating a share link for the secret ${names.map((name) => `"${name}"`).join(" and ")} needs the user's approval for this link. Ask the user to approve it at ${urls.join(" and ")}, then run the same call again.`;
+
+export const secretShareDeniedMessage = (name: string) =>
+  `The user denied a share link for the secret "${name}". Do not retry and do not ask for it again unless the user tells you to.`;
