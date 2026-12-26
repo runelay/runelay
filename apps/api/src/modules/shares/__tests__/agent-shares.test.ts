@@ -15,7 +15,7 @@ import { runCode } from "@/modules/gateway/services/execute.service";
 import { SHARE_CREATE_LIMIT_PER_MINUTE } from "@/modules/shares/constants/share.constants";
 import { setAgentSettings } from "../../../../test/agent-helpers";
 import { body, createApiKey, resetDatabase, signUp, type TestAccount } from "../../../../test/helpers";
-import { ask, type Guarded, protect, unlocked } from "../../../../test/protection-helpers";
+import { ask, challengeFor, type Guarded, protect, unlocked } from "../../../../test/protection-helpers";
 
 type Outcome = {
   data: AgentShareView | null;
@@ -256,6 +256,22 @@ test("a secret link needs the person to have protection, and its approval an unl
   const asked = requestOf(await asAgent(keeper, "share_secret", { name: guarded.name }));
   const locked = await ask(keeper, "POST", `/v1/secrets/requests/${asked}/approve`);
   expect([locked.status, locked.error?.code]).toEqual([403, "UNLOCK_REQUIRED"]);
+  expect(statusOf(asked)).toBe("pending");
+});
+
+test("a link approval by device names its purpose, and turning protection off stops it", async () => {
+  const base = await newAgent("Device keeper", true);
+  const guarded: Keeper = { ...(await protect(base)), keyId: base.keyId };
+  const secret = await newSecret(guarded, "never");
+  const asked = requestOf(await asAgent(guarded, "share_secret", { name: secret.name }));
+  const challenge = await challengeFor(guarded, { action: "approve", requestId: asked });
+  expect(challenge.status).toBe(201);
+  expect(challenge.data.fields).toContainEqual({ name: "purpose", value: "share" });
+  db.query("UPDATE user_protection SET enabled_at = NULL WHERE user_id = ?").run(guarded.userId);
+  const refused = await challengeFor(guarded, { action: "approve", requestId: asked });
+  expect([refused.status, refused.error?.code]).toEqual([403, "PROTECTION_REQUIRED"]);
+  const approved = await ask(guarded, "POST", `/v1/secrets/requests/${asked}/approve`);
+  expect([approved.status, approved.error?.code]).toEqual([403, "PROTECTION_REQUIRED"]);
   expect(statusOf(asked)).toBe("pending");
 });
 
