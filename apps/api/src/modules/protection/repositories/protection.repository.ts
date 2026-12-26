@@ -128,10 +128,23 @@ export const findUnlockScope = (
 ): string | undefined =>
   db
     .query<{ scope: string }, [string, string, string, string]>(
-      `SELECT scope FROM protection_unlocks
+      `SELECT COALESCE(enrollment, scope) AS scope FROM protection_unlocks
        WHERE token_hash = ? AND user_id = ? AND session_id = ? AND expires_at > ? AND EXISTS (${LIVE_SESSION})`,
     )
     .get(tokenHash, userId, sessionId, now)?.scope;
+
+export const transitionUnlock = (tokenHash: string, scope: string, next?: string) => {
+  const result = next
+    ? db
+        .query(
+          "UPDATE protection_unlocks SET scope = 'setup', enrollment = ? WHERE token_hash = ? AND scope = ? AND enrollment IS NULL",
+        )
+        .run(next, tokenHash, scope)
+    : db
+        .query("DELETE FROM protection_unlocks WHERE token_hash = ? AND COALESCE(enrollment, scope) = ?")
+        .run(tokenHash, scope);
+  return result.changes === 1;
+};
 
 export const deleteSessionUnlocks = (userId: string, sessionId: string) =>
   db.query("DELETE FROM protection_unlocks WHERE user_id = ? AND session_id = ?").run(userId, sessionId);

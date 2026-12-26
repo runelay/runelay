@@ -167,10 +167,12 @@ describe("approving a read", () => {
     const { added } = await enroll(owner, token);
     const secret = await item({ apiKeyIds: [keyId], approval: "hour" });
     const id = await requestRead(secret.name);
-    await approve(owner, id, {}, token);
+    await approve(owner, id, {}, await unlocked(owner));
     expect(requestStatus(id)).toBe("approved");
     const deviceId = added.data.protection.devices.at(-1)?.id;
-    expect((await ask(owner, "DELETE", `/v1/protection/devices/${deviceId}`, undefined, token)).status).toBe(200);
+    expect(
+      (await ask(owner, "DELETE", `/v1/protection/devices/${deviceId}`, undefined, await unlocked(owner))).status,
+    ).toBe(200);
     expect(requestStatus(id)).toBe("expired");
     expect((await readAs(owner, keyId, { name: secret.name })).error?.code).toBe("APPROVAL_REQUIRED");
   });
@@ -285,7 +287,7 @@ describe("vaults and roles", () => {
     const token = await unlocked(owner);
     expect((await update([{ roleId: "member", level: "use" }], token)).status).toBe(200);
     locked(await update([{ roleId: "member", level: "edit" }]));
-    expect((await update([{ roleId: "member", level: "edit" }], token)).status).toBe(200);
+    expect((await update([{ roleId: "member", level: "edit" }], await unlocked(owner))).status).toBe(200);
     expect((await update([{ roleId: "member", level: "use" }])).status).toBe(200);
     expect((await update([])).status).toBe(200);
     expect((await ask(owner, "PATCH", path, { name: "Free rename" })).status).toBe(200);
@@ -313,8 +315,8 @@ describe("vaults and roles", () => {
       locked(await invite(id));
     }
     locked(await ask(owner, "DELETE", `/v1/organizations/roles/${spare.id}`));
-    expect((await invite(role.id, token)).status).toBe(201);
-    expect((await assign(role.id, token)).status).toBe(200);
+    expect((await invite(role.id, await unlocked(owner))).status).toBe(201);
+    expect((await assign(role.id, await unlocked(owner))).status).toBe(200);
     expect((await assign("viewer")).status).toBe(200);
     expect((await ask(owner, "DELETE", `/v1/organizations/roles/${spare.id}`)).status).toBe(200);
   });
@@ -327,21 +329,22 @@ describe("roles that manage access", () => {
     const create = (name: string, permissions: string[], token?: string) =>
       ask<{ id: string }>(account, "POST", roles, { name, permissions }, token);
     const edit = (id: string, json: object, token?: string) => ask(account, "PATCH", `${roles}/${id}`, json, token);
-    const token = await unlocked(account);
     const plain = (await create("Plain", ["memories.write"])).data;
     const guest = await joinTeam(account, "Guest", plain.id);
     const memberPath = `/v1/organizations/members/${await memberIdOf(account, guest)}`;
     for (const permission of ["roles.manage", "members.manage", "apiKeys.manage"]) {
       locked(await create(permission, [permission]));
       locked(await edit(plain.id, { permissions: ["memories.write", permission] }));
-      const strong = await create(permission, [permission], token);
+      const strong = await create(permission, [permission], await unlocked(account));
       expect(strong.status).toBe(201);
       locked(await edit(strong.data.id, { permissions: [] }));
       locked(await ask(account, "PATCH", memberPath, { role: strong.data.id }));
       locked(await ask(account, "POST", "/v1/organizations/invitations", { role: strong.data.id }));
-      expect((await ask(account, "PATCH", memberPath, { role: strong.data.id }, token)).status).toBe(200);
+      expect((await ask(account, "PATCH", memberPath, { role: strong.data.id }, await unlocked(account))).status).toBe(
+        200,
+      );
       expect((await ask(account, "PATCH", memberPath, { role: plain.id })).status).toBe(200);
-      expect((await edit(strong.data.id, { permissions: [] }, token)).status).toBe(200);
+      expect((await edit(strong.data.id, { permissions: [] }, await unlocked(account))).status).toBe(200);
     }
     locked(await ask(account, "PATCH", memberPath, { role: "admin" }));
     locked(await ask(account, "POST", "/v1/organizations/invitations", { role: "admin" }));
@@ -358,18 +361,29 @@ describe("local commands and agent keys", () => {
         ask<SourceView>(owner, "POST", "/v1/sources", { name: "gate_cmd", config }, token);
       const change = (json: object, token?: string) => ask(owner, "PATCH", "/v1/sources/gate_cmd", json, token);
       const load = (token?: string) =>
-        ask(owner, "POST", "/v1/sources/import", { sources: [{ name: "gate_imported", config }] }, token);
+        ask(
+          owner,
+          "POST",
+          "/v1/sources/import",
+          {
+            sources: [
+              { name: "gate_imported", config },
+              { name: "gate_second", config },
+            ],
+          },
+          token,
+        );
       locked(await create());
       locked(await load());
       const token = await unlocked(owner);
       expect((await create(token)).status).toBe(201);
-      expect((await load(token)).status).toBe(200);
+      expect((await load(await unlocked(owner))).status).toBe(200);
       for (const edit of [{ command: "sh" }, { args: ["-c"] }, { env: { A: "b" } }])
         locked(await change({ config: { ...config, ...edit } }));
       expect((await change({ enabled: false })).status).toBe(200);
       locked(await change({ enabled: true }));
       locked(await change({ enabled: true, name: "gate_renamed" }));
-      expect((await change({ enabled: true }, token)).status).toBe(200);
+      expect((await change({ enabled: true, config }, await unlocked(owner))).status).toBe(200);
     } finally {
       restore();
     }
@@ -387,10 +401,12 @@ describe("local commands and agent keys", () => {
       expect((await ask(owner, "PATCH", path, { enabled: false })).status).toBe(200);
       expect((await ask(owner, "POST", `${path}/test`)).status).toBe(404);
       expect((await ask(owner, "PATCH", path, { oauthClient: null })).status).toBe(200);
-      expect((await ask(owner, "PATCH", path, { config }, token)).status).toBe(200);
-      expect((await ask(owner, "POST", "/v1/sources", { name: "gate_asleep", config }, token)).status).toBe(201);
+      expect((await ask(owner, "PATCH", path, { config }, await unlocked(owner))).status).toBe(200);
+      expect(
+        (await ask(owner, "POST", "/v1/sources", { name: "gate_asleep", config }, await unlocked(owner))).status,
+      ).toBe(201);
       expect(open).toHaveBeenCalledTimes(1);
-      expect((await ask(owner, "PATCH", path, { enabled: true }, token)).status).toBe(200);
+      expect((await ask(owner, "PATCH", path, { enabled: true }, await unlocked(owner))).status).toBe(200);
       expect(open).toHaveBeenCalledTimes(2);
     } finally {
       open.mockRestore();
@@ -421,7 +437,9 @@ describe("local commands and agent keys", () => {
     const token = await unlocked(owner);
     locked(await create(await secondSession(owner), token));
     expect((await create(owner, token)).status).toBe(201);
-    expect((await approveLogin(owner, login.code, token)).status).toBe(200);
+    locked(await create(owner, token));
+    locked(await approveLogin(owner, login.code, token));
+    expect((await approveLogin(owner, login.code, await unlocked(owner))).status).toBe(200);
     expect(keys()).toBe(before + 2);
     const open = await signUp("Key maker");
     expect((await create(open)).status).toBe(201);

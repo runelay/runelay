@@ -16,7 +16,7 @@ const urlsOf = (config: SourceConfig) => {
 export const unlockForCommand = ({ viewerId, sessionId = null, unlockToken = null }: SourceActor): Result<null> =>
   viewerId ? requireUnlock({ userId: viewerId, sessionId, unlockToken }) : ok(null);
 
-export const checkSourcePolicy = async (config: SourceConfig, actor: SourceActor): Promise<Result<null>> => {
+export const checkSourceAccess = async (config: SourceConfig, actor: SourceActor): Promise<Result<null>> => {
   if (config.kind === "stdio") {
     if (!env.RUNELAY_ENABLE_STDIO) {
       return fail("FORBIDDEN", "Conexões por comando local estão desligadas neste servidor (RUNELAY_ENABLE_STDIO).");
@@ -25,7 +25,7 @@ export const checkSourcePolicy = async (config: SourceConfig, actor: SourceActor
     if (actor.authMethod !== "session" || !manages || !actor.viewerId || actor.viewerId !== findInstanceAdminId()) {
       return fail("FORBIDDEN", STDIO_FORBIDDEN_MESSAGE);
     }
-    return unlockForCommand(actor);
+    return ok(null);
   }
   for (const raw of urlsOf(config)) {
     const url = URL.parse(raw);
@@ -40,4 +40,9 @@ export const checkSourcePolicy = async (config: SourceConfig, actor: SourceActor
     }
   }
   return ok(null);
+};
+
+export const checkSourcePolicy = async (config: SourceConfig, actor: SourceActor): Promise<Result<null>> => {
+  const access = await checkSourceAccess(config, actor);
+  return access.error || config.kind !== "stdio" ? access : unlockForCommand(actor);
 };

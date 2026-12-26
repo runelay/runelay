@@ -325,7 +325,7 @@ describe("unlock", () => {
   const works = async (who: TestAccount, token: string) =>
     (await ask<RecoveryCodesView>(who, "POST", `${BASE}/recovery-codes`, undefined, token)).error?.code ?? "ok";
 
-  test("a code opens ten minutes, and the same step never works twice", async () => {
+  test("an unused token expires after ten minutes, and the same step never works twice", async () => {
     const replay = await unlockWith(account, codeNow(account.secret));
     expect(replay.error?.code).toBe("PROTECTION_PROOF_INVALID");
     const next = await unlockWith(account, codeNow(account.secret, 1));
@@ -342,13 +342,15 @@ describe("unlock", () => {
 
   test("the token is bound to its user and session, expires and can be locked", async () => {
     const token = await unlocked(account);
-    expect(await works(account, token)).toBe("ok");
     expect(await works(await secondSession(account), token)).toBe("UNLOCK_REQUIRED");
     expect(await works(await protect(await signUp("Other")), token)).toBe("UNLOCK_REQUIRED");
     expect(await works(account, "")).toBe("UNLOCK_REQUIRED");
     expect(await works(account, `${token}x`)).toBe("UNLOCK_REQUIRED");
-    age("protection_unlocks", "expires_at", account.userId);
+    expect(await works(account, token)).toBe("ok");
     expect(await works(account, token)).toBe("UNLOCK_REQUIRED");
+    const unused = await unlocked(account);
+    age("protection_unlocks", "expires_at", account.userId);
+    expect(await works(account, unused)).toBe("UNLOCK_REQUIRED");
     const again = await unlocked(account);
     expect((await ask(account, "POST", `${BASE}/lock`)).status).toBe(200);
     expect(await works(account, again)).toBe("UNLOCK_REQUIRED");
@@ -399,7 +401,7 @@ describe("unlock", () => {
     expect((await ask(account, "POST", `${BASE}/totp`, undefined, token)).error?.code).toBe("UNLOCK_REQUIRED");
   });
 
-  test("finishing the setup opens ten minutes in this session, and adding a method later does not", async () => {
+  test("finishing setup authorizes one action in this session, and adding a method later does not", async () => {
     for (const method of ["totp", "device"] as const) {
       const fresh = await signUp(`First ${method}`);
       const start = await setupToken(fresh);
@@ -414,7 +416,7 @@ describe("unlock", () => {
       expect(await works(await secondSession(fresh), token)).toBe("UNLOCK_REQUIRED");
       const second = method === "totp" ? (await enroll(fresh, token)).added : await confirmNew(fresh, token);
       expect(second.data).toMatchObject({ recoveryCodes: null, unlock: null });
-      expect(await works(fresh, token)).toBe("ok");
+      expect(await works(fresh, token)).toBe("UNLOCK_REQUIRED");
       age("protection_unlocks", "expires_at", fresh.userId);
       expect(await works(fresh, token)).toBe("UNLOCK_REQUIRED");
     }
@@ -461,12 +463,12 @@ describe("unlock", () => {
     expect(old.error?.code).toBe("PROTECTION_PROOF_INVALID");
     const fresh = await ask(account, "POST", `${BASE}/recover`, { code: renewed.data.recoveryCodes[0]?.toLowerCase() });
     expect(fresh.status).toBe(200);
-    expect(await works(account, token)).toBe("ok");
+    expect(await works(account, token)).toBe("UNLOCK_REQUIRED");
   });
 
   test("removing the authenticator ends the tokens it opened and keeps protection on", async () => {
     const token = await unlocked(account);
-    const { device } = await enroll(account, token);
+    const { device } = await enroll(account, await unlocked(account));
     expect((await ask(account, "DELETE", `${BASE}/totp`)).error?.code).toBe("UNLOCK_REQUIRED");
     const removed = await ask<ProtectionView>(account, "DELETE", `${BASE}/totp`, undefined, token);
     expect(removed.data).toMatchObject({ methods: ["device"], enabledAt: expect.any(String) });
@@ -518,8 +520,8 @@ describe("devices", () => {
 
   test("refuses bad keys, repeated devices and a signature from another key", async () => {
     const token = await unlocked(account);
-    const { device } = await enroll(account, token);
-    expect((await enroll(account, token, device)).added.error?.code).toBe("ALREADY_EXISTS");
+    const { device } = await enroll(account, await unlocked(account));
+    expect((await enroll(account, await unlocked(account), device)).added.error?.code).toBe("ALREADY_EXISTS");
     const { data } = await challengeFor(account, { action: "enroll" }, token);
     const base = { ...signChallenge(newDevice(), data), name: "Mac", platform: "macos" };
     const add = (publicKey: string) => ask(account, "POST", `${BASE}/devices`, { ...base, publicKey }, token);
@@ -537,7 +539,7 @@ describe("devices", () => {
     expect((await unlockBy(other, proof)).error?.code).toBe("PROTECTION_PROOF_INVALID");
     expect((await unlockBy(account, proof)).status).toBe(200);
     expect((await unlockBy(account, proof)).error?.code).toBe("PROTECTION_PROOF_INVALID");
-    const enrolling = await challengeFor(account, { action: "enroll" }, token);
+    const enrolling = await challengeFor(account, { action: "enroll" }, await unlocked(account));
     expect((await unlockBy(account, signChallenge(device, enrolling.data))).error?.code).toBe(
       "PROTECTION_PROOF_INVALID",
     );
@@ -568,7 +570,9 @@ describe("devices", () => {
     const stranger = await protect(await signUp("Stranger"));
     const foreign = await ask(stranger, "DELETE", `${BASE}/devices/${id}`, undefined, await unlocked(stranger));
     expect([foreign.status, foreign.error?.code]).toEqual([404, "PROTECTION_DEVICE_NOT_FOUND"]);
-    expect((await ask(account, "DELETE", `${BASE}/devices/${id}`, undefined, token)).status).toBe(200);
+    expect((await ask(account, "DELETE", `${BASE}/devices/${id}`, undefined, await unlocked(account))).status).toBe(
+      200,
+    );
     const after = await ask(account, "POST", `${BASE}/recovery-codes`, undefined, opened.data.token);
     expect(after.error?.code).toBe("UNLOCK_REQUIRED");
     const next = await challengeFor(account, { action: "unlock" });

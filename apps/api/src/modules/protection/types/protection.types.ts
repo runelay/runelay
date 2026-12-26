@@ -10,7 +10,7 @@ export interface ActiveSession extends SessionCaller {
   sessionId: string;
 }
 
-export type UnlockScope = "full" | "methods" | "setup";
+export type UnlockScope = "full" | "methods" | "setup" | "totp-enrollment" | "device-enrollment";
 
 export type UnlockMethod = "totp" | "device" | "recovery" | "password" | "code";
 
