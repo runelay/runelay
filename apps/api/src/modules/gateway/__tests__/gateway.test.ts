@@ -103,8 +103,10 @@ describe("gateway route", () => {
 
   test("exposes execute and execute_write in code mode with namespaces in their description", async () => {
     const { tools } = await gateway.listTools();
-    expect(tools.map((tool) => tool.name)).toEqual(["execute", "execute_write"]);
-    const [tool, writer] = tools;
+    expect(tools.map((tool) => tool.name)).toEqual(["execute", "execute_write", "search_context"]);
+    const [tool, writer, search] = tools;
+    expect(search?.annotations).toMatchObject({ readOnlyHint: true, openWorldHint: false });
+    expect(search?.inputSchema.required).toContain("query");
     expect(tool?.annotations).toMatchObject({ readOnlyHint: false, destructiveHint: false });
     expect(writer?.annotations).toMatchObject({ readOnlyHint: false, destructiveHint: true });
     expect(writer?.description).toContain("- remote: connected account, 9 tools");
@@ -281,6 +283,26 @@ describe("execute", () => {
       { source: "runelay", tool: "search_context" },
       { source: "memories", tool: "execute-otter" },
     ]);
+  });
+
+  test("searches directly with the same ranked snippets and one audit event", async () => {
+    const args = { query: "narwhals", kind: "memory", limit: 1 };
+    await execute('return await runelay.write_memory({slug:"direct-narwhal",body:"Narwhals have tusks."})');
+    const expected = await execute(`return (await runelay.search_context(${JSON.stringify(args)})).data`);
+    const calls = () =>
+      db
+        .query<{ total: number }, [string]>(
+          "SELECT COUNT(*) AS total FROM tool_calls WHERE organization_id = ? AND source = 'runelay' AND tool = 'search_context'",
+        )
+        .get(account.organizationId)?.total ?? 0;
+    const before = calls();
+    const result = await callGateway("search_context", args);
+    expect(result.isError).toBe(false);
+    expect(result.json()).toEqual(expected);
+    expect(result.json()).toEqual([expect.objectContaining({ slug: "direct-narwhal" })]);
+    expect(result.text).not.toContain('"body":');
+    expect(calls()).toBe(before + 1);
+    expect((await callGateway("search_context", {})).isError).toBe(true);
   });
 
   test("runs skills, imports and connections through runelay", async () => {
