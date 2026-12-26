@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/action/button";
 import { Skeleton } from "@/components/ui/display/skeleton";
 import { translate, translateError, useT } from "@/lib/i18n";
 import { toast } from "@/lib/toast";
+import { beforeDraftLoss } from "@/modules/drafts/stores/draft-loss.store";
 import { memoryVersionsQuery, updateMemory } from "@/modules/memory/api/memories.api";
 import { useMemoryCache } from "@/modules/memory/hooks/use-memory-cache";
 import { MemoryVersionItem } from "./memory-version-item";
@@ -81,7 +82,7 @@ export function MemoryVersionsPanel({ slug, onRestored }: MemoryVersionsPanelPro
           <Button
             loading={restore.isPending}
             loadingText={t("memory.versions.restoring")}
-            onClick={() => restore.mutate(current)}
+            onClick={() => beforeDraftLoss(() => restore.mutateAsync(current))}
           >
             {t("memory.versions.restore")}
           </Button>

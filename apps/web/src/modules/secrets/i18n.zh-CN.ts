@@ -205,6 +205,12 @@ export const secretsMessages: MessagesShape<typeof ptBR> = {
       hint: "如仍需要，请让智能体重试。",
     },
   },
+  draft: {
+    title: "放弃草稿？",
+    description: "你为此机密填写的内容尚未保存。",
+    keep: "继续编辑",
+    discard: "放弃",
+  },
   create: {
     typeTitle: "你想保存什么？",
     typeDescription: "选择机密的类型。",
@@ -215,7 +221,11 @@ export const secretsMessages: MessagesShape<typeof ptBR> = {
     pasteLabel: ".env 内容",
     pasteEmpty: "粘贴形如 NAME=value 的行。",
     pasteFound: { one: "找到 {count} 个字段", other: "找到 {count} 个字段" },
-    pasteSkipped: "因名称无效而忽略：{names}。",
+    pasteMalformed: {
+      one: "第 {lines} 行已忽略。请检查其是否符合 NAME=value 格式。",
+      other: "第 {lines} 行已忽略。请检查其是否符合 NAME=value 格式。",
+    },
+    pasteMalformedMore: "{lines} 及另外 {count} 行",
     next: "继续",
     back: "返回",
   },

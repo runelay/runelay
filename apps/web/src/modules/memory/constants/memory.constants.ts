@@ -46,6 +46,10 @@ export const MEMORY_GRAPH_FRAME =
 export const MEMORY_GRAPH_GLASS =
   "rounded-xl bg-background/70 shadow-[inset_0_1px_0_var(--glass-highlight),inset_0_0_0_1px_var(--glass-edge)] backdrop-blur-md";
 
+export const MEMORY_VIEW_SWITCH = "max-sm:[&_svg]:hidden";
+
+export const MEMORY_VIEW_BONE = "max-sm:*:*:first:hidden";
+
 export const GRAPH = {
   nodeRadius: 2.5,
   nodeRadiusGrowth: 1,

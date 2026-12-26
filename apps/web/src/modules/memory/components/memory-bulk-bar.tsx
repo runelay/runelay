@@ -26,6 +26,7 @@ export function MemoryBulkBar({ slugs, folders, onDone }: MemoryBulkBarProps) {
   const remove = useDeleteMemories();
   const canDelete = useCan("memories.delete");
   const [confirming, setConfirming] = useState(false);
+  const [sharing, setSharing] = useState(false);
 
   const changeVisibility = (next: Visibility) => {
     visibility.mutate({ slugs, visibility: next });
@@ -44,7 +45,21 @@ export function MemoryBulkBar({ slugs, folders, onDone }: MemoryBulkBarProps) {
         }}
         trigger={<BulkAction icon={FolderTransferIcon} label={t("memory.folders.move")} />}
       />
-      <BulkAction icon={UserGroupIcon} label={t("teams.bulk.share")} onClick={() => changeVisibility("shared")} />
+      {canPrivatize ? (
+        <BulkAction icon={UserGroupIcon} label={t("teams.bulk.share")} onClick={() => changeVisibility("shared")} />
+      ) : (
+        <ConfirmPopover
+          open={sharing}
+          onOpenChange={setSharing}
+          side="top"
+          align="center"
+          trigger={<BulkAction icon={UserGroupIcon} label={t("teams.bulk.share")} />}
+          title={t.plural("memory.share.bulkTitle", slugs.length)}
+          description={t("memory.share.description")}
+          confirmLabel={t("memory.share.confirm")}
+          onConfirm={() => changeVisibility("shared")}
+        />
+      )}
       {canPrivatize && (
         <BulkAction
           icon={SquareLock02Icon}

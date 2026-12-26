@@ -6,10 +6,9 @@ interface MemoryVersionsDialogProps {
   slug: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onRestored: () => void;
 }
 
-export function MemoryVersionsDialog({ slug, open, onOpenChange, onRestored }: MemoryVersionsDialogProps) {
+export function MemoryVersionsDialog({ slug, open, onOpenChange }: MemoryVersionsDialogProps) {
   const t = useT();
 
   return (
@@ -20,13 +19,7 @@ export function MemoryVersionsDialog({ slug, open, onOpenChange, onRestored }: M
       description={t("memory.versions.description")}
       contentClassName="sm:max-w-3xl"
     >
-      <MemoryVersionsPanel
-        slug={slug}
-        onRestored={() => {
-          onRestored();
-          onOpenChange(false);
-        }}
-      />
+      <MemoryVersionsPanel slug={slug} onRestored={() => onOpenChange(false)} />
     </Dialog>
   );
 }

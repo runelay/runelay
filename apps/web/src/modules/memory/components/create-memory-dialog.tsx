@@ -16,11 +16,13 @@ import { Textarea } from "@/components/ui/form/textarea";
 import { Dialog } from "@/components/ui/overlay/dialog";
 import { translate, translateError, translateMessage, useT } from "@/lib/i18n";
 import { toast } from "@/lib/toast";
+import { useDraftGuard } from "@/modules/drafts/hooks/use-draft-guard";
 import { createMemory } from "@/modules/memory/api/memories.api";
 import { MEMORY_TYPE_OPTIONS } from "@/modules/memory/constants/memory.constants";
 import { useMemoryCache } from "@/modules/memory/hooks/use-memory-cache";
 import { createWithFreeSlug, isSlugTaken, memorySlug } from "@/modules/memory/utils/memory-slug";
 import { VisibilityControl } from "@/modules/teams/components/visibility-control";
+import { MemoryDraftDialog } from "./memory-draft-dialog";
 import { MemoryFolderPicker } from "./memory-folder-picker";
 import { MemorySlugLine } from "./memory-slug-line";
 
@@ -56,11 +58,17 @@ export function CreateMemoryDialog({ open, onOpenChange, folders, defaultFolderI
     return message && translateMessage(message);
   };
   const typeOptions = MEMORY_TYPE_OPTIONS.map((option) => ({ ...option, label: t(option.label) }));
-  const set = (field: keyof typeof EMPTY_DRAFT) => (value: string) => setDraft({ ...draft, [field]: value });
+  const edit = (change: Partial<typeof EMPTY_DRAFT>) => {
+    if (!create.isPending) setDraft((current) => ({ ...current, ...change }));
+  };
+  const editSlug = (next: string | null) => {
+    if (!create.isPending) setCustomSlug(next);
+  };
 
-  const close = (next: boolean) => {
-    onOpenChange(next);
-    if (next) return;
+  const written = Boolean(draft.name || draft.description || draft.body || customSlug);
+
+  const close = () => {
+    onOpenChange(false);
     setDraft(initialDraft);
     setCustomSlug(null);
     create.reset();
@@ -73,13 +81,12 @@ export function CreateMemoryDialog({ open, onOpenChange, folders, defaultFolderI
     onSuccess: (memory) => {
       storeMemory(memory);
       toast(translate("memory.create.created", { name: memory.name }));
-      close(false);
-      navigate({ to: "/memory/$slug", params: { slug: memory.slug } });
     },
     onError: (error, { custom }) => {
       if (!custom || !isSlugTaken(error)) toast(translateError(error), "error");
     },
   });
+  const guard = useDraftGuard(open && written ? draft : null, close);
 
   const slugTaken =
     customSlug !== null &&
@@ -87,77 +94,97 @@ export function CreateMemoryDialog({ open, onOpenChange, folders, defaultFolderI
     create.variables.input.slug === customSlug &&
     isSlugTaken(create.error);
 
+  const changeOpen = (next: boolean) => {
+    if (next) {
+      onOpenChange(true);
+      return;
+    }
+    if (!create.isPending) guard.ask(written, close);
+  };
+
   const submit = (event: FormEvent) => {
     event.preventDefault();
     setSubmitted(true);
-    if (parsed.success) create.mutate({ input: parsed.data, custom: customSlug !== null });
+    if (!parsed.success || create.isPending) return;
+    create.mutate(
+      { input: parsed.data, custom: customSlug !== null },
+      {
+        onSuccess: ({ slug: created }) => {
+          close();
+          navigate({ to: "/memory/$slug", params: { slug: created }, ignoreBlocker: true });
+        },
+      },
+    );
   };
 
   return (
     <Dialog
       open={open}
-      onOpenChange={close}
+      onOpenChange={changeOpen}
       title={t("memory.create.title")}
-      description={t("memory.create.description")}
+      description={t(`memory.create.reach.${draft.visibility}`)}
       contentClassName="sm:max-w-xl"
     >
-      <form onSubmit={submit} className="flex flex-col gap-4">
-        <div className="flex flex-col gap-1">
-          <Field label={t("memory.fields.name")} error={issueFor("name")}>
-            <Input value={draft.name} onChange={(event) => set("name")(event.target.value)} autoFocus />
-          </Field>
-          <MemorySlugLine
-            slug={slug}
-            named={Boolean(draft.name.trim() || customSlug)}
-            error={slugTaken ? t("memory.create.slugTaken") : undefined}
-            onChange={setCustomSlug}
-          />
-        </div>
-        <Field
-          label={t("memory.fields.description")}
-          hint={t("memory.fields.descriptionHint")}
-          error={issueFor("description")}
-        >
-          <Input value={draft.description} onChange={(event) => set("description")(event.target.value)} />
-        </Field>
-        <div className="flex flex-col gap-1.5">
-          <span className="text-[13px] font-medium">{t("memory.fields.type")}</span>
-          <Select
-            label={t("memory.fields.type")}
-            options={typeOptions}
-            value={draft.type}
-            onChange={(type) => setDraft({ ...draft, type })}
-          />
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="flex min-w-0 flex-col gap-1.5">
-            <span className="text-[13px] font-medium">{t("teams.visibility.label")}</span>
-            <VisibilityControl value={draft.visibility} onChange={(visibility) => setDraft({ ...draft, visibility })} />
-          </div>
-          <div className="flex min-w-0 flex-col gap-1.5">
-            <span className="text-[13px] font-medium">{t("memory.folders.field")}</span>
-            <MemoryFolderPicker
-              folders={folders}
-              value={draft.folderId}
-              onChange={(folderId) => setDraft({ ...draft, folderId })}
-              className="w-fit"
+      <form onSubmit={submit}>
+        <fieldset disabled={create.isPending} className="flex min-w-0 flex-col gap-4">
+          <div className="flex flex-col gap-1">
+            <Field label={t("memory.fields.name")} error={issueFor("name")}>
+              <Input value={draft.name} onChange={(event) => edit({ name: event.target.value })} autoFocus />
+            </Field>
+            <MemorySlugLine
+              slug={slug}
+              named={Boolean(draft.name.trim() || customSlug)}
+              error={slugTaken ? t("memory.create.slugTaken") : undefined}
+              onChange={editSlug}
             />
           </div>
-        </div>
-        <Field label={t("memory.fields.body")} error={issueFor("body")}>
-          <Textarea
-            value={draft.body}
-            onChange={(event) => set("body")(event.target.value)}
-            className="min-h-40 font-mono text-[12px]"
-            placeholder={t("memory.fields.bodyPlaceholder")}
-          />
-        </Field>
-        <div className="flex justify-end">
-          <Button type="submit" loading={create.isPending} loadingText={t("memory.create.submitting")}>
-            {t("memory.create.submit")}
-          </Button>
-        </div>
+          <Field
+            label={t("memory.fields.description")}
+            hint={t("memory.fields.descriptionHint")}
+            error={issueFor("description")}
+          >
+            <Input value={draft.description} onChange={(event) => edit({ description: event.target.value })} />
+          </Field>
+          <div className="flex flex-col gap-1.5">
+            <span className="text-[13px] font-medium">{t("memory.fields.type")}</span>
+            <Select
+              label={t("memory.fields.type")}
+              options={typeOptions}
+              value={draft.type}
+              onChange={(type) => edit({ type })}
+            />
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="flex min-w-0 flex-col gap-1.5">
+              <span className="text-[13px] font-medium">{t("teams.visibility.label")}</span>
+              <VisibilityControl value={draft.visibility} onChange={(visibility) => edit({ visibility })} />
+            </div>
+            <div className="flex min-w-0 flex-col gap-1.5">
+              <span className="text-[13px] font-medium">{t("memory.folders.field")}</span>
+              <MemoryFolderPicker
+                folders={folders}
+                value={draft.folderId}
+                onChange={(folderId) => edit({ folderId })}
+                className="w-fit"
+              />
+            </div>
+          </div>
+          <Field label={t("memory.fields.body")} error={issueFor("body")}>
+            <Textarea
+              value={draft.body}
+              onChange={(event) => edit({ body: event.target.value })}
+              className="min-h-40 font-mono text-[12px]"
+              placeholder={t("memory.fields.bodyPlaceholder")}
+            />
+          </Field>
+          <div className="flex justify-end">
+            <Button type="submit" loading={create.isPending} loadingText={t("memory.create.submitting")}>
+              {t("memory.create.submit")}
+            </Button>
+          </div>
+        </fieldset>
       </form>
+      <MemoryDraftDialog guard={guard} />
     </Dialog>
   );
 }

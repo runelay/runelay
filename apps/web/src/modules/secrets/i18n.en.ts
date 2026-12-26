@@ -205,6 +205,12 @@ export const secretsMessages: MessagesShape<typeof ptBR> = {
       hint: "If you still need it, ask the agent to try again.",
     },
   },
+  draft: {
+    title: "Discard the draft?",
+    description: "What you filled in for this secret hasn't been saved yet.",
+    keep: "Keep editing",
+    discard: "Discard",
+  },
   create: {
     typeTitle: "What do you want to store?",
     typeDescription: "Pick the type of secret.",
@@ -215,7 +221,11 @@ export const secretsMessages: MessagesShape<typeof ptBR> = {
     pasteLabel: ".env content",
     pasteEmpty: "Paste lines like NAME=value.",
     pasteFound: { one: "{count} field found", other: "{count} fields found" },
-    pasteSkipped: "Left out because of the name: {names}.",
+    pasteMalformed: {
+      one: "Line {lines} was left out. Check that it follows NAME=value.",
+      other: "Lines {lines} were left out. Check that they follow NAME=value.",
+    },
+    pasteMalformedMore: "{lines} and {count} more",
     next: "Continue",
     back: "Back",
   },
