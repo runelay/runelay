@@ -36,7 +36,11 @@ import {
   upsertSources,
 } from "@/modules/sources/repositories/source.repository";
 import { linkSourceContext } from "@/modules/sources/repositories/source-context.repository";
-import { checkSourcePolicy, unlockForCommand } from "@/modules/sources/services/source-policy.service";
+import {
+  checkSourceAccess,
+  checkSourcePolicy,
+  unlockForCommand,
+} from "@/modules/sources/services/source-policy.service";
 import type { OAuthState, SourceKey } from "@/modules/sources/types/source.types";
 import type { SourceActor } from "@/modules/sources/types/source-policy.types";
 import { endpointOf, restoreHiddenSecrets } from "@/modules/sources/utils/redact-config";
@@ -214,7 +218,7 @@ export const updateSource = async (
     const editable = ensureCredentialsEditable(key, actor);
     if (editable.error) return editable;
   }
-  if (input.enabled && !current.data.enabled && (config ?? current.data.config).kind === "stdio") {
+  if (input.enabled && !current.data.enabled && !config && current.data.config.kind === "stdio") {
     const unlocked = unlockForCommand(actor);
     if (unlocked.error) return unlocked;
   }
@@ -340,7 +344,7 @@ export const importSources = async (
   const viewerId = actor.viewerId ?? null;
   const checks = await Promise.all(
     parsed.data.map(async (source) => {
-      const allowed = await checkSourcePolicy(source.config, actor);
+      const allowed = await checkSourceAccess(source.config, actor);
       if (allowed.error) return allowed;
       const key = { organizationId, name: source.name };
       const visible = ensureSourceVisible(key, viewerId);
@@ -350,8 +354,6 @@ export const importSources = async (
       return existing.data.status === "ok" ? ok(null) : ensureCredentialsEditable(key, actor);
     }),
   );
-  const locked = checks.find(({ error }) => error?.code === "UNLOCK_REQUIRED");
-  if (locked?.error) return locked;
   const permitted = parsed.data.filter((_, index) => !checks[index]?.error);
   const names = permitted.map(({ name }) => name);
   const connectedNames = listConnectedSourceNames(organizationId, names, viewerId);
@@ -361,6 +363,10 @@ export const importSources = async (
       : connectedNames.data.has(name);
   const alreadyConnected = new Set(names.filter(isConnected));
   const allowed = permitted.filter((source) => !alreadyConnected.has(source.name));
+  if (allowed.some(({ config }) => config.kind === "stdio")) {
+    const unlocked = unlockForCommand(actor);
+    if (unlocked.error) return unlocked;
+  }
   const skipped = parsed.data.flatMap((source, index) => {
     const reason = checks[index]?.error?.message;
     return reason ? [{ name: source.name, reason }] : [];

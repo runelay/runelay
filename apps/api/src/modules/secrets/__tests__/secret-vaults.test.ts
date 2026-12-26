@@ -369,7 +369,9 @@ describe("items", () => {
   test("everyone sees and changes only the grants of their own keys", async () => {
     const vault = await vaultFor([{ roleId: "viewer", level: "use" }]);
     const ownerKey = await createApiKey(owner, "grant-owner");
+    const viewer = await joinTeam(owner, "Grant Viewer");
     const viewerKey = await createApiKey(viewer, "grant-viewer");
+    expect((await changeRole(owner, await memberIdOf(owner, viewer), "viewer")).status).toBe(200);
     const item = await itemIn(vault.id, owner, { apiKeyIds: [ownerKey.id] });
     const path = `/v1/secrets/${item.id}`;
     expect((await send<SecretView>(viewer, "GET", path)).data.apiKeyIds).toEqual([]);

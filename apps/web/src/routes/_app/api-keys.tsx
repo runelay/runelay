@@ -11,6 +11,7 @@ import { apiKeysQuery } from "@/modules/api-keys/api/api-keys.api";
 import { ApiKeyList } from "@/modules/api-keys/components/api-key-list";
 import { ApiKeysSkeleton } from "@/modules/api-keys/components/api-keys-skeleton";
 import { CreateApiKeyDialog } from "@/modules/api-keys/components/create-api-key-dialog";
+import { meQuery } from "@/modules/auth/api/session.api";
 
 export const Route = createFileRoute("/_app/api-keys")({
   loader: ({ context }) => context.queryClient.ensureQueryData(apiKeysQuery),
@@ -22,22 +23,26 @@ export const Route = createFileRoute("/_app/api-keys")({
 function ApiKeysPage() {
   const t = useT();
   const { data: apiKeys } = useSuspenseQuery(apiKeysQuery);
+  const { data: me } = useSuspenseQuery(meQuery);
+  const canCreate = me.organization.role !== "viewer";
   const [creating, setCreating] = useState(false);
 
   return (
     <section className="flex flex-col gap-5">
       <PageHeader
         title={t("apiKeys.title")}
-        description={t("apiKeys.description")}
+        description={t(canCreate ? "apiKeys.description" : "apiKeys.viewer")}
         actions={
-          <Button onClick={() => setCreating(true)} size="sm">
-            <HugeiconsIcon icon={Add01Icon} strokeWidth={1.8} />
-            {t("apiKeys.newKey")}
-          </Button>
+          canCreate && (
+            <Button onClick={() => setCreating(true)} size="sm">
+              <HugeiconsIcon icon={Add01Icon} strokeWidth={1.8} />
+              {t("apiKeys.newKey")}
+            </Button>
+          )
         }
       />
-      <ApiKeyList apiKeys={apiKeys} />
-      <CreateApiKeyDialog open={creating} onOpenChange={setCreating} />
+      {(canCreate || apiKeys.length > 0) && <ApiKeyList apiKeys={apiKeys} />}
+      {canCreate && <CreateApiKeyDialog open={creating} onOpenChange={setCreating} />}
     </section>
   );
 }

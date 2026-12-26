@@ -77,6 +77,7 @@ import {
 } from "@/modules/protection/repositories/session.repository";
 import { consumeChallenge, issueChallenge } from "@/modules/protection/services/challenge.service";
 import {
+  beginEnrollment,
   clearProofFailures,
   isProtected,
   mintUnlock,
@@ -229,7 +230,7 @@ const createPendingTotp = ({ userId, sessionId }: ActiveSession) => {
 
 export const startTotp = (caller: ActiveSession, { renew }: StartTotpInput): Result<TotpSetupView> =>
   transact(() => {
-    const allowed = requireMethodAccess(caller);
+    const allowed = beginEnrollment(caller, "totp-enrollment");
     if (allowed.error) return allowed;
     const pending = renew ? null : findPendingTotp(caller);
     const { secret, expiresAt } = pending?.secret.data
@@ -241,7 +242,7 @@ export const startTotp = (caller: ActiveSession, { renew }: StartTotpInput): Res
 
 export const confirmTotp = (caller: ActiveSession, code: string): Result<ProtectionMethodAddedView> => {
   const { userId } = caller;
-  const allowed = requireMethodAccess(caller);
+  const allowed = requireMethodAccess(caller, "totp-enrollment");
   if (allowed.error) return allowed;
   const reserved = reserveProof(userId);
   if (reserved.error) return reserved;
@@ -262,7 +263,7 @@ export const confirmTotp = (caller: ActiveSession, code: string): Result<Protect
 };
 
 export const startEnrollment = (caller: ActiveSession) => {
-  const allowed = requireMethodAccess(caller);
+  const allowed = beginEnrollment(caller, "device-enrollment");
   return allowed.error ? allowed : issueChallenge(caller, { action: "enroll" });
 };
 
@@ -273,7 +274,7 @@ export const addDevice = (
   if (!isDeviceKey(input.publicKey)) return fail("INVALID_INPUT", DEVICE_KEY_MESSAGE);
   const { userId } = caller;
   return transact(() => {
-    const allowed = requireMethodAccess(caller);
+    const allowed = requireMethodAccess(caller, "device-enrollment");
     if (allowed.error) return allowed;
     const devices = listDeviceKeys(userId);
     if (devices.some(({ publicKey }) => publicKey === input.publicKey))
@@ -300,7 +301,7 @@ const changeMethods = (caller: ActiveSession, change: () => Result<null>): Resul
     const active = isProtected(caller.userId);
     if (active.error) return active;
     if (!active.data) return fail("PROTECTION_REQUIRED");
-    const allowed = requireMethodAccess(caller);
+    const allowed = requireMethodAccess(caller, "full");
     if (allowed.error) return allowed;
     const changed = change();
     return changed.error ? changed : ensureWayBack(caller.userId);

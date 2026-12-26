@@ -20,8 +20,6 @@ let editor: Guarded;
 let reader: Guarded;
 let leaving: Guarded;
 let bearer: string;
-let ownerToken: string;
-let editorToken: string;
 let vaultId: string;
 let sequence = 0;
 
@@ -42,9 +40,9 @@ const send = (
   options: object = {},
 ) => ask<ShareView>(account, "POST", `/v1/secrets/${secretId}/shares`, { ...sealed, ...options }, token);
 
-const share = async (account: TestAccount, token: string, secretId: string, options: object = {}) => {
+const share = async (account: Guarded, secretId: string, options: object = {}) => {
   const sealed = await seal();
-  const created = await send(account, secretId, sealed, token, options);
+  const created = await send(account, secretId, sealed, await unlocked(account), options);
   if (created.error) throw new Error(created.error.code);
   return { ...sealed, view: created.data };
 };
@@ -88,14 +86,13 @@ beforeAll(async () => {
   ]);
   vaultId = vault.data.id;
   [owner, editor, reader] = [await protect(account), await protect(editing), await protect(reading)];
-  [ownerToken, editorToken] = [await unlocked(owner), await unlocked(editor)];
 });
 
 beforeEach(resetRateLimits);
 
 test("a link opens the copy and says when it was opened", async () => {
   const item = await newItem(owner);
-  const link = await share(owner, ownerToken, item.id);
+  const link = await share(owner, item.id);
   expect(link.view).toMatchObject({ id: link.id, status: "active", oneTime: false, outdated: false, openedAt: null });
   expect(Date.parse(link.view.expiresAt ?? "") - Date.parse(link.view.createdAt)).toBe(7 * 86_400_000);
   const response = await open(link);
@@ -112,7 +109,7 @@ test("a link opens the copy and says when it was opened", async () => {
 
 test("the database never holds the value, the key or the access", async () => {
   const item = await newItem(owner);
-  const link = await share(owner, ownerToken, item.id);
+  const link = await share(owner, item.id);
   await open(link);
   const tables = db.query<{ name: string }, []>("SELECT name FROM sqlite_master WHERE type = 'table'").all();
   const dump = tables.map(({ name }) => JSON.stringify(db.query(`SELECT * FROM "${name}"`).all())).join("");
@@ -122,13 +119,13 @@ test("the database never holds the value, the key or the access", async () => {
 
 test("every refusal is the same answer and burns nothing", async () => {
   const item = await newItem(owner);
-  const link = await share(owner, ownerToken, item.id, { oneTime: true });
+  const link = await share(owner, item.id, { oneTime: true });
   const other = await seal();
-  const cancelled = await share(owner, ownerToken, item.id);
+  const cancelled = await share(owner, item.id);
   await ask(owner, "DELETE", `/v1/secrets/${item.id}/shares/${cancelled.id}`);
-  const expired = await share(owner, ownerToken, item.id, { validity: "1h" });
+  const expired = await share(owner, item.id, { validity: "1h" });
   db.query("UPDATE item_shares SET expires_at = '2020-01-01T00:00:00.000Z' WHERE id = ?").run(expired.id);
-  const used = await share(owner, ownerToken, item.id, { oneTime: true });
+  const used = await share(owner, item.id, { oneTime: true });
   expect(await opens(used)).toBe(true);
   const refused = [
     await open({ id: link.id, key: other.key }, { confirm: true }),
@@ -146,7 +143,7 @@ test("every refusal is the same answer and burns nothing", async () => {
 
 test("a one-time link waits for the button, opens once and loses its content", async () => {
   const item = await newItem(owner);
-  const link = await share(owner, ownerToken, item.id, { oneTime: true });
+  const link = await share(owner, item.id, { oneTime: true });
   for (let peek = 0; peek < 2; peek += 1) {
     const { data } = await body<OpenedShareView>(await open(link));
     expect(data).toEqual({ kind: "secret", oneTime: true, expiresAt: link.view.expiresAt, sealed: null });
@@ -160,10 +157,7 @@ test("a one-time link waits for the button, opens once and loses its content", a
 
 test("content is erased when the link expires or is cancelled", async () => {
   const item = await newItem(owner);
-  const [expired, cancelled] = [
-    await share(owner, ownerToken, item.id),
-    await share(owner, ownerToken, item.id, { validity: "30d" }),
-  ];
+  const [expired, cancelled] = [await share(owner, item.id), await share(owner, item.id, { validity: "30d" })];
   db.query("UPDATE item_shares SET expires_at = '2020-01-01T00:00:00.000Z' WHERE id = ?").run(expired.id);
   expect(await linksOf(owner, item.id)).toHaveLength(1);
   sweepShares();
@@ -177,9 +171,9 @@ test("content is erased when the link expires or is cancelled", async () => {
 test("the sweep erases what expired when the server starts and every minute after", async () => {
   const item = await newItem(owner);
   const [first, second, active] = [
-    await share(owner, ownerToken, item.id),
-    await share(owner, ownerToken, item.id),
-    await share(owner, ownerToken, item.id),
+    await share(owner, item.id),
+    await share(owner, item.id),
+    await share(owner, item.id),
   ];
   const expire = (id: string) =>
     db.query("UPDATE item_shares SET expires_at = '2020-01-01T00:00:00.000Z' WHERE id = ?").run(id);
@@ -207,12 +201,12 @@ test("only who sees the value creates, unlocked and from the panel", async () =>
   };
   expect(await refused(reader, item.id, await seal(), await unlocked(reader))).toEqual([403, "FORBIDDEN"]);
   expect(await refused(owner, item.id, await seal())).toEqual([403, "UNLOCK_REQUIRED"]);
-  expect(await refused(await secondSession(owner), item.id, await seal(), ownerToken)).toEqual([
+  expect(await refused(await secondSession(owner), item.id, await seal(), await unlocked(owner))).toEqual([
     403,
     "UNLOCK_REQUIRED",
   ]);
   const personal = await newItem(owner, { vaultId: null });
-  expect(await refused(editor, personal.id, await seal(), editorToken)).toEqual([404, "SECRET_NOT_FOUND"]);
+  expect(await refused(editor, personal.id, await seal(), await unlocked(editor))).toEqual([404, "SECRET_NOT_FOUND"]);
   const plain = await signUp("Unprotected");
   const own = await newItem(plain, { vaultId: null });
   expect(await refused(plain, own.id, await seal())).toEqual([403, "PROTECTION_REQUIRED"]);
@@ -229,7 +223,7 @@ test("only who sees the value creates, unlocked and from the panel", async () =>
 
 test("keys and agents have no way in", async () => {
   const item = await newItem(owner);
-  const link = await share(owner, ownerToken, item.id);
+  const link = await share(owner, item.id);
   const { key: _, ...sealed } = await seal();
   const path = `/v1/secrets/${item.id}/shares`;
   for (const response of [
@@ -247,8 +241,8 @@ test("keys and agents have no way in", async () => {
 
 test("the creator sees their links and who manages the vault sees and cancels all of them", async () => {
   const item = await newItem(owner);
-  const mine = await share(owner, ownerToken, item.id);
-  const theirs = await share(editor, editorToken, item.id);
+  const mine = await share(owner, item.id);
+  const theirs = await share(editor, item.id);
   expect((await linksOf(editor, item.id)).map(({ id }) => id)).toEqual([theirs.id]);
   expect((await ask(editor, "DELETE", `/v1/secrets/${item.id}/shares/${mine.id}`)).status).toBe(404);
   expect(await linksOf(reader, item.id)).toEqual([]);
@@ -281,7 +275,7 @@ test("only a different value or field marks the link of a secret", async () => {
   ];
   for (const { json, same, different } of cases) {
     const item = await newItem(owner, json);
-    await share(owner, ownerToken, item.id);
+    await share(owner, item.id);
     for (const [edit, outdated] of [
       [same, false],
       [{ approval: "always" }, false],
@@ -295,7 +289,7 @@ test("only a different value or field marks the link of a secret", async () => {
 
 test("a stored value that cannot be read is replaced and marks the link", async () => {
   const item = await newItem(owner);
-  await share(owner, ownerToken, item.id);
+  await share(owner, item.id);
   db.query("UPDATE user_secrets SET sealed = 'broken' WHERE id = ?").run(item.id);
   expect((await ask(owner, "PATCH", `/v1/secrets/${item.id}`, { value: VALUE })).error).toBeNull();
   expect((await linksOf(owner, item.id))[0]?.outdated).toBe(true);
@@ -303,11 +297,11 @@ test("a stored value that cannot be read is replaced and marks the link", async 
 
 test("a new value keeps the old copy and marks the link", async () => {
   const item = await newItem(owner);
-  const link = await share(owner, ownerToken, item.id);
+  const link = await share(owner, item.id);
   await ask(owner, "PATCH", `/v1/secrets/${item.id}`, { name: `${item.name}-renamed` });
   expect((await linksOf(owner, item.id))[0]?.outdated).toBe(false);
   await ask(owner, "PATCH", `/v1/secrets/${item.id}`, { value: "brand-new" });
-  const fresh = await share(owner, ownerToken, item.id);
+  const fresh = await share(owner, item.id);
   const outdated = Object.fromEntries((await linksOf(owner, item.id)).map((view) => [view.id, view.outdated]));
   expect(outdated).toEqual({ [link.id]: true, [fresh.id]: false });
   expect(await opens(link)).toBe(true);
@@ -315,32 +309,31 @@ test("a new value keeps the old copy and marks the link", async () => {
 
 test("a link dies with the item and with a move its creator cannot follow", async () => {
   const deleted = await newItem(owner);
-  const first = await share(owner, ownerToken, deleted.id);
+  const first = await share(owner, deleted.id);
   await ask(owner, "DELETE", `/v1/secrets/${deleted.id}`);
   expect([await opens(first), stored(first.id)]).toEqual([false, null]);
   const moved = await newItem(owner);
-  const [theirs, mine] = [await share(editor, editorToken, moved.id), await share(owner, ownerToken, moved.id)];
-  await ask(owner, "PATCH", `/v1/secrets/${moved.id}`, { vaultId: null }, ownerToken);
+  const [theirs, mine] = [await share(editor, moved.id), await share(owner, moved.id)];
+  await ask(owner, "PATCH", `/v1/secrets/${moved.id}`, { vaultId: null }, await unlocked(owner));
   expect([await opens(theirs), stored(theirs.id)]).toEqual([false, null]);
   expect(await opens(mine)).toBe(true);
 });
 
 test("a link dies when its creator loses the value: vault rule, role or leaving", async () => {
-  const token = await unlocked(leaving);
   const memberId = await memberIdOf(owner, leaving);
   const vault = await createVaultAs("Temporary", "edit");
   const item = await newItem(owner, { vaultId: vault });
-  const byRule = await share(leaving, token, item.id);
+  const byRule = await share(leaving, item.id);
   await setAccess(vault, "use");
   expect([await opens(byRule), stored(byRule.id)]).toEqual([false, null]);
   await setAccess(vault, "edit");
   expect(await opens(byRule)).toBe(false);
-  const byRole = await share(leaving, token, item.id);
+  const byRole = await share(leaving, item.id);
   expect((await assignRole(memberId, "viewer")).status).toBe(200);
   expect([await opens(byRole), stored(byRole.id)]).toEqual([false, null]);
   expect((await assignRole(memberId, "member")).status).toBe(200);
-  const shared = await share(leaving, token, item.id);
-  const personal = await share(leaving, token, (await newItem(leaving, { vaultId: null })).id);
+  const shared = await share(leaving, item.id);
+  const personal = await share(leaving, (await newItem(leaving, { vaultId: null })).id);
   expect((await call(`/v1/organizations/members/${memberId}`, { method: "DELETE", cookie: owner.cookie })).status).toBe(
     200,
   );
@@ -349,7 +342,7 @@ test("a link dies when its creator loses the value: vault rule, role or leaving"
 
 test("opening checks access again, also when no event ran", async () => {
   const item = await newItem(owner);
-  const link = await share(editor, editorToken, item.id);
+  const link = await share(editor, item.id);
   const seat = "UPDATE member SET role = ? WHERE userId = ? AND organizationId = ?";
   db.query(seat).run("viewer", editor.userId, owner.organizationId);
   expect(await opens(link)).toBe(false);
@@ -359,26 +352,26 @@ test("opening checks access again, also when no event ran", async () => {
 
 test("turning links off needs the permission and the unlock, and cancels everything", async () => {
   const item = await newItem(owner);
-  const link = await share(editor, editorToken, item.id);
+  const link = await share(editor, item.id);
   expect((await ask<ShareSettingsView>(editor, "GET", "/v1/settings/sharing")).data).toEqual({
     shareLinks: true,
     canManage: false,
   });
-  expect((await setLinks(editor, false, editorToken)).error?.code).toBe("FORBIDDEN");
+  expect((await setLinks(editor, false, await unlocked(editor))).error?.code).toBe("FORBIDDEN");
   expect((await setLinks(owner, false)).error?.code).toBe("UNLOCK_REQUIRED");
   expect(await opens(link)).toBe(true);
-  expect((await setLinks(owner, false, ownerToken)).data).toEqual({ shareLinks: false, canManage: true });
+  expect((await setLinks(owner, false, await unlocked(owner))).data).toEqual({ shareLinks: false, canManage: true });
   expect([await opens(link), stored(link.id)]).toEqual([false, null]);
-  expect((await send(owner, item.id, await seal(), ownerToken)).error?.code).toBe("SHARE_LINKS_DISABLED");
-  expect((await setLinks(owner, true, ownerToken)).data.shareLinks).toBe(true);
+  expect((await send(owner, item.id, await seal(), await unlocked(owner))).error?.code).toBe("SHARE_LINKS_DISABLED");
+  expect((await setLinks(owner, true, await unlocked(owner))).data.shareLinks).toBe(true);
   expect(await opens(link)).toBe(false);
-  await share(owner, ownerToken, item.id);
+  await share(owner, item.id);
 });
 
 test("a repeated id, a malformed body and the 21st link are refused", async () => {
   const item = await newItem(owner);
-  const link = await share(owner, ownerToken, item.id);
-  const again = await send(owner, item.id, { ...(await seal()), id: link.id }, ownerToken);
+  const link = await share(owner, item.id);
+  const again = await send(owner, item.id, { ...(await seal()), id: link.id }, await unlocked(owner));
   expect(again.error?.code).toBe("ALREADY_EXISTS");
   expect(stored(link.id)?.ciphertext).toBe(link.ciphertext);
   const sealed = await seal();
@@ -391,23 +384,23 @@ test("a repeated id, a malformed body and the 21st link are refused", async () =
     { ciphertext: "A".repeat(420_001) },
     { key: sealed.key },
   ])
-    expect((await send(owner, item.id, sealed, ownerToken, wrong)).status).toBe(400);
+    expect((await send(owner, item.id, sealed, await unlocked(owner), wrong)).status).toBe(400);
   const insert = db.query(
     `INSERT INTO item_shares SELECT organization_id, ?, kind, item_id, creator_id, access_hash, nonce, one_time, outdated,
        content_hash, size, created_at, expires_at, opened_at, ciphertext FROM item_shares WHERE id = ?`,
   );
   for (let copy = 1; copy < 20; copy += 1) insert.run(`copy-${item.id}-${copy}`, link.id);
-  expect((await send(owner, item.id, sealed, ownerToken)).error?.code).toBe("SHARE_LIMIT_REACHED");
+  expect((await send(owner, item.id, sealed, await unlocked(owner))).error?.code).toBe("SHARE_LIMIT_REACHED");
   await ask(owner, "DELETE", `/v1/secrets/${item.id}/shares/${link.id}`);
-  expect((await send(owner, item.id, sealed, ownerToken)).status).toBe(201);
+  expect((await send(owner, item.id, sealed, await unlocked(owner))).status).toBe(201);
 });
 
 test("creating is limited per person and opening per address and link", async () => {
   const item = await newItem(owner);
   const sealed = await seal();
-  for (let count = 0; count < 20; count += 1) await send(owner, item.id, sealed, ownerToken);
-  expect((await send(owner, item.id, sealed, ownerToken)).status).toBe(429);
-  expect((await send(editor, item.id, await seal(), editorToken)).status).toBe(201);
+  for (let count = 0; count < 20; count += 1) await send(owner, item.id, sealed, await unlocked(owner));
+  expect((await send(owner, item.id, sealed, await unlocked(owner))).status).toBe(429);
+  expect((await send(editor, item.id, await seal(), await unlocked(editor))).status).toBe(201);
   const wrong = { access: "A".repeat(43) };
   const statuses = async (ids: string[]) => {
     const seen: number[] = [];
@@ -421,7 +414,7 @@ test("creating is limited per person and opening per address and link", async ()
 test("activity shows creation, opening and cancelling to who may see the item", async () => {
   const [shared, personal] = [await newItem(owner), await newItem(owner, { vaultId: null })];
   for (const item of [shared, personal]) {
-    const link = await share(owner, ownerToken, item.id);
+    const link = await share(owner, item.id);
     await open(link);
     await ask(owner, "DELETE", `/v1/secrets/${item.id}/shares/${link.id}`);
   }
@@ -439,7 +432,7 @@ test("logs carry neither the link nor what it opens", async () => {
   );
   try {
     const item = await newItem(owner);
-    const link = await share(owner, ownerToken, item.id);
+    const link = await share(owner, item.id);
     await open(link);
     await call(`/s/${link.id}`);
     await ask(owner, "DELETE", `/v1/secrets/${item.id}/shares/${link.id}`);
@@ -453,7 +446,7 @@ test("logs carry neither the link nor what it opens", async () => {
 });
 
 test("the page is the same for every link, never cached, indexed or framed", async () => {
-  const link = await share(owner, ownerToken, (await newItem(owner)).id);
+  const link = await share(owner, (await newItem(owner)).id);
   const [real, unknown] = [await call(`/s/${link.id}`), await call(`/s/${"x".repeat(22)}`)];
   expect([real.status, await real.text()]).toEqual([unknown.status, await unknown.text()]);
   for (const { headers } of [real, unknown]) {
@@ -478,18 +471,20 @@ test("a card is a normal item with named fields", async () => {
   ];
   const card = await newItem(owner, { type: "card", fields, value: undefined });
   expect([card.type, card.fieldNames]).toEqual(["card", fields.map(({ name }) => name)]);
-  expect((await ask(owner, "POST", `/v1/secrets/${card.id}/reveal`, {}, ownerToken)).data).toEqual({ fields });
+  expect((await ask(owner, "POST", `/v1/secrets/${card.id}/reveal`, {}, await unlocked(owner))).data).toEqual({
+    fields,
+  });
   const listed = await ask<Page<{ id: string }>>(owner, "GET", "/v1/secrets?type=card");
   expect(listed.data.items.map(({ id }) => id)).toEqual([card.id]);
   expect((await createItem(owner, { name: "flat-card", type: "card", value: "x" })).status).toBe(400);
 });
 
-const assignRole = (memberId: string, role: string) =>
-  ask(owner, "PATCH", `/v1/organizations/members/${memberId}`, { role }, ownerToken);
+const assignRole = async (memberId: string, role: string) =>
+  ask(owner, "PATCH", `/v1/organizations/members/${memberId}`, { role }, await unlocked(owner));
 
 const createVaultAs = async (name: string, level: "use" | "edit") => {
   const json = { name, color: "blue", access: [{ roleId: "member", level }] };
-  return (await ask<{ id: string }>(owner, "POST", "/v1/secrets/vaults", json, ownerToken)).data.id;
+  return (await ask<{ id: string }>(owner, "POST", "/v1/secrets/vaults", json, await unlocked(owner))).data.id;
 };
 
 const setAccess = async (vault: string, level: "use" | "edit") => {
@@ -498,7 +493,7 @@ const setAccess = async (vault: string, level: "use" | "edit") => {
     "PATCH",
     `/v1/secrets/vaults/${vault}`,
     { access: [{ roleId: "member", level }] },
-    ownerToken,
+    await unlocked(owner),
   );
   if (changed.error) throw new Error(changed.error.code);
 };

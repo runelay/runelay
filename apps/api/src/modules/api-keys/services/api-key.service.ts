@@ -26,7 +26,7 @@ import {
 import { listKeyActivity as listKeyActivityRows } from "@/modules/api-keys/repositories/audit.repository";
 import { auth } from "@/modules/auth/lib/better-auth";
 import { API_KEY_MANAGE_FORBIDDEN_MESSAGE } from "@/modules/organizations/constants/role.constants";
-import { ensurePermission } from "@/modules/organizations/services/permission.service";
+import { accessOf, ensurePermission } from "@/modules/organizations/services/permission.service";
 import { requireUnlock } from "@/modules/protection/services/unlock.service";
 import type { SessionCaller } from "@/modules/protection/types/protection.types";
 
@@ -42,6 +42,9 @@ export const createApiKey = async (
   expiresIn?: number,
   issuedByKeyId: string | null = null,
 ): Promise<Result<CreatedApiKeyView>> => {
+  const access = accessOf(organizationId, userId);
+  if (access.error) return access;
+  if (!access.data.role || access.data.role === "viewer") return fail("FORBIDDEN");
   const issuer = findOrganizationOwner(organizationId);
   if (issuer.error) return issuer;
   const created = await attempt(

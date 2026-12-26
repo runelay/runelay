@@ -4,6 +4,7 @@ import type { apiKeysMessages as ptBR } from "./i18n.pt-BR";
 export const apiKeysMessages: MessagesShape<typeof ptBR> = {
   title: "API 密钥",
   description: "每个智能体使用自己的密钥登录 runelay。",
+  viewer: "只读成员可以使用和撤销现有的 API 密钥。如需创建新密钥，请联系管理员更改你的角色。",
   newKey: "新建密钥",
   empty: "还没有密钥。请为每个要使用 runelay 的智能体创建一个。",
   unnamed: "未命名",

@@ -99,7 +99,7 @@ export const protectionMessages: MessagesShape<typeof ptBR> = {
     recoveryHint: "每个代码只能使用一次，仅用于更换验证器或设备。",
     back: "返回验证码",
     confirm: "确认",
-    openFor: "还将保持开启 {minutes} 分钟",
+    openFor: "可在 {minutes} 分钟内使用一次",
     lock: "锁定",
     loadFailed: "无法打开确认窗口。请关闭后重试。",
   },

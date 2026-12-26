@@ -263,23 +263,26 @@ export const runelayNamespace = (
       memoryWriteSchema,
       ({ slug }) => [memories, slug],
       (input) =>
-        permittedWrite(caller, "memories.write", input.visibility, () =>
-          writeItem(caller, "memories", input, (item) => writeMemory(organizationId, item, undefined, viewerId)),
+        writeOnly(allowWrites, "write_memory", () =>
+          permittedWrite(caller, "memories.write", input.visibility, () =>
+            writeItem(caller, "memories", input, (item) => writeMemory(organizationId, item, undefined, viewerId)),
+          ),
         ),
     ),
     import_memory: trackedMethod(
       caller,
       memoryImportToolSchema,
       () => [memories, "import_memory"],
-      async ({ items }) => {
-        const allowed = await permittedWrite(caller, "memories.write", privateImport(items), () => ok(null));
-        if (allowed.error) return allowed;
-        return ok(
-          await importMemoryItems(organizationId, items, viewerId, ({ slug, visibility }) =>
-            itemVisibility(agentAuthor(caller), "memories", slug, visibility),
-          ),
-        );
-      },
+      ({ items }) =>
+        writeOnly(allowWrites, "import_memory", async () => {
+          const allowed = await permittedWrite(caller, "memories.write", privateImport(items), () => ok(null));
+          if (allowed.error) return allowed;
+          return ok(
+            await importMemoryItems(organizationId, items, viewerId, ({ slug, visibility }) =>
+              itemVisibility(agentAuthor(caller), "memories", slug, visibility),
+            ),
+          );
+        }),
     ),
     list_memories: trackedMethod(
       caller,
@@ -346,8 +349,10 @@ export const runelayNamespace = (
       skillWriteSchema,
       ({ slug }) => [skills, slug],
       (input) =>
-        permittedWrite(caller, "skills.write", input.visibility, () =>
-          writeItem(caller, "skills", input, (item) => writeSkill(organizationId, item, viewerId)),
+        writeOnly(allowWrites, "write_skill", () =>
+          permittedWrite(caller, "skills.write", input.visibility, () =>
+            writeItem(caller, "skills", input, (item) => writeSkill(organizationId, item, viewerId)),
+          ),
         ),
     ),
     write_skill_file: trackedMethod(
@@ -355,7 +360,9 @@ export const runelayNamespace = (
       skillFileSchema.extend({ slug: skillSlugSchema }),
       ({ slug }) => [skills, slug],
       ({ slug, ...file }) =>
-        permitted(caller, "skills.write", () => writeSkillFile(organizationId, slug, file, viewerId)),
+        writeOnly(allowWrites, "write_skill_file", () =>
+          permitted(caller, "skills.write", () => writeSkillFile(organizationId, slug, file, viewerId)),
+        ),
     ),
     delete_skill: trackedMethod(
       caller,

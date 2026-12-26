@@ -11,23 +11,31 @@ import {
   findUnlockScope,
   insertUnlock,
   saveFailures,
+  transitionUnlock,
   useRecoveryCode,
 } from "@/modules/protection/repositories/protection.repository";
 import type { ActiveSession, NewUnlock, SessionCaller, UnlockScope } from "@/modules/protection/types/protection.types";
 import { hashToken } from "@/shared/crypto";
 
-const scopeOf = ({ userId, sessionId, unlockToken }: SessionCaller) =>
-  sessionId && unlockToken
-    ? findUnlockScope(hashToken(unlockToken), userId, sessionId, new Date().toISOString())
-    : undefined;
-
 export const isProtected = (userId: string): Result<boolean> =>
   attemptSync(() => Boolean(findProtectionRow(userId)?.enabledAt), "STORAGE_FAILED");
 
-export const requireScope = (caller: SessionCaller, scopes: readonly UnlockScope[]): Result<null> => {
-  const scope = attemptSync(() => scopeOf(caller), "STORAGE_FAILED");
-  if (scope.error) return scope;
-  return scopes.some((allowed) => allowed === scope.data) ? ok(null) : fail("UNLOCK_REQUIRED");
+type Enrollment = "totp-enrollment" | "device-enrollment";
+
+const requireScope = (
+  { userId, sessionId, unlockToken }: SessionCaller,
+  scopes: readonly UnlockScope[],
+  next?: Enrollment,
+): Result<null> => {
+  if (!sessionId || !unlockToken) return fail("UNLOCK_REQUIRED");
+  const hash = hashToken(unlockToken);
+  const allowed = attemptSync(() => {
+    const scope = findUnlockScope(hash, userId, sessionId, new Date().toISOString());
+    if (!scope || !scopes.some((allowed) => allowed === scope)) return false;
+    return scope === "methods" || scope === "setup" || transitionUnlock(hash, scope, next);
+  }, "STORAGE_FAILED");
+  if (allowed.error) return allowed;
+  return allowed.data ? ok(null) : fail("UNLOCK_REQUIRED");
 };
 
 export const requireUnlock = (caller: SessionCaller): Result<null> => {
@@ -42,10 +50,16 @@ export const requireProtectedUnlock = (caller: SessionCaller): Result<null> => {
   return active.data ? requireScope(caller, ["full"]) : fail("PROTECTION_REQUIRED");
 };
 
-export const requireMethodAccess = (caller: SessionCaller): Result<null> => {
+export const beginEnrollment = (caller: SessionCaller, next: Enrollment): Result<null> => {
   const active = isProtected(caller.userId);
   if (active.error) return active;
-  return requireScope(caller, active.data ? ["full", "methods"] : ["setup"]);
+  return active.data ? requireScope(caller, ["full", "methods"], next) : requireScope(caller, ["setup"]);
+};
+
+export const requireMethodAccess = (caller: SessionCaller, scope: Enrollment | "full"): Result<null> => {
+  const active = isProtected(caller.userId);
+  if (active.error) return active;
+  return requireScope(caller, active.data ? [scope, "full", "methods"] : ["setup"]);
 };
 
 export const reserveProof = (userId: string, now = Date.now()): Result<null> =>

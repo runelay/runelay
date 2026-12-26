@@ -99,7 +99,7 @@ export const protectionMessages: MessagesShape<typeof ptBR> = {
     recoveryHint: "Each code works once, only to replace the authenticator or a device.",
     back: "Back to the code",
     confirm: "Confirm",
-    openFor: "Open for {minutes} more min",
+    openFor: "One action within {minutes} min",
     lock: "Lock",
     loadFailed: "Could not open the confirmation. Close this and try again.",
   },

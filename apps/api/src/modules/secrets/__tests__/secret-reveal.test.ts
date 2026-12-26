@@ -52,9 +52,10 @@ test("shows one value, every field or one field, and is never cached", async () 
     { name: "password", value: VALUE },
   ];
   const login = await item({ type: "login", fields });
-  expect((await reveal(owner, login.id, token)).data).toEqual({ fields });
-  expect((await reveal(owner, login.id, token, { field: "password" })).data).toEqual({ value: VALUE });
-  const unknown = await reveal(owner, login.id, token, { field: "nope" });
+  expect((await reveal(owner, login.id, token)).error?.code).toBe("UNLOCK_REQUIRED");
+  expect((await reveal(owner, login.id, await unlocked(owner))).data).toEqual({ fields });
+  expect((await reveal(owner, login.id, await unlocked(owner), { field: "password" })).data).toEqual({ value: VALUE });
+  const unknown = await reveal(owner, login.id, await unlocked(owner), { field: "nope" });
   expect([unknown.status, unknown.error?.code]).toEqual([400, "INVALID_INPUT"]);
 });
 
@@ -119,8 +120,8 @@ test("is recorded for the caller alone, without the value", async () => {
 test("is rate limited per user", async () => {
   const account = await protect(await signUp("Fast"));
   const secret = await item({}, account);
-  const token = await unlocked(account);
   const statuses = new Set<number>();
-  for (let attempt = 0; attempt < 61; attempt += 1) statuses.add((await reveal(account, secret.id, token)).status);
+  for (let attempt = 0; attempt < 61; attempt += 1)
+    statuses.add((await reveal(account, secret.id, await unlocked(account))).status);
   expect([...statuses]).toEqual([200, 429]);
 });

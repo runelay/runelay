@@ -237,14 +237,23 @@ describe("connector tools", () => {
     expect(lastCallOk("list_contacts")).toBe(1);
   });
 
-  test("a viewer connects an agent with their own key and stays read-only", async () => {
-    const viewer = await joinTeam(owner, "Perm Viewer", "viewer");
-    const { key } = await createApiKey(viewer, "viewer-agent");
+  test("a viewer cannot issue keys and an existing key stays read-only", async () => {
+    const viewer = await joinTeam(owner, "Perm Viewer");
+    const { key, id } = await createApiKey(viewer, "viewer-agent");
+    expect((await changeRole(owner, await memberIdOf(owner, viewer), "viewer")).status).toBe(200);
+    const request = { method: "POST", json: { name: "another" } };
+    expect((await call("/v1/api-keys", { ...request, cookie: viewer.cookie })).status).toBe(403);
+    expect((await call("/v1/api-keys/agent", { ...request, bearer: key })).status).toBe(403);
+    const login = await body<{ code: string }>(await call("/v1/cli/auth", { method: "POST", json: { device: "Mac" } }));
+    expect(
+      (await send({ cookie: viewer.cookie }, "POST", "/v1/cli/auth/approve", { code: login.data.code })).status,
+    ).toBe(403);
     for (const auth of [{ cookie: viewer.cookie }, { bearer: key }]) {
       expect((await call("/v1/memories", auth)).status).toBe(200);
       expect((await call("/v1/sources", auth)).status).toBe(200);
       expect((await createMemory(auth, "viewer-note")).status).toBe(403);
     }
+    expect((await call(`/v1/api-keys/${id}`, { method: "DELETE", cookie: viewer.cookie })).status).toBe(200);
     const { tool } = connectorTool("delete_contact", false);
     expect((await callTrackedTool(callerOf(viewer.userId), tool, {})).error?.code).toBe("FORBIDDEN");
   });
@@ -254,7 +263,7 @@ describe("code mode writes", () => {
   const execute = async (code: string) => {
     const restore = withEnv("RUNELAY_ENABLE_EXECUTE", true);
     try {
-      const result = await gateway.callTool({ name: "execute", arguments: { code } });
+      const result = await gateway.callTool({ name: "execute_write", arguments: { code } });
       expect(result.isError).toBeFalsy();
       return (JSON.parse(textOf(result)) as { result: unknown }).result;
     } finally {
@@ -297,7 +306,7 @@ describe("legacy keys", () => {
 });
 
 describe("api keys", () => {
-  test("anyone manages their own keys, others need apiKeys.manage", async () => {
+  test("members manage their own keys, others need apiKeys.manage", async () => {
     const own = await createApiKey(member, "member-own");
     const ownerKey = await createApiKey(owner, "owner-own");
     const listed = (await body<ApiKeyView[]>(await call("/v1/api-keys", { cookie: member.cookie }))).data;

@@ -250,16 +250,24 @@ test("no secret, token or code reaches a log, a record, an error or the database
   await http("POST", "/v1/protection/recover", { json: { code: mark("wrong recovery code") } });
   const renewed = await http<{ recoveryCodes: string[] }>("POST", "/v1/protection/recovery-codes", { token });
   for (const [index, code] of renewed.data.recoveryCodes.entries()) keep(`renewed code ${index}`, code);
+  const freshUnlock = async () => {
+    rewrite((db) => db.run("UPDATE user_protection SET totp_last_step = 0"));
+    const code = codeNow(secret);
+    codes.set("fresh code", code);
+    const proof = await http<ProtectionTokenView>("POST", "/v1/protection/unlock", { json: { method: "totp", code } });
+    return keep(`fresh unlock ${sentinels.size}`, proof.data.token);
+  };
+  const enrollment = await freshUnlock();
   const device = newDevice();
   const challenge = await http<ProtectionChallengeView>("POST", "/v1/protection/challenges", {
     json: { action: "enroll" },
-    token,
+    token: enrollment,
   });
   const proof = signChallenge(device, challenge.data);
   keep("device signature", proof.signature);
   const enrolled = await http("POST", "/v1/protection/devices", {
     json: { ...proof, name: "Mac", platform: "macos", publicKey: device.publicKey },
-    token,
+    token: enrollment,
   });
   expect(enrolled.status).toBe(201);
 
@@ -273,9 +281,11 @@ test("no secret, token or code reaches a log, a record, an error or the database
     apiKeyIds: [key.id],
     fields: [{ name: "password", value: mark("field value") }],
   });
-  const shown = await http<{ value: string }>("POST", `${path}/reveal`, { json: {}, token });
+  const shown = await http<{ value: string }>("POST", `${path}/reveal`, { json: {}, token: await freshUnlock() });
   expect(shown.data.value).toBe(sentinels.get("updated value") ?? "");
-  expect((await http("POST", `/v1/secrets/${login.data.id}/reveal`, { json: {}, token })).status).toBe(200);
+  expect(
+    (await http("POST", `/v1/secrets/${login.data.id}/reveal`, { json: {}, token: await freshUnlock() })).status,
+  ).toBe(200);
 
   const agent = await connectAgent(key.key);
   expect(await agent.run(`return await runelay.read_secret({ name: "single" });`)).toContain(shown.data.value);
@@ -351,12 +361,12 @@ test("no secret, token or code reaches a log, a record, an error or the database
         row?.id ?? "",
       );
     });
-    expect((await http("POST", `${path}/reveal`, { json: {}, token })).status).toBe(500);
+    expect((await http("POST", `${path}/reveal`, { json: {}, token: await freshUnlock() })).status).toBe(500);
     errorBodies.push(await agent.run(`return await runelay.read_secret({ name: "single" });`));
   }
   rewrite((db) => db.query("UPDATE user_secrets SET sealed = 'gone' WHERE name = 'single'").run());
 
-  child.kill("SIGUSR2");
+  process.kill(child.pid, "SIGUSR2");
   await until(() => telemetry.length > 0);
   await agent.client.close();
 

@@ -1,6 +1,8 @@
 export const apiKeysMessages = {
   title: "Chaves de API",
   description: "Cada agente entra no runelay com a própria chave.",
+  viewer:
+    "Com o cargo Só leitura, você pode usar e revogar suas chaves atuais. Para criar uma chave, peça a um administrador para mudar seu cargo.",
   newKey: "Nova chave",
   empty: "Nenhuma chave ainda. Crie uma para cada agente que vai usar o runelay.",
   unnamed: "Sem nome",

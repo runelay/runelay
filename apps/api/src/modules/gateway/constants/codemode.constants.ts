@@ -30,13 +30,13 @@ export const RUNELAY_METHODS: Record<string, { description: string; signature: s
   },
   write_memory: {
     description:
-      "Create or update a memory; the old content stays as a version. Link others with [[slug]] in body. New items start private to the user, unless they changed that in the panel.",
+      "Create or update a memory; the old content stays as a version. Link others with [[slug]] in body. New items start private to the user, unless they changed that in the panel. Only inside execute_write.",
     signature:
       '(args: { slug: string; body: string; name?: string; description?: string; type?: "user" | "feedback" | "project" | "reference"; visibility?: "shared" | "private"; folder?: string; folderId?: string | null }): Result',
   },
   import_memory: {
     description:
-      "Up to 200 write_memory items at once; unchanged bodies are skipped (change folder or visibility with update_memory), failures do not stop the rest. New items start private to the user, unless they changed that in the panel.",
+      "Up to 200 write_memory items at once; unchanged bodies are skipped (change folder or visibility with update_memory), failures do not stop the rest. New items start private to the user, unless they changed that in the panel. Only inside execute_write.",
     signature:
       '(args: { items: { slug: string; body: string; name?: string; description?: string; type?: string; createdAt?: string; visibility?: "shared" | "private"; folder?: string; folderId?: string | null }[] }): Result<{ created: number; updated: number; skipped: number; failed: number }>',
   },
@@ -83,12 +83,12 @@ export const RUNELAY_METHODS: Record<string, { description: string; signature: s
   },
   write_skill: {
     description:
-      "Create or update a skill; body is the full SKILL.md. New items start private to the user, unless they changed that in the panel.",
+      "Create or update a skill; body is the full SKILL.md. New items start private to the user, unless they changed that in the panel. Only inside execute_write.",
     signature:
       '(args: { slug: string; body: string; name?: string; description?: string; visibility?: "shared" | "private" }): Result',
   },
   write_skill_file: {
-    description: "Create or replace one extra file of an existing skill.",
+    description: "Create or replace one extra file of an existing skill. Only inside execute_write.",
     signature: "(args: { slug: string; path: string; content: string }): Result",
   },
   delete_skill: {
@@ -244,4 +244,4 @@ export const CODEMODE_MESSAGES = {
 };
 
 export const EXECUTE_WRITE_INTRO =
-  "Same as execute, but connector methods that send, create, change or delete data are allowed, and so are runelay.read_secret, create_secret, update_memory, delete_memory, delete_skill, create_folder, create_policy, update_policy and delete_policy. It is also how you add connections for the user: runelay.detect_auth, install_catalog, add_connection and remove_connection. Use it only for the step that changes something or needs a secret, after the user asked for it, so the client can ask for approval.";
+  "Same as execute, but connector methods that send, create, change or delete data are allowed, and so are runelay.read_secret, create_secret, write_memory, import_memory, write_skill, write_skill_file, update_memory, delete_memory, delete_skill, create_folder, create_policy, update_policy and delete_policy. It is also how you add connections for the user: runelay.detect_auth, install_catalog, add_connection and remove_connection. Use it only for the step that changes something or needs a secret, after the user asked for it, so the client can ask for approval.";

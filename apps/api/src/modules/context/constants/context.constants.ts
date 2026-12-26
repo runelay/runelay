@@ -35,7 +35,7 @@ export const PINNED_TRUNCATED = "- ... more rules: run runelay.search_context or
 
 export const BRIEF_FOOTER = [
   "## Como usar",
-  "- Tudo passa pela tool `execute` do MCP runelay: escreva JS que chama `runelay.*`, `codemode.*` e as contas conectadas (`gmail.*`, `github.*`...) e devolva só o resultado.",
+  "- Use `execute` para leituras e `execute_write` para gravar memórias, skills ou alterar contas conectadas no MCP runelay. Escreva JS que chama `runelay.*`, `codemode.*` e as contas conectadas (`gmail.*`, `github.*`...) e devolva só o resultado.",
   "- Antes de agir num assunto, rode `runelay.search_context` e abra o que importa com `runelay.read_memory` ou `runelay.read_skill` no mesmo `execute`.",
   "- Siga a habilidade inteira (`runelay.read_skill` e `runelay.read_skill_file`) quando a tarefa bater com uma delas.",
   "- Fato, decisão ou regra nova vira memória com `runelay.write_memory`, nunca em arquivo local: o runelay é a fonte da verdade e todos os agentes leem dele.",
