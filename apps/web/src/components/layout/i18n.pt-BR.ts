@@ -3,6 +3,7 @@ export const layoutMessages = {
     home: "Início",
     overview: "Visão geral",
     activity: "Atividade",
+    usage: "Uso",
     connections: "Conexões",
     connectors: "Conectores",
     catalog: "Catálogo",

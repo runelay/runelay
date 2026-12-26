@@ -466,3 +466,25 @@ describe("reaching admin without being one", () => {
     expect((await changeRole(admin, await memberIdOf(owner, target), "admin")).status).toBe(200);
   });
 });
+
+describe("role name in the organizations of a person", () => {
+  test("a custom role comes with its name, follows a rename and stays in its organization", async () => {
+    const { role, account } = await withRole("Logística", ["memories.write"]);
+    const before = await me(account);
+    expect(before.organization).toMatchObject({ id: owner.organizationId, role: role.id, roleName: "Logística" });
+    expect(before.organizations.map(({ roleName }) => roleName).sort()).toEqual(["Dono", "Logística"]);
+
+    await patchRole(owner, role.id, { name: "Expedição" });
+    expect((await me(account)).organization.roleName).toBe("Expedição");
+
+    const switched = await call("/v1/organizations/active", {
+      method: "POST",
+      cookie: account.cookie,
+      json: { organizationId: owner.organizationId },
+    });
+    expect((await body<MeView>(switched)).data.organization.roleName).toBe("Expedição");
+
+    await deleteRole(owner, role.id);
+    expect((await me(account)).organization).toMatchObject({ role: "member", roleName: "Membro" });
+  });
+});

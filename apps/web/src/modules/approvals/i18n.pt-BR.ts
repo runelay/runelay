@@ -23,8 +23,25 @@ export const approvalsMessages = {
   viaNamedKey: "pela chave {key}",
   noKey: "sem chave",
   requestedAgo: "{person} · {age}",
+  shortcuts: "Ir para outros pedidos",
+  previousDenial: "Já recusado em {date}",
+  decision: {
+    label: "Decisão",
+    approve: "Aprovar",
+    deny: "Recusar",
+    done: { approve: "Pedido aprovado.", deny: "Pedido recusado." },
+    hint: {
+      pending:
+        "Se você aprovar, o agente precisa repetir esta chamada com os mesmos argumentos. A aprovação vale uma vez.",
+      waiting: "Quem decide é o dono, um admin ou alguém com a permissão {permission}. Esta tela se atualiza sozinha.",
+      approved: "Aprovado. O agente precisa repetir a mesma chamada, com os mesmos argumentos, até {date}.",
+      used: "O agente já usou esta aprovação. Outra chamada igual precisa de um novo pedido.",
+      denied: "O agente não pode fazer esta chamada. Se ele tentar de novo, um novo pedido será aberto.",
+      expired: "O prazo deste pedido acabou. Para abrir outro, o agente precisa repetir a chamada.",
+    },
+  },
   detail: {
-    back: "Todos os pedidos",
+    previousDenial: "O mesmo pedido, com os mesmos argumentos, já tinha sido recusado em {date}.",
     address: "Endereço",
     arguments: "Argumentos",
     policy: "Política",

@@ -1,5 +1,6 @@
 import {
   type ActivityCallsInput,
+  type ActivityCallsStatsView,
   type ActivityCallView,
   type ActivitySummaryView,
   attemptSync,
@@ -12,6 +13,7 @@ import {
 import { db } from "@/db/connection";
 import {
   DAY_MS,
+  KEY_NAMES_BACKFILL_SETTING,
   NOBODY,
   PRIVATE_CALL_PREFIXES,
   RANKING_LIMIT,
@@ -19,12 +21,16 @@ import {
 } from "@/modules/activity/constants/activity.constants";
 import type {
   ActivityBucketRow,
+  CallRow,
+  CallsStatsRow,
   OnboardingRow,
   ToolCallRecord,
   TrackedItem,
 } from "@/modules/activity/types/activity.types";
+import { withMember } from "@/modules/activity/utils/member-view";
 import { inHiddenFolder, memoryVisibleTo } from "@/modules/memory-folders/utils/folder-access";
 import { seesSharedItem } from "@/modules/shares/utils/share-access";
+import { findSetting, storeSetting } from "@/modules/system/repositories/settings.repository";
 import { likePattern } from "@/shared/utils/like-pattern";
 
 const TRACKED_ITEM_SQL: Record<string, string> = {
@@ -73,6 +79,7 @@ export const recordToolCall = ({
   itemBefore = null,
   sharedItem,
   ok,
+  errorCode = null,
   cached,
   durationMs,
 }: ToolCallRecord) =>
@@ -81,8 +88,9 @@ export const recordToolCall = ({
     return db
       .query(
         `INSERT INTO tool_calls (organization_id, api_key_id, caller_user_id, source, tool, ok, cached, duration_ms,
-           folder_id, private_owner_id, shared_kind, shared_id)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           folder_id, private_owner_id, shared_kind, shared_id, error_code, api_key_name)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13,
+           (SELECT name FROM apikey WHERE id = ?2 AND referenceId = ?1))`,
       )
       .run(
         organizationId,
@@ -99,8 +107,29 @@ export const recordToolCall = ({
           (isPrivateCall(source, tool) ? (callerUserId ?? NOBODY) : null),
         sharedItem?.kind ?? null,
         sharedItem?.id ?? null,
+        ok ? null : errorCode,
       );
   }, "STORAGE_FAILED");
+
+export const backfillApiKeyNames = (): Result<number> => {
+  const done = findSetting(KEY_NAMES_BACKFILL_SETTING);
+  if (done.error) return done;
+  if (done.data) return ok(0);
+  const filled = attemptSync(
+    () =>
+      db
+        .query(
+          `UPDATE tool_calls SET api_key_name = k.name FROM apikey k
+           WHERE k.id = tool_calls.api_key_id AND k.referenceId = tool_calls.organization_id
+             AND tool_calls.api_key_name IS NULL AND k.name IS NOT NULL`,
+        )
+        .run().changes,
+    "STORAGE_FAILED",
+  );
+  if (filled.error) return filled;
+  const stored = storeSetting(KEY_NAMES_BACKFILL_SETTING, new Date().toISOString());
+  return stored.error ? stored : filled;
+};
 
 const RESERVED_SQL = Object.values(RESERVED_SOURCES)
   .map((source) => `'${source}'`)
@@ -227,63 +256,117 @@ export const summarizeActivity = (
     };
   }, "STORAGE_FAILED");
 
-export const findOnboardingProgress = (organizationId: string): Result<OnboardingRow | null> =>
+export const findOnboardingProgress = (
+  organizationId: string,
+  viewerId: string | null = null,
+): Result<OnboardingRow | null> =>
   attemptSync(
     () =>
       db
-        .query<OnboardingRow, [string]>(
+        .query<OnboardingRow, [string, string | null]>(
           `SELECT source, api_key, agent, source + api_key + agent AS completed FROM (SELECT
-             EXISTS (SELECT 1 FROM sources WHERE organization_id = ?1) AS source,
-             EXISTS (SELECT 1 FROM apikey WHERE referenceId = ?1) AS api_key,
-             EXISTS (SELECT 1 FROM tool_calls WHERE organization_id = ?1
+             EXISTS (SELECT 1 FROM sources s WHERE s.organization_id = ?1 AND s.enabled = 1 AND s.status = 'ok'
+               AND s.tool_count > 0 AND (s.owner_user_id IS NULL OR s.owner_user_id = ?2)) AS source,
+             EXISTS (SELECT 1 FROM apikey k JOIN api_key_owners o ON o.key_id = k.id AND o.organization_id = k.referenceId
+               WHERE k.referenceId = ?1 AND o.user_id = ?2) AS api_key,
+             EXISTS (SELECT 1 FROM tool_calls WHERE organization_id = ?1 AND caller_user_id = ?2 AND ok = 1
                AND NOT (source = '${RESERVED_SOURCES.runelay}' AND (tool LIKE 'reveal\\_secret:%' ESCAPE '\\' OR shared_kind IS NOT NULL))) AS agent)`,
         )
-        .get(organizationId),
+        .get(organizationId, viewerId),
     "STORAGE_FAILED",
   );
 
-const CALLS_FILTER = `FROM tool_calls t LEFT JOIN apikey k ON k.id = t.api_key_id
-  WHERE t.organization_id = $organizationId
+const CALLS_SOURCE = `FROM tool_calls t
+  LEFT JOIN apikey k ON k.id = t.api_key_id AND k.referenceId = t.organization_id`;
+
+const CALLS_AUTHOR = `LEFT JOIN member m ON m.userId = t.caller_user_id AND m.organizationId = t.organization_id
+  LEFT JOIN "user" u ON u.id = m.userId`;
+
+const CALLS_FILTER = `WHERE t.organization_id = $organizationId
     AND ($keyId IS NULL OR t.api_key_id = $keyId)
+    AND ($memberId IS NULL OR t.caller_user_id = $memberId)
     AND ($source IS NULL OR t.source = $source)
     AND ($status IS NULL OR t.ok = $status)
     AND ($query IS NULL OR t.tool LIKE $query ESCAPE '\\' OR t.source LIKE $query ESCAPE '\\')
     AND NOT ${hiddenCall("t", "$viewerId")}`;
 
+const callsParams = (
+  organizationId: string,
+  { keyId, memberId, source, status, query }: Omit<ActivityCallsInput, "cursor" | "limit">,
+  viewerId: string | null,
+) => ({
+  organizationId,
+  viewerId,
+  keyId: keyId ?? null,
+  memberId: memberId ?? null,
+  source: source ?? null,
+  status: status === undefined ? null : status === "ok" ? 1 : 0,
+  query: query ? likePattern(query) : null,
+});
+
+export const summarizeCalls = (
+  organizationId: string,
+  filter: Omit<ActivityCallsInput, "cursor" | "limit">,
+  viewerId: string | null = null,
+): Result<ActivityCallsStatsView> => {
+  const params = callsParams(organizationId, filter, viewerId);
+  const row = attemptSync(
+    () =>
+      db
+        .query<CallsStatsRow, typeof params>(
+          `SELECT COUNT(*) AS calls, COALESCE(SUM(t.ok = 0), 0) AS errors, AVG(t.duration_ms) AS averageMs,
+             COUNT(DISTINCT t.api_key_id) AS agents, MAX(t.created_at) AS lastCallAt
+           FROM tool_calls t ${CALLS_FILTER}`,
+        )
+        .get(params),
+    "STORAGE_FAILED",
+  );
+  if (row.error) return row;
+  const { calls = 0, errors = 0, averageMs = null, agents = 0, lastCallAt = null } = row.data ?? {};
+  return ok({
+    calls,
+    errors,
+    errorRate: calls ? round(errors / calls, 4) : 0,
+    averageMs: averageMs === null ? null : round(averageMs),
+    agents,
+    lastCallAt,
+  });
+};
+
 export const listActivityCalls = (
   organizationId: string,
-  { cursor, limit, keyId, source, status, query }: ActivityCallsInput,
+  { cursor, limit, ...filter }: ActivityCallsInput,
   viewerId: string | null = null,
+  seesEveryone = false,
 ): Result<Page<ActivityCallView>> => {
   const result = attemptSync(() => {
-    const params = {
-      organizationId,
-      viewerId,
-      keyId: keyId ?? null,
-      source: source ?? null,
-      status: status === undefined ? null : status === "ok" ? 1 : 0,
-      query: query ? likePattern(query) : null,
-    };
+    const params = callsParams(organizationId, filter, viewerId);
     const rows = db
-      .query<
-        Omit<ActivityCallView, "ok" | "cached"> & { ok: 0 | 1; cached: 1 | null },
-        typeof params & { limit: number; cursor: number }
-      >(
+      .query<CallRow, typeof params & { limit: number; cursor: number }>(
         `SELECT t.id, t.source, t.tool, t.ok, t.cached, t.duration_ms AS durationMs, t.created_at AS createdAt,
-           t.api_key_id AS keyId, k.name AS keyName
-         ${CALLS_FILTER} ORDER BY t.created_at DESC, t.id DESC LIMIT $limit OFFSET $cursor`,
+           t.api_key_id AS keyId, CASE WHEN k.id IS NULL THEN t.api_key_name ELSE k.name END AS keyName,
+           (t.api_key_id IS NOT NULL AND k.id IS NULL) AS keyRevoked, t.error_code AS errorCode,
+           t.caller_user_id IS NOT NULL AS authors, 0 AS unattributed,
+           t.caller_user_id AS authorId, u.name AS authorName, u.email AS authorEmail, u.image AS authorImage
+         ${CALLS_SOURCE} ${CALLS_AUTHOR} ${CALLS_FILTER} ORDER BY t.created_at DESC, t.id DESC LIMIT $limit OFFSET $cursor`,
       )
       .all({ ...params, limit, cursor });
     if (rows.length < limit && (cursor === 0 || rows.length > 0)) return { total: cursor + rows.length, rows };
     const total =
-      db.query<{ total: number }, typeof params>(`SELECT COUNT(*) AS total ${CALLS_FILTER}`).get(params)?.total ?? 0;
+      db.query<{ total: number }, typeof params>(`SELECT COUNT(*) AS total ${CALLS_SOURCE} ${CALLS_FILTER}`).get(params)
+        ?.total ?? 0;
     return { total, rows };
   }, "STORAGE_FAILED");
   if (result.error) return result;
   const { total, rows } = result.data;
   const next = cursor + rows.length;
   return ok({
-    items: rows.map((row) => ({ ...row, ok: row.ok === 1, cached: row.cached === 1 })),
+    items: rows.map((row) => ({
+      ...withMember(row, { viewerId, seesEveryone }),
+      ok: row.ok === 1,
+      cached: row.cached === 1,
+      keyRevoked: row.keyRevoked === 1,
+    })),
     total,
     nextCursor: next < total ? next : null,
   });

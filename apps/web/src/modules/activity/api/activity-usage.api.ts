@@ -8,13 +8,21 @@ export interface ActivityUsageFilter {
   days: (typeof USAGE_RANGES)[number];
   groupBy: ActivityUsageGroup;
   sort: ActivityUsageSort;
+  memberId?: string;
   query?: string;
 }
 
-export const usageFilterOf = ({ days, groupBy, sort, query }: Partial<ActivityUsageFilter>): ActivityUsageFilter => ({
+export const usageFilterOf = ({
+  days,
+  groupBy,
+  sort,
+  memberId,
+  query,
+}: Partial<ActivityUsageFilter>): ActivityUsageFilter => ({
   days: days ?? 30,
   groupBy: groupBy ?? "agent",
   sort: sort ?? "calls",
+  memberId,
   query,
 });
 

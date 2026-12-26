@@ -3,7 +3,12 @@ import type { Context } from "hono";
 import { createMiddleware } from "hono/factory";
 import { env } from "@/config/env";
 import { consumeRateLimit } from "@/modules/auth/services/rate-limit.service";
-import { AUTH_PATH_PREFIX, CREDENTIAL_PATH, PUBLIC_PATH_PREFIXES } from "@/shared/constants/edge.constants";
+import {
+  AUTH_PATH_PREFIX,
+  CREDENTIAL_PATH,
+  PUBLIC_PATH_PREFIXES,
+  SIGN_UP_PATH,
+} from "@/shared/constants/edge.constants";
 import { respondError } from "@/shared/http";
 import { clientIp, rateLimitIp } from "@/shared/utils/client-ip";
 
@@ -37,7 +42,8 @@ export const publicRateLimit = createMiddleware(async (c, next) => {
   const limits: [string, number][] = [];
   if (isPublicPath(c.req.path)) limits.push([`ip:${ip}`, env.RUNELAY_IP_RATE_LIMIT_PER_MINUTE]);
   if (c.req.method === "POST" && CREDENTIAL_PATH.test(c.req.path)) {
-    limits.push([`auth-ip:${ip}`, env.RUNELAY_AUTH_RATE_LIMIT_PER_MINUTE]);
+    const bucket = c.req.path === SIGN_UP_PATH ? "sign-up-ip" : "auth-ip";
+    limits.push([`${bucket}:${ip}`, env.RUNELAY_AUTH_RATE_LIMIT_PER_MINUTE]);
   }
   return limitKeys(c, limits) ?? next();
 });

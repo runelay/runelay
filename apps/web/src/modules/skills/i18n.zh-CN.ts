@@ -35,12 +35,24 @@ export const skillsMessages: MessagesShape<typeof ptBR> = {
     skipped: { one: "{count} 个已存在。", other: "{count} 个已存在。" },
     installing: "正在添加",
     installed: "已添加 {name}。",
+    reach: {
+      shared: "整个团队都能看到，团队的智能体会加载这个技能。",
+      sharedLocked:
+        "整个团队都能看到，团队的智能体会加载这个技能。你的角色之后无法将其设为私有：想先试用，请选择“仅自己”。",
+      private: "只有你能看到，只有你的智能体会加载这个技能。",
+    },
+  },
+  share: {
+    title: "与团队共享 {name}？",
+    description: "团队将可以查看并使用这个技能，而你的角色无法再将其设为私有。",
+    confirm: "共享",
   },
   list: {
     emptyQueryTitle: "没有与“{query}”匹配的技能",
     emptyTitle: "还没有技能",
     emptyQueryDescription: "换个关键词试试。搜索范围包括名称、描述和内容。",
-    emptyDescription: "从 GitHub 添加技能，或使用 runelay migrate 导入你的技能。",
+    emptyDescription:
+      "通过链接（GitHub、skills.sh 或 runelay）添加，或上传 Markdown 或 TXT 文件。电脑上的技能可用 runelay migrate 导入。",
   },
   detail: {
     back: "技能",

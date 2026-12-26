@@ -77,7 +77,7 @@ function SecretsPage() {
   const select = (id?: string) => navigate({ search: (prev) => ({ ...prev, item: id }), replace: true });
 
   const showCreated = ({ id, vaultId }: SecretView) =>
-    navigate({ search: { vault: filter.vault && vaultParam(vaultId), item: id }, replace: true });
+    navigate({ search: { vault: filter.vault && vaultParam(vaultId), item: id }, replace: true, ignoreBlocker: true });
 
   const emptyCopy = () => {
     if (personal)

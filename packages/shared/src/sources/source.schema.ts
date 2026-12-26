@@ -54,6 +54,8 @@ export const sourceNameSchema = z
   .min(1)
   .transform((name) =>
     name
+      .normalize("NFD")
+      .replace(/\p{M}/gu, "")
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, "_")
       .replace(/^_|_$/g, ""),

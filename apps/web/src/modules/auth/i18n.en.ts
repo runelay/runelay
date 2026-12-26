@@ -24,6 +24,12 @@ export const authMessages: MessagesShape<typeof ptBR> = {
     switch: "",
   },
   fallbackError: "The server didn't respond. Try again in a moment.",
+  wait: {
+    network: "Too many attempts from this network. Try again in {time}.",
+    networkShort: "Too many attempts from this network. Wait before trying again.",
+    account: "Too many attempts on this account. Try again in {time}.",
+    accountShort: "Too many attempts on this account. Wait before trying again.",
+  },
   fields: {
     name: "Name",
     email: "Email",
@@ -33,6 +39,10 @@ export const authMessages: MessagesShape<typeof ptBR> = {
     passwordHint: "At least 8 characters.",
   },
   serverErrors: {
+    wrongCredentials: "Wrong email or password.",
+    emailTaken: "An account with this email already exists. Sign in with it or use another email.",
+    invalidEmail: "Check the email you typed.",
+    passwordTooLong: "This password is too long.",
     signupClosed: "Sign-ups are closed. Ask whoever runs this runelay for access.",
     setupTokenRequired: "To create the first account, paste the server access code shown at the end of the install.",
   },

@@ -21,7 +21,6 @@ interface MemoryDetailProps {
 
 export function MemoryDetail({ memory }: MemoryDetailProps) {
   const t = useT();
-  const [revision, setRevision] = useState(0);
   const [showingVersions, setShowingVersions] = useState(false);
   const [sharing, setSharing] = useState(false);
   const canWrite = useCan("memories.write");
@@ -57,7 +56,7 @@ export function MemoryDetail({ memory }: MemoryDetailProps) {
       </header>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_260px] lg:items-start">
-        <MemoryEditor key={`${memory.slug}:${revision}`} memory={memory} />
+        <MemoryEditor key={memory.slug} memory={memory} />
         <MemoryLinks memory={memory} />
       </div>
 
@@ -72,12 +71,7 @@ export function MemoryDetail({ memory }: MemoryDetailProps) {
           onOpenChange={setSharing}
         />
       )}
-      <MemoryVersionsDialog
-        slug={memory.slug}
-        open={showingVersions}
-        onOpenChange={setShowingVersions}
-        onRestored={() => setRevision(revision + 1)}
-      />
+      <MemoryVersionsDialog slug={memory.slug} open={showingVersions} onOpenChange={setShowingVersions} />
     </div>
   );
 }

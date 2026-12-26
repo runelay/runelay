@@ -11,7 +11,7 @@ export const RESULT_TYPE = [
   'type MemoryType = "user" | "feedback" | "project" | "reference";',
   'type PolicyCondition = { path: string; op: "eq" | "neq" | "gt" | "gte" | "lt" | "lte" | "contains" | "exists"; value?: string | number | boolean | null };',
   'type PolicyView = { id: string; name: string; source: string; tool: string; action: "allow" | "deny" | "approve"; conditions: PolicyCondition[]; position: number; enabled: boolean; createdBy: string | null; createdAt: string; updatedAt: string };',
-  'type ApprovalView = { id: string; policyId: string; policyName: string | null; source: string; sourceOrigin?: string; tool: string; args: unknown; argsHash: string; requestedBy: string | null; requesterName: string | null; requesterEmail: string | null; apiKeyId: string | null; apiKeyName: string | null; status: "pending" | "approved" | "denied" | "used" | "expired"; decidedBy: string | null; deciderName: string | null; deciderApiKeyId: string | null; deciderApiKeyName: string | null; decidedAt: string | null; reason: string | null; expiresAt: string; createdAt: string };',
+  'type ApprovalView = { id: string; policyId: string; policyName: string | null; source: string; sourceOrigin?: string; tool: string; args: unknown; argsHash: string; requestedBy: string | null; requesterName: string | null; requesterEmail: string | null; apiKeyId: string | null; apiKeyName: string | null; status: "pending" | "approved" | "denied" | "used" | "expired"; decidedBy: string | null; deciderName: string | null; deciderApiKeyId: string | null; deciderApiKeyName: string | null; decidedAt: string | null; reason: string | null; expiresAt: string; createdAt: string; previousDeniedAt?: string | null };',
   'type AgentConnectionView = { status: "connected"; name: string; tools: string[] } | { status: "needs_auth"; name: string; authorizeUrl: string } | { status: "error"; name: string; error: string | null };',
   'type MemoryView = { slug: string; name: string; description: string; type: MemoryType; body: string; pinned: boolean; visibility: "shared" | "private"; folderId: string | null; links: string[]; backlinks: string[]; brokenLinks: string[]; linkCount: number; backlinkCount: number; receivedFrom: string | null; createdAt: string; updatedAt: string };',
 ].join("\n");
@@ -202,6 +202,15 @@ export const CODEMODE_TRACKED_TOOLS = { search: "codemode.search", describe: "co
 export const EXECUTE_INTRO = [
   "Run JavaScript inside runelay: the body of an async function. `return` the value you want back; only it and console.log lines reach you, so filter inside.",
   "Every method resolves to { data, error } and never throws. Chain and parallelize calls (Promise.all) in one execute.",
+  "When a connected account refuses a call (permission, policy or pending approval), the response also carries toolOutcome { succeeded, errors }, even if the code ignored that error; failOnToolError: true reports every failed account call that way.",
+].join(" ");
+
+export const FAIL_ON_TOOL_ERROR_DESCRIPTION = [
+  "Optional, default false. It covers only the calls this run makes to connected accounts; runelay.* and codemode.* are never counted.",
+  "A call the code started without awaiting is still counted: the response waits for it, and one still open at the time limit counts as TOOL_FAILED.",
+  "true: when any of those calls returns an error, even one the code caught or ignored, the response is marked isError and carries toolOutcome { succeeded, errors }, where succeeded counts the calls that worked and errors counts the failed ones by error code.",
+  "result and logs still come back, so a partial success keeps what worked: the calls counted in succeeded already ran, so do not repeat them when you retry.",
+  "false or absent: only a failure of the code itself is an error, and toolOutcome appears only when a call was refused by permission, policy or pending approval, listing just those refusals.",
 ].join(" ");
 
 export const EXECUTE_EXAMPLE = [

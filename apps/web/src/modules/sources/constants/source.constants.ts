@@ -55,3 +55,8 @@ export const GOOGLE_SERVICE_LABEL: Record<GoogleService, MessageKey> = {
 };
 
 export const OAUTH_CALLBACK_PATH = "/v1/oauth/callback";
+
+export const NO_TOOLS_COPY: Record<"spec" | "server", { title: MessageKey; description: MessageKey }> = {
+  spec: { title: "sources.toolList.noOperationsTitle", description: "sources.toolList.noOperationsDescription" },
+  server: { title: "sources.toolList.noToolsTitle", description: "sources.toolList.noToolsDescription" },
+};

@@ -1,7 +1,7 @@
 import type { ApprovalView } from "@runelay/shared";
 import { Link } from "@tanstack/react-router";
 import { VisibleText } from "@/components/ui/display/visible-text";
-import { formatRelative } from "@/lib/format";
+import { formatDateTime, formatRelative } from "@/lib/format";
 import { useT } from "@/lib/i18n";
 import { revealHidden } from "@/lib/visible-text";
 import { argsPreview, personLabel } from "./approval-person";
@@ -36,6 +36,11 @@ export function ApprovalRow({ approval }: { approval: ApprovalView }) {
           })}
           {approval.apiKeyId && ` · ${keyLabel}`}
         </span>
+        {approval.status === "pending" && approval.previousDeniedAt && (
+          <span className="text-xs text-pretty text-warning">
+            {t("approvals.previousDenial", { date: formatDateTime(approval.previousDeniedAt) })}
+          </span>
+        )}
       </div>
       <ApprovalStatusBadge status={approval.status} />
     </Link>

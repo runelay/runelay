@@ -17,9 +17,10 @@ export const activityRoutes = new Hono<AppEnv>()
   .get("/summary", validate("query", activityRangeSchema), (c) =>
     respond(c, summarizeActivity(c.var.organizationId, c.req.valid("query").days, c.var.viewerId)),
   )
-  .get("/calls", validate("query", activityCallsSchema), (c) =>
-    respond(c, listActivityCalls(c.var.organizationId, c.req.valid("query"), c.var.viewerId)),
-  )
+  .get("/calls", validate("query", activityCallsSchema), (c) => {
+    const { organizationId, viewerId, apiKeyId } = c.var;
+    return respond(c, listActivityCalls({ organizationId, viewerId, apiKeyId }, c.req.valid("query")));
+  })
   .get("/usage", validate("query", activityUsageSchema), (c) => {
     const { organizationId, viewerId, apiKeyId } = c.var;
     return respond(c, listActivityUsage({ organizationId, viewerId, apiKeyId }, c.req.valid("query")));
@@ -27,7 +28,7 @@ export const activityRoutes = new Hono<AppEnv>()
 
 export const onboardingRoutes = new Hono<AppEnv>()
   .use(requireOrganization)
-  .get("/", (c) => respond(c, describeOnboarding(c.var.organizationId)));
+  .get("/", (c) => respond(c, describeOnboarding(c.var.organizationId, c.var.viewerId)));
 
 export const toolsRoutes = new Hono<AppEnv>()
   .use(requireOrganization)

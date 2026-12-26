@@ -18,11 +18,16 @@ export function UsageHeader({ groupBy, sort, onSort }: UsageHeaderProps) {
   const hint = t("activity.usage.tokensHint");
 
   return (
-    <thead className="hidden sm:block">
-      <tr className={cn(USAGE_GRID, "min-h-8 px-4 text-[12px] text-muted-foreground")}>
+    <thead className="hidden @2xl:block">
+      <tr className={cn(USAGE_GRID[groupBy], "min-h-8 px-4 text-[12px] text-muted-foreground")}>
         <th scope="col" className="text-left font-medium">
           {t(`activity.usage.columns.${groupBy}`)}
         </th>
+        {groupBy === "agent" && (
+          <th scope="col" className="text-left font-medium">
+            {t("activity.usage.columns.member")}
+          </th>
+        )}
         <UsageSortHead column="calls" sort={sort} onSort={onSort} />
         <UsageSortHead column="errors" sort={sort} onSort={onSort} />
         <UsageSortHead

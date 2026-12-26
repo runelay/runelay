@@ -1,5 +1,4 @@
 import {
-  DEFAULT_SECRET_APPROVAL,
   isMultiFieldSecretType,
   SECRET_VALUE_MAX,
   type SecretApproval,
@@ -11,13 +10,8 @@ import { useQuery } from "@tanstack/react-query";
 import { type FormEvent, useId, useState } from "react";
 import { useT } from "@/lib/i18n";
 import { ownApiKeysQuery } from "@/modules/api-keys/api/api-keys.api";
-import {
-  type FieldDraft,
-  fieldIssue,
-  fieldPayload,
-  initialFields,
-  issueField,
-} from "@/modules/secrets/utils/secret-fields";
+import type { SecretDraft } from "@/modules/secrets/utils/secret-draft";
+import { type FieldDraft, fieldIssue, fieldPayload, issueField } from "@/modules/secrets/utils/secret-fields";
 import { finalSecretName, typedSecretName } from "@/modules/secrets/utils/secret-name";
 import type { PickedApiKey } from "./api-key-picker";
 import { CardCells } from "./card-cells";
@@ -43,10 +37,11 @@ interface SecretFormProps {
   id: string;
   type: SecretType;
   secret?: SecretView;
-  fields?: FieldDraft[];
-  vaultId?: string | null;
+  draft: SecretDraft;
   vaults: SecretVaultView[];
   takenName?: string;
+  pending: boolean;
+  onDraftChange: (change: (draft: SecretDraft) => SecretDraft) => void;
   onSubmit: (values: SecretFormValues) => void;
 }
 
@@ -62,23 +57,17 @@ export function SecretForm({
   id,
   type,
   secret,
-  fields: pasted,
-  vaultId = null,
+  draft,
   vaults,
   takenName,
+  pending,
+  onDraftChange,
   onSubmit,
 }: SecretFormProps) {
   const t = useT();
   const nameId = useId();
   const { data: ownKeys } = useQuery(ownApiKeysQuery());
-  const [name, setName] = useState(secret?.name ?? "");
-  const [value, setValue] = useState("");
-  const [fields, setFields] = useState(() => pasted ?? initialFields(type, secret));
-  const [vault, setVault] = useState(secret ? secret.vaultId : vaultId);
-  const [approval, setApproval] = useState<SecretApproval>(secret?.approval ?? DEFAULT_SECRET_APPROVAL);
-  const [pickedKeys, setPickedKeys] = useState<PickedApiKey[]>(
-    () => secret?.apiKeyIds.map((keyId) => ({ id: keyId, name: null })) ?? [],
-  );
+  const { name, value, fields, vaultId, approval, apiKeys } = draft;
   const [submitted, setSubmitted] = useState(false);
   const multiple = isMultiFieldSecretType(type);
   const card = type === "card";
@@ -100,95 +89,110 @@ export function SecretForm({
   const valueError = submitted || value.length > SECRET_VALUE_MAX ? valueIssue() : undefined;
   const errorFor = (key: string) => (submitted && issueText && issueKey === key ? issueText : undefined);
 
+  const edit = (change: (current: SecretDraft) => SecretDraft) => {
+    if (!pending) onDraftChange(change);
+  };
+  const patch = (change: Partial<SecretDraft>) => edit((current) => ({ ...current, ...change }));
+  const changeFields = (change: (current: FieldDraft[]) => FieldDraft[]) =>
+    edit((current) => ({ ...current, fields: change(current.fields) }));
+
   const toggleKey = (apiKey: PickedApiKey, checked: boolean) =>
-    setPickedKeys((current) => [...current.filter((item) => item.id !== apiKey.id), ...(checked ? [apiKey] : [])]);
+    edit((current) => ({
+      ...current,
+      apiKeys: [...current.apiKeys.filter((item) => item.id !== apiKey.id), ...(checked ? [apiKey] : [])],
+    }));
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (pending) return;
     setSubmitted(true);
     if (!finalName || issue || valueIssue()) return focusFirstError(event.currentTarget);
     onSubmit({
       name: finalName,
       ...(multiple ? { fields: fieldPayload(fields, type) } : value && { value }),
-      vaultId: vault,
-      apiKeyIds: pickedKeys.map((apiKey) => apiKey.id),
+      vaultId,
+      apiKeyIds: apiKeys.map((apiKey) => apiKey.id),
       approval,
     });
   };
 
-  const changeName = (next: string) => setName(typedSecretName(next));
+  const changeName = (next: string) => patch({ name: typedSecretName(next) });
   const editField = (key: string, next: string) =>
-    setFields((current) => current.map((field) => (field.key === key ? { ...field, value: next } : field)));
+    changeFields((current) => current.map((field) => (field.key === key ? { ...field, value: next } : field)));
 
   return (
-    <form id={id} onSubmit={submit} noValidate autoComplete="off" className="flex flex-col gap-3">
-      {card ? (
-        <div className="contents">
-          <CardPreview fields={fields} />
-          <div className="rounded-xl bg-foreground/[0.04]">
-            <SecretCell
-              label={t("secrets.form.itemName")}
-              htmlFor={nameId}
-              invalid={Boolean(nameError())}
-              message={<CellMessage text={nameError()} />}
-              className="rounded-xl"
-            >
-              <CellInput
-                id={nameId}
-                value={name}
-                onChange={(event) => changeName(event.target.value)}
-                placeholder={t("secrets.form.cardNamePlaceholder")}
-                aria-invalid={Boolean(nameError()) || undefined}
-                autoCapitalize="none"
-                autoFocus={!secret}
-              />
-            </SecretCell>
+    <form id={id} onSubmit={submit} noValidate autoComplete="off">
+      <fieldset disabled={pending} className="flex min-w-0 flex-col gap-3">
+        {card ? (
+          <div className="contents">
+            <CardPreview fields={fields} />
+            <div className="rounded-xl bg-foreground/[0.04]">
+              <SecretCell
+                label={t("secrets.form.itemName")}
+                htmlFor={nameId}
+                invalid={Boolean(nameError())}
+                message={<CellMessage text={nameError()} />}
+                className="rounded-xl"
+              >
+                <CellInput
+                  id={nameId}
+                  value={name}
+                  onChange={(event) => changeName(event.target.value)}
+                  placeholder={t("secrets.form.cardNamePlaceholder")}
+                  aria-invalid={Boolean(nameError()) || undefined}
+                  autoCapitalize="none"
+                  autoFocus={!secret}
+                />
+              </SecretCell>
+            </div>
           </div>
-        </div>
-      ) : (
-        <SecretNameHero type={type} value={name} error={nameError()} autoFocus={!secret} onChange={changeName} />
-      )}
-      {multiple ? (
-        <SecretFieldsEditor
-          type={type}
-          value={extras}
-          onChange={setFields}
-          errorFor={errorFor}
-          lead={card && <CardCells fields={fields} last={extras.length === 0} errorFor={errorFor} onEdit={editField} />}
-        />
-      ) : (
-        <div className="rounded-xl bg-foreground/[0.04]">
-          <SecretValueCell
-            name={t(type === "ssh" || type === "note" ? VALUE_LABEL[type] : "secrets.form.value")}
-            label={t(type === "ssh" || type === "note" ? VALUE_LABEL[type] : "secrets.form.value")}
-            value={value}
-            stored={Boolean(secret)}
-            multiline={type !== "key"}
-            mono={type === "ssh"}
-            placeholder={type === "ssh" ? "-----BEGIN OPENSSH PRIVATE KEY-----" : undefined}
-            error={valueError}
-            className="rounded-xl"
-            onChange={setValue}
+        ) : (
+          <SecretNameHero type={type} value={name} error={nameError()} autoFocus={!secret} onChange={changeName} />
+        )}
+        {multiple ? (
+          <SecretFieldsEditor
+            type={type}
+            value={extras}
+            onChange={changeFields}
+            errorFor={errorFor}
+            lead={
+              card && <CardCells fields={fields} last={extras.length === 0} errorFor={errorFor} onEdit={editField} />
+            }
           />
-        </div>
-      )}
-      {submitted && issueText && !issueKey && (
-        <p role="alert" className="px-3.5 text-xs text-destructive">
-          {issueText}
-        </p>
-      )}
-      <SecretSettings
-        vaults={vaults}
-        vaultId={vault}
-        approval={approval}
-        apiKeys={pickedKeys.map((picked) => ({
-          id: picked.id,
-          name: picked.name ?? ownKeys?.find((item) => item.id === picked.id)?.name ?? null,
-        }))}
-        onVaultChange={setVault}
-        onApprovalChange={setApproval}
-        onApiKeyToggle={toggleKey}
-      />
+        ) : (
+          <div className="rounded-xl bg-foreground/[0.04]">
+            <SecretValueCell
+              name={t(type === "ssh" || type === "note" ? VALUE_LABEL[type] : "secrets.form.value")}
+              label={t(type === "ssh" || type === "note" ? VALUE_LABEL[type] : "secrets.form.value")}
+              value={value}
+              stored={Boolean(secret)}
+              multiline={type !== "key"}
+              mono={type === "ssh"}
+              placeholder={type === "ssh" ? "-----BEGIN OPENSSH PRIVATE KEY-----" : undefined}
+              error={valueError}
+              className="rounded-xl"
+              onChange={(next) => patch({ value: next })}
+            />
+          </div>
+        )}
+        {submitted && issueText && !issueKey && (
+          <p role="alert" className="px-3.5 text-xs text-destructive">
+            {issueText}
+          </p>
+        )}
+        <SecretSettings
+          vaults={vaults}
+          vaultId={vaultId}
+          approval={approval}
+          apiKeys={apiKeys.map((picked) => ({
+            id: picked.id,
+            name: picked.name ?? ownKeys?.find((item) => item.id === picked.id)?.name ?? null,
+          }))}
+          onVaultChange={(next) => patch({ vaultId: next })}
+          onApprovalChange={(next) => patch({ approval: next })}
+          onApiKeyToggle={toggleKey}
+        />
+      </fieldset>
     </form>
   );
 }

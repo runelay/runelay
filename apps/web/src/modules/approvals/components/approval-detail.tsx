@@ -1,14 +1,13 @@
-import { ArrowLeft01Icon } from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
 import type { ApprovalView } from "@runelay/shared";
-import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { HostBlock } from "@/components/ui/display/host-block";
 import { VisibleText } from "@/components/ui/display/visible-text";
 import { formatDateTime } from "@/lib/format";
 import { useT } from "@/lib/i18n";
 import { revealHidden } from "@/lib/visible-text";
+import { ApprovalDecision } from "./approval-decision";
 import { personLabel } from "./approval-person";
+import { ApprovalShortcuts } from "./approval-shortcuts";
 import { ApprovalStatusBadge } from "./approval-status-badge";
 
 function MetaRow({ label, children }: { label: string; children: ReactNode }) {
@@ -26,14 +25,7 @@ export function ApprovalDetail({ approval }: { approval: ApprovalView }) {
 
   return (
     <section className="mx-auto flex w-full max-w-[44rem] flex-col gap-5">
-      <Link
-        to="/settings/policies"
-        search={{ tab: "requests", status: pending ? undefined : "history" }}
-        className="flex w-fit items-center gap-1.5 text-[13px] text-muted-foreground transition-colors duration-200 hover:text-foreground"
-      >
-        <HugeiconsIcon icon={ArrowLeft01Icon} size={14} strokeWidth={1.8} />
-        {t("approvals.detail.back")}
-      </Link>
+      <ApprovalShortcuts />
       <header className="flex items-start gap-3">
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <h1 className="font-mono text-lg font-semibold wrap-anywhere">
@@ -45,6 +37,12 @@ export function ApprovalDetail({ approval }: { approval: ApprovalView }) {
         </div>
         <ApprovalStatusBadge status={approval.status} />
       </header>
+
+      {approval.previousDeniedAt && (
+        <p className="rounded-xl bg-warning/10 px-4 py-3 text-[13px] text-pretty">
+          {t("approvals.detail.previousDenial", { date: formatDateTime(approval.previousDeniedAt) })}
+        </p>
+      )}
 
       {approval.sourceOrigin && <HostBlock label={t("approvals.detail.address")} host={approval.sourceOrigin} />}
 
@@ -97,6 +95,8 @@ export function ApprovalDetail({ approval }: { approval: ApprovalView }) {
           </MetaRow>
         )}
       </dl>
+
+      <ApprovalDecision key={approval.id} approval={approval} />
     </section>
   );
 }

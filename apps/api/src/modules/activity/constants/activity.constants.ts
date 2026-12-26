@@ -17,3 +17,5 @@ export const RESERVED_SOURCES = { skills: "skills", memories: "memories", runela
 export const PRIVATE_CALL_PREFIXES = ["read_secret:", "reveal_secret:", "create_secret:"] as const;
 
 export const NOBODY = "";
+
+export const KEY_NAMES_BACKFILL_SETTING = "activity_key_names_backfilled";

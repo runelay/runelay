@@ -38,15 +38,23 @@ describe("parseEnv", () => {
   });
 
   test("the last duplicate wins and odd names stay out", () => {
-    const { fields, skipped } = parseEnv("A=1\nA=2\n9BAD=x\n__proto__=safe\n");
+    const { fields, malformed } = parseEnv("A=1\nA=2\n9BAD=x\n__proto__=safe\n");
     expect(fields).toEqual([
       { name: "A", value: "2" },
       { name: "__proto__", value: "safe" },
     ]);
-    expect(skipped).toEqual(["9BAD"]);
+    expect(malformed).toEqual([3]);
   });
 
-  test("ignores text without assignments", () => {
-    expect(parseEnv("hello\nworld")).toEqual({ fields: [], skipped: [] });
+  test("points to the lines it could not read by number", () => {
+    expect(parseEnv("hello\nworld")).toEqual({ fields: [], malformed: [1, 2] });
+    expect(parseEnv("\uFEFF# note\r\nA=1\r\n\r\nTOKEN abc\r\n=lost\r\nB=2").malformed).toEqual([4, 5]);
+    expect(parseEnv("postgres://u:p@h/db?a=1").malformed).toEqual([1]);
+  });
+
+  test("counts the lines of a value that spans several of them", () => {
+    const pem = 'PEM="-----BEGIN-----\nabc\n-----END-----" # key';
+    expect(parseEnv(pem).malformed).toEqual([]);
+    expect(parseEnv(`${pem}\nbroken\n9BAD="x\ny"\nC=3`).malformed).toEqual([4, 5]);
   });
 });

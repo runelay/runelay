@@ -22,9 +22,9 @@ const EASE = [0.2, 0, 0, 1] as const;
 
 export function GettingStartedCard({ organizationId, onNavigate }: GettingStartedCardProps) {
   const t = useT();
-  const storageKey = `runelay-onboarding-dismissed:${organizationId}`;
+  const { currentStep, completed, total, finished, loaded, scope } = useSetupProgress(organizationId);
+  const storageKey = `runelay-onboarding-dismissed:${scope}`;
   const [dismissed, setDismissed] = useState(() => readStorage(storageKey) === "true");
-  const { currentStep, completed, total, finished, loaded } = useSetupProgress(organizationId);
   const cloud = useCloudServer();
   const visible = loaded && !dismissed && !finished;
 

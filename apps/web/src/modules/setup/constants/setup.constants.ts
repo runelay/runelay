@@ -30,9 +30,11 @@ export const DESKTOP_VARIANT_STEPS: SetupStepId[] = ["agents", "accounts"];
 
 export const AGENT_POLL_MS = 3000;
 
-export const AGENT_KEY_SEPARATOR = " · ";
+export const KEY_PLACEHOLDER = "YOUR_RUNELAY_KEY";
 
-export const DEFAULT_PROMPT_AGENT = "Cursor";
+export const MANUAL_CLIENT = "manual";
+
+export const CURSOR_KEY_PREFIX = "Cursor";
 
 export const TIMELINE_EASE = [0.22, 1, 0.36, 1] as const;
 

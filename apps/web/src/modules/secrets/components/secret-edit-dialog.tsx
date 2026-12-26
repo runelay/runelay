@@ -1,10 +1,18 @@
 import type { SecretVaultView, SecretView, UpdateSecretInput } from "@runelay/shared";
-import { useId } from "react";
+import { useId, useState } from "react";
 import { Button } from "@/components/ui/action/button";
 import { Dialog } from "@/components/ui/overlay/dialog";
 import { useT } from "@/lib/i18n";
+import { useDraftGuard } from "@/modules/drafts/hooks/use-draft-guard";
 import { isNameTaken, useSecretActions } from "@/modules/secrets/hooks/use-secret-actions";
+import { isDraftChanged, type SecretDraft, storedSecretDraft } from "@/modules/secrets/utils/secret-draft";
+import { SecretDraftDialog } from "./secret-draft-dialog";
 import { SecretForm, type SecretFormValues } from "./secret-form";
+
+interface EditSession {
+  initial: SecretDraft;
+  draft: SecretDraft;
+}
 
 interface SecretEditDialogProps {
   open: boolean;
@@ -17,6 +25,19 @@ export function SecretEditDialog({ open, onOpenChange, secret, vaults }: SecretE
   const t = useT();
   const id = useId();
   const { update } = useSecretActions(secret.id);
+  const [session, setSession] = useState<EditSession | null>(null);
+  const changed = open && session !== null && isDraftChanged(session.draft, session.initial);
+
+  const close = () => {
+    setSession(null);
+    onOpenChange(false);
+  };
+  const guard = useDraftGuard(changed ? session.draft : null, close);
+
+  if (open && !session) {
+    const initial = storedSecretDraft(secret);
+    setSession({ initial, draft: initial });
+  }
 
   const save = ({ name, value, fields, vaultId, approval, apiKeyIds }: SecretFormValues) => {
     const sameFields =
@@ -32,26 +53,39 @@ export function SecretEditDialog({ open, onOpenChange, secret, vaults }: SecretE
       ...(!sameKeys && { apiKeyIds }),
     };
     if (Object.keys(input).length === 0) {
-      onOpenChange(false);
+      close();
       return;
     }
-    update.mutate({ secret, input }, { onSuccess: () => onOpenChange(false) });
+    update.mutate({ secret, input }, { onSuccess: close });
   };
 
   const card = secret.type === "card";
   const takenName = isNameTaken(update.error) ? update.variables?.input.name : undefined;
 
+  const changeOpen = (next: boolean) => {
+    if (next) {
+      onOpenChange(true);
+      return;
+    }
+    if (!update.isPending) guard.ask(changed, close);
+  };
+
   return (
     <Dialog
       open={open}
-      onOpenChange={onOpenChange}
+      onOpenChange={changeOpen}
       title={t(card ? "secrets.form.editCard" : "secrets.form.editTitle")}
       hideHeader={!card}
       contentClassName="gap-3 border-0 p-4 panel-lit sm:max-w-100"
       bodyClassName="-mx-4 px-4"
       footer={
         <div className="flex gap-2">
-          <Button variant="glass" onClick={() => onOpenChange(false)} className="h-11 px-4.5 text-sm sm:h-10">
+          <Button
+            variant="glass"
+            onClick={() => guard.ask(changed, close)}
+            disabled={update.isPending}
+            className="h-11 px-4.5 text-sm sm:h-10"
+          >
             {t("common.actions.cancel")}
           </Button>
           <Button
@@ -65,7 +99,20 @@ export function SecretEditDialog({ open, onOpenChange, secret, vaults }: SecretE
         </div>
       }
     >
-      <SecretForm id={id} type={secret.type} secret={secret} vaults={vaults} takenName={takenName} onSubmit={save} />
+      {session && (
+        <SecretForm
+          id={id}
+          type={secret.type}
+          secret={secret}
+          draft={session.draft}
+          vaults={vaults}
+          takenName={takenName}
+          pending={update.isPending}
+          onDraftChange={(change) => setSession((current) => current && { ...current, draft: change(current.draft) })}
+          onSubmit={save}
+        />
+      )}
+      <SecretDraftDialog guard={guard} />
     </Dialog>
   );
 }

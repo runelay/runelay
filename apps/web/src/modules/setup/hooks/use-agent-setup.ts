@@ -59,7 +59,7 @@ const unwrapSetup = (result: DesktopSetupResult) => {
   return result;
 };
 
-export const useAgentSetup = (bridge: RunelayDesktopBridge, organizationId: string) => {
+export const useAgentSetup = (bridge: RunelayDesktopBridge, scope: string) => {
   const queryClient = useQueryClient();
   const [progress, setProgress] = useState<AgentSetupProgress>(IDLE);
 
@@ -90,7 +90,7 @@ export const useAgentSetup = (bridge: RunelayDesktopBridge, organizationId: stri
         checks: result.checks ?? [],
         result,
       }));
-      for (const id of DESKTOP_AUTO_STEPS) addSetupMark(organizationId, id);
+      for (const id of DESKTOP_AUTO_STEPS) addSetupMark(scope, id);
       queryClient.invalidateQueries({ queryKey: desktopStartupQuery(bridge).queryKey });
     },
     onError: () => setProgress((current) => ({ ...current, step: null, settled: true })),

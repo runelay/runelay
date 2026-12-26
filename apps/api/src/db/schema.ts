@@ -452,4 +452,6 @@ export const MIGRATIONS = [
   "ALTER TABLE memories ADD COLUMN received_from TEXT",
   "ALTER TABLE skills ADD COLUMN received_from TEXT",
   "ALTER TABLE protection_unlocks ADD COLUMN enrollment TEXT CHECK (enrollment IN ('totp-enrollment', 'device-enrollment'))",
+  "ALTER TABLE tool_calls ADD COLUMN api_key_name TEXT",
+  "ALTER TABLE tool_calls ADD COLUMN error_code TEXT",
 ];

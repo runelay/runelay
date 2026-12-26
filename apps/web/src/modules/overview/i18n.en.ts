@@ -87,8 +87,8 @@ export const overviewMessages: MessagesShape<typeof ptBR> = {
     description: "Create an API key and connect your first agent. Calls show up here.",
     action: "Create API key",
     live: {
-      one: "{agents} is already connected. Ask it something and calls will show up here.",
-      other: "{agents} are already connected. Ask them something and calls will show up here.",
+      one: "Your key {keys} has already been used. Ask the agent something and calls will show up here.",
+      other: "Your keys {keys} have already been used. Ask the agent something and calls will show up here.",
     },
   },
 };

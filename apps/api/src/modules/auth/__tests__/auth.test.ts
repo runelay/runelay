@@ -4,6 +4,7 @@ import { env } from "@/config/env";
 import { db } from "@/db/connection";
 import {
   PROFILE_INVALID_MESSAGE,
+  SETUP_TOKEN_REQUIRED_CODE,
   SETUP_TOKEN_REQUIRED_MESSAGE,
   SIGNUP_CLOSED_MESSAGE,
 } from "@/modules/auth/constants/auth.constants";
@@ -47,7 +48,10 @@ describe("first access", () => {
   test("first sign up without the setup token is forbidden", async () => {
     const response = await signUpRequest(uniqueEmail("first"));
     expect(response.status).toBe(403);
-    expect(await response.text()).toContain(SETUP_TOKEN_REQUIRED_MESSAGE);
+    expect(await response.json()).toMatchObject({
+      code: SETUP_TOKEN_REQUIRED_CODE,
+      message: SETUP_TOKEN_REQUIRED_MESSAGE,
+    });
   });
 
   test("first sign up with a wrong setup token is forbidden", async () => {

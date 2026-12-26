@@ -24,6 +24,7 @@ import {
   MEMORY_FILTER_TITLE,
   MEMORY_FILTER_VALUES,
   MEMORY_GRAPH_FRAME,
+  MEMORY_VIEW_SWITCH,
   MEMORY_VIEWS,
 } from "@/modules/memory/constants/memory.constants";
 import { ImportLinkButton } from "@/modules/shares/components/import-link-button";
@@ -86,6 +87,7 @@ function MemoryPage() {
       <HideNamesToggle />
       <SegmentedControl
         label={t("memory.view.label")}
+        className={MEMORY_VIEW_SWITCH}
         value={view}
         onChange={(next) =>
           navigate({ search: (prev) => ({ ...prev, view: next === "list" ? undefined : next }), replace: true })
@@ -109,7 +111,7 @@ function MemoryPage() {
     return (
       <section data-full-bleed className={MEMORY_GRAPH_FRAME}>
         <Suspense fallback={<MemoryGraphSkeleton title={title} />}>
-          <MemoryGraph title={title} query={query} onQueryChange={search} actions={actions} />
+          <MemoryGraph title={title} filter={listFilter} onQueryChange={search} actions={actions} />
         </Suspense>
         <CreateMemoryDialog open={creating} onOpenChange={setCreating} folders={folders} />
       </section>
@@ -118,7 +120,11 @@ function MemoryPage() {
 
   return (
     <section className="flex flex-col gap-5">
-      <PageHeader title={title} description={<MemoryTotal filter={listFilter} />} actions={actions} />
+      <PageHeader
+        title={title}
+        description={<MemoryTotal filter={listFilter} />}
+        actions={<div className="flex min-w-0 flex-wrap items-center gap-2">{actions}</div>}
+      />
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_280px] lg:items-start">
         <div className="order-2 flex min-w-0 flex-col gap-4 lg:order-1">
           <div className="flex items-center gap-2">

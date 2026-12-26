@@ -66,21 +66,15 @@ test("installs a catalog item and marks it installed", async () => {
   expect(items(listed.data)[0]).toMatchObject({ installed: true, sourceName: "linear", status: "error" });
 });
 
-test("Conty is the featured OAuth connector and the only featured item", async () => {
+test("no connector is featured in the list that ships with the version", async () => {
   const { data } = await body<CatalogView>(await call("/v1/catalog?limit=100", { cookie: account.cookie }));
-  const featured = items(data).filter((item) => item.featured);
-  expect(featured.map((item) => item.id)).toEqual(["conty"]);
-  expect(featured[0]).toMatchObject({
+  expect(items(data).some((item) => item.featured)).toBe(false);
+  expect(items(data).find((item) => item.id === "conty")).toMatchObject({
     url: "https://mcp.appconty.com/mcp",
     icon: "/logos/conty.png",
     auth: "oauth",
     tokenUrl: null,
   });
-  expect(
-    items(data)
-      .filter((item) => item.id !== "conty")
-      .every((item) => item.featured === false),
-  ).toBe(true);
   expect(catalogMeta(hashUrl("https://mcp.appconty.com/mcp"))).toMatchObject({
     icon: "/logos/conty.png",
     auth: "oauth",

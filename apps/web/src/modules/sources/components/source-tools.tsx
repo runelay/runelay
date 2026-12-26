@@ -1,4 +1,4 @@
-import { Login03Icon, PauseIcon, Wrench01Icon } from "@hugeicons/core-free-icons";
+import { Alert02Icon, Login03Icon, PauseIcon, Wrench01Icon } from "@hugeicons/core-free-icons";
 import type { SourceView, ToolAccess } from "@runelay/shared";
 import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
 import { LoadMoreSentinel } from "@/components/ui/data/load-more-sentinel";
@@ -8,6 +8,8 @@ import { SearchField } from "@/components/ui/form/search-field";
 import { translateError, useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { type SourceToolsFilter, sourceToolsQuery } from "@/modules/sources/api/sources.api";
+import { NO_TOOLS_COPY } from "@/modules/sources/constants/source.constants";
+import { toolListState } from "@/modules/sources/utils/tool-list-state";
 import { SourceToolRow } from "./source-tool-row";
 import { SourceToolRowsSkeleton } from "./source-tool-rows-skeleton";
 
@@ -41,11 +43,16 @@ export function SourceTools({ source, filter, onFilterChange }: SourceToolsProps
 
   const tools = data?.pages.flatMap((page) => page.items) ?? [];
   const counts = data?.pages[0]?.counts;
+  const state = toolListState({ failed: Boolean(error) && !data, count: tools.length, filter });
+  const noTools = NO_TOOLS_COPY[source.config.kind === "openapi" ? "spec" : "server"];
+  const filterable = isPending || state === "listed" || state === "filtered";
 
   return (
     <section className="flex flex-col gap-3">
       <h2 className="text-sm font-semibold">{t("sources.toolList.title")}</h2>
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+      <div
+        className={cn("flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between", !filterable && "hidden")}
+      >
         <SegmentedControl
           label={t("sources.toolList.title")}
           value={filter.access ?? "all"}
@@ -70,11 +77,15 @@ export function SourceTools({ source, filter, onFilterChange }: SourceToolsProps
 
       {isPending ? (
         <SourceToolRowsSkeleton />
-      ) : error && !data ? (
-        <p className="rounded-lg bg-destructive/10 px-3 py-2 text-[13px] break-words text-destructive">
-          {translateError(error)}
-        </p>
-      ) : tools.length === 0 ? (
+      ) : state === "failed" ? (
+        <EmptyState
+          icon={Alert02Icon}
+          title={t("sources.toolList.failedTitle")}
+          description={source.status === "error" ? t("sources.toolList.failedDescription") : translateError(error)}
+        />
+      ) : state === "none" ? (
+        <EmptyState icon={Wrench01Icon} title={t(noTools.title)} description={t(noTools.description)} />
+      ) : state === "filtered" ? (
         <EmptyState
           icon={Wrench01Icon}
           title={t("sources.toolList.emptyTitle")}

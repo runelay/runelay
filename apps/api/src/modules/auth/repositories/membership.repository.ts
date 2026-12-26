@@ -10,17 +10,18 @@ import { db } from "@/db/connection";
 import { ORGANIZATION_DATA_TABLES, PERSONAL_ORGANIZATION_NAME } from "@/modules/auth/constants/auth.constants";
 import { findInstanceAdminId } from "@/modules/auth/repositories/user.repository";
 import { slugify } from "@/modules/auth/utils/slugify";
+import { roleNameColumn } from "@/modules/organizations/repositories/role.repository";
 import { SQL_NOW } from "@/shared/constants/sql.constants";
+
+const MEMBERSHIP_SELECT = `SELECT o.id, o.name, o.slug, o.logo, m.role, ${roleNameColumn("m.role", "r.name")}
+  FROM member m JOIN organization o ON o.id = m.organizationId
+  LEFT JOIN organization_roles r ON r.organization_id = m.organizationId AND r.id = m.role`;
 
 export const listMemberships = (userId: string): Result<OrganizationView[]> =>
   attemptSync(
     () =>
       db
-        .query<OrganizationView, [string]>(
-          `SELECT o.id, o.name, o.slug, o.logo, m.role
-           FROM member m JOIN organization o ON o.id = m.organizationId
-           WHERE m.userId = ? ORDER BY m.createdAt, o.name`,
-        )
+        .query<OrganizationView, [string]>(`${MEMBERSHIP_SELECT} WHERE m.userId = ? ORDER BY m.createdAt, o.name`)
         .all(userId),
     "STORAGE_FAILED",
   );
@@ -99,11 +100,7 @@ export const findMembership = (userId: string, organizationId: string): Result<O
   const row = attemptSync(
     () =>
       db
-        .query<OrganizationView, [string, string]>(
-          `SELECT o.id, o.name, o.slug, o.logo, m.role
-           FROM member m JOIN organization o ON o.id = m.organizationId
-           WHERE m.userId = ? AND m.organizationId = ?`,
-        )
+        .query<OrganizationView, [string, string]>(`${MEMBERSHIP_SELECT} WHERE m.userId = ? AND m.organizationId = ?`)
         .get(userId, organizationId),
     "STORAGE_FAILED",
   );

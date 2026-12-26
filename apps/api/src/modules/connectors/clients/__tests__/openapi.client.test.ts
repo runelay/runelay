@@ -3,6 +3,7 @@ import { env } from "@/config/env";
 import { connectOpenApi, findSpecBaseUrl } from "@/modules/connectors/clients/openapi.client";
 import { OPERATION_ORIGIN_MESSAGE } from "@/modules/connectors/constants/connector.constants";
 import type { Connection } from "@/modules/connectors/types/connector.types";
+import { OPENAPI_MESSAGES } from "@/modules/sources/constants/openapi.constants";
 import { OPENAPI_BULK_COUNT, openApiSpec, startOpenApiUpstream } from "../../../../../test/gateway-helpers";
 
 const upstream = startOpenApiUpstream();
@@ -146,8 +147,79 @@ describe("connectOpenApi", () => {
     expect(requested).toEqual(["https://api.example.test/ping"]);
     const bare = await connect({ spec: "paths:\n  /x:\n    get: {}\n", baseUrl: null });
     expect(bare.tools.map((tool) => tool.name)).toEqual(["get__x"]);
-    const empty = await connect({ spec: "{}", baseUrl: null });
+    const empty = await connect({
+      spec: JSON.stringify({ openapi: "3.1.0", info: { title: "Empty" } }),
+      baseUrl: null,
+    });
     expect(empty.tools).toEqual([]);
+  });
+
+  test("a spec address that answers with an error status fails instead of connecting without tools", async () => {
+    const missing = await connectOpenApi(key, config({ spec: upstream.url("/fail-text"), baseUrl: null }));
+    expect(missing.error).toMatchObject({ code: "CONNECTION_FAILED", message: OPENAPI_MESSAGES.status(404) });
+    const broken = await connectOpenApi(key, config({ spec: upstream.url("/fail-json"), baseUrl: null }));
+    expect(broken.error).toMatchObject({ code: "CONNECTION_FAILED", message: OPENAPI_MESSAGES.status(500) });
+    expect((await findSpecBaseUrl(upstream.url("/fail-text"))).error?.message).toBe(OPENAPI_MESSAGES.status(404));
+  });
+
+  test("a document that is not an OpenAPI spec fails, also when the address answers 200", async () => {
+    const strangers = [
+      upstream.url("/items/1"),
+      upstream.url("/text"),
+      "{}",
+      "[]",
+      '"text"',
+      '{ "paths": [] }',
+      '{ "openapi": "banana" }',
+      '{ "swagger": true, "info": { "title": "Banana" } }',
+      "openapi: banana\n",
+    ];
+    for (const spec of strangers) {
+      const result = await connectOpenApi(key, config({ spec, baseUrl: null }));
+      expect(result.error).toMatchObject({ code: "CONNECTION_FAILED", message: OPENAPI_MESSAGES.notSpec });
+    }
+    const unreadable = await connectOpenApi(key, config({ spec: "{ not json" }));
+    expect(unreadable.error?.message).toBe(OPENAPI_MESSAGES.unreadable);
+  });
+
+  test("a valid spec keeps only the operations that are objects and may end with none", async () => {
+    const paths = {
+      "/broken": null,
+      "/text": "not an item",
+      "/mixed": { get: { operationId: "kept" }, post: "nope", put: null, parameters: [] },
+    };
+    const mixed = await connect({ spec: JSON.stringify({ swagger: "2.0", paths }), baseUrl: null });
+    expect(mixed.tools.map((tool) => tool.name)).toEqual(["kept"]);
+    const reduced = await connect({
+      spec: JSON.stringify({ openapi: "banana", paths: { "/x": { get: {} }, "/broken": 7 } }),
+      baseUrl: null,
+    });
+    expect(reduced.tools.map((tool) => tool.name)).toEqual(["get__x"]);
+    const empties = [
+      { openapi: "3.0.0", paths: {} },
+      { paths: {} },
+      { openapi: 3.1, paths: { "/empty": {}, "/shared": { parameters: [] } } },
+      "swagger: 2.0\n",
+    ];
+    for (const spec of empties) {
+      const text = typeof spec === "string" ? spec : JSON.stringify(spec);
+      expect((await connect({ spec: text, baseUrl: null })).tools).toEqual([]);
+    }
+  });
+
+  test("a spec whose paths hold only malformed items fails instead of connecting without tools", async () => {
+    const broken = [
+      { openapi: "3.0.0", paths: { "/broken": null, "/text": "not an item" } },
+      { swagger: "2.0", paths: { "/mixed": { get: "nope", post: null }, "/empty": {} } },
+      { openapi: "3.1.0", paths: { "/list": [] } },
+      { paths: { "/broken": null, "/empty": {} } },
+      "openapi: banana\npaths:\n  /x: nope\n",
+    ];
+    for (const spec of broken) {
+      const text = typeof spec === "string" ? spec : JSON.stringify(spec);
+      const result = await connectOpenApi(key, config({ spec: text, baseUrl: null }));
+      expect(result.error).toMatchObject({ code: "CONNECTION_FAILED", message: OPENAPI_MESSAGES.malformed });
+    }
   });
 
   test("fails with CONNECTION_FAILED when the spec cannot be parsed", async () => {

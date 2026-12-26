@@ -1,4 +1,4 @@
-import { ok, type Result } from "@runelay/shared";
+import { type Failure, ok, type Result } from "@runelay/shared";
 import { recordToolCall } from "@/modules/activity/repositories/activity.repository";
 import type { Tool, ToolArgs } from "@/modules/connectors/types/connector.types";
 import type { GatewayCaller } from "@/modules/gateway/types/gateway.types";
@@ -22,19 +22,33 @@ const authorizeCall = (caller: GatewayCaller, tool: Tool, args: ToolArgs) => {
   return checkToolPolicy(caller, tool.source, tool.name, args);
 };
 
+const recordCall = (
+  { organizationId, apiKeyId, viewerId }: GatewayCaller,
+  { source, name }: Tool,
+  result: Result<unknown>,
+  { cached, startedAt }: { cached: boolean; startedAt: number },
+) =>
+  recordToolCall({
+    organizationId,
+    apiKeyId,
+    callerUserId: viewerId,
+    source,
+    tool: name,
+    ok: !result.error,
+    errorCode: result.error?.code ?? null,
+    cached,
+    durationMs: performance.now() - startedAt,
+  });
+
 export const callTrackedTool = async (caller: GatewayCaller, tool: Tool, args: ToolArgs): Promise<Result<unknown>> => {
   const startedAt = performance.now();
   const gate = authorizeCall(caller, tool, args);
   const { result, cached } = gate.error ? { result: gate, cached: false } : await runTool(caller, tool, args);
-  recordToolCall({
-    organizationId: caller.organizationId,
-    apiKeyId: caller.apiKeyId,
-    callerUserId: caller.viewerId,
-    source: tool.source,
-    tool: tool.name,
-    ok: !result.error,
-    cached,
-    durationMs: performance.now() - startedAt,
-  });
+  recordCall(caller, tool, result, { cached, startedAt });
   return result;
+};
+
+export const refuseTrackedTool = (caller: GatewayCaller, tool: Tool, refusal: Failure): Failure => {
+  recordCall(caller, tool, refusal, { cached: false, startedAt: performance.now() });
+  return refusal;
 };

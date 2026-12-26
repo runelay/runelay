@@ -1,5 +1,5 @@
-import { Delete02Icon, HashtagIcon } from "@hugeicons/core-free-icons";
-import { updateOrganizationSchema } from "@runelay/shared";
+import { Delete02Icon, HashtagIcon, IdentityCardIcon, UserShield01Icon } from "@hugeicons/core-free-icons";
+import { organizationCode, updateOrganizationSchema } from "@runelay/shared";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { PanelOrganizationIcon } from "@/components/layout/panel-icons";
@@ -7,6 +7,7 @@ import { translate, useT } from "@/lib/i18n";
 import { toast } from "@/lib/toast";
 import { meQuery } from "@/modules/auth/api/session.api";
 import { useUpdateOrganization } from "@/modules/organizations/hooks/use-update-organization";
+import { organizationRoleLabel } from "@/modules/organizations/utils/organization-reference";
 import { SettingsAction } from "@/modules/settings/components/settings-action";
 import { SettingsGroup } from "@/modules/settings/components/settings-group";
 import { SettingsImageRow } from "@/modules/settings/components/settings-image-row";
@@ -26,6 +27,8 @@ export function OrganizationSettingsSection() {
   const update = useUpdateOrganization(organization.id);
   const [deleting, setDeleting] = useState(false);
   const editable = useCan("organization.settings");
+  const code = organizationCode(organization.id);
+  const roleName = organizationRoleLabel(organization, t);
   const onlyOne = organizations.length < 2;
 
   return (
@@ -35,7 +38,7 @@ export function OrganizationSettingsSection() {
           leading={
             <OrganizationTile
               name={organization.name}
-              seed={organization.id}
+              seed={code}
               logo={organization.logo}
               className="size-13 rounded-xl text-lg"
             />
@@ -74,6 +77,20 @@ export function OrganizationSettingsSection() {
           title={t("organizations.settings.slug")}
           detail={organization.slug}
         />
+        <SettingsRow
+          icon={IdentityCardIcon}
+          color="purple"
+          title={t("organizations.settings.code")}
+          detail={t("organizations.settings.codeDetail", { code })}
+        />
+        {roleName && (
+          <SettingsRow
+            icon={UserShield01Icon}
+            color="green"
+            title={t("organizations.settings.role")}
+            detail={roleName}
+          />
+        )}
       </SettingsGroup>
       {organization.role === "owner" && (
         <SettingsGroup title={t("organizations.settings.dangerTitle")}>

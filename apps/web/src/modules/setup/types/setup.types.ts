@@ -16,7 +16,13 @@ export interface SetupStepState extends SetupStepDefinition {
   reachable: boolean;
 }
 
-export interface AgentPresence {
+export interface KeyUsage {
+  id: string;
   name: string;
-  used: boolean;
+  lastRequest: string | null;
+}
+
+export interface ManualKeyRequest {
+  client: string;
+  name: string;
 }

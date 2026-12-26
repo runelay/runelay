@@ -55,8 +55,9 @@ export function DesktopSetup({ bridge }: DesktopSetupProps) {
   const t = useT();
   const { data: me } = useSuspenseQuery(meQuery);
   const organizationId = me.organization.id;
-  const { isDone, markDone, completed, total, finished, reloginCount, agentNames } = useSetupProgress(organizationId);
-  const { progress, running, error, run, recheck, openPaths } = useAgentSetup(bridge, organizationId);
+  const { isDone, markDone, completed, total, finished, reloginCount, usedKeys, scope } =
+    useSetupProgress(organizationId);
+  const { progress, running, error, run, recheck, openPaths } = useAgentSetup(bridge, scope);
   const agentsDone = isDone("agents");
   const accountsDone = isDone("accounts");
   const migratedSources = progress.result?.imported?.sources ?? 0;
@@ -84,7 +85,7 @@ export function DesktopSetup({ bridge }: DesktopSetupProps) {
   return (
     <div className="flex flex-col gap-6">
       <SetupProgress completed={completed} total={total} />
-      {finished && <SetupDone agents={agentNames} />}
+      {finished && <SetupDone keys={usedKeys} />}
       <ol className="flex flex-col gap-3">
         <DesktopSetupCard
           index={1}

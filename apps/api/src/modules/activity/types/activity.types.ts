@@ -1,4 +1,4 @@
-import type { ShareKind } from "@runelay/shared";
+import type { ActivityCallsStatsView, ActivityCallView, ErrorCode, ShareKind } from "@runelay/shared";
 
 export interface TrackedItem {
   folderId: string | null;
@@ -14,6 +14,7 @@ export interface ToolCallRecord {
   itemBefore?: TrackedItem | null;
   sharedItem?: { kind: ShareKind; id: string; creatorId: string };
   ok: boolean;
+  errorCode?: ErrorCode | null;
   cached?: boolean;
   durationMs: number;
 }
@@ -25,22 +26,45 @@ export interface AgentOutputRecord {
   chars: number;
 }
 
-export interface UsageScope {
-  organizationId: string;
+export interface AuthorScope {
   viewerId: string | null;
-  apiKeyId: string | null;
   seesEveryone: boolean;
 }
+
+export interface UsageScope extends AuthorScope {
+  organizationId: string;
+  apiKeyId: string | null;
+}
+
+export type ActivityPrincipal = Omit<UsageScope, "seesEveryone">;
+
+export interface AuthorRow {
+  authors: number;
+  unattributed: number;
+  authorId: string | null;
+  authorName: string | null;
+  authorEmail: string | null;
+  authorImage: string | null;
+}
+
+export interface CallRow extends AuthorRow, Omit<ActivityCallView, "ok" | "cached" | "keyRevoked" | "member"> {
+  ok: 0 | 1;
+  cached: 1 | null;
+  keyRevoked: 0 | 1;
+}
+
+export type CallsStatsRow = Omit<ActivityCallsStatsView, "errorRate">;
 
 export interface UsageGroupSql {
   callId: string;
   outputId: string;
   name: string;
   image: string;
+  revoked: string;
   join: string;
 }
 
-export interface UsageRow {
+export interface UsageRow extends AuthorRow {
   id: string;
   name: string | null;
   image: string | null;
@@ -49,6 +73,7 @@ export interface UsageRow {
   previous: number;
   estimatedTokens: number | null;
   lastUsedAt: string | null;
+  revoked: 0 | 1;
   total: number;
 }
 

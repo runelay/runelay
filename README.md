@@ -135,6 +135,17 @@ runelay setup https://your-runelay-server
 
 Update with `npm install -g runelay@latest`.
 
+### Agents in scripts
+
+When an agent runs from a script or a pipeline, an exit code of zero does not mean every tool call worked: Claude Code, Codex and other clients exit with zero even when a call was refused or failed. Check the result of the `execute` or `execute_write` call itself.
+
+- A refusal by permission, by a policy or by a pending approval always shows up in the result as `toolOutcome`, even when the code ignored the error: `{ "result": ..., "logs": [...], "toolOutcome": { "succeeded": 1, "errors": { "FORBIDDEN": 1 } } }`. `succeeded` counts the connector calls that worked and `errors` counts the others by error code. A run without refusals has no `toolOutcome`.
+- Pass `failOnToolError: true` next to `code` to make any failed connector call an MCP error (`isError: true`), with every error code in `toolOutcome`. Without it, only a failure of the code itself is an error.
+- `result` and `logs` come back in both cases. Before repeating a batch that failed in part, read `toolOutcome.succeeded` and the result: the calls that worked already ran and a retry would send them again.
+- A pending approval is `APPROVAL_REQUIRED`. Keep `error.details.approvalId` and the link in `error.message` from the call result, approve it in the panel and run the same call again.
+- Only calls to connected accounts are counted. `runelay.*` and `codemode.*` are not, and a call the code did not await is still waited for and counted.
+- A write tried through `execute` is refused with `FORBIDDEN`, never reaches the connector and is listed in Activity as a failed call of that agent and person. Run it with `execute_write`.
+
 ## 📊 Telemetry
 
 Each self-hosted runelay sends one anonymous ping to `https://runelay.cloud/v1/telemetry/ping` about a minute after it starts and then every 24 hours. The body is exactly:

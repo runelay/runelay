@@ -7,19 +7,20 @@ import { PanelCatalogIcon } from "@/components/layout/panel-icons";
 import { buttonVariants } from "@/components/ui/action/button";
 import { CommandBlock } from "@/components/ui/display/command-block";
 import { useT } from "@/lib/i18n";
-import { apiKeysQuery } from "@/modules/api-keys/api/api-keys.api";
+import { ownApiKeysQuery } from "@/modules/api-keys/api/api-keys.api";
 import { SETUP_COMMAND } from "@/modules/api-keys/constants/client-snippets.constants";
 import { meQuery } from "@/modules/auth/api/session.api";
 import { StartupCard } from "@/modules/settings/components/startup-card";
+import { useManualKeys } from "@/modules/setup/hooks/use-manual-keys";
 import { useSetupProgress } from "@/modules/setup/hooks/use-setup-progress";
 import type { SetupStepId } from "@/modules/setup/types/setup.types";
-import { agentPresence, presenceSummary } from "@/modules/setup/utils/agent-presence";
+import { keyUsage, usageSummary } from "@/modules/setup/utils/key-usage";
 import { sourcesSummaryQuery } from "@/modules/sources/api/sources.api";
 import { useCloudServer } from "@/modules/system/hooks/use-cloud-server";
 import { AdvancedAgentSetup } from "./advanced-agent-setup";
-import { AgentPresenceList } from "./agent-presence-list";
 import { CloudDesktopCard } from "./cloud-desktop-card";
 import { DesktopSetup } from "./desktop-setup";
+import { KeyUsageList } from "./key-usage-list";
 import { SetupDone } from "./setup-done";
 import { SetupProgress } from "./setup-progress";
 import { TimelineStep } from "./timeline-step";
@@ -34,13 +35,25 @@ export function SetupGuide() {
 function BrowserSetupGuide() {
   const t = useT();
   const { data: me } = useSuspenseQuery(meQuery);
-  const { steps, activeId, markDone, toggle, keepOpen, reloginCount, agentNames, completed, total, finished } =
-    useSetupProgress(me.organization.id);
+  const {
+    steps,
+    activeId,
+    markDone,
+    toggle,
+    keepOpen,
+    reloginCount,
+    usedKeys,
+    sourceReady,
+    completed,
+    total,
+    finished,
+  } = useSetupProgress(me.organization.id);
+  const manualKeys = useManualKeys();
   const bridge = window.runelayDesktop;
   const { data: sourcesSummary } = useQuery(sourcesSummaryQuery);
   const connectedSources = sourcesSummary?.total ?? 0;
-  const { data: apiKeys } = useQuery(apiKeysQuery);
-  const agentsSummary = presenceSummary(t, agentPresence(apiKeys));
+  const { data: apiKeys } = useQuery(ownApiKeysQuery());
+  const agentsSummary = usageSummary(t, keyUsage(apiKeys));
   const cloud = useCloudServer() && !bridge;
 
   const content: Record<SetupStepId, { body?: ReactNode; action?: ReactNode }> = {
@@ -58,8 +71,8 @@ function BrowserSetupGuide() {
               <CommandBlock value={SETUP_COMMAND(window.location.origin)} label={t("setup.agents.copyCommand")} />
               <span className="text-xs text-pretty text-muted-foreground">{t("setup.agents.commandCaption")}</span>
             </div>
-            <AgentPresenceList />
-            <AdvancedAgentSetup />
+            <KeyUsageList />
+            <AdvancedAgentSetup manualKeys={manualKeys} />
           </div>
         ),
     },
@@ -73,7 +86,7 @@ function BrowserSetupGuide() {
         ) : (
           connectedSources > 0 && (
             <p className="max-w-prose text-[13px] text-pretty text-muted-foreground">
-              {t.plural("setup.sourcesConnected", connectedSources)}
+              {t(sourceReady ? "setup.sourcesReady" : "setup.sourcesNotReady")}
             </p>
           )
         ),
@@ -101,7 +114,7 @@ function BrowserSetupGuide() {
   return (
     <div className="flex flex-col gap-6">
       <SetupProgress completed={completed} total={total} />
-      {finished && <SetupDone agents={agentNames} />}
+      {finished && <SetupDone keys={usedKeys} />}
       {cloud && <CloudDesktopCard />}
       <ol className="flex flex-col">
         {steps.map((step, index) => (

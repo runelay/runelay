@@ -11,7 +11,9 @@ import { translateError, useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { type TeamFilter, teamQuery } from "@/modules/teams/api/teams.api";
 import { MEMBER_GRID } from "@/modules/teams/constants/teams.constants";
+import { useCan } from "@/modules/teams/hooks/use-can";
 import { teamEntryKey } from "@/modules/teams/hooks/use-invitation-actions";
+import { memberAccess } from "@/modules/teams/utils/member-access";
 import { InviteRow } from "./invite-row";
 import { MemberRow } from "./member-row";
 import { MemberRowsSkeleton } from "./member-rows-skeleton";
@@ -24,6 +26,7 @@ interface MemberTableProps {
 export function MemberTable({ me, filter }: MemberTableProps) {
   const t = useT();
   const still = useReducedMotion();
+  const canManage = useCan("members.manage");
   const {
     data: entries,
     error,
@@ -58,6 +61,12 @@ export function MemberTable({ me, filter }: MemberTableProps) {
       />
     );
 
+  const hasActions = entries.some((entry) => {
+    if (entry.kind === "invite") return true;
+    const { manageable, canLeave } = memberAccess(entry, me, canManage);
+    return manageable || canLeave;
+  });
+
   return (
     <div
       aria-busy={isPlaceholderData || undefined}
@@ -73,7 +82,7 @@ export function MemberTable({ me, filter }: MemberTableProps) {
         <span>{t("teams.members.columns.member")}</span>
         <span>{t("teams.members.columns.role")}</span>
         <span>{t("teams.members.columns.joined")}</span>
-        <span className="text-right">{t("teams.members.columns.actions")}</span>
+        {hasActions && <span className="text-right">{t("teams.members.columns.actions")}</span>}
       </div>
       <StaggerIn gap={0.04}>
         <ul className="flex flex-col gap-1">

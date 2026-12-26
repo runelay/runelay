@@ -27,7 +27,7 @@ export function DeleteMemoryButton({ memory }: DeleteMemoryButtonProps) {
     mutationFn: () => deleteMemory(memory.slug),
     onSuccess: () => {
       setOpen(false);
-      navigate({ to: "/memory" });
+      navigate({ to: "/memory", ignoreBlocker: true });
       queryClient.removeQueries({ queryKey: memoryQuery(memory.slug).queryKey });
       queryClient.invalidateQueries({ queryKey: ["memories"] });
       toast(translate("memory.delete.removed", { name: memory.name }));

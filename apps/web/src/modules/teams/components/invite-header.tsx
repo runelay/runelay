@@ -11,13 +11,13 @@ interface InviteHeaderProps {
 
 export function InviteHeader({ preview, signInHint = false }: InviteHeaderProps) {
   const t = useT();
-  const { organizationName, organizationLogo, email, role, roleName, expiresAt } = preview;
+  const { organizationCode, organizationName, organizationLogo, email, role, roleName, expiresAt } = preview;
 
   return (
     <div className="flex flex-col items-center gap-4 text-center">
       <OrganizationTile
         name={organizationName}
-        seed={organizationName}
+        seed={organizationCode ?? organizationName}
         logo={organizationLogo}
         className="size-14 rounded-xl text-xl shadow-lg"
       />
@@ -25,6 +25,11 @@ export function InviteHeader({ preview, signInHint = false }: InviteHeaderProps)
         <h1 className="text-xl font-semibold tracking-[-0.02em]">
           {t("teams.invite.title", { name: organizationName })}
         </h1>
+        {organizationCode && (
+          <p className="text-[13px] font-medium tabular-nums">
+            {t("teams.invite.organizationCode", { code: organizationCode })}
+          </p>
+        )}
         <p className="text-[13px] text-pretty text-muted-foreground">
           {t("teams.invite.description", {
             role: roleInlineLabel(role, roleName, t),

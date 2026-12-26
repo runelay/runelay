@@ -1,5 +1,59 @@
 # Changelog
 
+## Unreleased
+
+### Activity and usage
+
+- Usage has its own page, right below Activity in the menu. Links to `/activity?tab=usage` still open it with the same filters.
+- Each call in Activity shows who made it, and usage by agent has a Member column. A removed member shows as removed, an agent used by several people shows how many, and a call without an author stays without one: the owner of the API key is never assumed.
+- Whoever manages members can search for a person by name or email and filter Activity and Usage by them. `GET /v1/activity/calls` and `GET /v1/activity/usage` take `memberId`, and the counts, totals and pages follow the filter. Everyone else keeps seeing what they saw before, without other people's names.
+- Tables, search and the Filters menu follow the same layout on both pages, and the filters stay in the address.
+
+### Sign-in and approvals
+
+- Creating an account no longer counts towards the sign-in limit of your address, so one does not lock the other. When the server asks you to wait, the sign-in and sign-up forms show the countdown, keep what you typed and do not resend on their own.
+- An open approval request updates by itself until it is decided or expires, and has shortcuts back to Pending and History.
+- Whoever can decide approvals now approves or denies a request on its own page. The page says that the agent has to run the same call again, and until when. Everyone else sees who decides, and a request that expired or was already decided is read again.
+- Sign-in and sign-up errors, such as a wrong password or an email already in use, follow the language of the panel. The first-account message no longer differs between the server and the panel.
+- An invite made for an email fills it in on sign-up.
+- A request shows when the same call was denied before (`previousDeniedAt`). A denial is never reused: the call asks for a new approval.
+
+### Teams
+
+- Teams with the same name can be told apart. The invite, the menu and Settings show the same team code and color, and the menu also shows your role there, by name even for a custom role. `GET /v1/me` and `GET /v1/organizations` carry `roleName`.
+- A team renamed by someone else shows the new name without a page reload.
+- Switching to another team or creating one asks before discarding a draft. When the team changes in another tab, the panel follows it and drops the draft, so nothing is saved in the wrong team.
+- Roles no longer cover the permission names on narrow windows, and only suggest duplicating a role to who can do it. Members who cannot invite no longer read about invites, and the option to leave the team is always visible on your own row.
+
+### MCP
+
+- `execute` and `execute_write` report connector calls that were refused. When a permission, a policy or a pending approval refuses a call, the response carries `toolOutcome` with `succeeded` and `errors` by error code, even if the code ignored the error. A run without refusals answers exactly as before.
+- Both tools take an optional `failOnToolError`. With `true`, any failed connector call marks the response as an error and lists every error code in `toolOutcome`. `result` and `logs` still come back, so a partial success keeps what worked.
+- The response now waits for connector calls the code started without awaiting, up to the execute time limit, so a late failure is no longer reported as a success. `runelay.*` and `codemode.*` calls are not counted or waited for, and a failure of the code itself is still an error.
+- A write tried through the read-only `execute` is still refused before it reaches the connector, and now shows up in Activity and Usage as a failed call of that agent and person.
+
+### Connections
+
+- An OpenAPI connection no longer shows as connected with 0 tools when the address of the spec is wrong. An address that answers with an HTTP error, or content that is not an OpenAPI document, leaves the connection with an error that says what came back. A document needs a version in `openapi` or `swagger`, or a `paths` object: `openapi: "banana"` alone is refused.
+- A spec whose `paths` hold only malformed items fails with its own message instead of connecting without tools. A spec with at least one valid operation still connects and skips the malformed ones, and a valid spec without operations still connects with none.
+- The tool list tells three cases apart: a connection that failed, a valid spec or server without tools, and a search or filter without matches.
+- A new connection name typed with accents keeps its letters: "Oficina logística" becomes `oficina_logistica`, in the panel, the catalog, the API and for agents. Existing names do not change.
+- The catalog shows every type on one page. Each one has its count, folds, and opens in place with "Show all", and a menu next to the search filters by type. It replaces the category filter, and the pages of a single section. A click on a connector that is not installed opens its description before connecting. Logos keep their brand colors, and no connector is highlighted in the list that ships with the version.
+- `GET /v1/catalog` takes `sectionLimit` (1 to 50) to return the first connectors of each section in one answer.
+
+### Setup guide and quick start
+
+- Choosing a client under "Set it up by hand" no longer creates an API key. The instructions show with a placeholder in place of the key, and a key is created only by the Generate button: one key even on a double click, kept on screen while the guide is open and never stored in the browser. A failure says that no key was created and lets you try again.
+- The guide, the quick start card and the empty overview follow your own keys, not the keys of the whole team. They show each key by its name and when it was last used, and no longer say that an app is using runelay because of the name of a key.
+- The accounts step is done only with a connection that is really available to you: turned on, connected and with tools. A failed connection no longer completes it.
+- Skipped steps and the dismissed quick start card are kept per person in each team, so two people sharing a browser do not skip each other's steps. Steps skipped before this version show again once.
+
+### Skills
+
+- The empty Skills page names the two ways of adding one: a link (GitHub, skills.sh or runelay) or a Markdown or TXT file.
+- Adding a skill says who will see it before you add it. When your role cannot make a team skill private again, the dialog says so and points to "Only me".
+- Sharing a private skill with the team asks for confirmation when your role cannot undo it, as memories already do.
+
 ## v1.4.4
 
 ### Global search

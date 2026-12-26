@@ -18,7 +18,6 @@ export const FALLBACK_CATALOG: FallbackSection[] = [
         url: "https://mcp.appconty.com/mcp",
         icon: "/logos/conty.png",
         auth: "oauth",
-        featured: true,
       },
       {
         id: "linear",

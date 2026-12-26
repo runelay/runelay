@@ -27,6 +27,16 @@ beforeAll(async () => {
 const signIn = (email: string, password: string, headers: Record<string, string> = {}) =>
   call("/v1/auth/sign-in/email", { method: "POST", json: { email, password }, headers });
 
+const postFrom = (ip: string, path: string, json: unknown) =>
+  call(path, { method: "POST", json, headers: { "x-forwarded-for": ip } });
+
+const signUpFrom = (ip: string) =>
+  postFrom(ip, "/v1/auth/sign-up/email", {
+    email: `sign-up-${crypto.randomUUID()}@runelay.test`,
+    password: PASSWORD,
+    name: "Sign up",
+  });
+
 const uniqueIp = () => `172.16.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}`;
 
 const uniqueIpv6Prefix = () => `2001:db8:${Math.floor(Math.random() * 0xffff).toString(16)}:1`;
@@ -185,6 +195,40 @@ describe("rate limits", () => {
     expect(await blocked.json()).toMatchObject({ code: "RATE_LIMITED" });
     const other = await signIn("nobody@runelay.test", "wrong-password", { "x-forwarded-for": uniqueIp() });
     expect(other.status).toBe(401);
+  });
+
+  test("sign-up and sign-in from one address are counted apart, each with the same limit", async () => {
+    env.RUNELAY_AUTH_RATE_LIMIT_PER_MINUTE = 1;
+    const ip = uniqueIp();
+    const credentials = { email: account.email, password: PASSWORD };
+    expect((await signUpFrom(ip)).status).toBe(200);
+    const signUpBlocked = await signUpFrom(ip);
+    expect(signUpBlocked.status).toBe(429);
+    expect(Number(signUpBlocked.headers.get("retry-after"))).toBeGreaterThan(0);
+    expect((await postFrom(ip, "/v1/auth/sign-in/email", credentials)).status).toBe(200);
+    const signInBlocked = await postFrom(ip, "/v1/auth/sign-in/email", credentials);
+    expect(signInBlocked.status).toBe(429);
+    expect(await signInBlocked.json()).toMatchObject({ code: "RATE_LIMITED" });
+    const other = uniqueIp();
+    expect((await postFrom(other, "/v1/auth/sign-in/email", credentials)).status).toBe(200);
+    expect((await postFrom(other, "/v1/auth/sign-in/email", credentials)).status).toBe(429);
+    expect((await signUpFrom(other)).status).toBe(200);
+  });
+
+  test("sign-ups do not take social sign-in down", async () => {
+    env.RUNELAY_AUTH_RATE_LIMIT_PER_MINUTE = 1;
+    const ip = uniqueIp();
+    expect((await signUpFrom(ip)).status).toBe(200);
+    expect((await signUpFrom(ip)).status).toBe(429);
+    const social = await postFrom(ip, "/v1/auth/sign-in/social", { provider: "github" });
+    expect(social.status).toBe(200);
+  });
+
+  test("sign-up and sign-in still share the global limit of the address", async () => {
+    env.RUNELAY_IP_RATE_LIMIT_PER_MINUTE = 1;
+    const ip = uniqueIp();
+    expect((await signUpFrom(ip)).status).toBe(200);
+    expect((await signIn(account.email, PASSWORD, { "x-forwarded-for": ip })).status).toBe(429);
   });
 
   test("ipv6 clients in the same /64 share one bucket", async () => {

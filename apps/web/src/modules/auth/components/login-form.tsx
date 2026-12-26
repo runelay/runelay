@@ -7,25 +7,30 @@ import { Button } from "@/components/ui/action/button";
 import { skeletonOnScreen } from "@/components/ui/display/skeleton-fade";
 import { Field } from "@/components/ui/form/field";
 import { Input } from "@/components/ui/form/input";
-import { authClient } from "@/lib/auth-client";
+import { authClient, retryAfterOf } from "@/lib/auth-client";
 import { useT } from "@/lib/i18n";
 import { queryClient } from "@/lib/query-client";
 import { toast } from "@/lib/toast";
+import { useCountdown } from "@/lib/use-countdown";
 import { meQuery } from "@/modules/auth/api/session.api";
 import { LOGIN_COPY } from "@/modules/auth/constants/login.constants";
+import type { AuthMode, AuthWaits } from "@/modules/auth/types/auth-wait.types";
+import { activeAuthWait, addAuthWait } from "@/modules/auth/utils/auth-waits";
 import { translateAuthError } from "@/modules/auth/utils/translate-auth-error";
 import { onboardingQuery } from "@/modules/onboarding/api/onboarding.api";
+import { AuthWait } from "./auth-wait";
 
 const FIELD_SURFACE =
   "h-11 sm:h-9 bg-card shadow-xs ring-1 ring-border/70 hover:bg-card dark:bg-card dark:hover:bg-card";
 
 interface LoginInvite {
   token: string;
+  email: string | null;
   onAuthenticated: () => Promise<unknown>;
 }
 
 interface LoginFormProps {
-  mode: "signin" | "signup";
+  mode: AuthMode;
   setupToken?: string;
   redirectTo?: string;
   needsSetup?: boolean;
@@ -60,33 +65,50 @@ export function LoginForm({
   const navigate = useNavigate();
   const router = useRouter();
   const [pending, setPending] = useState(false);
+  const [email, setEmail] = useState(invite?.email ?? "");
+  const [waits, setWaits] = useState<AuthWaits>({});
   const variant = needsSetup ? "setup" : requestedMode;
   const mode = needsSetup ? "signup" : requestedMode;
   const copy = LOGIN_COPY[variant];
   const nextMode = mode === "signup" ? "signin" : "signup";
+  const { scope, until } = activeAuthWait(waits, { mode, email });
+  const waiting = useCountdown(until);
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (pending) return;
     const form = new FormData(event.currentTarget);
     const email = String(form.get("email"));
     const password = String(form.get("password"));
     const token = setupToken ?? tokenFromInput(String(form.get("setupToken") ?? ""));
+    setEmail(email);
+    if (activeAuthWait(waits, { mode, email }).until > Date.now()) return;
+    let retryAfter = 0;
+    const onError = ({ response }: { response: Response }) => {
+      retryAfter = retryAfterOf(response);
+    };
     setPending(true);
     const { error } =
       mode === "signup"
         ? await authClient.signUp.email(
             { name: String(form.get("name")), email, password },
             {
+              onError,
               headers: {
                 ...(token ? { [SETUP_TOKEN_HEADER]: token } : {}),
                 ...(invite ? { [INVITE_TOKEN_HEADER]: invite.token } : {}),
               },
             },
           )
-        : await authClient.signIn.email({ email, password });
+        : await authClient.signIn.email({ email, password }, { onError });
     if (error) {
       setPending(false);
-      toast(translateAuthError(error.message), "error");
+      if (retryAfter > 0) {
+        const until = Date.now() + retryAfter * 1_000;
+        setWaits((current) => addAuthWait(current, { mode, email, code: error.code, until }));
+        return;
+      }
+      toast(translateAuthError(error.message, error.code), "error");
       return;
     }
     if (invite) {
@@ -156,7 +178,15 @@ export function LoginForm({
         </AnimatePresence>
         <div className="flex flex-col gap-3">
           <Field label={t("auth.fields.email")}>
-            <Input className={FIELD_SURFACE} name="email" type="email" required autoComplete="email" />
+            <Input
+              className={FIELD_SURFACE}
+              name="email"
+              type="email"
+              required
+              autoComplete="email"
+              defaultValue={invite?.email ?? undefined}
+              onChange={(event) => setEmail(event.target.value)}
+            />
           </Field>
           {needsSetup && !setupToken && (
             <Field label={t("auth.fields.setupToken")} info={t("auth.fields.setupTokenHint")}>
@@ -176,9 +206,12 @@ export function LoginForm({
         </div>
       </div>
 
-      <Button type="submit" size="lg" loading={pending}>
-        {t(copy.submit)}
-      </Button>
+      <div className="flex flex-col">
+        <AuthWait scope={scope} seconds={waiting} />
+        <Button type="submit" size="lg" loading={pending} disabled={waiting > 0}>
+          {t(copy.submit)}
+        </Button>
+      </div>
 
       <p className={needsSetup ? "hidden" : "text-center text-[13px] text-muted-foreground"}>
         {t(copy.switchPrompt)}{" "}

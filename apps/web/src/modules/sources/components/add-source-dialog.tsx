@@ -26,6 +26,7 @@ export function AddSourceDialog({ open, onOpenChange }: AddSourceDialogProps) {
   const [submitted, setSubmitted] = useState(false);
 
   const parsedName = sourceNameSchema.safeParse(name);
+  const suggested = parsedName.success && parsedName.data !== name ? parsedName.data : null;
   const parsedConfig = sourceDraftSchema.safeParse(draft);
 
   const create = useMutation({
@@ -70,7 +71,7 @@ export function AddSourceDialog({ open, onOpenChange }: AddSourceDialogProps) {
       <form onSubmit={submit} className="flex flex-col gap-4">
         <Field
           label={t("sources.add.name")}
-          hint={t("sources.add.nameHint")}
+          hint={suggested ? t("sources.add.namePreview", { name: suggested }) : t("sources.add.nameHint")}
           error={
             submitted && !parsedName.success ? translateMessage(parsedName.error.issues[0]?.message ?? "") : undefined
           }

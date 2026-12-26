@@ -1,4 +1,4 @@
-import type { Result, SourceStatus } from "@runelay/shared";
+import type { ErrorCode, Result, SourceStatus } from "@runelay/shared";
 import type { JsonSchema, Tool, ToolArgs } from "@/modules/connectors/types/connector.types";
 import type { SecretWaitOptions } from "@/modules/secrets/types/secret.types";
 
@@ -27,9 +27,25 @@ export interface ToolSummary {
   context?: SourceContextSummary;
 }
 
+export interface ToolOutcome {
+  succeeded: number;
+  errors: Record<string, number>;
+}
+
+export interface ToolTally {
+  succeeded: number;
+  errors: Map<ErrorCode, number>;
+}
+
+export interface ToolWatch {
+  sources: ReadonlySet<string>;
+  onSettled: (code: ErrorCode | null) => void;
+}
+
 export interface ExecuteOutput {
   result: unknown;
   logs: string[];
+  toolOutcome?: ToolOutcome;
 }
 
 export type ToolFn = (args?: ToolArgs) => Promise<Result<unknown>>;
@@ -55,6 +71,7 @@ export interface GatewayCaller {
 export interface RunCodeOptions {
   allowWrites?: boolean;
   secretWait?: SecretWaitOptions;
+  failOnToolError?: boolean;
 }
 
 export interface ConnectorCatalog {

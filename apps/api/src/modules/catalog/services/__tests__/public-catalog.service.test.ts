@@ -226,6 +226,10 @@ test("pages, searches, filters and counts on the server", async () => {
   const read = [idsOf(first), await ids("cursor=50"), await ids("cursor=100")].flat();
   expect(read).toEqual(entries.map(({ id }) => id));
   expect((await list("cursor=100")).nextCursor).toBeNull();
+  const preview = await list("sectionLimit=6");
+  expect(preview).toMatchObject({ total: 150, nextCursor: null, sections: [{ total: 40 }, { total: 110 }] });
+  expect(idsOf(preview)).toEqual([...entries.slice(0, 6), ...entries.slice(40, 46)].map(({ id }) => id));
+  expect(await list("sectionLimit=6&section=sales")).toMatchObject({ total: 110, sections: [{ id: "sales" }] });
   expect(await list("category=data&limit=10")).toMatchObject({ total: 50, nextCursor: 10 });
   expect(await list("section=dev&category=data")).toMatchObject({ total: 14, sections: [{ id: "dev", total: 14 }] });
   expect(await ids("query=CONEXAO 149")).toEqual(["item_149"]);
@@ -408,10 +412,16 @@ test("refuses the example address of a spec before any key is stored", async () 
     [{}, "https://specs.example.org"],
   ];
   for (const [document, address] of attempts) {
-    spec = document;
+    spec = { paths: {}, ...document };
     const form = await call("/v1/catalog/api", { cookie: account.cookie });
     const attempt = await install({ id: "api", token: "k", address });
-    for (const response of [form, attempt]) expect((await body(response)).error?.code).toBe("CONNECTION_FAILED");
+    for (const response of [form, attempt])
+      expect((await body(response)).error).toMatchObject({
+        code: "CONNECTION_FAILED",
+        message: expect.stringContaining(
+          "servers" in document || "host" in document ? "endereço de exemplo" : "não declara o endereço",
+        ),
+      });
   }
   expect(stored("api")).toBeNull();
 });

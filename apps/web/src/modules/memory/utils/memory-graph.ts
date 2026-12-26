@@ -104,28 +104,6 @@ export const spotlightFolders = ({ folders }: MemoryGraphView, folderId: string 
 
 export const endSlug = (end: GraphLink["source"]) => (typeof end === "object" ? end.slug : String(end));
 
-const matchScore = ({ name, slug }: GraphNode, term: string) => {
-  const label = name.toLowerCase();
-  if (label === term || slug === term) return 3;
-  if (label.startsWith(term) || slug.startsWith(term)) return 2;
-  return label.includes(term) || slug.includes(term) ? 1 : 0;
-};
-
-export const findNode = (nodes: GraphNode[], query: string) => {
-  const term = query.trim().toLowerCase();
-  if (!term) return null;
-  let best: GraphNode | null = null;
-  let bestScore = 0;
-  for (const node of nodes) {
-    const score = matchScore(node, term);
-    if (score > bestScore || (score > 0 && score === bestScore && best && node.degree > best.degree)) {
-      best = node;
-      bestScore = score;
-    }
-  }
-  return best;
-};
-
 const toRgb = (probe: CanvasRenderingContext2D, color: string): Rgb => {
   probe.clearRect(0, 0, 1, 1);
   probe.fillStyle = color;

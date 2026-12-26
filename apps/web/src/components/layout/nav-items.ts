@@ -29,6 +29,8 @@ import {
   PanelSetupSolidIcon,
   PanelSkillsIcon,
   PanelSkillsSolidIcon,
+  PanelUsageIcon,
+  PanelUsageSolidIcon,
 } from "./panel-icons";
 import {
   RailAppsIcon,
@@ -57,7 +59,7 @@ export const HOME_CATEGORY = {
   icon: RailHomeIcon,
   activeIcon: RailHomeSolidIcon,
   link: linkOptions({ to: "/overview" }),
-  paths: ["/overview", "/activity"],
+  paths: ["/overview", "/activity", "/usage"],
   sections: [
     {
       label: "layout.nav.home",
@@ -73,6 +75,12 @@ export const HOME_CATEGORY = {
           icon: PanelActivityIcon,
           activeIcon: PanelActivitySolidIcon,
           link: linkOptions({ to: "/activity" }),
+        },
+        {
+          label: "layout.nav.usage",
+          icon: PanelUsageIcon,
+          activeIcon: PanelUsageSolidIcon,
+          link: linkOptions({ to: "/usage" }),
         },
       ],
     },

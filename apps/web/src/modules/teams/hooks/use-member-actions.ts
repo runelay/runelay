@@ -3,6 +3,7 @@ import { useMutation } from "@tanstack/react-query";
 import { translate, translateError } from "@/lib/i18n";
 import { toast } from "@/lib/toast";
 import { fetchMe } from "@/modules/auth/api/session.api";
+import { ORGANIZATION_MUTATION_KEY } from "@/modules/organizations/constants/organizations.constants";
 import { useResetOrganizationData } from "@/modules/organizations/hooks/use-switch-organization";
 import { removeMember, rolesQuery, updateMemberRole } from "@/modules/teams/api/teams.api";
 import { roleInlineLabel } from "@/modules/teams/utils/role-label";
@@ -48,6 +49,7 @@ export const useMemberActions = (member: MemberView, me: MeView) => {
   });
 
   const leave = useMutation({
+    mutationKey: ORGANIZATION_MUTATION_KEY,
     mutationFn: async () => {
       await removeMember(member.id);
       return fetchMe();

@@ -58,6 +58,7 @@ export interface ApprovalView {
   deciderApiKeyName: string | null;
   decidedAt: string | null;
   reason: string | null;
+  previousDeniedAt?: string | null;
   expiresAt: string;
   createdAt: string;
 }

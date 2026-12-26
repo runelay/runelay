@@ -8,16 +8,15 @@ import { UI_REDUCED_MOTION, UI_SPRING } from "@/components/ui/display/spring";
 import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { AgentChip } from "@/modules/activity/components/agent-chip";
-import { DEFAULT_PROMPT_AGENT } from "@/modules/setup/constants/setup.constants";
 
 interface SetupDoneProps {
-  agents: string[];
+  keys: string[];
   centered?: boolean;
   onNavigate?: () => void;
   children?: ReactNode;
 }
 
-export function SetupDone({ agents, centered = false, onNavigate, children }: SetupDoneProps) {
+export function SetupDone({ keys, centered = false, onNavigate, children }: SetupDoneProps) {
   const t = useT();
   const reduce = useReducedMotion();
 
@@ -30,17 +29,15 @@ export function SetupDone({ agents, centered = false, onNavigate, children }: Se
     >
       <div className={cn("flex flex-col gap-1.5", centered && "items-center")}>
         <h2 className="text-lg font-semibold tracking-[-0.01em]">{t("setup.done.title")}</h2>
-        {agents.length > 0 && (
+        {keys.length > 0 && (
           <div className={cn("flex flex-wrap items-center gap-x-3 gap-y-1", centered && "justify-center")}>
             <span className="text-[13px] text-muted-foreground">{t("setup.done.using")}</span>
-            {agents.map((agent) => (
-              <AgentChip key={agent} name={agent} seed={agent} />
+            {keys.map((name) => (
+              <AgentChip key={name} name={name} seed={name} />
             ))}
           </div>
         )}
-        <p className="text-[13px] text-pretty text-foreground">
-          {t("setup.done.tryIt", { agent: agents[0] ?? DEFAULT_PROMPT_AGENT })}
-        </p>
+        <p className="text-[13px] text-pretty text-foreground">{t("setup.done.tryIt")}</p>
       </div>
       <div className={cn("flex w-full flex-wrap gap-2", centered && "justify-center")}>
         <Link

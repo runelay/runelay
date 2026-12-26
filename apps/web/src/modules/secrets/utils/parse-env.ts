@@ -2,7 +2,7 @@ import { SECRET_FIELD_NAME_PATTERN } from "./secret-fields";
 
 export interface ParsedEnv {
   fields: { name: string; value: string }[];
-  skipped: string[];
+  malformed: number[];
 }
 
 const LINE =
@@ -17,13 +17,22 @@ const plainValue = (value: string) => (value.startsWith("#") ? "" : value.replac
 
 export const parseEnv = (text: string): ParsedEnv => {
   const values = new Map<string, string>();
-  const skipped = new Set<string>();
-  for (const [, name = "", double, single, backtick, plain = ""] of text.replace(/^\uFEFF/, "").matchAll(LINE)) {
-    if (!SECRET_FIELD_NAME_PATTERN.test(name)) {
-      skipped.add(name);
-      continue;
-    }
+  const readLine = (
+    match: string,
+    name: string,
+    double?: string,
+    single?: string,
+    backtick?: string,
+    plain = "",
+  ): string => {
+    const lineBreaks = match.replace(/[^\n]/g, "");
+    if (!SECRET_FIELD_NAME_PATTERN.test(name)) return `?${lineBreaks}`;
     values.set(name, double === undefined ? (single ?? backtick ?? plainValue(plain)) : unescapeValue(double));
-  }
-  return { fields: Array.from(values, ([name, value]) => ({ name, value })), skipped: [...skipped] };
+    return lineBreaks;
+  };
+  const unread = text.replace(/^\uFEFF/, "").replace(LINE, readLine);
+  const malformed = unread
+    .split("\n")
+    .flatMap((line, index) => (line.trim() === "" || line.trim().startsWith("#") ? [] : [index + 1]));
+  return { fields: Array.from(values, ([name, value]) => ({ name, value })), malformed };
 };

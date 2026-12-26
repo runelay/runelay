@@ -59,9 +59,18 @@ const countCategories = (matches: IndexedItem[]) => {
   return [...totals].map(([id, total]) => ({ id, total }));
 };
 
+const firstOfEachSection = (matches: IndexedItem[], size: number) => {
+  const seen = new Map<IndexedItem["section"], number>();
+  return matches.filter(({ section }) => {
+    const count = (seen.get(section) ?? 0) + 1;
+    seen.set(section, count);
+    return count <= size;
+  });
+};
+
 export const listCatalog = (
   organizationId: string,
-  { query, category, section, locale, cursor, limit }: CatalogQueryInput,
+  { query, category, section, locale, cursor, limit, sectionLimit }: CatalogQueryInput,
   viewerId: string | null,
 ): Result<CatalogPageView> => {
   void refreshPublicCatalog();
@@ -72,7 +81,7 @@ export const listCatalog = (
     (indexed) => (!section || indexed.section.id === section) && terms.every((term) => indexed.haystack.includes(term)),
   );
   const matches = category ? found.filter(({ item }) => item.category === category) : found;
-  const page = matches.slice(cursor, cursor + limit);
+  const page = sectionLimit ? firstOfEachSection(matches, sectionLimit) : matches.slice(cursor, cursor + limit);
   const installed = listInstalledByUrlHash(
     organizationId,
     page.map(({ urlHash }) => urlHash),
@@ -92,7 +101,7 @@ export const listCatalog = (
     sections,
     categories: countCategories(found),
     total: matches.length,
-    nextCursor: cursor + limit < matches.length ? cursor + limit : null,
+    nextCursor: !sectionLimit && cursor + limit < matches.length ? cursor + limit : null,
   });
 };
 

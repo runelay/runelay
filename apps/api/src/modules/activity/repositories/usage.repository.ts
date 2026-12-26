@@ -11,7 +11,14 @@ import {
 import { db } from "@/db/connection";
 import { CHARS_PER_TOKEN } from "@/modules/activity/constants/activity.constants";
 import { dayBefore, hiddenCall, round } from "@/modules/activity/repositories/activity.repository";
-import type { AgentOutputRecord, UsageGroupSql, UsageRow, UsageScope } from "@/modules/activity/types/activity.types";
+import type {
+  AgentOutputRecord,
+  AuthorScope,
+  UsageGroupSql,
+  UsageRow,
+  UsageScope,
+} from "@/modules/activity/types/activity.types";
+import { withMember } from "@/modules/activity/utils/member-view";
 import { likePattern } from "@/shared/utils/like-pattern";
 
 export const recordAgentOutput = ({ organizationId, apiKeyId, userId, chars }: AgentOutputRecord) =>
@@ -32,8 +39,9 @@ const GROUPS: Record<ActivityUsageGroup, UsageGroupSql> = {
   agent: {
     callId: "api_key_id",
     outputId: "api_key_id",
-    name: "k.name",
+    name: "CASE WHEN k.id IS NULL THEN v.keyName ELSE k.name END",
     image: "NULL",
+    revoked: "(e.entity <> '' AND k.id IS NULL)",
     join: "LEFT JOIN apikey k ON k.id = e.entity AND k.referenceId = $organizationId",
   },
   member: {
@@ -41,6 +49,7 @@ const GROUPS: Record<ActivityUsageGroup, UsageGroupSql> = {
     outputId: "user_id",
     name: "u.name",
     image: "u.image",
+    revoked: "0",
     join: `LEFT JOIN member m ON m.userId = e.entity AND m.organizationId = $organizationId
       LEFT JOIN "user" u ON u.id = m.userId`,
   },
@@ -60,50 +69,81 @@ const isOwn = (userColumn: string) =>
 const inScope = (userColumn: string) => `($seesEveryone = 1 OR ${isOwn(userColumn)})`;
 
 const usageSql = (groupBy: ActivityUsageGroup) => {
-  const { callId, outputId, name, image, join } = GROUPS[groupBy];
+  const { callId, outputId, name, image, revoked, join } = GROUPS[groupBy];
   return `WITH buckets AS MATERIALIZED (
-      SELECT organization_id, folder_id, private_owner_id, shared_kind, shared_id, source, tool, COALESCE(${callId}, '') AS entity,
+      SELECT organization_id, folder_id, private_owner_id, shared_kind, shared_id, source, tool,
+        COALESCE(${callId}, '') AS entity, COALESCE(caller_user_id, '') AS author,
         SUM(created_at >= $start) AS calls,
         SUM(created_at >= $start AND ok = 0) AS errors,
         SUM(created_at < $start) AS previous,
-        MAX(CASE WHEN created_at >= $start THEN created_at END) AS lastUsedAt
+        MAX(CASE WHEN created_at >= $start THEN created_at END) AS lastUsedAt, MAX(api_key_name) AS keyName
       FROM tool_calls
-      WHERE organization_id = $organizationId AND created_at >= $previousStart AND shared_kind IS NULL AND ${inScope("caller_user_id")}
-      GROUP BY source, tool, entity, folder_id, private_owner_id, shared_kind, shared_id
+      WHERE organization_id = $organizationId AND created_at >= $previousStart AND shared_kind IS NULL
+        AND ${inScope("caller_user_id")} AND ($memberId IS NULL OR caller_user_id = $memberId)
+      GROUP BY source, tool, entity, author, folder_id, private_owner_id, shared_kind, shared_id
+    ),
+    seen AS (
+      SELECT entity, author, calls, errors, previous, lastUsedAt, keyName FROM buckets
+      WHERE NOT ${hiddenCall("buckets", "$viewerId")}
     ),
     visible AS (
       SELECT entity, SUM(calls) AS calls, SUM(errors) AS errors, SUM(previous) AS previous,
-        MAX(lastUsedAt) AS lastUsedAt
-      FROM buckets WHERE NOT ${hiddenCall("buckets", "$viewerId")} GROUP BY entity
+        MAX(lastUsedAt) AS lastUsedAt, MAX(keyName) AS keyName
+      FROM seen GROUP BY entity
     ),
-    output AS (
-      SELECT ${outputId} AS entity, (SUM(chars) + ${CHARS_PER_TOKEN - 1}) / ${CHARS_PER_TOKEN} AS estimatedTokens,
-        MIN(COALESCE(${isOwn("user_id")}, 0)) AS own
+    written AS (
+      SELECT ${outputId} AS entity, user_id AS author, chars, COALESCE(${isOwn("user_id")}, 0) AS own
       FROM agent_output_usage
       WHERE organization_id = $organizationId AND day >= $start AND ${inScope("user_id")}
-      GROUP BY ${outputId}
+        AND ($memberId IS NULL OR user_id = $memberId)
+    ),
+    output AS (
+      SELECT entity, (SUM(chars) + ${CHARS_PER_TOKEN - 1}) / ${CHARS_PER_TOKEN} AS estimatedTokens, MIN(own) AS own
+      FROM written GROUP BY entity
+    ),
+    credited AS (
+      SELECT entity, author FROM seen WHERE calls > 0
+      UNION
+      SELECT w.entity, w.author FROM written w JOIN output o ON o.entity = w.entity
+        LEFT JOIN visible v ON v.entity = w.entity
+      WHERE v.calls > 0 OR o.own
+    ),
+    authorship AS (
+      SELECT entity, COUNT(DISTINCT NULLIF(author, '')) AS authors, MAX(NULLIF(author, '')) AS authorId,
+        MAX(author = '') AS unattributed
+      FROM credited GROUP BY entity
     ),
     entities AS (SELECT entity FROM visible WHERE calls > 0 UNION SELECT entity FROM output),
     usage AS (
       SELECT e.entity AS id, ${name} AS name, ${image} AS image, COALESCE(v.calls, 0) AS calls,
         COALESCE(v.errors, 0) AS errors, COALESCE(v.previous, 0) AS previous,
-        CASE WHEN v.calls > 0 OR o.own THEN o.estimatedTokens END AS estimatedTokens, v.lastUsedAt
+        CASE WHEN v.calls > 0 OR o.own THEN o.estimatedTokens END AS estimatedTokens, v.lastUsedAt,
+        ${revoked} AS revoked,
+        COALESCE(a.authors, 0) AS authors, COALESCE(a.unattributed, 0) AS unattributed, a.authorId,
+        au.name AS authorName, au.email AS authorEmail, au.image AS authorImage
       FROM entities e LEFT JOIN visible v ON v.entity = e.entity LEFT JOIN output o ON o.entity = e.entity
+      LEFT JOIN authorship a ON a.entity = e.entity
+      LEFT JOIN member am ON am.userId = a.authorId AND am.organizationId = $organizationId
+      LEFT JOIN "user" au ON au.id = am.userId
       ${join}
       WHERE $query IS NULL OR ${name} LIKE $query ESCAPE '\\'
     )`;
 };
 
-const toUsageView = ({ id, previous, total: _total, ...row }: UsageRow): ActivityUsageView => ({
-  ...row,
-  id: id || null,
-  errorRate: row.calls ? round(row.errors / row.calls, 4) : 0,
-  changePercent: previous ? round(((row.calls - previous) * 100) / previous, 1) : null,
-});
+const toUsageView = (row: UsageRow, scope: AuthorScope): ActivityUsageView => {
+  const { id, previous, revoked, total: _total, ...usage } = withMember(row, scope);
+  return {
+    ...usage,
+    id: id || null,
+    revoked: revoked === 1,
+    errorRate: usage.calls ? round(usage.errors / usage.calls, 4) : 0,
+    changePercent: previous ? round(((usage.calls - previous) * 100) / previous, 1) : null,
+  };
+};
 
 export const listUsageRows = (
   { organizationId, viewerId, apiKeyId, seesEveryone }: UsageScope,
-  { cursor, limit, days, groupBy, sort, query }: ActivityUsageInput,
+  { cursor, limit, days, groupBy, sort, memberId, query }: ActivityUsageInput,
 ): Result<Page<ActivityUsageView>> => {
   const result = attemptSync(() => {
     const now = Date.now();
@@ -114,11 +154,12 @@ export const listUsageRows = (
       seesEveryone: seesEveryone ? 1 : 0,
       start: dayBefore(now, days - 1),
       previousStart: dayBefore(now, days * 2 - 1),
+      memberId: memberId ?? null,
       query: query ? likePattern(query) : null,
     };
     const page = db.query<UsageRow, typeof params & { limit: number; cursor: number }>(
-      `${usageSql(groupBy)} SELECT id, name, image, calls, errors, previous, estimatedTokens, lastUsedAt,
-         COUNT(*) OVER () AS total
+      `${usageSql(groupBy)} SELECT id, name, image, calls, errors, previous, estimatedTokens, lastUsedAt, revoked,
+         authors, unattributed, authorId, authorName, authorEmail, authorImage, COUNT(*) OVER () AS total
        FROM usage ORDER BY ${SORT_ORDER[sort]}, calls DESC, id LIMIT $limit OFFSET $cursor`,
     );
     const rows = page.all({ ...params, limit, cursor });
@@ -128,5 +169,9 @@ export const listUsageRows = (
   if (result.error) return result;
   const { total, rows } = result.data;
   const next = cursor + rows.length;
-  return ok({ items: rows.map(toUsageView), total, nextCursor: next < total ? next : null });
+  return ok({
+    items: rows.map((row) => toUsageView(row, { viewerId, seesEveryone })),
+    total,
+    nextCursor: next < total ? next : null,
+  });
 };

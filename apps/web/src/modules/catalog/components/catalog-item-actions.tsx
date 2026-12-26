@@ -5,16 +5,24 @@ import { useState } from "react";
 import { Button } from "@/components/ui/action/button";
 import { useT } from "@/lib/i18n";
 import { INSTALL_MUTATION_KEY, useCatalogActions } from "@/modules/catalog/hooks/use-catalog-actions";
+import { ConnectorDetailsDialog } from "./connector-details-dialog";
 import { InstallConnectorButton } from "./install-connector-button";
 import { InstallConnectorDialog } from "./install-connector-dialog";
 import { InstalledConnectorMenu } from "./installed-connector-menu";
 
 interface CatalogItemActionsProps {
   connector: CatalogConnectorView;
+  viewing: boolean;
+  onViewingChange: (viewing: boolean) => void;
   prominent?: boolean;
 }
 
-export function CatalogItemActions({ connector, prominent = false }: CatalogItemActionsProps) {
+export function CatalogItemActions({
+  connector,
+  viewing,
+  onViewingChange,
+  prominent = false,
+}: CatalogItemActionsProps) {
   const t = useT();
   const actions = useCatalogActions(connector);
   const installing = useIsMutating({ mutationKey: INSTALL_MUTATION_KEY }) > 0;
@@ -28,6 +36,7 @@ export function CatalogItemActions({ connector, prominent = false }: CatalogItem
     setNewAccount(another);
     setAsking(true);
   };
+  const onInstall = () => (connector.auth === "api_key" ? ask(false) : actions.startInstall());
   const useToken = connector.tokenAlternative ? () => ask(false) : undefined;
 
   return (
@@ -57,7 +66,7 @@ export function CatalogItemActions({ connector, prominent = false }: CatalogItem
               name={connector.name}
               pending={installing}
               prominent={prominent}
-              onInstall={() => (connector.auth === "api_key" ? ask(false) : actions.startInstall())}
+              onInstall={onInstall}
               onUseToken={useToken}
             />
           ) : (
@@ -70,6 +79,17 @@ export function CatalogItemActions({ connector, prominent = false }: CatalogItem
           )}
         </m.div>
       </AnimatePresence>
+      <ConnectorDetailsDialog
+        name={connector.name}
+        description={connector.description}
+        open={viewing}
+        disabled={installing}
+        onOpenChange={onViewingChange}
+        onConnect={() => {
+          onViewingChange(false);
+          onInstall();
+        }}
+      />
       <InstallConnectorDialog
         connector={connector}
         open={asking}

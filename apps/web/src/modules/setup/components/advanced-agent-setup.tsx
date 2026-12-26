@@ -7,9 +7,14 @@ import { UI_REDUCED_MOTION, UI_SPRING } from "@/components/ui/display/spring";
 import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { McpEndpoint } from "@/modules/settings/components/mcp-endpoint";
+import type { ManualKeys } from "@/modules/setup/hooks/use-manual-keys";
 import { ClientBranches } from "./client-branches";
 
-export function AdvancedAgentSetup() {
+interface AdvancedAgentSetupProps {
+  manualKeys: ManualKeys;
+}
+
+export function AdvancedAgentSetup({ manualKeys }: AdvancedAgentSetupProps) {
   const t = useT();
   const reduce = useReducedMotion();
   const spring = reduce ? UI_REDUCED_MOTION : UI_SPRING;
@@ -45,7 +50,7 @@ export function AdvancedAgentSetup() {
           >
             <div className="flex flex-col gap-4 pt-1">
               <McpEndpoint />
-              <ClientBranches />
+              <ClientBranches manualKeys={manualKeys} />
             </div>
           </m.div>
         )}

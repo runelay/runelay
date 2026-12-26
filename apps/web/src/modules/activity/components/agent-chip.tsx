@@ -1,4 +1,5 @@
 import { avatarGradient } from "@/lib/avatar-gradient";
+import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { agentLogo } from "@/modules/activity/utils/agent-logo";
 import { ClientLogo } from "@/modules/setup/components/client-logo";
@@ -8,9 +9,11 @@ interface AgentChipProps {
   seed: string;
   muted?: boolean;
   hideName?: boolean;
+  revoked?: boolean;
 }
 
-export function AgentChip({ name, seed, muted = false, hideName = false }: AgentChipProps) {
+export function AgentChip({ name, seed, muted = false, hideName = false, revoked = false }: AgentChipProps) {
+  const t = useT();
   const logo = muted ? null : agentLogo(name);
 
   return (
@@ -24,6 +27,11 @@ export function AgentChip({ name, seed, muted = false, hideName = false }: Agent
         />
       )}
       {!hideName && <span className="truncate">{name}</span>}
+      {revoked && (
+        <span className="shrink-0 rounded-md bg-muted px-1.5 py-px text-[10.5px] font-medium">
+          {t("activity.list.revoked")}
+        </span>
+      )}
     </span>
   );
 }

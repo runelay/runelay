@@ -1,5 +1,5 @@
 import { CenterFocusIcon, MinusSignIcon, NeuralNetworkIcon, PlusSignIcon } from "@hugeicons/core-free-icons";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 import { IconAction } from "@/components/ui/action/icon-action";
 import { EmptyState } from "@/components/ui/display/empty-state";
@@ -8,7 +8,7 @@ import { Skeleton } from "@/components/ui/display/skeleton";
 import { SearchField } from "@/components/ui/form/search-field";
 import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { memoryGraphQuery } from "@/modules/memory/api/memories.api";
+import { type MemoryListFilter, memoriesQuery, memoryGraphQuery } from "@/modules/memory/api/memories.api";
 import { MEMORY_GRAPH_GLASS } from "@/modules/memory/constants/memory.constants";
 import { useMemoryGraph } from "@/modules/memory/hooks/use-memory-graph";
 import { orderFolders } from "@/modules/memory/utils/memory-folders";
@@ -16,15 +16,23 @@ import { MemoryFolderDot } from "./memory-folder-dot";
 
 interface MemoryGraphProps {
   title: string;
-  query: string;
+  filter: MemoryListFilter;
   onQueryChange: (query: string) => void;
   actions: ReactNode;
 }
 
-export function MemoryGraph({ title, query, onQueryChange, actions }: MemoryGraphProps) {
+export function MemoryGraph({ title, filter, onQueryChange, actions }: MemoryGraphProps) {
   const t = useT();
   const { data, isPending } = useQuery(memoryGraphQuery);
-  const { attach, focus, fit, zoomIn, zoomOut, spotlight } = useMemoryGraph(data, query);
+  const { query } = filter;
+  const search = useInfiniteQuery({
+    ...memoriesQuery(filter),
+    enabled: query !== "",
+    placeholderData: keepPreviousData,
+  });
+  const results = query ? search.data?.pages : undefined;
+  const found = results?.flatMap(({ items }) => items.map(({ slug }) => slug)) ?? null;
+  const { attach, highlight, fit, zoomIn, zoomOut, spotlight } = useMemoryGraph(data, found);
   const [spot, setSpot] = useState<string | null>(null);
   const ready = Boolean(data && data.nodes.length > 0);
   const filed = new Set(data?.nodes.map((node) => node.folderId));
@@ -32,6 +40,13 @@ export function MemoryGraph({ title, query, onQueryChange, actions }: MemoryGrap
     (folder) =>
       filed.has(folder.id) || data?.folders.some((child) => child.parentId === folder.id && filed.has(child.id)),
   );
+  const foundText = () => {
+    if (!found) return null;
+    if (found.length === 0) return t("memory.graph.foundNone");
+    const total = results?.[0]?.total ?? found.length;
+    if (total > found.length) return t("memory.graph.foundPart", { shown: found.length, total });
+    return t.plural("memory.graph.found", total);
+  };
   const toggleSpot = (folderId: string) => {
     const next = spot === folderId ? null : folderId;
     setSpot(next);
@@ -57,19 +72,20 @@ export function MemoryGraph({ title, query, onQueryChange, actions }: MemoryGrap
       )}
       <div className="pointer-events-none absolute inset-0 flex flex-col justify-between gap-3 p-3">
         <div className="flex flex-wrap items-start justify-between gap-2">
-          <div className={cn(MEMORY_GRAPH_GLASS, "pointer-events-auto flex items-center gap-2 p-1 pl-3.5")}>
-            <h1 className="text-[13px] font-semibold tracking-[-0.01em]">{title}</h1>
+          <div className={cn(MEMORY_GRAPH_GLASS, "pointer-events-auto flex max-w-full items-center gap-2 p-1 pl-3.5")}>
+            <h1 className="shrink-0 text-[13px] font-semibold tracking-[-0.01em]">{title}</h1>
             <SearchField
               value={query}
               placeholder={t("memory.graph.search")}
-              className="w-60 transition-[width] duration-300 ease-[cubic-bezier(0.2,0,0,1)] focus-within:w-80"
-              onSearch={(value) => {
-                onQueryChange(value);
-                focus(value);
-              }}
+              className="w-60 min-w-0 transition-[width] duration-300 ease-[cubic-bezier(0.2,0,0,1)] focus-within:w-80"
+              onSearch={onQueryChange}
             />
           </div>
-          <div className={cn(MEMORY_GRAPH_GLASS, "pointer-events-auto flex items-center gap-1 p-1")}>{actions}</div>
+          <div
+            className={cn(MEMORY_GRAPH_GLASS, "pointer-events-auto flex max-w-full flex-wrap items-center gap-1 p-1")}
+          >
+            {actions}
+          </div>
         </div>
         <div className="flex items-end justify-between gap-2">
           <div className="flex min-w-0 flex-col items-start gap-2">
@@ -104,6 +120,16 @@ export function MemoryGraph({ title, query, onQueryChange, actions }: MemoryGrap
                 ))}
               </ul>
             )}
+            <p
+              ref={highlight}
+              aria-live="polite"
+              className={cn(
+                "px-1 text-xs text-pretty text-foreground transition-opacity duration-200 empty:hidden",
+                search.isPlaceholderData && "opacity-60",
+              )}
+            >
+              {foundText()}
+            </p>
             <p className="pointer-events-auto px-1 pb-1 text-xs text-muted-foreground/80 tabular-nums">
               {data && ready
                 ? `${t.plural("memory.graph.nodes", data.nodes.length)} · ${t.plural("memory.graph.links", data.edges.length)}`

@@ -4,6 +4,7 @@ import { translateError } from "@/lib/i18n";
 import { toast } from "@/lib/toast";
 import { meQuery } from "@/modules/auth/api/session.api";
 import { updateOrganization } from "@/modules/organizations/api/organizations.api";
+import { ORGANIZATION_MUTATION_KEY } from "@/modules/organizations/constants/organizations.constants";
 
 const patchOrganization = (me: MeView, organizationId: string, patch: UpdateOrganizationInput): MeView => {
   const apply = <T extends OrganizationView>(organization: T): T =>
@@ -15,6 +16,7 @@ export const useUpdateOrganization = (organizationId: string) => {
   const queryClient = useQueryClient();
 
   return useMutation({
+    mutationKey: ORGANIZATION_MUTATION_KEY,
     mutationFn: (input: UpdateOrganizationInput) => updateOrganization(organizationId, input),
     onMutate: async (input) => {
       await queryClient.cancelQueries({ queryKey: meQuery.queryKey });

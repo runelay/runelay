@@ -6,6 +6,7 @@ import { UI_REDUCED_MOTION, UI_SPRING } from "@/components/ui/display/spring";
 import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { ROW_ACTIONS, ROW_HOVER } from "@/modules/teams/constants/teams.constants";
+import { useCanDuplicateRole } from "@/modules/teams/hooks/use-can-duplicate-role";
 import { isDraftRole, NEW_ROLE_ID, useDeleteRole } from "@/modules/teams/hooks/use-role-actions";
 import { roleLabel } from "@/modules/teams/utils/role-label";
 import { MoreMenu, type MoreMenuItem } from "./more-menu";
@@ -25,10 +26,11 @@ export function RoleRow({ role, selected, editable, canDelete, onSelect, onDupli
   const t = useT();
   const still = useReducedMotion();
   const remove = useDeleteRole();
+  const canDuplicate = useCanDuplicateRole(role);
   const fresh = role.id === NEW_ROLE_ID;
   const name = fresh ? t("teams.rolesPage.create") : roleLabel(role.id, role.name, t);
   const items: MoreMenuItem[] = [];
-  if (editable)
+  if (canDuplicate)
     items.push({ id: "duplicate", label: t("teams.rolesPage.duplicate"), icon: Copy01Icon, onSelect: onDuplicate });
   if (editable && !role.builtIn)
     items.push({ id: "edit", label: t("teams.rolesPage.edit"), icon: PencilEdit02Icon, onSelect: onEdit });

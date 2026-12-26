@@ -24,6 +24,12 @@ export const authMessages: MessagesShape<typeof ptBR> = {
     switch: "",
   },
   fallbackError: "服务器没有响应，请稍后重试。",
+  wait: {
+    network: "此网络的尝试次数过多，请在 {time} 后重试。",
+    networkShort: "此网络的尝试次数过多，请稍后再试。",
+    account: "此账号的尝试次数过多，请在 {time} 后重试。",
+    accountShort: "此账号的尝试次数过多，请稍后再试。",
+  },
   fields: {
     name: "姓名",
     email: "邮箱",
@@ -33,6 +39,10 @@ export const authMessages: MessagesShape<typeof ptBR> = {
     passwordHint: "至少 8 个字符。",
   },
   serverErrors: {
+    wrongCredentials: "邮箱或密码不正确。",
+    emailTaken: "此邮箱已有账号。请直接登录或使用其他邮箱。",
+    invalidEmail: "请检查输入的邮箱。",
+    passwordTooLong: "密码过长。",
     signupClosed: "注册已关闭。请向此 runelay 的管理员申请访问权限。",
     setupTokenRequired: "要创建第一个账号，请粘贴安装结束时显示的服务器访问码。",
   },

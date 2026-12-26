@@ -7,7 +7,7 @@ import { SegmentedBone } from "@/components/ui/display/segmented-bone";
 import { SkeletonScreen } from "@/components/ui/display/skeleton-screen";
 import { TextBone } from "@/components/ui/display/text-bone";
 import { useT } from "@/lib/i18n";
-import { MEMORY_FILTER_TITLE, MEMORY_GRAPH_FRAME } from "@/modules/memory/constants/memory.constants";
+import { MEMORY_FILTER_TITLE, MEMORY_GRAPH_FRAME, MEMORY_VIEW_BONE } from "@/modules/memory/constants/memory.constants";
 import { MemoryGraphSkeleton } from "./memory-graph-skeleton";
 import { MemoryHealthSkeleton } from "./memory-health-skeleton";
 import { MemoryRowsSkeleton } from "./memory-rows-skeleton";
@@ -30,9 +30,13 @@ export function MemoryPageSkeleton() {
         title={title}
         description={<TextBone wrap>{t.plural("memory.page.total", 10)}</TextBone>}
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
             <IconBone className="size-9" />
-            <SegmentedBone icons labels={[t("memory.view.list"), t("memory.view.graph")]} />
+            <SegmentedBone
+              icons
+              labels={[t("memory.view.list"), t("memory.view.graph")]}
+              className={MEMORY_VIEW_BONE}
+            />
             <ButtonBone label={t("memory.page.create")} />
           </div>
         }

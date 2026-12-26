@@ -6,6 +6,7 @@ export const layoutMessages: MessagesShape<typeof ptBR> = {
     home: "Home",
     overview: "Overview",
     activity: "Activity",
+    usage: "Usage",
     connections: "Connections",
     connectors: "Connectors",
     catalog: "Catalog",

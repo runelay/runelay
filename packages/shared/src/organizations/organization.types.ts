@@ -44,6 +44,7 @@ export interface OrganizationView {
   slug: string;
   logo: string | null;
   role: OrganizationRole;
+  roleName?: string;
 }
 
 export interface ActiveOrganizationView extends OrganizationView {
@@ -85,6 +86,7 @@ export interface CreatedInvitationView extends InvitationView {
 }
 
 export interface InvitationPreviewView {
+  organizationCode?: string;
   organizationName: string;
   organizationLogo: string | null;
   email: string | null;

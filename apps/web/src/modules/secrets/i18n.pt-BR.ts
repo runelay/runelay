@@ -202,6 +202,12 @@ export const secretsMessages = {
       hint: "Se ainda precisar, peça ao agente para tentar de novo.",
     },
   },
+  draft: {
+    title: "Descartar o rascunho?",
+    description: "O que você preencheu neste segredo ainda não foi salvo.",
+    keep: "Continuar editando",
+    discard: "Descartar",
+  },
   create: {
     typeTitle: "O que você quer guardar?",
     typeDescription: "Escolha o tipo do segredo.",
@@ -212,7 +218,11 @@ export const secretsMessages = {
     pasteLabel: "Conteúdo do .env",
     pasteEmpty: "Cole linhas como NOME=valor.",
     pasteFound: { one: "{count} campo encontrado", other: "{count} campos encontrados" },
-    pasteSkipped: "Fora por causa do nome: {names}.",
+    pasteMalformed: {
+      one: "Linha {lines} ficou de fora. Confira se ela segue NOME=valor.",
+      other: "Linhas {lines} ficaram de fora. Confira se elas seguem NOME=valor.",
+    },
+    pasteMalformedMore: "{lines} e mais {count}",
     next: "Continuar",
     back: "Voltar",
   },

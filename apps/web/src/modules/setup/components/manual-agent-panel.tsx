@@ -1,7 +1,6 @@
 import { ArrowDown01Icon, ArrowUpRight01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { createApiKeySchema } from "@runelay/shared";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { AnimatePresence, m, useReducedMotion } from "motion/react";
 import { type FormEvent, useState } from "react";
@@ -11,19 +10,18 @@ import { CommandBlock } from "@/components/ui/display/command-block";
 import { UI_REDUCED_MOTION, UI_SPRING } from "@/components/ui/display/spring";
 import { Field } from "@/components/ui/form/field";
 import { Input } from "@/components/ui/form/input";
-import { translateError, useT } from "@/lib/i18n";
-import { toast } from "@/lib/toast";
+import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { apiKeysQuery, createApiKey } from "@/modules/api-keys/api/api-keys.api";
 import { MCP_PATH } from "@/modules/settings/constants/settings.constants";
-import { GUIDES_URL } from "@/modules/setup/constants/setup.constants";
+import { GUIDES_URL, MANUAL_CLIENT } from "@/modules/setup/constants/setup.constants";
+import { useManualKeys } from "@/modules/setup/hooks/use-manual-keys";
 
 const mcpConfig = (url: string, key: string) =>
   JSON.stringify({ mcpServers: { runelay: { url, headers: { Authorization: `Bearer ${key}` } } } }, null, 2);
 
 export function ManualAgentPanel() {
   const t = useT();
-  const queryClient = useQueryClient();
+  const manualKeys = useManualKeys();
   const reduce = useReducedMotion();
   const spring = reduce ? UI_REDUCED_MOTION : UI_SPRING;
   const [open, setOpen] = useState(false);
@@ -31,16 +29,11 @@ export function ManualAgentPanel() {
   const parsed = createApiKeySchema.safeParse({ name });
   const url = `${window.location.origin}${MCP_PATH}`;
 
-  const create = useMutation({
-    mutationFn: createApiKey,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: apiKeysQuery.queryKey }),
-    onError: (error) => toast(translateError(error), "error"),
-  });
-  const key = create.data?.key ?? null;
+  const key = manualKeys.keyOf(MANUAL_CLIENT);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (parsed.success) create.mutate(parsed.data);
+    if (parsed.success) manualKeys.generate({ client: MANUAL_CLIENT, name: parsed.data.name });
   };
 
   return (
@@ -127,7 +120,7 @@ export function ManualAgentPanel() {
                     <Button
                       type="submit"
                       className="cursor-pointer"
-                      loading={create.isPending}
+                      loading={manualKeys.pendingOf(MANUAL_CLIENT)}
                       disabled={!parsed.success}
                       aria-label={t("setup.desktop.manual.generateLabel")}
                     >

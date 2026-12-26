@@ -21,6 +21,12 @@ export const authMessages = {
     switch: "",
   },
   fallbackError: "O servidor não respondeu. Tente de novo em instantes.",
+  wait: {
+    network: "Muitas tentativas a partir desta rede. Tente de novo em {time}.",
+    networkShort: "Muitas tentativas a partir desta rede. Espere para tentar de novo.",
+    account: "Muitas tentativas nesta conta. Tente de novo em {time}.",
+    accountShort: "Muitas tentativas nesta conta. Espere para tentar de novo.",
+  },
   fields: {
     name: "Nome",
     email: "E-mail",
@@ -30,6 +36,10 @@ export const authMessages = {
     passwordHint: "Pelo menos 8 caracteres.",
   },
   serverErrors: {
+    wrongCredentials: "E-mail ou senha incorretos.",
+    emailTaken: "Já existe uma conta com este e-mail. Entre com ela ou use outro.",
+    invalidEmail: "Confira o e-mail digitado.",
+    passwordTooLong: "Esta senha é longa demais.",
     signupClosed: "Os cadastros estão fechados. Peça acesso a quem administra este runelay.",
     setupTokenRequired:
       "Para criar a primeira conta, cole o código de acesso do servidor que apareceu no fim da instalação.",

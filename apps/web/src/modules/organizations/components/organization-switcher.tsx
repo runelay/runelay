@@ -1,11 +1,14 @@
 import { Add01Icon, UnfoldMoreIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import type { MeView, OrganizationView } from "@runelay/shared";
+import { type MeView, type OrganizationView, organizationCode } from "@runelay/shared";
 import { AnimatePresence, m } from "motion/react";
 import { useState } from "react";
 import { Popover } from "@/components/ui/overlay/popover";
 import { useT } from "@/lib/i18n";
+import { beforeDraftLoss } from "@/modules/drafts/stores/draft-loss.store";
+import { useOrganizationRefresh } from "@/modules/organizations/hooks/use-organization-refresh";
 import { useSwitchOrganization } from "@/modules/organizations/hooks/use-switch-organization";
+import { organizationReference } from "@/modules/organizations/utils/organization-reference";
 import { CreateOrganizationDialog } from "./create-organization-dialog";
 import { OrganizationOption } from "./organization-option";
 import { OrganizationTile } from "./organization-tile";
@@ -19,19 +22,25 @@ export function OrganizationSwitcher({ me }: OrganizationSwitcherProps) {
   const [open, setOpen] = useState(false);
   const [creating, setCreating] = useState(false);
   const switchOrganization = useSwitchOrganization();
-  const active = me.organization;
+  const refresh = useOrganizationRefresh();
+  const active = (switchOrganization.isPending && switchOrganization.variables) || me.organization;
+
+  const changeOpen = (next: boolean) => {
+    setOpen(next);
+    if (next) refresh();
+  };
 
   const select = (organization: OrganizationView) => {
     setOpen(false);
     if (organization.id === active.id) return;
-    switchOrganization.mutate(organization);
+    beforeDraftLoss(() => switchOrganization.mutateAsync(organization));
   };
 
   return (
     <div className="min-w-0 flex-1">
       <Popover
         open={open}
-        onOpenChange={setOpen}
+        onOpenChange={changeOpen}
         className="w-60"
         trigger={
           <m.button
@@ -49,8 +58,13 @@ export function OrganizationSwitcher({ me }: OrganizationSwitcherProps) {
                 transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
                 className="flex min-w-0 flex-1 items-center gap-2.5"
               >
-                <OrganizationTile name={active.name} seed={active.id} logo={active.logo} />
-                <span className="min-w-0 flex-1 truncate text-[14px] font-medium">{active.name}</span>
+                <OrganizationTile name={active.name} seed={organizationCode(active.id)} logo={active.logo} />
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="truncate text-[14px] leading-[18px] font-medium">{active.name}</span>
+                  <span className="truncate text-[11px] leading-[14px] text-muted-foreground tabular-nums">
+                    {organizationReference(active, t)}
+                  </span>
+                </span>
               </m.span>
             </AnimatePresence>
             <HugeiconsIcon
