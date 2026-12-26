@@ -191,6 +191,70 @@ export const PanelActivitySolidIcon: MaskedIcon = {
   rest: [],
 };
 
+export const PanelUsageIcon: IconSvgElement = [
+  [
+    "rect",
+    {
+      x: "3.8",
+      y: "3.8",
+      width: "16.4",
+      height: "16.4",
+      rx: "4.5",
+      stroke: "currentColor",
+      strokeWidth: "1.8",
+      strokeLinecap: "round",
+      strokeLinejoin: "round",
+      key: "0",
+    },
+  ],
+  [
+    "path",
+    {
+      d: "M8.3 15.8v-3M12 15.8V8.2M15.7 15.8v-5.2",
+      stroke: "currentColor",
+      strokeWidth: "1.8",
+      strokeLinecap: "round",
+      strokeLinejoin: "round",
+      key: "1",
+    },
+  ],
+];
+
+export const PanelUsageSolidIcon: MaskedIcon = {
+  shape: [
+    [
+      "rect",
+      {
+        x: "3.8",
+        y: "3.8",
+        width: "16.4",
+        height: "16.4",
+        rx: "4.5",
+        fill: "currentColor",
+        stroke: "currentColor",
+        strokeWidth: "1.8",
+        strokeLinecap: "round",
+        strokeLinejoin: "round",
+        key: "0",
+      },
+    ],
+  ],
+  cut: [
+    [
+      "path",
+      {
+        d: "M8.3 15.8v-3M12 15.8V8.2M15.7 15.8v-5.2",
+        stroke: "black",
+        strokeWidth: "1.9",
+        strokeLinecap: "round",
+        strokeLinejoin: "round",
+        key: "0",
+      },
+    ],
+  ],
+  rest: [],
+};
+
 export const PanelCatalogIcon: IconSvgElement = [
   [
     "path",

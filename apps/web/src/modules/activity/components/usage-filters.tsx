@@ -1,43 +1,52 @@
-import { ACTIVITY_USAGE_GROUPS, ACTIVITY_USAGE_SORTS, type ActivityUsageSort } from "@runelay/shared";
-import { SegmentedControl } from "@/components/ui/display/segmented-control";
+import { Calendar03Icon, Layers01Icon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
+import {
+  ACTIVITY_USAGE_GROUPS,
+  ACTIVITY_USAGE_SORTS,
+  type ActivityUsageGroup,
+  type ActivityUsageSort,
+} from "@runelay/shared";
 import { SearchField } from "@/components/ui/form/search-field";
 import { Select } from "@/components/ui/form/select";
 import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import type { ActivityUsageFilter } from "@/modules/activity/api/activity-usage.api";
-import { FILTER_SEARCH, FILTER_SURFACE } from "@/modules/activity/constants/filter-surface.constants";
+import { FILTER_SEARCH, FILTER_SELECT } from "@/modules/activity/constants/filter-surface.constants";
 import { USAGE_RANGES } from "@/modules/activity/constants/usage.constants";
+import { MemberFilter } from "./member-filter";
 
 interface UsageFiltersProps {
   filter: ActivityUsageFilter;
-  canGroupByMember: boolean;
+  canSeeMembers: boolean;
   onChange: (next: Partial<ActivityUsageFilter>) => void;
 }
 
-export function UsageFilters({ filter, canGroupByMember, onChange }: UsageFiltersProps) {
+export function UsageFilters({ filter, canSeeMembers, onChange }: UsageFiltersProps) {
   const t = useT();
 
   return (
-    <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-      {canGroupByMember && (
-        <SegmentedControl
-          label={t("activity.usage.groupBy")}
-          value={filter.groupBy}
-          onChange={(groupBy) => onChange({ groupBy, query: undefined })}
-          options={ACTIVITY_USAGE_GROUPS.map((value) => ({ value, label: t(`activity.usage.groups.${value}`) }))}
-          fullWidth
-          className="sm:w-fit sm:shrink-0"
-        />
-      )}
-      <SearchField
-        key={filter.groupBy}
-        value={filter.query ?? ""}
-        placeholder={t(`activity.usage.search.${filter.groupBy}`)}
-        onSearch={(query) => onChange({ query: query || undefined })}
-        className={cn("min-w-0 sm:max-w-60", canGroupByMember ? "sm:ml-auto" : "sm:mr-auto", FILTER_SEARCH)}
-      />
-      <div className="flex items-center gap-2 sm:shrink-0">
-        <SegmentedControl<string>
+    <div className="flex flex-col gap-2 @2xl:flex-row @2xl:items-center">
+      <div className="flex min-w-0 flex-wrap items-center gap-2 @2xl:flex-nowrap">
+        {canSeeMembers && (
+          <Select<ActivityUsageGroup>
+            label={t("activity.usage.groupBy")}
+            value={filter.groupBy}
+            onChange={(groupBy) => onChange({ groupBy, query: undefined })}
+            options={ACTIVITY_USAGE_GROUPS.map((value) => ({ value, label: t(`activity.usage.groups.${value}`) }))}
+            leading={
+              <HugeiconsIcon
+                icon={Layers01Icon}
+                size={16}
+                strokeWidth={1.6}
+                className="shrink-0 text-muted-foreground"
+              />
+            }
+            className={cn("shrink-0", FILTER_SELECT)}
+            menuClassName="w-44"
+          />
+        )}
+        {canSeeMembers && <MemberFilter value={filter.memberId} onChange={(memberId) => onChange({ memberId })} />}
+        <Select<string>
           label={t("activity.usage.period")}
           value={String(filter.days)}
           onChange={(value) => onChange({ days: USAGE_RANGES.find((days) => String(days) === value) })}
@@ -45,8 +54,25 @@ export function UsageFilters({ filter, canGroupByMember, onChange }: UsageFilter
             value: String(days),
             label: t("activity.usage.days", { count: days }),
           }))}
-          fullWidth
-          className="min-w-0 flex-1 sm:w-fit sm:flex-none"
+          leading={
+            <HugeiconsIcon
+              icon={Calendar03Icon}
+              size={16}
+              strokeWidth={1.6}
+              className="shrink-0 text-muted-foreground"
+            />
+          }
+          className={cn("shrink-0", FILTER_SELECT)}
+          menuClassName="w-40"
+        />
+      </div>
+      <div className="flex min-w-0 flex-1 items-center gap-2 @2xl:justify-end">
+        <SearchField
+          key={filter.groupBy}
+          value={filter.query ?? ""}
+          placeholder={t(`activity.usage.search.${filter.groupBy}`)}
+          onSearch={(query) => onChange({ query: query || undefined })}
+          className={cn("min-w-0 flex-1 @2xl:max-w-60", FILTER_SEARCH)}
         />
         <Select<ActivityUsageSort>
           label={t("activity.usage.sort")}
@@ -54,7 +80,7 @@ export function UsageFilters({ filter, canGroupByMember, onChange }: UsageFilter
           onChange={(sort) => onChange({ sort })}
           options={ACTIVITY_USAGE_SORTS.map((value) => ({ value, label: t(`activity.usage.sorts.${value}`) }))}
           align="end"
-          className={cn("h-11 w-36 shrink-0 text-[13px] font-medium sm:hidden", FILTER_SURFACE)}
+          className={cn(FILTER_SELECT, "w-36 shrink-0 @2xl:hidden")}
         />
       </div>
     </div>

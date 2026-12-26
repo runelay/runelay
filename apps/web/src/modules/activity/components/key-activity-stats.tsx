@@ -3,33 +3,25 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { PanelActivityIcon } from "@/components/layout/panel-icons";
 import { formatNumber, formatPercent, formatRelative, formatShortDateTime } from "@/lib/format";
 import { useT } from "@/lib/i18n";
-import { type ActivityCallsFilter, activityCallsQuery } from "@/modules/activity/api/activity-calls.api";
-import { apiKeyActivityQuery } from "@/modules/api-keys/api/api-keys.api";
-import { type ActivityKind, eventFilterOf } from "./activity-filters";
+import { ACTIVITY_REFRESH_MS } from "@/modules/activity/constants/activity-filters.constants";
+import { apiKeyActivityQuery, type KeyActivityFilter } from "@/modules/api-keys/api/api-keys.api";
 import { StatTile } from "./stat-tile";
 
 interface KeyActivityStatsProps {
-  filter: ActivityCallsFilter;
-  kind: ActivityKind;
+  keyId: string;
+  filter: KeyActivityFilter;
 }
 
-export function KeyActivityStats({ filter, kind }: KeyActivityStatsProps) {
+export function KeyActivityStats({ keyId, filter }: KeyActivityStatsProps) {
   const t = useT();
-  const ofTools = kind === "tools";
-  const events = eventFilterOf(ofTools ? "all" : kind, filter);
-  const keyId = filter.keyId ?? "";
-  const allCalls = useInfiniteQuery({ ...activityCallsQuery({ ...filter, status: undefined }), enabled: ofTools });
-  const failedCalls = useInfiniteQuery({ ...activityCallsQuery({ ...filter, status: "error" }), enabled: ofTools });
-  const allEvents = useInfiniteQuery({
-    ...apiKeyActivityQuery(keyId, { ...events, status: undefined }),
-    enabled: !ofTools,
+  const all = useInfiniteQuery({
+    ...apiKeyActivityQuery(keyId, { ...filter, status: undefined }),
+    refetchInterval: ACTIVITY_REFRESH_MS,
   });
-  const failedEvents = useInfiniteQuery({
-    ...apiKeyActivityQuery(keyId, { ...events, status: "error" }),
-    enabled: !ofTools,
+  const failed = useInfiniteQuery({
+    ...apiKeyActivityQuery(keyId, { ...filter, status: "error" }),
+    refetchInterval: ACTIVITY_REFRESH_MS,
   });
-  const all = ofTools ? allCalls : allEvents;
-  const failed = ofTools ? failedCalls : failedEvents;
   const calls = all.data?.pages[0]?.total;
   const errors = failed.data?.pages[0]?.total;
   const last = all.data?.pages[0]?.items[0]?.createdAt;
@@ -46,7 +38,7 @@ export function KeyActivityStats({ filter, kind }: KeyActivityStatsProps) {
         icon={Alert02Icon}
         label={t("activity.stats.errors")}
         value={calls === undefined || errors === undefined ? "–" : formatPercent(calls ? errors / calls : 0)}
-        caption={t("activity.stats.errorsCaption", { count: formatNumber(errors ?? 0) })}
+        caption={t.plural("activity.stats.errorsCaption", errors ?? 0, { count: formatNumber(errors ?? 0) })}
       />
       <div className="col-span-2 grid lg:col-span-1">
         <StatTile

@@ -1,16 +1,22 @@
 import { CodeIcon } from "@hugeicons/core-free-icons";
 import type { AuditEventView } from "@runelay/shared";
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import { PanelActivityIcon } from "@/components/layout/panel-icons";
 import { LoadMoreSentinel } from "@/components/ui/data/load-more-sentinel";
 import { EmptyState } from "@/components/ui/display/empty-state";
 import { GlassTile } from "@/components/ui/display/glass-tile";
+import { RouteError } from "@/components/ui/display/route-error";
+import { formatDateTime, formatDuration, formatRelative } from "@/lib/format";
 import { useT } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
+import { callOutcomeOf } from "@/modules/activity/utils/call-outcome";
 import { apiKeyActivityQuery, type KeyActivityFilter } from "@/modules/api-keys/api/api-keys.api";
 import { ConnectorIcon } from "@/modules/catalog/components/connector-icon";
 import { sourcesQuery } from "@/modules/sources/api/sources.api";
-import { ActivityDays } from "./activity-days";
+import { ActivityDetailDialog } from "./activity-detail-dialog";
 import { ActivityRow } from "./activity-row";
+import { ActivityRows } from "./activity-rows";
 import { ActivityRowsSkeleton } from "./activity-rows-skeleton";
 
 interface KeyEventListProps {
@@ -25,16 +31,18 @@ const partsOf = ({ kind, action }: AuditEventView) => {
 
 export function KeyEventList({ keyId, filter }: KeyEventListProps) {
   const t = useT();
+  const [detail, setDetail] = useState<AuditEventView | null>(null);
+  const [open, setOpen] = useState(false);
   const { data: sources } = useQuery(sourcesQuery);
-  const { data, isPending, isPlaceholderData, hasNextPage, isFetchingNextPage, fetchNextPage } = useInfiniteQuery({
-    ...apiKeyActivityQuery(keyId, filter),
-    placeholderData: keepPreviousData,
-  });
+  const { data, error, isPending, isPlaceholderData, hasNextPage, isFetchingNextPage, fetchNextPage, refetch } =
+    useInfiniteQuery({ ...apiKeyActivityQuery(keyId, filter), placeholderData: keepPreviousData });
   const filtered = Object.values(filter).some(Boolean);
 
-  if (isPending) return <ActivityRowsSkeleton />;
+  if (isPending) return <ActivityRowsSkeleton layout="events" />;
 
-  const events = data?.pages.flatMap((page) => page.items) ?? [];
+  if (!data) return error && <RouteError error={error} reset={() => void refetch()} />;
+
+  const events = data.pages.flatMap((page) => page.items);
 
   if (events.length === 0) {
     return (
@@ -49,8 +57,14 @@ export function KeyEventList({ keyId, filter }: KeyEventListProps) {
   const icons = new Map((sources ?? []).map(({ name, icon, artwork }) => [name, { icon, artwork }]));
   const slowestMs = Math.max(...events.map((event) => event.durationMs ?? 0));
 
+  const show = (event: AuditEventView) => {
+    setDetail(event);
+    setOpen(true);
+  };
+
   return (
-    <ActivityDays
+    <ActivityRows
+      layout="events"
       items={events}
       dimmed={isPlaceholderData}
       renderRow={(event) => {
@@ -67,7 +81,7 @@ export function KeyEventList({ keyId, filter }: KeyEventListProps) {
             }
             scope={isTool ? `${scope}.` : scope}
             action={name}
-            ok={event.ok}
+            outcome={callOutcomeOf(event)}
             meta={
               <span className="truncate tabular-nums">
                 {[t(isTool ? "activity.key.tool" : "activity.key.request"), event.ip].filter(Boolean).join(" · ")}
@@ -76,11 +90,43 @@ export function KeyEventList({ keyId, filter }: KeyEventListProps) {
             durationMs={event.durationMs}
             slowestMs={slowestMs}
             createdAt={event.createdAt}
+            onOpen={() => show(event)}
           />
         );
       }}
     >
       <LoadMoreSentinel active={hasNextPage} busy={isFetchingNextPage} onReach={() => fetchNextPage()} />
-    </ActivityDays>
+      {detail && (
+        <ActivityDetailDialog
+          open={open}
+          onOpenChange={setOpen}
+          title={t("activity.detail.event")}
+          rows={[
+            {
+              label: t(detail.kind === "tool" ? "activity.detail.tool" : "activity.detail.request"),
+              value: <span className="font-mono text-[12.5px]">{detail.action}</span>,
+            },
+            {
+              label: t("activity.detail.status"),
+              value: (
+                <span className={cn(!detail.ok && "text-destructive")}>
+                  {t(detail.ok ? "activity.detail.outcome.ok" : "activity.detail.outcome.failed")}
+                </span>
+              ),
+            },
+            { label: t("activity.detail.ip"), value: detail.ip ?? "–" },
+            {
+              label: t("activity.detail.duration"),
+              value: detail.durationMs === null ? "–" : formatDuration(detail.durationMs),
+            },
+            {
+              label: t("activity.detail.date"),
+              value: <time dateTime={detail.createdAt}>{formatDateTime(detail.createdAt)}</time>,
+              hint: formatRelative(detail.createdAt),
+            },
+          ]}
+        />
+      )}
+    </ActivityRows>
   );
 }

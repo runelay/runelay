@@ -2,6 +2,7 @@ import { type BunWebSocketData, websocket } from "@hono/bun";
 import { appError } from "@runelay/shared";
 import { app } from "@/app";
 import { env } from "@/config/env";
+import { backfillApiKeyNames } from "@/modules/activity/repositories/activity.repository";
 import { backfillApiKeyOwners } from "@/modules/api-keys/repositories/api-key.repository";
 import { migrateAuth } from "@/modules/auth/lib/migrate-auth";
 import { setupUrl } from "@/modules/auth/lib/setup-token";
@@ -25,6 +26,7 @@ process.on("unhandledRejection", stopOnError);
 
 await migrateAuth();
 backfillApiKeyOwners();
+backfillApiKeyNames();
 rehashSourceUrls();
 
 Bun.serve<BunWebSocketData>({

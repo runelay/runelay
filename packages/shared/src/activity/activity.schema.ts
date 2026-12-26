@@ -9,6 +9,7 @@ export const ACTIVITY_STATUSES = ["ok", "error"] as const;
 
 export const activityCallsSchema = paginationSchema.extend({
   keyId: z.string().trim().min(1).max(200).optional(),
+  memberId: z.string().trim().min(1).max(200).optional(),
   source: z.string().trim().min(1).max(200).optional(),
   status: z.enum(ACTIVITY_STATUSES).optional(),
   query: z.string().trim().min(1).max(120).optional(),
@@ -22,6 +23,7 @@ export const activityUsageSchema = paginationSchema.extend({
   days: activityRangeSchema.shape.days,
   groupBy: z.enum(ACTIVITY_USAGE_GROUPS).default("agent"),
   sort: z.enum(ACTIVITY_USAGE_SORTS).default("calls"),
+  memberId: z.string().trim().min(1).max(200).optional(),
   query: z.string().trim().min(1).max(120).optional(),
 });
 

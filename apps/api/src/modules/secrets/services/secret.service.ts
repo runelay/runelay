@@ -347,6 +347,7 @@ export const revealSecret = (
     source: RESERVED_SOURCES.runelay,
     tool: `${REVEAL_SECRET_TOOL}:${name}`,
     ok: !opened.error,
+    errorCode: opened.error?.code,
     durationMs: performance.now() - startedAt,
   });
   return opened;

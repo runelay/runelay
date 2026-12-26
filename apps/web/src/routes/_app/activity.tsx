@@ -1,73 +1,49 @@
-import { ACTIVITY_USAGE_GROUPS, ACTIVITY_USAGE_SORTS } from "@runelay/shared";
-import { useQuery } from "@tanstack/react-query";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { RouteError } from "@/components/ui/display/route-error";
-import { SegmentedControl } from "@/components/ui/display/segmented-control";
 import { useT } from "@/lib/i18n";
-import { type RawSearch, searchEnum, searchString, searchValidator } from "@/lib/search-params";
-import { cn } from "@/lib/utils";
-import { type ActivityCallsFilter, activityCallsQuery } from "@/modules/activity/api/activity-calls.api";
-import { type ActivityUsageFilter, activityUsageQuery, usageFilterOf } from "@/modules/activity/api/activity-usage.api";
-import {
-  ActivityFilters,
-  type ActivityKind,
-  EVENT_KINDS,
-  type EventKind,
-  eventFilterOf,
-} from "@/modules/activity/components/activity-filters";
+import { type RawSearch, searchEnum, searchValidator } from "@/lib/search-params";
+import { activityCallsQuery, callsFilterOf } from "@/modules/activity/api/activity-calls.api";
+import { ActivityFilters } from "@/modules/activity/components/activity-filters";
 import { ActivityList } from "@/modules/activity/components/activity-list";
 import { ActivitySkeleton } from "@/modules/activity/components/activity-skeleton";
-import { ActivityStats, STATS_RANGE_DAYS } from "@/modules/activity/components/activity-stats";
+import { ActivityStats } from "@/modules/activity/components/activity-stats";
 import { KeyActivityHeading } from "@/modules/activity/components/key-activity-heading";
 import { KeyActivityStats } from "@/modules/activity/components/key-activity-stats";
 import { KeyEventList } from "@/modules/activity/components/key-event-list";
-import { UsagePanel } from "@/modules/activity/components/usage-panel";
-import { USAGE_RANGES } from "@/modules/activity/constants/usage.constants";
+import { LiveBadge } from "@/modules/activity/components/live-badge";
+import { ScopeNote } from "@/modules/activity/components/scope-note";
+import { ACTIVITY_REFRESH_MS } from "@/modules/activity/constants/activity-filters.constants";
+import type { ActivityFiltersChange, ActivityKind } from "@/modules/activity/types/activity.types";
+import { callsAccessOf } from "@/modules/activity/utils/activity-access";
+import { callsSearchOf, usageSearchOf } from "@/modules/activity/utils/activity-search";
 import { agentLogo } from "@/modules/activity/utils/agent-logo";
+import { eventFilterOf } from "@/modules/activity/utils/event-filter";
 import { shortKeyId } from "@/modules/activity/utils/key-label";
-import { usageAccessOf } from "@/modules/activity/utils/usage-access";
 import { apiKeysQuery } from "@/modules/api-keys/api/api-keys.api";
 import { meQuery } from "@/modules/auth/api/session.api";
-import { activitySummaryQuery } from "@/modules/overview/api/activity.api";
-import { useCan } from "@/modules/teams/hooks/use-can";
-
-const TABS = ["calls", "usage"] as const;
+import { teamQuery } from "@/modules/teams/api/teams.api";
+import { useCan, usePermissions } from "@/modules/teams/hooks/use-can";
 
 const validateSearch = searchValidator((search: RawSearch) => ({
-  tab: searchEnum(TABS, search.tab),
-  keyId: searchString(search.keyId),
-  source: searchString(search.source),
-  kind: searchEnum(EVENT_KINDS, search.kind),
-  status: searchEnum(["ok", "error"], search.status),
-  query: searchString(search.query),
-  days: USAGE_RANGES.find((days) => days === Number(search.days)),
-  groupBy: searchEnum(ACTIVITY_USAGE_GROUPS, search.groupBy),
-  sort: searchEnum(ACTIVITY_USAGE_SORTS, search.sort),
+  ...usageSearchOf(search),
+  ...callsSearchOf(search),
+  tab: searchEnum(["usage"], search.tab),
 }));
-
-const callsFilterOf = ({ keyId, source, status, query }: ActivityCallsFilter): ActivityCallsFilter => ({
-  keyId,
-  source,
-  status,
-  query,
-});
 
 export const Route = createFileRoute("/_app/activity")({
   validateSearch,
-  loaderDeps: ({ search }) => search,
-  loader: ({ context, deps }) => {
-    if (deps.tab === "usage") {
-      const me = context.queryClient.getQueryData(meQuery.queryKey);
-      const { allowed } = usageAccessOf(usageFilterOf(deps), me?.organization.permissions);
-      void context.queryClient.prefetchInfiniteQuery(activityUsageQuery(allowed));
-      return;
-    }
-    void context.queryClient.prefetchInfiniteQuery(activityCallsQuery(callsFilterOf(deps)));
-    if (deps.keyId) return context.queryClient.ensureQueryData(apiKeysQuery);
-    return Promise.all([
-      context.queryClient.ensureQueryData(activitySummaryQuery(STATS_RANGE_DAYS)),
-      context.queryClient.ensureQueryData(apiKeysQuery),
-    ]);
+  beforeLoad: ({ search: { tab, memberId, query, days, groupBy, sort } }) => {
+    if (tab === "usage")
+      throw redirect({ to: "/usage", search: { memberId, query, days, groupBy, sort }, replace: true });
+  },
+  loaderDeps: ({ search }) => callsFilterOf(search),
+  loader: ({ context: { queryClient }, deps }) => {
+    const me = queryClient.getQueryData(meQuery.queryKey);
+    const { canSeeMembers, allowed } = callsAccessOf(deps, me?.organization.permissions);
+    void queryClient.prefetchInfiniteQuery(activityCallsQuery(allowed));
+    if (canSeeMembers) void queryClient.prefetchQuery(teamQuery({ query: "", status: "member" }));
+    return queryClient.ensureQueryData(apiKeysQuery);
   },
   pendingComponent: ActivitySkeleton,
   errorComponent: RouteError,
@@ -77,87 +53,65 @@ export const Route = createFileRoute("/_app/activity")({
 function ActivityPage() {
   const t = useT();
   const search = Route.useSearch();
-  const tab = search.tab ?? "calls";
-  const filter = callsFilterOf(search);
   const navigate = useNavigate({ from: Route.fullPath });
+  const { canSeeMembers, allowed: filter } = callsAccessOf(callsFilterOf(search), usePermissions());
   const filtered = Object.values(filter).some(Boolean);
 
   const { data: me } = useQuery(meQuery);
-  const { data: keys = [] } = useQuery(apiKeysQuery);
+  const { data: keys = [] } = useQuery({ ...apiKeysQuery, refetchInterval: ACTIVITY_REFRESH_MS });
+  const { data: calls } = useInfiniteQuery(activityCallsQuery(filter));
   const canManageKeys = useCan("apiKeys.manage");
   const key = keys.find(({ id }) => id === filter.keyId);
-  const ofKey = tab === "calls" && filter.keyId !== undefined;
-  const canInspect =
-    ofKey && key !== undefined && (canManageKeys || (key.ownerId !== null && key.ownerId === me?.user.id));
+  const canInspect = key !== undefined && (canManageKeys || (key.ownerId !== null && key.ownerId === me?.user.id));
   const kind: ActivityKind = (canInspect && search.kind) || "tools";
+  const [latest] = calls?.pages[0]?.items ?? [];
+  const revokedName = latest?.keyRevoked ? latest.keyName : null;
+  const removedTitle = revokedName
+    ? t("activity.key.revokedTitle", { name: revokedName })
+    : t("activity.key.removedTitle");
 
-  const change = (next: Partial<ActivityCallsFilter & ActivityUsageFilter & { kind: EventKind | undefined }>) =>
-    navigate({ search: (prev) => ({ ...prev, ...next }), replace: true });
-
-  const liveBadge = tab === "calls" && (
-    <span className="flex shrink-0 items-center gap-1.5 rounded-full bg-success/10 px-2 py-0.5 text-[12px] font-medium text-success">
-      <span className="relative flex size-1.5">
-        <span className="absolute inset-0 animate-ping rounded-full bg-success opacity-60" />
-        <span className="relative size-1.5 rounded-full bg-success" />
-      </span>
-      {t("activity.live")}
-    </span>
-  );
+  const change = (next: ActivityFiltersChange) => navigate({ search: (prev) => ({ ...prev, ...next }), replace: true });
 
   return (
-    <section className="flex flex-col gap-5">
-      <header className="grid gap-x-3 gap-y-0.5 sm:grid-cols-[minmax(0,1fr)_auto]">
-        {ofKey ? (
-          <KeyActivityHeading
-            title={
-              key ? t("activity.key.title", { name: key.name ?? t("apiKeys.unnamed") }) : t("activity.key.removedTitle")
-            }
-            description={
-              key
-                ? t(canInspect ? "activity.key.description" : "activity.key.toolsDescription")
-                : t("activity.key.id", { id: shortKeyId(filter.keyId ?? "") })
-            }
-            logo={agentLogo(key?.name ?? "")}
-            badge={liveBadge}
-            onClear={() => change({ keyId: undefined, kind: undefined })}
-          />
-        ) : (
-          <>
-            <div className="flex min-w-0 items-center gap-2.5">
-              <h1 className="text-lg font-semibold">{t("activity.title")}</h1>
-              {liveBadge}
-            </div>
-            <p className="text-[13px] text-pretty text-muted-foreground">
-              {t(tab === "usage" ? "activity.usage.description" : "activity.description")}
-            </p>
-          </>
-        )}
-        <SegmentedControl
-          label={t("activity.view.label")}
-          value={tab}
-          onChange={(next) =>
-            navigate({
-              search: ({ keyId }) => ({ tab: next === "calls" ? undefined : next, keyId }),
-              replace: true,
-            })
+    <section className="@container flex flex-col gap-5">
+      {filter.keyId ? (
+        <KeyActivityHeading
+          title={key ? t("activity.key.title", { name: key.name ?? t("apiKeys.unnamed") }) : removedTitle}
+          description={
+            key
+              ? t(canInspect ? "activity.key.description" : "activity.key.toolsDescription")
+              : t("activity.key.id", { id: shortKeyId(filter.keyId) })
           }
-          options={TABS.map((value) => ({ value, label: t(`activity.view.${value}`) }))}
-          fullWidth
-          className={cn("mt-3 sm:-my-1 sm:w-fit sm:[grid-area:1/2]", ofKey ? "sm:self-start" : "sm:self-center")}
+          logo={agentLogo(key?.name ?? revokedName ?? "")}
+          badge={<LiveBadge />}
+          onClear={() => change({ keyId: undefined, kind: undefined })}
         />
-      </header>
-      {tab === "usage" ? (
-        <UsagePanel filter={usageFilterOf(search)} onChange={change} />
       ) : (
-        <div className="flex flex-col gap-5">
-          {ofKey ? <KeyActivityStats filter={filter} kind={kind} /> : <ActivityStats />}
-          <ActivityFilters filter={filter} kind={kind} canChooseKind={canInspect} onChange={change} />
-          {kind !== "tools" && filter.keyId ? (
-            <KeyEventList keyId={filter.keyId} filter={eventFilterOf(kind, filter)} />
-          ) : (
-            <ActivityList filter={filter} filtered={filtered} />
-          )}
-        </div>
+        <header className="flex flex-col gap-0.5">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <h1 className="text-lg font-semibold">{t("activity.title")}</h1>
+            <LiveBadge />
+          </div>
+          <p className="text-[13px] text-pretty text-muted-foreground">{t("activity.description")}</p>
+        </header>
+      )}
+      <ScopeNote area="calls" canSeeMembers={canSeeMembers} />
+      {kind !== "tools" && filter.keyId ? (
+        <KeyActivityStats keyId={filter.keyId} filter={eventFilterOf(kind, filter)} />
+      ) : (
+        <ActivityStats filter={filter} />
+      )}
+      <ActivityFilters
+        filter={filter}
+        kind={kind}
+        canChooseKind={canInspect}
+        canSeeMembers={canSeeMembers}
+        onChange={change}
+      />
+      {kind !== "tools" && filter.keyId ? (
+        <KeyEventList keyId={filter.keyId} filter={eventFilterOf(kind, filter)} />
+      ) : (
+        <ActivityList filter={filter} filtered={filtered} canSeeMembers={canSeeMembers} />
       )}
     </section>
   );

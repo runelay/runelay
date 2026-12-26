@@ -1,4 +1,5 @@
 import type { z } from "zod";
+import type { Page } from "../pagination/pagination.types";
 import type {
   activityCallsSchema,
   activityRangeSchema,
@@ -13,6 +14,12 @@ export type ActivityUsageInput = z.infer<typeof activityUsageSchema>;
 export type ActivityUsageGroup = ActivityUsageInput["groupBy"];
 export type ActivityUsageSort = ActivityUsageInput["sort"];
 
+export type ActivityMemberView =
+  | { kind: "member"; userId: string; name: string; email: string; image: string | null }
+  | { kind: "removed" }
+  | { kind: "restricted" }
+  | { kind: "multiple"; count: number; unattributed: boolean };
+
 export interface ActivityCallView {
   id: number;
   source: string;
@@ -23,6 +30,22 @@ export interface ActivityCallView {
   createdAt: string;
   keyId: string | null;
   keyName: string | null;
+  keyRevoked?: boolean;
+  errorCode?: string | null;
+  member?: ActivityMemberView | null;
+}
+
+export interface ActivityCallsStatsView {
+  calls: number;
+  errors: number;
+  errorRate: number;
+  averageMs: number | null;
+  agents: number;
+  lastCallAt: string | null;
+}
+
+export interface ActivityCallsPage extends Page<ActivityCallView> {
+  stats: ActivityCallsStatsView | null;
 }
 
 export interface DailyCallsView {
@@ -69,6 +92,8 @@ export interface ActivityUsageView {
   changePercent: number | null;
   estimatedTokens: number | null;
   lastUsedAt: string | null;
+  revoked?: boolean;
+  member?: ActivityMemberView | null;
 }
 
 export interface ToolView {

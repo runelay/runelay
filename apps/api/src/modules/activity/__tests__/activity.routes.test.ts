@@ -7,9 +7,11 @@ import {
   summarizeActivity,
 } from "@/modules/activity/repositories/activity.repository";
 import { describeOnboarding } from "@/modules/activity/services/activity.service";
+import { updateSourceOwner, upsertSource } from "@/modules/sources/repositories/source.repository";
 import { createAccount } from "../../../../test/account-helpers";
 import { withQueryFault } from "../../../../test/db-fault-helpers";
 import { body, call, createApiKey, resetDatabase, signUp, type TestAccount } from "../../../../test/helpers";
+import { joinTeam } from "../../../../test/team-helpers";
 
 let account: TestAccount;
 let empty: TestAccount;
@@ -174,19 +176,63 @@ describe("onboarding", () => {
     ]);
   });
 
+  const doneOf = async (viewer: { cookie?: string; bearer?: string }) => {
+    const { data } = await body<OnboardingView>(await call("/v1/onboarding", viewer));
+    return data.steps.flatMap(({ id, done }) => (done ? [id] : []));
+  };
+
   test("tracks api key, source and agent steps", async () => {
     const progressing = await createAccount("Onboarding Progress");
+    const { organizationId, userId } = progressing;
     await createApiKey(progressing);
-    let view = await body<OnboardingView>(await call("/v1/onboarding", { cookie: progressing.cookie }));
-    expect(view.data.completed).toBe(1);
-    expect(view.data.steps.find((step) => step.id === "api_key")?.done).toBe(true);
-    seedCall(progressing.organizationId, "github", "x", true, 1, 0);
+    expect(await doneOf(progressing)).toEqual(["api_key"]);
+    seedCall(organizationId, "github", "x", true, 1, 0);
     db.query("INSERT INTO sources (organization_id, name, config, oauth) VALUES (?, 'github', '{}', '{}')").run(
-      progressing.organizationId,
+      organizationId,
     );
-    view = await body<OnboardingView>(await call("/v1/onboarding", { cookie: progressing.cookie }));
-    expect(view.data.completed).toBe(3);
-    expect(view.data.steps.every((step) => step.done)).toBe(true);
+    expect(await doneOf(progressing)).toEqual(["api_key"]);
+    const setSource = (fields: string) =>
+      db.query(`UPDATE sources SET ${fields} WHERE organization_id = ? AND name = 'github'`).run(organizationId);
+    setSource("status = 'ok'");
+    expect(await doneOf(progressing)).toEqual(["api_key"]);
+    setSource("tool_count = 3, enabled = 0");
+    expect(await doneOf(progressing)).toEqual(["api_key"]);
+    setSource("enabled = 1, status = 'error'");
+    expect(await doneOf(progressing)).toEqual(["api_key"]);
+    setSource("status = 'ok'");
+    expect(await doneOf(progressing)).toEqual(["source", "api_key"]);
+    const record = (ok: boolean, callerUserId: string | null) =>
+      recordToolCall({ organizationId, apiKeyId: null, callerUserId, source: "github", tool: "x", ok, durationMs: 1 });
+    record(false, userId);
+    record(true, "someone-else");
+    expect(await doneOf(progressing)).toEqual(["source", "api_key"]);
+    record(true, userId);
+    expect(await doneOf(progressing)).toEqual(["source", "api_key", "agent"]);
+  });
+
+  test("counts only what the caller owns or can see", async () => {
+    const lead = await signUp("Onboarding Lead");
+    const peer = await joinTeam(lead, "Onboarding Peer");
+    const { organizationId } = lead;
+    const key = await createApiKey(lead, "lead agent");
+    upsertSource(organizationId, { name: "crm_lead", config: { kind: "google", services: ["gmail"] } });
+    updateSourceOwner({ organizationId, name: "crm_lead" }, lead.userId);
+    db.query("UPDATE sources SET status = 'ok', tool_count = 2 WHERE organization_id = ?").run(organizationId);
+    recordToolCall({
+      organizationId,
+      apiKeyId: key.id,
+      callerUserId: lead.userId,
+      source: "crm_lead",
+      tool: "x",
+      ok: true,
+      durationMs: 1,
+    });
+    expect(await doneOf(lead)).toEqual(["source", "api_key", "agent"]);
+    expect(await doneOf({ bearer: key.key })).toEqual(["source", "api_key", "agent"]);
+    expect(await doneOf(peer)).toEqual([]);
+    updateSourceOwner({ organizationId, name: "crm_lead" }, null);
+    expect(await doneOf(peer)).toEqual(["source"]);
+    expect(describeOnboarding(organizationId).data?.completed).toBe(1);
   });
 
   test("returns STORAGE_FAILED when the progress query throws", () => {

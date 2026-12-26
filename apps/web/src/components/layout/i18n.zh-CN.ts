@@ -6,6 +6,7 @@ export const layoutMessages: MessagesShape<typeof ptBR> = {
     home: "首页",
     overview: "概览",
     activity: "活动",
+    usage: "用量",
     connections: "连接",
     connectors: "连接器",
     catalog: "目录",

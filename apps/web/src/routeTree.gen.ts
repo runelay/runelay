@@ -18,6 +18,7 @@ import { Route as AppApiKeysRouteImport } from './routes/_app/api-keys'
 import { Route as AppOverviewRouteImport } from './routes/_app/overview'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AppSetupRouteImport } from './routes/_app/setup'
+import { Route as AppUsageRouteImport } from './routes/_app/usage'
 import { Route as CliAuthorizeRouteImport } from './routes/cli/authorize'
 import { Route as SIdRouteImport } from './routes/s/$id'
 import { Route as SourcesIndexRouteImport } from './routes/sources/index'
@@ -88,6 +89,11 @@ const AppSettingsRoute = AppSettingsRouteImport.update({
 const AppSetupRoute = AppSetupRouteImport.update({
   id: '/setup',
   path: '/setup',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppUsageRoute = AppUsageRouteImport.update({
+  id: '/usage',
+  path: '/usage',
   getParentRoute: () => AppRoute,
 } as any)
 const CliAuthorizeRoute = CliAuthorizeRouteImport.update({
@@ -235,6 +241,7 @@ export interface FileRoutesByFullPath {
   '/overview': typeof AppOverviewRoute
   '/settings': typeof AppSettingsRouteWithChildren
   '/setup': typeof AppSetupRoute
+  '/usage': typeof AppUsageRoute
   '/cli/authorize': typeof CliAuthorizeRoute
   '/s/$id': typeof SIdRoute
   '/sources/$name': typeof SourcesNameRoute
@@ -271,6 +278,7 @@ export interface FileRoutesByTo {
   '/api-keys': typeof AppApiKeysRoute
   '/overview': typeof AppOverviewRoute
   '/setup': typeof AppSetupRoute
+  '/usage': typeof AppUsageRoute
   '/cli/authorize': typeof CliAuthorizeRoute
   '/s/$id': typeof SIdRoute
   '/sources/$name': typeof SourcesNameRoute
@@ -309,6 +317,7 @@ export interface FileRoutesById {
   '/_app/overview': typeof AppOverviewRoute
   '/_app/settings': typeof AppSettingsRouteWithChildren
   '/_app/setup': typeof AppSetupRoute
+  '/_app/usage': typeof AppUsageRoute
   '/cli/authorize': typeof CliAuthorizeRoute
   '/s/$id': typeof SIdRoute
   '/sources/$name': typeof SourcesNameRoute
@@ -348,6 +357,7 @@ export interface FileRouteTypes {
     | '/overview'
     | '/settings'
     | '/setup'
+    | '/usage'
     | '/cli/authorize'
     | '/s/$id'
     | '/sources/$name'
@@ -384,6 +394,7 @@ export interface FileRouteTypes {
     | '/api-keys'
     | '/overview'
     | '/setup'
+    | '/usage'
     | '/cli/authorize'
     | '/s/$id'
     | '/sources/$name'
@@ -421,6 +432,7 @@ export interface FileRouteTypes {
     | '/_app/overview'
     | '/_app/settings'
     | '/_app/setup'
+    | '/_app/usage'
     | '/cli/authorize'
     | '/s/$id'
     | '/sources/$name'
@@ -524,6 +536,13 @@ declare module '@tanstack/react-router' {
       path: '/setup'
       fullPath: '/setup'
       preLoaderRoute: typeof AppSetupRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/usage': {
+      id: '/_app/usage'
+      path: '/usage'
+      fullPath: '/usage'
+      preLoaderRoute: typeof AppUsageRouteImport
       parentRoute: typeof AppRoute
     }
     '/cli/authorize': {
@@ -766,6 +785,7 @@ interface AppRouteChildren {
   AppOverviewRoute: typeof AppOverviewRoute
   AppSettingsRoute: typeof AppSettingsRouteWithChildren
   AppSetupRoute: typeof AppSetupRoute
+  AppUsageRoute: typeof AppUsageRoute
   AppSecretsRequestsRouteRoute: typeof AppSecretsRequestsRouteRouteWithChildren
   AppApprovalsIdRoute: typeof AppApprovalsIdRoute
   AppConnectorsNameRoute: typeof AppConnectorsNameRoute
@@ -787,6 +807,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppOverviewRoute: AppOverviewRoute,
   AppSettingsRoute: AppSettingsRouteWithChildren,
   AppSetupRoute: AppSetupRoute,
+  AppUsageRoute: AppUsageRoute,
   AppSecretsRequestsRouteRoute: AppSecretsRequestsRouteRouteWithChildren,
   AppApprovalsIdRoute: AppApprovalsIdRoute,
   AppConnectorsNameRoute: AppConnectorsNameRoute,

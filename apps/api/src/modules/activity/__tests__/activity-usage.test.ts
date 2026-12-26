@@ -107,6 +107,8 @@ describe("usage by agent", () => {
       changePercent: 50,
       estimatedTokens: null,
       lastUsedAt: expect.any(String),
+      revoked: false,
+      member: { kind: "member", userId: owner.userId, name: "Usage Owner", email: owner.email, image: null },
     });
     expect(data.items[1]).toMatchObject({
       id: teammateKey.id,
@@ -119,10 +121,34 @@ describe("usage by agent", () => {
     });
   });
 
-  test("keeps the id of a deleted key and groups calls without a key", async () => {
+  test("keeps the id and the stored name of a deleted key and groups calls without a key", async () => {
     const { data } = await usageOf(owner, "?days=7");
-    expect(data.items.find((item) => item.id === deletedKey.id)).toMatchObject({ name: null, calls: 1 });
-    expect(data.items.find((item) => item.id === null)).toMatchObject({ name: null, calls: 1 });
+    expect(data.items.find((item) => item.id === deletedKey.id)).toMatchObject({
+      name: "Old laptop",
+      revoked: true,
+      calls: 1,
+    });
+    expect(data.items.find((item) => item.id === null)).toMatchObject({ name: null, revoked: false, calls: 1 });
+    expect((await usageOf(owner, "?days=7&query=old%20lap")).data.items.map((item) => item.id)).toEqual([
+      deletedKey.id,
+    ]);
+  });
+
+  test("a key deleted before names were stored stays unnamed", async () => {
+    const account = await createAccount("Usage Legacy");
+    const key = await createApiKey(account, "Legacy agent");
+    seed(account.organizationId, { keyId: key.id, userId: account.userId });
+    db.query("UPDATE tool_calls SET api_key_name = NULL WHERE organization_id = ?").run(account.organizationId);
+    await call(`/v1/api-keys/${key.id}`, { method: "DELETE", cookie: account.cookie });
+    const { data } = await usageOf(account, "?days=7");
+    expect(data.items.map(({ id, name, revoked }) => [id, name, revoked])).toEqual([[key.id, null, true]]);
+  });
+
+  test("the stored name of another organization's key is never read", async () => {
+    const account = await createAccount("Usage Foreign");
+    seed(account.organizationId, { keyId: ownerKey.id, userId: account.userId });
+    const { data } = await usageOf(account, "?days=7");
+    expect(data.items.map(({ id, name, revoked }) => [id, name, revoked])).toEqual([[ownerKey.id, null, true]]);
   });
 
   test("sorts by errors and by tokens in the database", async () => {
@@ -197,6 +223,14 @@ describe("usage by agent", () => {
         changePercent: null,
         estimatedTokens: 0,
         lastUsedAt: null,
+        revoked: false,
+        member: {
+          kind: "member",
+          userId: account.userId,
+          name: "Usage Output Only",
+          email: account.email,
+          image: null,
+        },
       },
     ]);
   });

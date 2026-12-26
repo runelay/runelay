@@ -14,26 +14,32 @@ import { UsageRow } from "./usage-row";
 
 interface UsageListProps {
   filter: ActivityUsageFilter;
+  canSeeMembers: boolean;
   onSort: (sort: ActivityUsageSort) => void;
 }
 
-export function UsageList({ filter, onSort }: UsageListProps) {
+export function UsageList({ filter, canSeeMembers, onSort }: UsageListProps) {
   const t = useT();
   const { data, error, isPending, isPlaceholderData, hasNextPage, isFetchingNextPage, fetchNextPage, refetch } =
     useInfiniteQuery({ ...activityUsageQuery(filter), placeholderData: keepPreviousData });
 
-  if (isPending) return <UsageListSkeleton />;
+  if (isPending) return <UsageListSkeleton groupBy={filter.groupBy} />;
 
   if (!data) return error && <RouteError error={error} reset={() => void refetch()} />;
 
+  const filtered = Boolean(filter.query || filter.memberId);
   const rows = data.pages.flatMap((page) => page.items);
 
   if (rows.length === 0) {
+    const emptyFiltered = canSeeMembers
+      ? "activity.usage.emptyFilteredDescription"
+      : "activity.usage.emptyFilteredPersonal";
+    const empty = canSeeMembers ? "activity.usage.emptyDescription" : "activity.usage.emptyPersonalDescription";
     return (
       <EmptyState
         icon={PanelActivityIcon}
-        title={filter.query ? t("activity.usage.emptyFilteredTitle") : t("activity.usage.emptyTitle")}
-        description={filter.query ? t("activity.usage.emptyFilteredDescription") : t("activity.usage.emptyDescription")}
+        title={filtered ? t("activity.usage.emptyFilteredTitle") : t("activity.usage.emptyTitle")}
+        description={t(filtered ? emptyFiltered : empty)}
       />
     );
   }
@@ -41,7 +47,7 @@ export function UsageList({ filter, onSort }: UsageListProps) {
   return (
     <div className={cn("flex flex-col gap-2 transition-opacity duration-200", isPlaceholderData && "opacity-60")}>
       <table
-        aria-label={t("activity.view.usage")}
+        aria-label={t("activity.usage.table")}
         className="flex w-full flex-col rounded-xl bg-muted/60 p-1 dark:bg-card"
       >
         <UsageHeader groupBy={filter.groupBy} sort={filter.sort} onSort={onSort} />
@@ -53,7 +59,7 @@ export function UsageList({ filter, onSort }: UsageListProps) {
           </AnimatePresence>
         </tbody>
       </table>
-      <p className="text-[12px] text-pretty text-muted-foreground sm:hidden">
+      <p className="text-[12px] text-pretty text-muted-foreground @2xl:hidden">
         {t("activity.usage.columns.tokens")}: {t("activity.usage.tokensHint")}
       </p>
       <LoadMoreSentinel active={hasNextPage} busy={isFetchingNextPage} onReach={() => fetchNextPage()} />
