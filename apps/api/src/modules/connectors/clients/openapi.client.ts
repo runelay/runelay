@@ -24,19 +24,29 @@ import {
   MAX_SPEC_REF_NODES,
   SPEC_FETCH_TIMEOUT_MS,
 } from "@/modules/sources/constants/network.constants";
+import { OPENAPI_MESSAGES } from "@/modules/sources/constants/openapi.constants";
 import type { SourceKey } from "@/modules/sources/types/source.types";
 import { guardedFetch } from "@/modules/sources/utils/guarded-fetch";
+import { isOpenApiDocument, isRecord } from "@/modules/sources/utils/openapi-document";
 import { readTextLimited } from "@/modules/sources/utils/read-limited";
+
+const fetchSpec = async (url: string) => {
+  const response = await guardedFetch(url, { signal: AbortSignal.timeout(SPEC_FETCH_TIMEOUT_MS) });
+  if (response.ok) return readTextLimited(response, MAX_SPEC_BYTES);
+  await response.body?.cancel();
+  throw new Error(OPENAPI_MESSAGES.status(response.status));
+};
 
 const loadDocument = async (spec: string): Promise<OpenApiDocument> => {
   if (spec.length > MAX_SPEC_BYTES) throw new Error(`A spec passou do limite de ${MAX_SPEC_BYTES} bytes.`);
-  const text = /^https?:\/\//.test(spec)
-    ? await readTextLimited(
-        await guardedFetch(spec, { signal: AbortSignal.timeout(SPEC_FETCH_TIMEOUT_MS) }),
-        MAX_SPEC_BYTES,
-      )
-    : spec;
-  return (text.trim().startsWith("{") ? JSON.parse(text) : Bun.YAML.parse(text)) as OpenApiDocument;
+  const text = /^https?:\/\//.test(spec) ? await fetchSpec(spec) : spec;
+  const parsed = attemptSync(
+    () => (text.trim().startsWith("{") ? JSON.parse(text) : Bun.YAML.parse(text)) as unknown,
+    "CONNECTION_FAILED",
+  );
+  if (parsed.error) throw new Error(OPENAPI_MESSAGES.unreadable);
+  if (!isOpenApiDocument(parsed.data)) throw new Error(OPENAPI_MESSAGES.notSpec);
+  return parsed.data;
 };
 
 const declaredServer = (doc: OpenApiDocument) => {
@@ -125,10 +135,19 @@ const callOperation = async (
 const buildTools = (source: string, doc: OpenApiDocument, config: OpenApiConfig, baseUrl: string): Tool[] => {
   const specBudget = newRefBudget(MAX_SPEC_REF_NODES);
   const tools: Tool[] = [];
+  let malformed = 0;
   for (const [path, item] of Object.entries(doc.paths ?? {})) {
+    if (!isRecord(item)) {
+      malformed += 1;
+      continue;
+    }
     for (const verb of OPENAPI_VERBS) {
       const operation = item[verb];
-      if (!operation) continue;
+      if (operation === undefined) continue;
+      if (!isRecord(operation)) {
+        malformed += 1;
+        continue;
+      }
       const budget = newRefBudget(MAX_REF_NODES, specBudget);
       const parameters = resolveRefs([...(item.parameters ?? []), ...(operation.parameters ?? [])], doc, budget);
       const body = resolveRefs(operation.requestBody, doc, budget)?.content?.["application/json"]?.schema;
@@ -144,6 +163,7 @@ const buildTools = (source: string, doc: OpenApiDocument, config: OpenApiConfig,
       });
     }
   }
+  if (tools.length === 0 && malformed > 0) throw new Error(OPENAPI_MESSAGES.malformed);
   return tools;
 };
 
