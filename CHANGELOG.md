@@ -1,10 +1,15 @@
 # Changelog
 
-## Unreleased
+## v1.4.4
 
 ### Global search
 
+- Search starts as you type. The panel requests memories, skills and tools together and cancels outdated requests.
 - Memories and skills now group matching passages under each result and highlight the search terms. Expand a group to read more, or sort the results by name or relevance.
+
+### Security
+
+- The panel and shared pages now send a Permissions-Policy header that disables access to the camera, microphone, location and seven other browser features.
 
 ## v1.4.3
 
