@@ -17,7 +17,10 @@ export function ApprovalDetailSkeleton() {
 
   return (
     <SkeletonScreen className="mx-auto flex w-full max-w-[44rem] flex-col gap-5">
-      <BackBone label={t("approvals.detail.back")} />
+      <div className="flex items-center gap-4 max-sm:min-h-11">
+        <BackBone label={t("approvals.tabs.pending")} />
+        <TextBone className="text-[13px]">{t("approvals.tabs.history")}</TextBone>
+      </div>
       <header className="flex items-start gap-3">
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <TextBone className="w-56 text-lg" />

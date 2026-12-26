@@ -426,3 +426,108 @@ test("an ownerless key does not list the approvals asked by other ownerless keys
   const listed = await body<Page<ApprovalView>>(await call("/v1/approvals", { bearer: legacy.key }));
   expect(listed.data).toMatchObject({ items: [], total: 0 });
 });
+
+describe("previous denial of the same request", () => {
+  const args = { amount: 40 };
+  let account: TestAccount;
+  let firstKey: { id: string };
+  let secondKey: { id: string };
+  let teammate: TestAccount;
+
+  const view = async (id: string) =>
+    (await body<ApprovalView>(await call(`/v1/approvals/${id}`, { cookie: account.cookie }))).data;
+
+  const ask = async (toolName: string, caller: GatewayCaller, input: ToolArgs = args, source = "bank") =>
+    approvalIdOf(await callTrackedTool(caller, fakeTool(source, toolName).tool, input));
+
+  beforeAll(async () => {
+    account = await signUp("Recusas");
+    teammate = await joinTeam(account, "Colega");
+    firstKey = await createApiKey(account, "primeira");
+    secondKey = await createApiKey(account, "segunda");
+    await createPolicy(account, { name: "Bank", source: "*", tool: "*", action: "approve" });
+  });
+
+  test("shows the denial on the new request, in the detail and in the list", async () => {
+    const caller = callerOf(account, firstKey.id);
+    const denied = await ask("pay", caller);
+    expect((await view(denied)).previousDeniedAt).toBeNull();
+    await decide(account, denied, "deny");
+    const { decidedAt, previousDeniedAt } = await view(denied);
+    expect(previousDeniedAt).toBeNull();
+
+    const again = await ask("pay", caller);
+    expect(again).not.toBe(denied);
+    expect(await ask("pay", caller)).toBe(again);
+    expect(await view(again)).toMatchObject({ status: "pending", previousDeniedAt: decidedAt });
+    const listed = await body<Page<ApprovalView>>(
+      await call("/v1/approvals?status=pending", { cookie: account.cookie }),
+    );
+    expect(listed.data.items.find(({ id }) => id === again)?.previousDeniedAt).toBe(decidedAt);
+  });
+
+  test("a later approval clears it, even when both decisions share the millisecond", async () => {
+    const caller = callerOf(account, firstKey.id);
+    const denied = await ask("refund", caller);
+    await decide(account, denied, "deny");
+    const approved = await ask("refund", caller);
+    await decide(account, approved, "approve");
+    expect((await callTrackedTool(caller, fakeTool("bank", "refund").tool, args)).error).toBeNull();
+    expect(statusOf(approved)).toBe("used");
+    const latest = await ask("refund", caller);
+    expect((await view(latest)).previousDeniedAt).toBeNull();
+
+    const instant = "2026-01-01T00:00:00.000Z";
+    const align = db.query("UPDATE tool_approvals SET created_at = ?, decided_at = ? WHERE id IN (?, ?)");
+    align.run(instant, instant, denied, approved);
+    db.query("UPDATE tool_approvals SET created_at = ? WHERE id = ?").run(instant, latest);
+    expect((await view(latest)).previousDeniedAt).toBeNull();
+    expect((await view(approved)).previousDeniedAt).toBe(instant);
+  });
+
+  test("a denial after an approval in the same millisecond is the one that counts", async () => {
+    const caller = callerOf(account, firstKey.id);
+    const approved = await ask("charge", caller);
+    await decide(account, approved, "approve");
+    await callTrackedTool(caller, fakeTool("bank", "charge").tool, args);
+    const denied = await ask("charge", caller);
+    await decide(account, denied, "deny");
+    const latest = await ask("charge", caller);
+    const instant = "2026-01-01T00:00:00.000Z";
+    db.query("UPDATE tool_approvals SET decided_at = ? WHERE id IN (?, ?)").run(instant, approved, denied);
+    expect((await view(latest)).previousDeniedAt).toBe(instant);
+  });
+
+  test("a request that expired without a decision does not hide the denial", async () => {
+    const caller = callerOf(account, firstKey.id);
+    const denied = await ask("transfer", caller);
+    await decide(account, denied, "deny");
+    const ignored = await ask("transfer", caller);
+    db.query("UPDATE tool_approvals SET expires_at = '2000-01-01T00:00:00.000Z' WHERE id = ?").run(ignored);
+    expect((await view(ignored)).status).toBe("expired");
+    const latest = await ask("transfer", caller);
+    expect((await view(latest)).previousDeniedAt).toBe((await view(denied)).decidedAt);
+  });
+
+  test("other arguments, tool, source, person, key or policy are not the same request", async () => {
+    const caller = callerOf(account, firstKey.id);
+    await decide(account, await ask("wire", caller), "deny");
+    const others = [
+      await ask("wire", caller, { amount: 41 }),
+      await ask("wire_all", caller),
+      await ask("wire", caller, args, "broker"),
+      await ask("wire", callerOf(teammate, firstKey.id)),
+      await ask("wire", callerOf(account, secondKey.id)),
+    ];
+    for (const id of others) expect((await view(id)).previousDeniedAt).toBeNull();
+
+    await decide(account, others[4] ?? "", "approve");
+    await callTrackedTool(callerOf(account, secondKey.id), fakeTool("bank", "wire").tool, args);
+    const sameKey = await ask("wire", caller);
+    expect((await view(sameKey)).previousDeniedAt).not.toBeNull();
+    await decide(account, sameKey, "deny");
+    deletePolicies(account);
+    await createPolicy(account, { name: "Bank again", source: "*", tool: "*", action: "approve" });
+    expect((await view(await ask("wire", caller))).previousDeniedAt).toBeNull();
+  });
+});
