@@ -2,39 +2,32 @@ import type { CatalogInstallView, CatalogPageView, SourceView } from "@runelay/s
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import { api } from "@/lib/api-client";
 import type { Locale } from "@/lib/i18n/locale";
-import { nextSectionStart } from "@/modules/catalog/utils/catalog-pages";
 
 export const CATALOG_KEY = ["catalog"];
 
-const PAGE_SIZE = 40;
-const PREVIEW_SIZE = 6;
-const FIRST_PREVIEW_SIZE = 10;
+const PREVIEW_SIZE = 10;
+const PAGE_SIZE = 24;
 
-export interface CatalogFilter {
-  query?: string;
-  category?: string;
-  section?: string;
-}
-
-const isPreview = ({ query, category, section }: CatalogFilter) => !query && !category && !section;
-
-export const catalogQuery = (filter: CatalogFilter, locale: Locale) => {
-  const { query, category, section } = filter;
-  const preview = isPreview(filter);
-  return infiniteQueryOptions({
-    queryKey: [...CATALOG_KEY, { query, category, section }, locale],
-    queryFn: ({ pageParam }) => {
-      const size = preview ? (pageParam === 0 ? FIRST_PREVIEW_SIZE : PREVIEW_SIZE) : PAGE_SIZE;
-      const params = new URLSearchParams({ locale, cursor: String(pageParam), limit: String(size) });
-      if (query) params.set("query", query);
-      if (category) params.set("category", category);
-      if (section) params.set("section", section);
-      return api.get<CatalogPageView>(`/catalog?${params}`);
-    },
-    initialPageParam: 0,
-    getNextPageParam: (page, _pages, start) => (preview ? nextSectionStart(page, start) : page.nextCursor),
-  });
+const loadCatalog = (params: Record<string, string | number | undefined>) => {
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(params))
+    if (value !== undefined && value !== "") search.set(key, String(value));
+  return api.get<CatalogPageView>(`/catalog?${search}`);
 };
+
+export const catalogQuery = (locale: Locale, query = "", section?: string) =>
+  queryOptions({
+    queryKey: [...CATALOG_KEY, "overview", query, section ?? null, locale],
+    queryFn: () => loadCatalog({ locale, query, section, sectionLimit: PREVIEW_SIZE }),
+  });
+
+export const catalogSectionQuery = (locale: Locale, section: string, query = "") =>
+  infiniteQueryOptions({
+    queryKey: [...CATALOG_KEY, "section", section, query, locale],
+    queryFn: ({ pageParam }) => loadCatalog({ locale, query, section, cursor: pageParam, limit: PAGE_SIZE }),
+    initialPageParam: 0,
+    getNextPageParam: (page) => page.nextCursor,
+  });
 
 export const catalogInstallQuery = (id: string, locale: Locale) =>
   queryOptions({

@@ -7,11 +7,11 @@ import { SkeletonScreen } from "@/components/ui/display/skeleton-screen";
 import { useT } from "@/lib/i18n";
 import { CONNECTOR_TITLE } from "@/modules/catalog/constants/catalog.constants";
 import { SourceListSkeleton } from "@/modules/sources/components/source-list-skeleton";
-import { CatalogPageSkeleton } from "./catalog-page-skeleton";
+import { CatalogSkeleton } from "./catalog-skeleton";
 
 export function ConnectorsSkeleton() {
   const t = useT();
-  const { tab, ...filter } = useSearch({ strict: false });
+  const { tab } = useSearch({ strict: false });
   const installed = tab === "installed";
 
   return (
@@ -22,21 +22,17 @@ export function ConnectorsSkeleton() {
         actions={
           <div className="flex items-center gap-2">
             <IconBone />
-            <ButtonBone label={t("catalog.add")} className="pr-7.5" />
+            <ButtonBone label={t("catalog.add")} className="pr-7" />
           </div>
         }
       />
-      {installed ? (
-        <SourceListSkeleton />
-      ) : (
-        <div className="flex flex-col gap-5">
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <SearchBone className="sm:flex-1" />
-            {!filter.section && <ButtonBone label={t("catalog.allCategories")} className="h-11 sm:h-9" />}
-          </div>
-          <CatalogPageSkeleton filter={filter} />
+      {!installed && (
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <SearchBone />
+          <SearchBone className="sm:w-60 sm:shrink-0" />
         </div>
       )}
+      {installed ? <SourceListSkeleton /> : <CatalogSkeleton />}
     </SkeletonScreen>
   );
 }

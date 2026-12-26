@@ -19,7 +19,10 @@ export const catalogSearchToolSchema = paginationSchema.extend({
   limit: z.coerce.number().int().min(1).max(100).default(50),
 });
 
-export const catalogQuerySchema = catalogSearchToolSchema.extend(catalogLocaleSchema.shape);
+export const catalogQuerySchema = catalogSearchToolSchema.extend({
+  ...catalogLocaleSchema.shape,
+  sectionLimit: z.coerce.number().int().min(1).max(50).optional(),
+});
 
 export const installCatalogSchema = z.object({
   id: z.string().trim().min(1),

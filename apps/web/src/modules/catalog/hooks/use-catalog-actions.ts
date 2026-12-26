@@ -1,11 +1,11 @@
-import type { CatalogConnectorView, CatalogPageView } from "@runelay/shared";
-import { type InfiniteData, useMutation, useQueryClient } from "@tanstack/react-query";
+import type { CatalogConnectorView } from "@runelay/shared";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { translate, translateError } from "@/lib/i18n";
 import { openPendingTab, sendTab } from "@/lib/oauth-tab";
 import { toast } from "@/lib/toast";
 import { CATALOG_KEY, type InstallOptions, installConnector } from "@/modules/catalog/api/catalog.api";
-import { updateConnector } from "@/modules/catalog/utils/catalog-pages";
+import { type CachedCatalog, updateConnector } from "@/modules/catalog/utils/catalog-pages";
 import { onboardingQuery } from "@/modules/onboarding/api/onboarding.api";
 import { deleteSource, sourcesQuery, startSourceOAuth } from "@/modules/sources/api/sources.api";
 
@@ -25,11 +25,10 @@ export const useCatalogActions = (connector: CatalogConnectorView) => {
 
   const markInstalled = (installed: boolean, status: CatalogConnectorView["status"] = null) => {
     const change = { installed, sourceName: installed ? sourceName : null, status };
-    const snapshot = queryClient.getQueriesData<InfiniteData<CatalogPageView>>({ queryKey: CATALOG_KEY });
-    queryClient.setQueriesData<InfiniteData<CatalogPageView>>(
+    const snapshot = queryClient.getQueriesData<CachedCatalog>({ queryKey: CATALOG_KEY });
+    queryClient.setQueriesData<CachedCatalog>(
       { queryKey: CATALOG_KEY },
-      (catalog) =>
-        catalog && { ...catalog, pages: catalog.pages.map((page) => updateConnector(page, connector.id, change)) },
+      (catalog) => catalog && updateConnector(catalog, connector.id, change),
     );
     return snapshot;
   };

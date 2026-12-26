@@ -1,8 +1,9 @@
 import type { CatalogConnectorView } from "@runelay/shared";
-import { Link } from "@tanstack/react-router";
+import { useState } from "react";
 import { useT } from "@/lib/i18n";
 import { FEATURED_PITCH } from "@/modules/catalog/constants/catalog.constants";
 import { CatalogItemActions } from "./catalog-item-actions";
+import { CatalogItemTarget } from "./catalog-item-target";
 import { ConnectorIcon } from "./connector-icon";
 import { ConnectorStatusDot } from "./connector-status-dot";
 
@@ -13,17 +14,16 @@ interface FeaturedConnectorCardProps {
 export function FeaturedConnectorCard({ connector }: FeaturedConnectorCardProps) {
   const t = useT();
   const pitch = FEATURED_PITCH[connector.id];
+  const [viewing, setViewing] = useState(false);
 
   return (
     <div className="relative flex flex-col gap-4 rounded-2xl bg-muted/50 p-4 sm:flex-row sm:items-center">
-      {connector.installed && (
-        <Link
-          to="/connectors/$name"
-          params={{ name: connector.sourceName ?? connector.id }}
-          aria-label={connector.name}
-          className="absolute inset-0 rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
-        />
-      )}
+      <CatalogItemTarget
+        connector={connector}
+        label={connector.name}
+        onView={() => setViewing(true)}
+        className="rounded-2xl"
+      />
       <div className="flex min-w-0 flex-1 items-center gap-3.5">
         <ConnectorIcon name={connector.name} icon={connector.icon} artwork={connector.artwork} size="lg" />
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -40,7 +40,7 @@ export function FeaturedConnectorCard({ connector }: FeaturedConnectorCardProps)
         </div>
       </div>
       <div className="relative flex justify-end">
-        <CatalogItemActions connector={connector} prominent />
+        <CatalogItemActions connector={connector} viewing={viewing} onViewingChange={setViewing} prominent />
       </div>
     </div>
   );

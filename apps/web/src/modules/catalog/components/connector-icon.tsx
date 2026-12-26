@@ -2,7 +2,7 @@ import type { CatalogArtwork } from "@runelay/shared";
 import { useState } from "react";
 import { MonogramTile } from "@/components/ui/display/monogram-tile";
 import { cn } from "@/lib/utils";
-import { FULL_BLEED_ICONS, SIMPLE_ICONS_URL } from "@/modules/catalog/constants/catalog.constants";
+import { FULL_BLEED_ICONS, MONOCHROME_BRANDS, SIMPLE_ICONS_URL } from "@/modules/catalog/constants/catalog.constants";
 
 interface ConnectorIconProps {
   name: string;
@@ -22,7 +22,9 @@ const artworkOf = (icon: string | null): CatalogArtwork | null => {
   if (FULL_BLEED_ICONS.has(icon)) return { light: icon, dark: icon, style: "tile" };
   if (icon.startsWith("/")) return { light: icon, dark: icon, style: "silhouette" };
   if (icon.startsWith("https://")) return { light: icon, dark: icon, style: "mark" };
-  return { light: `${SIMPLE_ICONS_URL}/${icon}/111111`, dark: `${SIMPLE_ICONS_URL}/${icon}/eeeeee`, style: "mark" };
+  const url = `${SIMPLE_ICONS_URL}/${icon}`;
+  if (!MONOCHROME_BRANDS.has(icon)) return { light: url, dark: url, style: "mark" };
+  return { light: `${url}/111111`, dark: `${url}/eeeeee`, style: "mark" };
 };
 
 export function ConnectorIcon({ name, icon, artwork, size = "md" }: ConnectorIconProps) {
