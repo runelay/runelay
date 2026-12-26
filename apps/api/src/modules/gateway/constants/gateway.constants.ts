@@ -1,7 +1,7 @@
 export const GATEWAY_INFO = { name: "runelay", version: "1.4.2" };
 
 export const GATEWAY_INSTRUCTIONS = [
-  "runelay gives you every account the user connected (Gmail, GitHub, Linear, Drive...) plus their memories and skills, all through the execute tool.",
+  "runelay gives you every account the user connected (Gmail, GitHub, Linear, Drive...) plus memories and skills. Use search_context for a standalone search.",
   'Every connected account is already a global inside execute: to use one, just call it, e.g. `return (await gmail.search_threads({ query: "invoice" })).data`.',
   "Unsure of a method? Call codemode.search({ query }) or codemode.describe({ path }) inside execute.",
   "When a codemode.search result carries a context entry, read those memories and skills before using that account.",

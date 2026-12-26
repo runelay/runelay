@@ -33,7 +33,13 @@ import {
 import { toToolResponse } from "@/modules/gateway/mcp/tool-response";
 import { executeDescription } from "@/modules/gateway/services/codemode.service";
 import { runCode } from "@/modules/gateway/services/execute.service";
-import { permitted, permittedWrite, runelayNamespace, writeItem } from "@/modules/gateway/services/runelay-namespace";
+import {
+  permitted,
+  permittedWrite,
+  runelayNamespace,
+  trackedSearchContext,
+  writeItem,
+} from "@/modules/gateway/services/runelay-namespace";
 import { searchTools } from "@/modules/gateway/services/search.service";
 import { callTrackedTool } from "@/modules/gateway/services/tool-call.service";
 import type { GatewayCaller } from "@/modules/gateway/types/gateway.types";
@@ -86,6 +92,12 @@ export const createGatewayServer = (caller: GatewayCaller, signal?: AbortSignal)
         annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: true },
       },
       async ({ code }) => toToolResponse(await runCode(caller, code, { allowWrites: true, secretWait: { signal } })),
+    );
+    const search = trackedSearchContext(caller);
+    server.registerTool(
+      "search_context",
+      { description: TOOL_DESCRIPTIONS.searchContext, inputSchema: contextSearchSchema.shape, annotations: READ_ONLY },
+      async (input) => toToolResponse(await search(input)),
     );
     Object.defineProperty(execute, "description", { get: describe });
     Object.defineProperty(executeWrite, "description", { get: () => `${EXECUTE_WRITE_INTRO}\n\n${describe()}` });

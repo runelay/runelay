@@ -236,6 +236,14 @@ const policyWrite = <T>(
 const listSecrets = ({ organizationId, apiKeyId }: GatewayCaller) =>
   apiKeyId ? listGrantedSecrets(organizationId, apiKeyId) : fail("FORBIDDEN", CODEMODE_MESSAGES.secretListNeedsKey);
 
+export const trackedSearchContext = (caller: GatewayCaller) =>
+  trackedMethod(
+    caller,
+    contextSearchSchema,
+    () => [RESERVED_SOURCES.runelay, "search_context"],
+    (input) => searchContext(caller.organizationId, input, caller.viewerId),
+  );
+
 export const runelayNamespace = (
   caller: GatewayCaller,
   { allowWrites = false, secretWait = createSecretWait() }: { allowWrites?: boolean; secretWait?: SecretWait } = {},
@@ -243,12 +251,7 @@ export const runelayNamespace = (
   const { organizationId, viewerId } = caller;
   const { runelay, memories, skills } = RESERVED_SOURCES;
   return {
-    search_context: trackedMethod(
-      caller,
-      contextSearchSchema,
-      () => [runelay, "search_context"],
-      (input) => searchContext(organizationId, input, viewerId),
-    ),
+    search_context: trackedSearchContext(caller),
     read_memory: trackedMethod(
       caller,
       z.object({ slug: memorySlugSchema }),
