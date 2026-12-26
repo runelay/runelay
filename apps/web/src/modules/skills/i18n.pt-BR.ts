@@ -32,12 +32,24 @@ export const skillsMessages = {
     skipped: { one: "{count} já existia.", other: "{count} já existiam." },
     installing: "Adicionando",
     installed: "{name} adicionada.",
+    reach: {
+      shared: "O time todo vê, e os agentes do time carregam esta habilidade.",
+      sharedLocked:
+        "O time todo vê, e os agentes do time carregam esta habilidade. Seu cargo não permite deixar privada depois: para testar antes, escolha Só eu.",
+      private: "Só você vê, e só os seus agentes carregam esta habilidade.",
+    },
+  },
+  share: {
+    title: "Compartilhar {name} com o time?",
+    description: "O time passa a ver e usar esta habilidade, e o seu cargo não permite deixar privada de novo.",
+    confirm: "Compartilhar",
   },
   list: {
     emptyQueryTitle: "Nenhuma habilidade com “{query}”",
     emptyTitle: "Nenhuma habilidade ainda",
     emptyQueryDescription: "Tente outro termo. A busca olha nome, descrição e conteúdo.",
-    emptyDescription: "Adicione uma habilidade do GitHub ou importe as suas com runelay migrate.",
+    emptyDescription:
+      "Adicione por link (GitHub, skills.sh ou runelay) ou envie um arquivo Markdown ou TXT. As do seu computador vêm com runelay migrate.",
   },
   detail: {
     back: "Habilidades",

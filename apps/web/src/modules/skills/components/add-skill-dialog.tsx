@@ -29,8 +29,8 @@ import { cn } from "@/lib/utils";
 import { ImportLinkDialog } from "@/modules/shares/components/import-link-dialog";
 import { readShareLink } from "@/modules/shares/utils/read-share-link";
 import { discoverGithubSkills, installGithubSkills, skillQuery, uploadSkill } from "@/modules/skills/api/skills.api";
+import { SkillAudience } from "@/modules/skills/components/skill-audience";
 import { SkillCandidateList } from "@/modules/skills/components/skill-candidate-list";
-import { VisibilityControl } from "@/modules/teams/components/visibility-control";
 
 interface RepositoryInstall {
   repository: string;
@@ -228,16 +228,13 @@ export function AddSkillDialog() {
         footer={
           ready && (
             <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
-              <div className="flex shrink-0 flex-col gap-1.5">
-                <span className="text-[13px] font-medium">{t("teams.visibility.label")}</span>
-                <VisibilityControl value={visibility} onChange={setVisibility} />
-              </div>
+              <SkillAudience value={visibility} onChange={setVisibility} />
               <Button
                 type="submit"
                 form={formId}
                 loading={installing}
                 disabled={!count || discover.isPending}
-                className="w-full sm:ml-auto sm:w-auto"
+                className="w-full shrink-0 sm:ml-auto sm:w-auto"
                 loadingText={
                   mode === "link" && count > GITHUB_INSTALL_BATCH
                     ? t("skills.add.progress", { done, total: count })
