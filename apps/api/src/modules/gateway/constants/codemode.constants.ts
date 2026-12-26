@@ -113,6 +113,18 @@ export const RUNELAY_METHODS: Record<string, { description: string; signature: s
     signature:
       '(args: { name: string; type?: "key" | "env" | "login" | "database" | "ssh" | "note" | "card"; value?: string; fields?: { name: string; value: string }[]; vault?: string }): Result<{ name: string; vault: string; type: string }>',
   },
+  share_memory: {
+    description:
+      'Create a share link for one of the user\'s memories, to send to someone outside their runelay: the content is sealed with a key that only the link carries, and the recipient opens it on a public page or imports it into their own runelay. Needs the user to let agents share items in the runelay settings (AGENT_SHARING_DISABLED otherwise). Secrets cannot be shared by agents: send the user to the secret\'s page in the dashboard. validity is "1h", "1d", "7d" (default), "30d" or "none"; oneTime makes the link work once. Only when the user asked to share it, only inside execute_write; give the url to the user and never post it anywhere else. The user can cancel it on the memory\'s page.',
+    signature:
+      '(args: { slug: string; validity?: "1h" | "1d" | "7d" | "30d" | "none"; oneTime?: boolean }): Result<{ url: string; kind: "memory"; name: string; oneTime: boolean; expiresAt: string | null }>',
+  },
+  share_skill: {
+    description:
+      "Create a share link for one of the user's skills, with its extra files, sealed the same way as share_memory. The recipient reads it on a public page or adds it to their own runelay. Same validity, oneTime and settings rule; a skill turned off for agents cannot be shared. Only when the user asked to share it, only inside execute_write.",
+    signature:
+      '(args: { slug: string; validity?: "1h" | "1d" | "7d" | "30d" | "none"; oneTime?: boolean }): Result<{ url: string; kind: "skill"; name: string; oneTime: boolean; expiresAt: string | null }>',
+  },
   list_policies: {
     description:
       'Tool policies checked before every connector call, in order: the first enabled one that matches source and tool (exact, prefix ending in *, or "*") and all its conditions decides allow, deny or approve.',

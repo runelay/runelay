@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Sharing
+
+- Agents can create share links for a memory or a skill with `runelay.share_memory` and `runelay.share_skill`, inside `execute_write` only. The content is sealed with a key that only the link carries, as in the panel, and the link shows on the item's page, where it can be cancelled. It needs agents to be allowed to share items in the agent settings, follows the organization's share links switch and the limit of new links per person, and refuses a skill turned off for agents. Secrets still can only be shared from the panel.
+
 ## v1.5.0
 
 ### Activity and usage

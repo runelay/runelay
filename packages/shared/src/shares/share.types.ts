@@ -33,3 +33,11 @@ export interface ShareSettingsView {
   shareLinks: boolean;
   canManage: boolean;
 }
+
+export interface AgentShareView {
+  url: string;
+  kind: Exclude<ShareKind, "secret">;
+  name: string;
+  oneTime: boolean;
+  expiresAt: string | null;
+}

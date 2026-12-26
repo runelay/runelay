@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { memoryPayloadSchema } from "../memories/memory.schema";
+import { memoryPayloadSchema, memorySlugSchema } from "../memories/memory.schema";
 import { SECRET_FIELDS_MAX, SECRET_TYPES } from "../secrets/secret.schema";
-import { skillPayloadSchema } from "../skills/skill.schema";
+import { skillPayloadSchema, skillSlugSchema } from "../skills/skill.schema";
 
 export const SHARE_KINDS = ["secret", "memory", "skill"] as const;
 
@@ -98,3 +98,16 @@ export const SHARE_PAYLOADS = {
   memory: memoryPayloadSchema,
   skill: skillPayloadSchema,
 } as const satisfies Record<(typeof SHARE_KINDS)[number], z.ZodType>;
+
+export const AGENT_SECRET_SHARE_VALIDITIES = ["1h", "1d", "7d"] as const;
+
+export const DEFAULT_AGENT_SECRET_SHARE_VALIDITY = "1d" satisfies (typeof AGENT_SECRET_SHARE_VALIDITIES)[number];
+
+const agentItemShareFields = {
+  validity: z.enum(SHARE_VALIDITIES).default(DEFAULT_SHARE_VALIDITY),
+  oneTime: z.boolean().default(false),
+};
+
+export const agentMemoryShareSchema = z.strictObject({ slug: memorySlugSchema, ...agentItemShareFields });
+
+export const agentSkillShareSchema = z.strictObject({ slug: skillSlugSchema, ...agentItemShareFields });

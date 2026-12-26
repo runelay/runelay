@@ -1,5 +1,7 @@
 import {
   addConnectionToolSchema,
+  agentMemoryShareSchema,
+  agentSkillShareSchema,
   type BulkUpdateView,
   catalogSearchToolSchema,
   contextSearchSchema,
@@ -79,6 +81,7 @@ import { listGrantedSecrets } from "@/modules/secrets/services/secret.service";
 import { readApprovedSecrets } from "@/modules/secrets/services/secret-gate.service";
 import { createSecretWait } from "@/modules/secrets/services/secret-wait";
 import type { SecretWait } from "@/modules/secrets/types/secret.types";
+import { shareMemoryForAgent, shareSkillForAgent } from "@/modules/shares/services/agent-share.service";
 import {
   allowSkill,
   deleteSkill,
@@ -379,6 +382,19 @@ export const runelayNamespace = (
       readSecretSchema,
       ({ name }) => [runelay, `${READ_SECRET_TOOL}:${name}`],
       (ref) => readSecret(caller, ref, allowWrites, secretWait),
+    ),
+    share_memory: trackedMethod(
+      caller,
+      agentMemoryShareSchema,
+      () => [runelay, "share_memory"],
+      ({ slug, ...options }) =>
+        writeOnly(allowWrites, "share_memory", () => shareMemoryForAgent(caller, slug, options)),
+    ),
+    share_skill: trackedMethod(
+      caller,
+      agentSkillShareSchema,
+      () => [runelay, "share_skill"],
+      ({ slug, ...options }) => writeOnly(allowWrites, "share_skill", () => shareSkillForAgent(caller, slug, options)),
     ),
     create_secret: trackedMethod(
       caller,

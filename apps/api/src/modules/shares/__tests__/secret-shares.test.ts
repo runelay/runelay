@@ -221,7 +221,7 @@ test("only who sees the value creates, unlocked and from the panel", async () =>
   expect(await linksOf(owner, item.id)).toEqual([]);
 });
 
-test("keys and agents have no way in", async () => {
+test("keys reach memory and skill links only through the agent methods, and secrets not at all", async () => {
   const item = await newItem(owner);
   const link = await share(owner, item.id);
   const { key: _, ...sealed } = await seal();
@@ -235,7 +235,10 @@ test("keys and agents have no way in", async () => {
   ])
     expect([response.status, (await body(response)).error?.code]).toEqual([403, "FORBIDDEN"]);
   expect((await call(path)).status).toBe(401);
-  expect(Object.keys(RUNELAY_METHODS).filter((name) => /share|link/.test(name))).toEqual([]);
+  expect(Object.keys(RUNELAY_METHODS).filter((name) => /share|link/.test(name))).toEqual([
+    "share_memory",
+    "share_skill",
+  ]);
   expect(await opens(link)).toBe(true);
 });
 
