@@ -23,3 +23,11 @@ export interface ContextBriefView {
   pinnedCount: number;
   skillCount: number;
 }
+
+export interface ContextMatchGroup {
+  slug: string;
+  name: string;
+  count: number;
+  excerpts: { position: number; text: string }[];
+  nextOffset: number | null;
+}

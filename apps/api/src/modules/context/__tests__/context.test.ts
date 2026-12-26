@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, describe, expect, mock, spyOn, test } from "bun:test";
-import type { ContextBriefView, ContextHitView } from "@runelay/shared";
+import type { ContextBriefView, ContextHitView, ContextMatchGroup, Page } from "@runelay/shared";
 import { db } from "@/db/connection";
 import {
   BRIEF_CLAUDE_SKILL_HINT,
@@ -306,4 +306,53 @@ describe("storage failures", () => {
     expect(buildBrief(org, { client: "claude", scope: "full" }).error?.code).toBe("STORAGE_FAILED");
     expect(pinnedInstructions(org, 2_000).error?.code).toBe("STORAGE_FAILED");
   });
+});
+
+test("global search groups matching lines and limits excerpts to visible items", async () => {
+  const path = "/v1/context/matches?kind=memory&query=equip&sort=desc";
+  await post(owner, "/v1/memories/import", {
+    memories: [
+      { slug: "lines", name: "Equipe", type: "user", body: "Oculto\nEquipe Vitória\nEquipe teste\nEquipe 3\nEquipe 4" },
+      { slug: "first", name: "Alfa", type: "user", body: "equipe" },
+    ],
+  });
+  const read = async (account: TestAccount, url: string) =>
+    (await body<Page<ContextMatchGroup>>(await call(url, { cookie: account.cookie }))).data;
+  const result = await read(owner, path);
+  expect(result.total).toBe(2);
+  expect(result.items[0]).toMatchObject({ slug: "lines", count: 5, nextOffset: 3 });
+  expect(result.items[0]?.excerpts).toHaveLength(3);
+  expect(result.items[0]?.excerpts[0]?.text).toBe("\u001fEquipe\u001f Vitória");
+  expect(JSON.stringify(result)).not.toContain("Oculto");
+  expect((await read(owner, `${path}&slug=lines&offset=3`)).items[0]?.excerpts).toEqual([
+    { position: 3, text: "\u001fEquipe\u001f 4" },
+  ]);
+  expect((await read(stranger, `${path}&slug=lines`)).total).toBe(0);
+  expect((await read(owner, "/v1/context/matches?kind=skill&query=zorbix")).total).toBe(2);
+  expect((await call(`${path}&sort=invalid`, { cookie: owner.cookie })).status).toBe(400);
+});
+
+test("global search pages items in stable order and trims long lines around the match", async () => {
+  await post(owner, "/v1/memories/import", {
+    memories: Array.from({ length: 7 }, (_, index) => ({
+      slug: `paged-${6 - index}`,
+      name: "Same name",
+      type: "user",
+      body: `${"📚".repeat(150)} Lumen003750x ${"long ".repeat(120)}`,
+    })),
+  });
+  const url = "/v1/context/matches?query=lumen&kind=memory&sort=asc";
+  const getPage = async (cursor: number) =>
+    (await body<Page<ContextMatchGroup>>(await call(`${url}&cursor=${cursor}`, { cookie: owner.cookie }))).data;
+  const first = await getPage(0);
+  expect(first.total).toBe(7);
+  expect(first.items).toHaveLength(6);
+  expect(first.nextCursor).toBe(6);
+  const last = await getPage(6);
+  expect(last.nextCursor).toBeNull();
+  expect(last.items.map((item) => item.slug)).toEqual(["paged-6"]);
+  const snippet = last.items[0]?.excerpts[0]?.text ?? "";
+  expect(snippet).toContain("\u001fLumen003750x\u001f");
+  expect(snippet.startsWith("…") && snippet.endsWith("…")).toBe(true);
+  expect(snippet.length).toBeLessThan(240);
 });
