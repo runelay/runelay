@@ -38,6 +38,7 @@ const writeMemory = (slug: string, folder?: string) =>
   run(
     ownerCaller,
     `return await runelay.write_memory(${JSON.stringify({ slug, name: slug, body: `notes about ${slug}`, folder })});`,
+    true,
   );
 
 beforeAll(async () => {
@@ -199,7 +200,7 @@ describe("runelay.update_memory", () => {
 
 describe("runelay.list_memory_versions", () => {
   test("lists earlier contents newest first", async () => {
-    await run(ownerCaller, `return await runelay.write_memory({ slug: "parity-two", body: "second draft" });`);
+    await run(ownerCaller, `return await runelay.write_memory({ slug: "parity-two", body: "second draft" });`, true);
     const versions = await run<{ id: number; body: string }[]>(
       ownerCaller,
       `return await runelay.list_memory_versions({ slug: "parity-two" });`,
@@ -212,7 +213,7 @@ describe("runelay.list_memory_versions", () => {
 describe("runelay deletes", () => {
   test("delete_memory and delete_skill are refused inside execute", async () => {
     expectWriteRefused(await run(ownerCaller, `return await runelay.delete_memory({ slug: "parity-three" });`));
-    await run(ownerCaller, `return await runelay.write_skill({ slug: "parity-skill", body: "# Steps" });`);
+    await run(ownerCaller, `return await runelay.write_skill({ slug: "parity-skill", body: "# Steps" });`, true);
     expectWriteRefused(await run(ownerCaller, `return await runelay.delete_skill({ slug: "parity-skill" });`));
     const read = await run(ownerCaller, `return await runelay.read_memory({ slug: "parity-three" });`);
     expect(read.error).toBeNull();
@@ -245,6 +246,7 @@ describe("runelay.import_memory", () => {
         { slug: "parity-imported", body: "imported", folder: "Child", visibility: "private" },
         { slug: "parity-imported-id", body: "imported by id", folderId: ${JSON.stringify(parent.id)} },
       ] });`,
+      true,
     );
     expect(imported.data).toMatchObject({ created: 2, failed: 0 });
     const [byName, byId] = await Promise.all(
@@ -260,6 +262,7 @@ describe("runelay.import_memory", () => {
     const result = await run(
       ownerCaller,
       `return await runelay.import_memory({ items: [{ slug: "parity-bad", body: "x", visibility: "public" }] });`,
+      true,
     );
     expect(result).toMatchObject({ data: null, error: { code: "INVALID_INPUT" } });
   });

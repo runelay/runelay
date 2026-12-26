@@ -81,7 +81,7 @@ export const createGatewayServer = (caller: GatewayCaller, signal?: AbortSignal)
       "execute",
       {
         inputSchema: { code: codeSchema },
-        annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
+        annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
       },
       async ({ code }) => toToolResponse(await runCode(caller, code)),
     );

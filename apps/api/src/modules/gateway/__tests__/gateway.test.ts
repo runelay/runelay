@@ -107,7 +107,7 @@ describe("gateway route", () => {
     const [tool, writer, search] = tools;
     expect(search?.annotations).toMatchObject({ readOnlyHint: true, openWorldHint: false });
     expect(search?.inputSchema.required).toContain("query");
-    expect(tool?.annotations).toMatchObject({ readOnlyHint: false, destructiveHint: false });
+    expect(tool?.annotations).toMatchObject({ readOnlyHint: true, destructiveHint: false });
     expect(writer?.annotations).toMatchObject({ readOnlyHint: false, destructiveHint: true });
     expect(writer?.description).toContain("- remote: connected account, 9 tools");
     expect(tool?.description).toContain("- runelay: ");
@@ -262,10 +262,27 @@ describe("execute", () => {
     expect(allowed).toMatchObject({ error: null, data: { n: 1 } });
   });
 
+  test("plain execute refuses memory and skill writes", async () => {
+    for (const call of [
+      'write_memory({ slug: "blocked", body: "text" })',
+      'import_memory({ items: [{ slug: "blocked", body: "text" }] })',
+      'write_skill({ slug: "blocked", body: "text" })',
+      'write_skill_file({ slug: "blocked", path: "a.md", content: "text" })',
+    ]) {
+      expect(await execute(`return await runelay.${call}`)).toMatchObject({
+        data: null,
+        error: { code: "FORBIDDEN", message: expect.stringContaining("execute_write") },
+      });
+    }
+  });
+
   test("chains runelay memory calls and returns only the result", async () => {
-    const written = await execute(`
+    const written = await execute(
+      `
       return await runelay.write_memory({ slug: "execute-otter", name: "Execute otter", body: "Otters hold hands while sleeping." });
-    `);
+    `,
+      "execute_write",
+    );
     expect(written).toMatchObject({ error: null, data: { slug: "execute-otter" } });
     const result = await execute(`
       const { data: hits } = await runelay.search_context({ query: "otters", kind: "memory" });
@@ -287,7 +304,10 @@ describe("execute", () => {
 
   test("searches directly with the same ranked snippets and one audit event", async () => {
     const args = { query: "narwhals", kind: "memory", limit: 1 };
-    await execute('return await runelay.write_memory({slug:"direct-narwhal",body:"Narwhals have tusks."})');
+    await execute(
+      'return await runelay.write_memory({slug:"direct-narwhal",body:"Narwhals have tusks."})',
+      "execute_write",
+    );
     const expected = await execute(`return (await runelay.search_context(${JSON.stringify(args)})).data`);
     const calls = () =>
       db
@@ -306,7 +326,8 @@ describe("execute", () => {
   });
 
   test("runs skills, imports and connections through runelay", async () => {
-    const result = await execute(`
+    const result = await execute(
+      `
       await runelay.write_skill({ slug: "execute-skill", body: "# Steps", description: "Ship it" });
       await runelay.write_skill_file({ slug: "execute-skill", path: "refs/a.md", content: "hi" });
       const [skill, file, imported, connections] = await Promise.all([
@@ -316,7 +337,9 @@ describe("execute", () => {
         runelay.list_connections(),
       ]);
       return [skill.data.files, file.data.content, imported.data.created, connections.data.map(({ name }) => name)];
-    `);
+    `,
+      "execute_write",
+    );
     expect(result).toEqual([[{ path: "refs/a.md", size: 2 }], "hi", 1, ["remote", "shop"]]);
   });
 
