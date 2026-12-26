@@ -38,6 +38,8 @@ export const unlockSchema = z.discriminatedUnion("method", [
   z.strictObject({ method: z.literal("device"), ...deviceProofSchema.shape }),
 ]);
 
+export const startTotpSchema = z.strictObject({ renew: z.boolean().default(false) });
+
 export const confirmTotpSchema = z.strictObject({ code: totpCodeSchema });
 
 export const recoverProtectionSchema = z.strictObject({ code: z.string().trim().min(1).max(64) });

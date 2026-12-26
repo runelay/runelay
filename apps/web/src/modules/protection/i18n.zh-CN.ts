@@ -133,6 +133,8 @@ export const protectionMessages: MessagesShape<typeof ptBR> = {
     totpDescription: "然后输入其中显示的 6 位代码。",
     qr: "验证器二维码",
     secret: "或在验证器中输入此密钥",
+    renewKey: "重新生成密钥",
+    wrongCode: "不正确。请使用 {entry} 条目中的代码。",
     copySecret: "复制密钥",
     saveKey: "下载密钥",
     saveKeyDone: "密钥已保存",

@@ -13,10 +13,12 @@ import {
   type RecoveryCodesView,
   type Result,
   type SetupProofInput,
+  type StartTotpInput,
   type TotpSetupView,
   type UnlockInput,
 } from "@runelay/shared";
 import { verifyPassword } from "better-auth/crypto";
+import { env } from "@/config/env";
 import { transact } from "@/db/transact";
 import {
   DEVICE_KEY_MESSAGE,
@@ -205,39 +207,48 @@ const finishMethod = (
   return { protection: viewOf(userId), recoveryCodes, unlock: mintUnlock(caller, { scope: "full", ...proof }) };
 };
 
-export const startTotp = (caller: ActiveSession): Result<TotpSetupView> =>
-  transact(() => {
-    const allowed = requireMethodAccess(caller);
-    if (allowed.error) return allowed;
-    const { userId, sessionId } = caller;
-    const secret = randomBytes(TOTP.secretBytes);
-    const expiresAt = isoIn(UNLOCK_TTL_MS);
-    ensureProtectionRow(userId);
-    savePendingTotp(userId, seal(secret.toString("base64"), sealContext(userId)), sessionId, expiresAt);
-    const encoded = toBase32(secret);
-    return ok({ secret: encoded, uri: totpUri(findUserEmail(userId), encoded), expiresAt });
-  });
-
 const openTotp = (userId: string, sealed: string): Result<Buffer> => {
   const secret = unseal<string>(sealed, sealContext(userId));
   return secret.error ? secret : ok(Buffer.from(secret.data, "base64"));
 };
 
+const findPendingTotp = ({ userId, sessionId }: ActiveSession) => {
+  const row = findProtectionRow(userId);
+  if (!row?.pendingTotpSealed || !row.pendingTotpExpiresAt) return null;
+  if (row.pendingTotpSessionId !== sessionId || row.pendingTotpExpiresAt <= nowIso()) return null;
+  return { secret: openTotp(userId, row.pendingTotpSealed), expiresAt: row.pendingTotpExpiresAt };
+};
+
+const createPendingTotp = ({ userId, sessionId }: ActiveSession) => {
+  const secret = randomBytes(TOTP.secretBytes);
+  const expiresAt = isoIn(UNLOCK_TTL_MS);
+  ensureProtectionRow(userId);
+  savePendingTotp(userId, seal(secret.toString("base64"), sealContext(userId)), sessionId, expiresAt);
+  return { secret, expiresAt };
+};
+
+export const startTotp = (caller: ActiveSession, { renew }: StartTotpInput): Result<TotpSetupView> =>
+  transact(() => {
+    const allowed = requireMethodAccess(caller);
+    if (allowed.error) return allowed;
+    const pending = renew ? null : findPendingTotp(caller);
+    const { secret, expiresAt } = pending?.secret.data
+      ? { secret: pending.secret.data, expiresAt: pending.expiresAt }
+      : createPendingTotp(caller);
+    const encoded = toBase32(secret);
+    return ok({ secret: encoded, uri: totpUri(env.PUBLIC_URL, findUserEmail(caller.userId), encoded), expiresAt });
+  });
+
 export const confirmTotp = (caller: ActiveSession, code: string): Result<ProtectionMethodAddedView> => {
-  const { userId, sessionId } = caller;
+  const { userId } = caller;
   const allowed = requireMethodAccess(caller);
   if (allowed.error) return allowed;
   const reserved = reserveProof(userId);
   if (reserved.error) return reserved;
   return transact(() => {
-    const row = findProtectionRow(userId);
-    if (
-      !row?.pendingTotpSealed ||
-      row.pendingTotpSessionId !== sessionId ||
-      (row.pendingTotpExpiresAt ?? "") <= nowIso()
-    )
-      return fail("CONFLICT", TOTP_PENDING_MESSAGE);
-    const secret = openTotp(userId, row.pendingTotpSealed);
+    const pending = findPendingTotp(caller);
+    if (!pending) return fail("CONFLICT", TOTP_PENDING_MESSAGE);
+    const { secret } = pending;
     if (secret.error) return secret;
     const step = matchTotpStep(secret.data, code, 0);
     if (step === null) return fail("PROTECTION_PROOF_INVALID");

@@ -131,6 +131,8 @@ export const protectionMessages = {
     totpDescription: "Depois, digite o código de 6 números que aparece nele.",
     qr: "QR code para o autenticador",
     secret: "Ou digite esta chave no autenticador",
+    renewKey: "Gerar outra chave",
+    wrongCode: "Não confere. Use o código da entrada {entry}.",
     copySecret: "Copiar chave",
     saveKey: "Baixar chave",
     saveKeyDone: "Chave salva",

@@ -8,6 +8,7 @@ import type {
   revealSecretSchema,
   SETUP_PROOFS,
   setupProofSchema,
+  startTotpSchema,
   unlockSchema,
 } from "./protection.schema";
 
@@ -15,6 +16,7 @@ export type ProtectionMethod = (typeof PROTECTION_METHODS)[number];
 export type SetupProof = (typeof SETUP_PROOFS)[number];
 export type ProtectionChallengeAction = (typeof PROTECTION_CHALLENGE_ACTIONS)[number];
 export type SetupProofInput = z.infer<typeof setupProofSchema>;
+export type StartTotpInput = z.infer<typeof startTotpSchema>;
 export type DeviceProofInput = z.infer<typeof deviceProofSchema>;
 export type UnlockInput = z.infer<typeof unlockSchema>;
 export type CreateProtectionChallengeInput = z.infer<typeof createProtectionChallengeSchema>;

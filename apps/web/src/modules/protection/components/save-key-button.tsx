@@ -10,7 +10,7 @@ import { meQuery } from "@/modules/auth/api/session.api";
 
 const SAVED_MS = 1_600;
 
-export function SaveKeyButton({ secret }: { secret: string }) {
+export function SaveKeyButton({ entry, secret }: { entry: string; secret: string }) {
   const t = useT();
   const { data: me } = useQuery(meQuery);
   const [saved, setSaved] = useState(false);
@@ -18,7 +18,7 @@ export function SaveKeyButton({ secret }: { secret: string }) {
 
   const save = () => {
     const lines = [
-      "runelay",
+      entry,
       t("protection.setup.keyFile.address", { address: window.location.origin }),
       t("protection.setup.keyFile.account", { account: me?.user.email ?? "" }),
       t("protection.setup.keyFile.key", { key: secret }),

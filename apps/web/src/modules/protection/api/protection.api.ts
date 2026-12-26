@@ -37,6 +37,8 @@ export const proveIdentity = (proof: SetupProofInput) =>
 
 export const startTotp = () => api.post<TotpSetupView>("/protection/totp");
 
+export const renewTotp = () => api.post<TotpSetupView>("/protection/totp", { renew: true });
+
 export const confirmTotp = (code: string) => api.post<ProtectionMethodAddedView>("/protection/totp/confirm", { code });
 
 export const removeTotp = () => api.delete<ProtectionView>("/protection/totp");
