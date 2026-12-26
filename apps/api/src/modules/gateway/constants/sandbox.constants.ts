@@ -1,3 +1,4 @@
+import type { ErrorCode } from "@runelay/shared";
 import { EXECUTE_SYNC_TIMEOUT_MS, EXECUTE_TIMEOUT_MS } from "@/modules/gateway/constants/gateway.constants";
 import type { SandboxLimits } from "@/modules/gateway/types/sandbox.types";
 
@@ -10,6 +11,8 @@ export const EXECUTE_LIMITS: SandboxLimits = {
 };
 
 export const SANDBOX_KILL_GRACE_MS = 1_000;
+
+export const UNSETTLED_TOOL_CODE: ErrorCode = "TOOL_FAILED";
 
 export const SANDBOX_POOL_SIZE = 4;
 

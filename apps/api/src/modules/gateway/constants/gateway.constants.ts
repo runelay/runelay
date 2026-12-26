@@ -1,3 +1,5 @@
+import type { ErrorCode } from "@runelay/shared";
+
 export const GATEWAY_INFO = { name: "runelay", version: "1.4.4" };
 
 export const GATEWAY_INSTRUCTIONS = [
@@ -34,6 +36,8 @@ export const EXECUTE_SYNC_TIMEOUT_MS = 5_000;
 export const EXECUTE_TIMEOUT_MS = 120_000;
 
 export const EXECUTE_CODE_MAX_CHARS = 200_000;
+
+export const TOOL_REFUSAL_CODES: ReadonlySet<ErrorCode> = new Set<ErrorCode>(["FORBIDDEN", "APPROVAL_REQUIRED"]);
 
 export const TOOL_DESCRIPTIONS = {
   listConnections: "List every connected source with status, tool count and the link to reconnect it.",

@@ -132,6 +132,7 @@ export const trackedMethod =
       tool,
       itemBefore,
       ok: !result.error,
+      errorCode: result.error?.code ?? null,
       durationMs: performance.now() - startedAt,
     });
     return result;

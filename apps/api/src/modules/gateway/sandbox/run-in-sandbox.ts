@@ -1,14 +1,15 @@
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { attempt, attemptSync, errorMessage, fail, ok, type Result } from "@runelay/shared";
+import { attempt, attemptSync, type ErrorCode, errorMessage, fail, ok, type Result } from "@runelay/shared";
 import type { ToolArgs } from "@/modules/connectors/types/connector.types";
 import {
   SANDBOX_KILL_GRACE_MS,
   SANDBOX_MESSAGES,
   SANDBOX_POOL_SIZE,
   SANDBOX_WORKER_SOURCE,
+  UNSETTLED_TOOL_CODE,
 } from "@/modules/gateway/constants/sandbox.constants";
-import type { ExecuteOutput, ToolFn, ToolNamespace } from "@/modules/gateway/types/gateway.types";
+import type { ExecuteOutput, ToolFn, ToolNamespace, ToolWatch } from "@/modules/gateway/types/gateway.types";
 import type {
   SandboxLimits,
   SandboxManifest,
@@ -67,24 +68,51 @@ const resolveTool = async (tools: ToolNamespace, source: string, name: string): 
   return tool ? ok(tool) : fail("TOOL_NOT_FOUND", SANDBOX_MESSAGES.missingTool(source, name));
 };
 
-const callTool = async (tools: ToolNamespace, source: string, name: string, argsText: string): Promise<string> => {
+const callTool = async (
+  tools: ToolNamespace,
+  source: string,
+  name: string,
+  argsText: string,
+): Promise<Result<unknown>> => {
   const resolved = await attempt(() => resolveTool(tools, source, name), "TOOL_FAILED");
   const tool = resolved.error ? resolved : resolved.data;
-  if (tool.error) return JSON.stringify({ data: null, error: publicError(tool.error) });
+  if (tool.error) return tool;
   const args = parseToolArgs(argsText);
-  if (!args) return JSON.stringify(fail("INVALID_INPUT", SANDBOX_MESSAGES.invalidArgs));
+  if (!args) return fail("INVALID_INPUT", SANDBOX_MESSAGES.invalidArgs);
   const called = await attempt(() => tool.data(args), "TOOL_FAILED");
-  const result = called.error ? called : called.data;
+  return called.error ? called : called.data;
+};
+
+const toolReply = (result: Result<unknown>): { text: string; code: ErrorCode | null } => {
   const visible = result?.error ? { ...result, error: publicError(result.error) } : result;
-  const serialized = attemptSync(() => JSON.stringify(visible), "TOOL_FAILED");
-  return serialized.data ?? JSON.stringify(fail("TOOL_FAILED", SANDBOX_MESSAGES.invalidToolResult));
+  const text = attemptSync(() => JSON.stringify(visible), "TOOL_FAILED").data;
+  if (!text) {
+    return { text: JSON.stringify(fail("TOOL_FAILED", SANDBOX_MESSAGES.invalidToolResult)), code: "TOOL_FAILED" };
+  }
+  return { text, code: result?.error?.code ?? null };
+};
+
+const settleWatched = async (calls: Promise<ErrorCode | null>[], remainingMs: number) => {
+  if (calls.length === 0) return [];
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const expired = new Promise<ErrorCode>((resolve) => {
+    timer = setTimeout(() => resolve(UNSETTLED_TOOL_CODE), Math.max(0, remainingMs));
+  });
+  try {
+    return await Promise.all(calls.map((call) => Promise.race([call, expired])));
+  } finally {
+    clearTimeout(timer);
+  }
 };
 
 export const runInSandbox = async (
   code: string,
   tools: ToolNamespace,
   limits: SandboxLimits,
+  watch?: ToolWatch,
 ): Promise<Result<ExecuteOutput>> => {
+  const startedAt = performance.now();
+  const watched: Promise<ErrorCode | null>[] = [];
   let worker: Worker | undefined;
   let killTimer: ReturnType<typeof setTimeout> | undefined;
   try {
@@ -99,9 +127,12 @@ export const runInSandbox = async (
     running.onmessage = (event: MessageEvent<SandboxToHost>) => {
       const message = event.data;
       if (message.type === "done") return outcome.resolve({ result: message.result, healthy: message.healthy });
-      callTool(tools, message.source, message.name, message.args).then((text) => {
+      const settling = callTool(tools, message.source, message.name, message.args).then((result) => {
+        const { text, code } = toolReply(result);
         if (worker === running) send({ type: "reply", id: message.id, text });
+        return code;
       });
+      if (watch?.sources.has(message.source)) watched.push(settling);
     };
     running.onerror = (event) => {
       event.preventDefault();
@@ -116,6 +147,9 @@ export const runInSandbox = async (
     worker = undefined;
     if (healthy) releaseWorker(running);
     else running.terminate();
+    if (result.error || !watch) return result;
+    const codes = await settleWatched(watched, limits.wallMs - (performance.now() - startedAt));
+    for (const code of codes) watch.onSettled(code);
     return result;
   } catch (error) {
     worker?.terminate();

@@ -414,6 +414,11 @@ describe("execute", () => {
       `return (await codemode.describe({ path: "runelay.read_memory" })).data.types;`,
     )) as string;
     expect(builtin).toContain("read_memory(args: { slug: string })");
+    const approval = (await execute(
+      `return (await codemode.describe({ path: "runelay.read_approval" })).data.types;`,
+    )) as string;
+    expect(approval).toContain("read_approval(args: { id: string }): Result<ApprovalView>");
+    expect(approval).toContain("expiresAt: string; createdAt: string; previousDeniedAt?: string | null };");
     expect(builtin).not.toContain("write_memory");
     const missing = await execute(`return await Promise.all([
       codemode.describe({ path: "ghost.tool" }),

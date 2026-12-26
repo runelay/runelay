@@ -108,6 +108,7 @@ const readSecretRefs = async (
       source: RESERVED_SOURCES.runelay,
       tool: `${READ_SECRET_TOOL}:${name}`,
       ok: !read.error,
+      errorCode: read.error?.code ?? null,
       durationMs,
     });
   if (read.error) return read;
