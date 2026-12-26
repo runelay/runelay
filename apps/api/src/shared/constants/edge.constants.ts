@@ -23,6 +23,8 @@ export const AUTH_PATH_PREFIX = "/v1/auth/";
 
 export const SIGN_IN_PATH = "/v1/auth/sign-in/email";
 
+export const SIGN_UP_PATH = "/v1/auth/sign-up/email";
+
 export const CREDENTIAL_PATH =
   /^\/v1\/auth\/(sign-in\/|sign-up\/|change-password|change-email|reset-password|forget-password|request-password-reset)/;
 

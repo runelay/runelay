@@ -79,8 +79,9 @@ function InvitePage() {
         </m.div>
       ) : (
         <LoginForm
+          key={token}
           mode={mode ?? "signup"}
-          invite={{ token, onAuthenticated: () => accept.mutateAsync() }}
+          invite={{ token, email: preview.email, onAuthenticated: () => accept.mutateAsync() }}
           header={<InviteHeader preview={preview} signInHint />}
         />
       )}

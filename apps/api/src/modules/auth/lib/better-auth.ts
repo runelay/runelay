@@ -12,6 +12,7 @@ import {
   CREDENTIAL_PROVIDER,
   NO_PROVIDER_TOKENS,
   PROFILE_INVALID_MESSAGE,
+  SETUP_TOKEN_REQUIRED_CODE,
   SETUP_TOKEN_REQUIRED_MESSAGE,
   SIGNUP_CLOSED_MESSAGE,
 } from "@/modules/auth/constants/auth.constants";
@@ -77,7 +78,10 @@ export const createAuth = () =>
           before: async (user, context) => {
             if (countUsers() === 0) {
               if (isSetupToken(context?.headers?.get(SETUP_TOKEN_HEADER))) return { data: user };
-              throw new APIError("FORBIDDEN", { message: SETUP_TOKEN_REQUIRED_MESSAGE });
+              throw new APIError("FORBIDDEN", {
+                code: SETUP_TOKEN_REQUIRED_CODE,
+                message: SETUP_TOKEN_REQUIRED_MESSAGE,
+              });
             }
             if (env.ALLOW_SIGNUP || hasValidInvite(context?.headers, user.email)) return { data: user };
             throw new APIError("FORBIDDEN", { message: SIGNUP_CLOSED_MESSAGE });
