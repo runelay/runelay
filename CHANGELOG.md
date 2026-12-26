@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## v1.4.3
+
+### MCP
+
+- Agents can call `search_context` directly in code mode to search memories and skills without starting the JavaScript sandbox.
 
 ### Security
 
