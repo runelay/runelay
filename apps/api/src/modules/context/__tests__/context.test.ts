@@ -332,6 +332,20 @@ test("global search groups matching lines and limits excerpts to visible items",
   expect((await call(`${path}&sort=invalid`, { cookie: owner.cookie })).status).toBe(400);
 });
 
+test("global search shows the highlighted slug when only the identifier matches", async () => {
+  const url = "/v1/context/matches?kind=memory&query=how&slug=how-to-work";
+  const read = async (offset: number) =>
+    (await body<Page<ContextMatchGroup>>(await call(`${url}&offset=${offset}`, { cookie: owner.cookie }))).data
+      .items[0];
+  expect(await read(0)).toMatchObject({
+    name: "Work style",
+    count: 1,
+    excerpts: [{ position: 0, text: "\u001fhow\u001f-to-work" }],
+    nextOffset: null,
+  });
+  expect(await read(1)).toMatchObject({ count: 1, excerpts: [], nextOffset: null });
+});
+
 test("global search pages items in stable order and trims long lines around the match", async () => {
   await post(owner, "/v1/memories/import", {
     memories: Array.from({ length: 7 }, (_, index) => ({
