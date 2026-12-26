@@ -48,6 +48,11 @@
 - The accounts step is done only with a connection that is really available to you: turned on, connected and with tools. A failed connection no longer completes it.
 - Skipped steps and the dismissed quick start card are kept per person in each team, so two people sharing a browser do not skip each other's steps. Steps skipped before this version show again once.
 
+### Search
+
+- Searching memories and skills puts complete matches and exact titles first.
+- When a literal search finds nothing, short questions in Portuguese also match word variations, some typos and related terms. It runs on your server, with no outside calls.
+
 ### Skills
 
 - The empty Skills page names the two ways of adding one: a link (GitHub, skills.sh or runelay) or a Markdown or TXT file.
