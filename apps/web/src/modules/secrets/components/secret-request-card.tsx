@@ -26,7 +26,12 @@ export function SecretRequestCard({ request }: { request: SecretRequestView }) {
   const card = useRef<HTMLElement>(null);
   const { queryKey } = secretRequestQuery(request.id);
   const { status, destination } = request;
-  const copy = destination ? (`secrets.request.send.${status}` as const) : (`secrets.request.${status}` as const);
+  const linking = request.purpose === "share";
+  const copy = linking
+    ? (`secrets.request.share.${status}` as const)
+    : destination
+      ? (`secrets.request.send.${status}` as const)
+      : (`secrets.request.${status}` as const);
   const agent = request.apiKeyName ?? t("secrets.request.unnamedAgent");
   const sharing = request.destinationShared && (status === "pending" || status === "approved");
   const names = { agent, secret: request.secretName, host: destination ?? "" };
@@ -66,12 +71,17 @@ export function SecretRequestCard({ request }: { request: SecretRequestView }) {
               <SecretRequestSentence text={t(`${copy}.title`)} names={names} />
             </SecretRequestSwap>
           </h1>
-          <SecretRequestMarks agent={agent} status={status} sending={Boolean(destination)} />
+          <SecretRequestMarks agent={agent} status={status} sending={linking || Boolean(destination)} />
           <SecretRequestSwap state={status}>
             <p className="text-center text-[15px] text-balance wrap-anywhere">
               <SecretRequestSentence text={t(`${copy}.sentence`)} names={names} />
             </p>
           </SecretRequestSwap>
+          {linking && (
+            <p className="text-center text-[13px] text-balance text-muted-foreground">
+              {t("secrets.request.shareNote")}
+            </p>
+          )}
           {destination && (
             <HostBlock
               label={t("secrets.request.destination")}

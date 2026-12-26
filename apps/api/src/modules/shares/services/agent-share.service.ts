@@ -3,7 +3,11 @@ import {
   type CreateShareInput,
   fail,
   ok,
+  PERSONAL_VAULT,
+  type ReadSecretInput,
   type Result,
+  type SecretValueView,
+  type ShareKind,
   type SharePayload,
   type ShareValidity,
 } from "@runelay/shared";
@@ -13,6 +17,9 @@ import { newItemVisibility } from "@/modules/agent-settings/services/agent-visib
 import { consumeRateLimit } from "@/modules/auth/services/rate-limit.service";
 import type { GatewayCaller } from "@/modules/gateway/types/gateway.types";
 import { findMemory } from "@/modules/memories/services/memory.service";
+import { getSecret } from "@/modules/secrets/services/secret.service";
+import { findGrantedSecret, readApprovedSecrets } from "@/modules/secrets/services/secret-gate.service";
+import type { SecretWait } from "@/modules/secrets/types/secret.types";
 import {
   AGENT_SHARE_NEEDS_KEY_MESSAGE,
   SHARE_CREATE_LIMIT_PER_MINUTE,
@@ -20,8 +27,6 @@ import {
 import { checkShareable, storeShare } from "@/modules/shares/services/share.service";
 import type { ShareableItem } from "@/modules/shares/types/share.types";
 import { allowSkill, exportSkills } from "@/modules/skills/services/skill.service";
-
-type ItemKind = "memory" | "skill";
 
 interface ShareOptions {
   validity: ShareValidity;
@@ -43,7 +48,7 @@ const agentOf = ({ organizationId, apiKeyId, viewerId }: GatewayCaller): Result<
   return limit.allowed ? ok(agent) : fail("RATE_LIMITED");
 };
 
-const seal = async <Kind extends ItemKind>(
+const seal = async <Kind extends ShareKind>(
   agent: Agent,
   kind: Kind,
   item: ShareableItem,
@@ -97,4 +102,43 @@ export const shareSkillForAgent = async (
   if (!skill) return fail("SKILL_NOT_FOUND");
   const { name, description, body, files } = skill;
   return seal(agent.data, "skill", item.data, { name, description, body, files }, options);
+};
+
+const secretPayload = (name: string, type: SharePayload<"secret">["type"], secret: SecretValueView) =>
+  "value" in secret
+    ? { name, type, value: secret.value }
+    : { name, type, fields: Object.entries(secret.fields).map(([field, value]) => ({ name: field, value })) };
+
+export const shareSecretForAgent = async (
+  caller: GatewayCaller,
+  ref: Pick<ReadSecretInput, "name" | "vault">,
+  validity: ShareValidity,
+  wait: SecretWait,
+): Promise<Result<AgentShareView>> => {
+  const agent = agentOf(caller);
+  if (agent.error) return agent;
+  const { organizationId, apiKeyId, viewerId } = agent.data;
+  const grant = findGrantedSecret(organizationId, apiKeyId, ref);
+  if (grant.error) return grant;
+  const shareable = () => checkShareable(organizationId, viewerId, "secret", grant.data.id);
+  const item = shareable();
+  if (item.error) return item;
+  const secret = getSecret(organizationId, viewerId, grant.data.id);
+  if (secret.error) return secret;
+  const read = await readApprovedSecrets({
+    organizationId,
+    apiKeyId,
+    refs: [{ name: ref.name, vault: grant.data.vaultName ?? PERSONAL_VAULT }],
+    purpose: "share",
+    wait,
+    recheck: () => {
+      const still = shareable();
+      return still.error ? still : ok(null);
+    },
+  });
+  if (read.error) return read;
+  const [value] = read.data;
+  if (!value) return fail("SECRET_NOT_FOUND");
+  const payload = secretPayload(secret.data.name, secret.data.type, value);
+  return seal(agent.data, "secret", item.data, payload, { validity, oneTime: true });
 };

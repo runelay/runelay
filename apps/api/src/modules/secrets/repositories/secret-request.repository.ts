@@ -1,4 +1,10 @@
-import { attemptSync, type Result, type SecretApproval, type SecretRequestView } from "@runelay/shared";
+import {
+  attemptSync,
+  type Result,
+  type SecretApproval,
+  type SecretRequestPurpose,
+  type SecretRequestView,
+} from "@runelay/shared";
 import { db } from "@/db/connection";
 import {
   SECRET_APPROVAL_GONE_MESSAGE,
@@ -10,21 +16,22 @@ import {
 import type { SecretRequestKey, SecretRequestRow } from "@/modules/secrets/types/secret.types";
 import { readableBy } from "@/modules/secrets/utils/secret-access";
 
-const KEY_WHERE = "organization_id = ? AND secret_id = ? AND api_key_id = ? AND owner_id = ?";
+const KEY_WHERE = "organization_id = ? AND secret_id = ? AND api_key_id = ? AND owner_id = ? AND purpose = ?";
 
 const SAME_DESTINATION = "destination IS ? AND (destination IS NULL OR COALESCE(destination_shared, 1) = ?)";
 
 const COVERS_DESTINATION = `(${SAME_DESTINATION} OR destination IS NULL)`;
 
-type KeyParams = [string, string, string, string];
+type KeyParams = [string, string, string, string, SecretRequestPurpose];
 
 type DestinationParams = [string | null, number];
 
-const keyParams = ({ organizationId, secretId, apiKeyId, ownerId }: SecretRequestKey): KeyParams => [
+const keyParams = ({ organizationId, secretId, apiKeyId, ownerId, purpose }: SecretRequestKey): KeyParams => [
   organizationId,
   secretId,
   apiKeyId,
   ownerId,
+  purpose,
 ];
 
 const destinationParams = ({ destination, destinationShared }: SecretRequestKey): DestinationParams => [
@@ -192,8 +199,8 @@ export const findOrCreatePendingRequest = (
       const id = crypto.randomUUID();
       db.query(
         `INSERT INTO secret_requests
-           (organization_id, secret_id, api_key_id, owner_id, destination, destination_shared, id, status, created_at, expires_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)`,
+           (organization_id, secret_id, api_key_id, owner_id, purpose, destination, destination_shared, id, status, created_at, expires_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)`,
       ).run(...keyParams(key), ...destinationParams(key), id, now, expiresAt);
       return { id, created: true };
     }),

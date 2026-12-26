@@ -4,6 +4,8 @@ export const SECRET_REQUEST_PENDING_MS = 15 * 60_000;
 
 export const SECRET_APPROVED_TTL_MS = { hour: 60 * 60_000, always: 5 * 60_000 } as const;
 
+export const SECRET_SHARE_APPROVED_TTL_MS = 5 * 60_000;
+
 export const SECRET_DENIED_COOLDOWN_MS = 5 * 60_000;
 
 export const SECRET_REQUEST_RETENTION_MS = 30 * 24 * 60 * 60_000;
@@ -24,7 +26,7 @@ export const SECRET_SOCKET_MAX_PAYLOAD_BYTES = 1_024;
 
 export const SECRET_REQUEST_SELECT = `SELECT r.id, s.name AS secretName, v.name AS vaultName, r.api_key_id AS apiKeyId, k.name AS apiKeyName,
     k.start AS apiKeyStart, r.destination, r.destination_shared AS destinationShared,
-    r.organization_id AS organizationId, o.name AS organizationName, s.approval, r.status,
+    r.organization_id AS organizationId, o.name AS organizationName, s.approval, r.purpose, r.status,
     r.created_at AS createdAt, r.decided_at AS decidedAt, r.expires_at AS expiresAt
   FROM secret_requests r
   JOIN member m ON m.userId = r.owner_id AND m.organizationId = r.organization_id

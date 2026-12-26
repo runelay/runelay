@@ -454,4 +454,5 @@ export const MIGRATIONS = [
   "ALTER TABLE protection_unlocks ADD COLUMN enrollment TEXT CHECK (enrollment IN ('totp-enrollment', 'device-enrollment'))",
   "ALTER TABLE tool_calls ADD COLUMN api_key_name TEXT",
   "ALTER TABLE tool_calls ADD COLUMN error_code TEXT",
+  "ALTER TABLE secret_requests ADD COLUMN purpose TEXT NOT NULL DEFAULT 'read' CHECK (purpose IN ('read', 'share'))",
 ];

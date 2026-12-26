@@ -221,7 +221,7 @@ test("only who sees the value creates, unlocked and from the panel", async () =>
   expect(await linksOf(owner, item.id)).toEqual([]);
 });
 
-test("keys reach memory and skill links only through the agent methods, and secrets not at all", async () => {
+test("keys reach share links only through the agent methods", async () => {
   const item = await newItem(owner);
   const link = await share(owner, item.id);
   const { key: _, ...sealed } = await seal();
@@ -238,6 +238,7 @@ test("keys reach memory and skill links only through the agent methods, and secr
   expect(Object.keys(RUNELAY_METHODS).filter((name) => /share|link/.test(name))).toEqual([
     "share_memory",
     "share_skill",
+    "share_secret",
   ]);
   expect(await opens(link)).toBe(true);
 });

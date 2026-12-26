@@ -115,7 +115,7 @@ export const RUNELAY_METHODS: Record<string, { description: string; signature: s
   },
   share_memory: {
     description:
-      'Create a share link for one of the user\'s memories, to send to someone outside their runelay: the content is sealed with a key that only the link carries, and the recipient opens it on a public page or imports it into their own runelay. Needs the user to let agents share items in the runelay settings (AGENT_SHARING_DISABLED otherwise). Secrets cannot be shared by agents: send the user to the secret\'s page in the dashboard. validity is "1h", "1d", "7d" (default), "30d" or "none"; oneTime makes the link work once. Only when the user asked to share it, only inside execute_write; give the url to the user and never post it anywhere else. The user can cancel it on the memory\'s page.',
+      'Create a share link for one of the user\'s memories, to send to someone outside their runelay: the content is sealed with a key that only the link carries, and the recipient opens it on a public page or imports it into their own runelay. Needs the user to let agents share items in the runelay settings (AGENT_SHARING_DISABLED otherwise). For a secret use share_secret. validity is "1h", "1d", "7d" (default), "30d" or "none"; oneTime makes the link work once. Only when the user asked to share it, only inside execute_write; give the url to the user and never post it anywhere else. The user can cancel it on the memory\'s page.',
     signature:
       '(args: { slug: string; validity?: "1h" | "1d" | "7d" | "30d" | "none"; oneTime?: boolean }): Result<{ url: string; kind: "memory"; name: string; oneTime: boolean; expiresAt: string | null }>',
   },
@@ -124,6 +124,12 @@ export const RUNELAY_METHODS: Record<string, { description: string; signature: s
       "Create a share link for one of the user's skills, with its extra files, sealed the same way as share_memory. The recipient reads it on a public page or adds it to their own runelay. Same validity, oneTime and settings rule; a skill turned off for agents cannot be shared. Only when the user asked to share it, only inside execute_write.",
     signature:
       '(args: { slug: string; validity?: "1h" | "1d" | "7d" | "30d" | "none"; oneTime?: boolean }): Result<{ url: string; kind: "skill"; name: string; oneTime: boolean; expiresAt: string | null }>',
+  },
+  share_secret: {
+    description:
+      'Create a one-time share link for a secret granted to this API key, to send to someone outside the user\'s runelay. Every link needs its own approval from the user, even when the secret is read without approval: the call returns APPROVAL_REQUIRED with a url, the user approves at that url, then run the same call again. An approval covers one link and nothing else. The link works once and expires after validity: "1h", "1d" (default) or "7d". Needs the user to let agents share items (AGENT_SHARING_DISABLED otherwise) and to be able to edit the secret. Only when the user asked to share that secret, only inside execute_write; give the url only to the user, never post it anywhere and never put the value in the conversation. The user can cancel it on the secret\'s page.',
+    signature:
+      '(args: { name: string; vault?: string; validity?: "1h" | "1d" | "7d" }): Result<{ url: string; kind: "secret"; name: string; oneTime: true; expiresAt: string }>',
   },
   list_policies: {
     description:

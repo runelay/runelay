@@ -152,12 +152,37 @@ export const secretsMessages: MessagesShape<typeof ptBR> = {
     scope: {
       hour: "Lasts 1 hour",
       always: "Just this once",
+      share: "For one link only",
     },
     deny: "Deny",
     authorize: "Authorize",
     destination: "Destination",
     destinationShared: "The connection will be visible to the team.",
     sendTo: "Send to {host}",
+    shareLink: "Share link",
+    shareNote: "The link opens only once. Whoever has the link sees the secret.",
+    share: {
+      pending: {
+        title: "Create a link with {secret}?",
+        sentence: "Requested by {agent}",
+      },
+      approved: {
+        title: "Link authorized",
+        sentence: "You authorized {agent} to create a link with {secret}",
+      },
+      used: {
+        title: "Link created",
+        sentence: "{agent} created the link with {secret}",
+      },
+      denied: {
+        title: "Link denied",
+        sentence: "You did not let {agent} create a link with {secret}",
+      },
+      expired: {
+        title: "Request expired",
+        sentence: "The request from {agent} is no longer valid",
+      },
+    },
     send: {
       pending: {
         title: "Send {secret} to {host}?",

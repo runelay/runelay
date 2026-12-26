@@ -1,7 +1,15 @@
 import { beforeAll, beforeEach, expect, test } from "bun:test";
-import type { AgentShareView, OpenedShareView, ShareKind, ShareView } from "@runelay/shared";
+import type {
+  AgentShareView,
+  OpenedShareView,
+  SecretRequestView,
+  SecretView,
+  ShareKind,
+  ShareView,
+} from "@runelay/shared";
 import { openShare, parseShareLink, shareAccess } from "@runelay/shared/share-crypto";
 import { app } from "@/app";
+import { db } from "@/db/connection";
 import { resetRateLimits } from "@/modules/auth/services/rate-limit.service";
 import { runCode } from "@/modules/gateway/services/execute.service";
 import { SHARE_CREATE_LIMIT_PER_MINUTE } from "@/modules/shares/constants/share.constants";
@@ -9,7 +17,12 @@ import { setAgentSettings } from "../../../../test/agent-helpers";
 import { body, createApiKey, resetDatabase, signUp, type TestAccount } from "../../../../test/helpers";
 import { ask } from "../../../../test/protection-helpers";
 
-type Outcome = { data: AgentShareView | null; error: { code: string; message: string } | null };
+type Outcome = {
+  data: AgentShareView | null;
+  error: { code: string; message: string; details?: { requestId: string; url: string } } | null;
+};
+
+const IMPATIENT = { budgetMs: 0, pollMs: 5 };
 
 type Agent = TestAccount & { keyId: string };
 
@@ -28,7 +41,10 @@ const asAgent = async (
   allowWrites = true,
 ): Promise<Outcome> => {
   const caller = { organizationId: account.organizationId, apiKeyId: account.keyId, viewerId: account.userId };
-  const output = await runCode(caller, `return await runelay.${method}(${JSON.stringify(args)});`, { allowWrites });
+  const output = await runCode(caller, `return await runelay.${method}(${JSON.stringify(args)});`, {
+    allowWrites,
+    secretWait: IMPATIENT,
+  });
   return output.data?.result as Outcome;
 };
 
@@ -124,10 +140,114 @@ test("refuses a skill turned off for agents", async () => {
   expect((await asAgent(owner, "share_skill", { slug })).error?.code).toBe("SKILL_DISABLED");
 });
 
-test("has no way to share a secret", async () => {
+const newSecret = async (
+  agent: Agent,
+  approval: SecretView["approval"],
+  content: Record<string, unknown> = { value: "s3cret-value" },
+) => {
+  const name = next("secret");
+  const created = await ask<SecretView>(agent, "POST", "/v1/secrets", {
+    name,
+    ...content,
+    apiKeyIds: [agent.keyId],
+    approval,
+  });
+  return created.data;
+};
+
+const approve = (agent: Agent, id: string) =>
+  ask<SecretRequestView>(agent, "POST", `/v1/secrets/requests/${id}/approve`);
+
+const requestOf = (outcome: Outcome) => {
+  expect(outcome.data).toBeNull();
+  expect(outcome.error?.code).toBe("APPROVAL_REQUIRED");
+  return outcome.error?.details?.requestId ?? "";
+};
+
+const statusOf = (id: string) =>
+  db.query<{ status: string }, [string]>("SELECT status FROM secret_requests WHERE id = ?").get(id)?.status;
+
+const requestsOf = (secret: SecretView) =>
+  db
+    .query<{ count: number }, [string]>("SELECT COUNT(*) AS count FROM secret_requests WHERE secret_id = ?")
+    .get(secret.id)?.count;
+
+test("a secret link needs its own approval, even for a secret read without one, and works once", async () => {
+  const secret = await newSecret(owner, "never");
+  const asked = requestOf(await asAgent(owner, "share_secret", { name: secret.name }));
+  const view = await ask<SecretRequestView>(owner, "GET", `/v1/secrets/requests/${asked}`);
+  expect(view.data).toMatchObject({ purpose: "share", status: "pending", secretName: secret.name });
+  expect((await approve(owner, asked)).data.status).toBe("approved");
+  const shared = await asAgent(owner, "share_secret", { name: secret.name, validity: "1h" });
+  expect(shared.error).toBeNull();
+  expect(shared.data).toMatchObject({ kind: "secret", name: secret.name, oneTime: true });
+  const lasts = Date.parse(shared.data?.expiresAt ?? "") - Date.now();
+  expect(lasts).toBeGreaterThan(0);
+  expect(lasts).toBeLessThanOrEqual(60 * 60_000);
+  expect(statusOf(asked)).toBe("used");
+  const url = shared.data?.url ?? "";
+  expect(await open(url, "secret")).toEqual({ name: secret.name, type: "key", value: "s3cret-value" });
+  expect(await open(url, "secret")).toBeNull();
+  const again = requestOf(await asAgent(owner, "share_secret", { name: secret.name }));
+  expect(again).not.toBe(asked);
+});
+
+test("read approvals and link approvals never cover each other", async () => {
+  const secret = await newSecret(owner, "hour");
+  const read = `return await runelay.read_secret({ name: "${secret.name}" });`;
   const caller = { organizationId: owner.organizationId, apiKeyId: owner.keyId, viewerId: owner.userId };
-  const output = await runCode(caller, "return typeof runelay.share_secret;", { allowWrites: true });
-  expect(output.data?.result).toBe("undefined");
+  const readOnce = async () =>
+    (await runCode(caller, read, { allowWrites: true, secretWait: IMPATIENT })).data?.result as Outcome;
+  const readRequest = requestOf(await readOnce());
+  await approve(owner, readRequest);
+  expect((await readOnce()).error).toBeNull();
+  const shareRequest = requestOf(await asAgent(owner, "share_secret", { name: secret.name }));
+  expect(shareRequest).not.toBe(readRequest);
+  await approve(owner, shareRequest);
+  expect((await readOnce()).error).toBeNull();
+  expect(statusOf(shareRequest)).toBe("approved");
+  expect((await asAgent(owner, "share_secret", { name: secret.name })).error).toBeNull();
+  expect(statusOf(readRequest)).toBe("approved");
+});
+
+test("a denied link leaves reading the secret alone", async () => {
+  const secret = await newSecret(owner, "never");
+  const asked = requestOf(await asAgent(owner, "share_secret", { name: secret.name }));
+  await ask(owner, "POST", `/v1/secrets/requests/${asked}/deny`);
+  expect((await asAgent(owner, "share_secret", { name: secret.name })).error?.code).toBe("FORBIDDEN");
+  const caller = { organizationId: owner.organizationId, apiKeyId: owner.keyId, viewerId: owner.userId };
+  const output = await runCode(caller, `return await runelay.read_secret({ name: "${secret.name}" });`, {
+    allowWrites: true,
+    secretWait: IMPATIENT,
+  });
+  expect((output.data?.result as { data: { value: string } } | undefined)?.data.value).toBe("s3cret-value");
+});
+
+test("shares every field of a secret with fields", async () => {
+  const fields = [
+    { name: "API_URL", value: "https://example.test" },
+    { name: "API_TOKEN", value: "t0ken" },
+  ];
+  const secret = await newSecret(owner, "always", { type: "env", fields });
+  await approve(owner, requestOf(await asAgent(owner, "share_secret", { name: secret.name })));
+  const shared = await asAgent(owner, "share_secret", { name: secret.name });
+  expect(await open(shared.data?.url ?? "", "secret")).toEqual({ name: secret.name, type: "env", fields });
+});
+
+test("a secret link asks nothing when it cannot be made", async () => {
+  const secret = await newSecret(owner, "never");
+  expect((await asAgent(owner, "share_secret", { name: secret.name }, false)).error?.code).toBe("FORBIDDEN");
+  for (const validity of ["none", "30d"])
+    expect((await asAgent(owner, "share_secret", { name: secret.name, validity })).error?.code).toBe("INVALID_INPUT");
+  expect((await asAgent(owner, "share_secret", { name: "not-granted" })).error?.code).toBe("FORBIDDEN");
+  const quiet = await newAgent("Quiet secrets", false);
+  const hidden = await newSecret(quiet, "never");
+  expect((await asAgent(quiet, "share_secret", { name: hidden.name })).error?.code).toBe("AGENT_SHARING_DISABLED");
+  await ask(owner, "PATCH", "/v1/settings/sharing", { shareLinks: false });
+  expect((await asAgent(owner, "share_secret", { name: secret.name })).error?.code).toBe("SHARE_LINKS_DISABLED");
+  await ask(owner, "PATCH", "/v1/settings/sharing", { shareLinks: true });
+  expect(requestsOf(secret)).toBe(0);
+  expect(requestsOf(hidden)).toBe(0);
 });
 
 test("follows the organization switch and the per person limit of new links", async () => {
@@ -139,4 +259,4 @@ test("follows the organization switch and the per person limit of new links", as
   for (let made = 0; made < SHARE_CREATE_LIMIT_PER_MINUTE; made += 1)
     expect((await asAgent(owner, "share_memory", { slug, oneTime: true })).error).toBeNull();
   expect((await asAgent(owner, "share_memory", { slug })).error?.code).toBe("RATE_LIMITED");
-});
+}, 30_000);
