@@ -10,7 +10,7 @@ const STALE =
   "Tool definitions have changed since your session started. Please ask the user to restart the MCP client.";
 const SCHEMA: JsonSchema = { type: "object", properties: { id: { type: "string" } } };
 
-type Session = { schema?: JsonSchema; names?: string[]; answer: () => Promise<Result<unknown>> };
+type Session = { schema?: JsonSchema; names?: string[]; closeFails?: boolean; answer: () => Promise<Result<unknown>> };
 
 const stale = async () => fail("TOOL_FAILED", STALE);
 const fresh = async () => ok("fresh");
@@ -37,6 +37,7 @@ const connect = spyOn(mcpClient, "connectMcpRemote").mockImplementation(async ()
     })),
     close: async () => {
       closed.push(index);
+      if (session.closeFails) throw new Error("close failed");
     },
   };
   return ok(connection);
@@ -73,6 +74,13 @@ test("opens a new session and repeats a call refused for stale tools", async () 
   expect(await tool.call({ id: "1" })).toEqual(ok("fresh"));
   expect(await tool.call({ id: "2" })).toEqual(ok("fresh"));
   expect(calls).toEqual(["0:read", "1:read", "1:read"]);
+  expect(closed).toEqual([0]);
+});
+
+test("keeps the retried answer when closing the old session fails", async () => {
+  sessions = [{ answer: stale, closeFails: true }, { answer: fresh }];
+  expect(await (await readTool()).call({})).toEqual(ok("fresh"));
+  await Bun.sleep(0);
   expect(closed).toEqual([0]);
 });
 
