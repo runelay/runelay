@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Security
+
+- Agents must use `execute_write` to save or import memories and to write skills or their files. `execute` is now marked as read-only.
+- Each full unlock authorizes one sensitive action. An unused unlock expires after 10 minutes. You can still finish setting up an authenticator or a trusted device with the same confirmation.
+- Viewers can no longer create API keys from the panel, the CLI or an existing key. They can still use their existing keys with viewer permissions and revoke them.
+
 ## v1.4.2
 
 ### Security
