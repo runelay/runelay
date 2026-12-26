@@ -151,6 +151,37 @@ describe("context search", () => {
     expect((await page("lunar%20missing")).total).toBe(1);
   });
 
+  test("uses Portuguese alternatives only when the literal search misses", async () => {
+    const account = await createAccount("Question Search");
+    await post(account, "/v1/memories/import", {
+      memories: [
+        {
+          slug: "snapshot",
+          name: "Backup mensal",
+          type: "project",
+          body: "Rotina do aplicativo. Certificado renovado.",
+        },
+        { slug: "other", name: "Backup financeiro", type: "project", body: "A chave da equipe" },
+        { slug: "literal", name: "Como baixar a cópia", type: "project", body: "PDF" },
+      ],
+    });
+    const results = async (text: string) =>
+      (await body<ContextHitView[]>(await search(account, `query=${encodeURIComponent(text)}`))).data.map(
+        (hit) => hit.slug,
+      );
+    expect(await results("como baixar a cópia")).toEqual(["literal"]);
+    expect(await results("Onde estão as cópias do aplicatvio?")).toEqual(["snapshot"]);
+    expect(await results("como encontrar as credenciais")).toEqual(["other"]);
+    expect(await results("onde fica o planetário")).toEqual([]);
+    expect(await results("como renovar meu passaporte")).toEqual([]);
+    expect(await results("como renovar o certificado")).toEqual(["snapshot"]);
+    const path = "/v1/context/matches?kind=memory&query=onde%20fica%20a%20copia%20do%20app";
+    const page = async (user: TestAccount) =>
+      (await body<Page<ContextMatchGroup>>(await call(path, { cookie: user.cookie }))).data;
+    expect((await page(account)).items.map((hit) => hit.slug)).toEqual(["snapshot"]);
+    expect((await page(stranger)).total).toBe(0);
+  });
+
   test("filters by kind and limit", async () => {
     const memories = (await body<ContextHitView[]>(await search(owner, "query=zorbix&kind=memory"))).data;
     expect(memories.every((hit) => hit.kind === "memory")).toBe(true);

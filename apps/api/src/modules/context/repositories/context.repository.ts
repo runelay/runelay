@@ -12,7 +12,7 @@ import { folderScope } from "@/modules/memory-folders/constants/memory-folder.co
 import { readFolders } from "@/modules/memory-folders/repositories/memory-folder.repository";
 import { resolveMemoryFolder } from "@/modules/memory-folders/services/memory-folder.service";
 import { folderVisibleTo, memoryVisibleTo } from "@/modules/memory-folders/utils/folder-access";
-import { contextQuery, toFtsQuery } from "@/shared/utils/fts-query";
+import { contextFallbacks, contextQuery, toFtsQuery } from "@/shared/utils/fts-query";
 import { visibleTo } from "@/shared/utils/visibility";
 
 const MEMORY_DETAILS = `m.type, f.id AS folderId,
@@ -109,8 +109,13 @@ export const searchContext = (
        ) WHERE position <= ? ORDER BY position, kind LIMIT ?`,
     );
     const run = (terms: string) => statement.all(query, query, ...params(terms), perKind, limit);
-    const hits = run(match.primary);
-    return hits.length || !match.fallback ? hits : run(match.fallback);
+    const hits = run(match);
+    if (hits.length) return hits;
+    for (const fallback of contextFallbacks(query)) {
+      const related = run(fallback);
+      if (related.length) return related;
+    }
+    return [];
   }, "STORAGE_FAILED");
 };
 

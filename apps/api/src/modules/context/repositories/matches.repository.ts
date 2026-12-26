@@ -2,7 +2,7 @@ import { attemptSync, type ContextMatchGroup, contextSearchSchema, ok, type Page
 import { z } from "zod";
 import { db } from "@/db/connection";
 import { memoryVisibleTo } from "@/modules/memory-folders/utils/folder-access";
-import { contextQuery } from "@/shared/utils/fts-query";
+import { contextFallbacks, contextQuery } from "@/shared/utils/fts-query";
 import { pageOf } from "@/shared/utils/page";
 import { visibleTo } from "@/shared/utils/visibility";
 
@@ -80,13 +80,16 @@ export const matches = (
   const visible = kind === "memory" ? memoryVisibleTo("m") : `m.enabled=1 AND ${visibleTo("m")}`;
   const from = `FROM ${index} CROSS JOIN ${table} m ON m.organization_id=${index}.organization_id AND m.slug=${index}.slug
     WHERE ${index} MATCH ? AND ${index}.organization_id=? AND ${visible}${slug ? " AND m.slug=?" : ""}`;
-  const args = [match.primary, organizationId, viewerId, ...(slug ? [slug] : [])];
+  const args = [match, organizationId, viewerId, ...(slug ? [slug] : [])];
   return attemptSync(() => {
     const count = db.query<{ total: number }, (string | null)[]>(`SELECT count(*) AS total ${from}`);
     let total = count.get(...args)?.total ?? 0;
-    if (!total && match.fallback) {
-      args[0] = match.fallback;
-      total = count.get(...args)?.total ?? 0;
+    if (!total) {
+      for (const fallback of contextFallbacks(query)) {
+        args[0] = fallback;
+        total = count.get(...args)?.total ?? 0;
+        if (total) break;
+      }
     }
     if (!total) return pageOf([], 0, cursor);
     const rows = db
