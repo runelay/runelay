@@ -6,7 +6,7 @@
 
 - The entry in the authenticator app now carries the address of the server, as in `runelay (box.example.com)`, so two servers no longer look the same. Entries you already have keep working.
 - Closing and reopening the authenticator setup keeps the same key while it is valid, so the entry you already scanned works. "Create another key" makes a new one, and `POST /v1/protection/totp` does the same with `{ "renew": true }`.
-- A wrong code in the setup says which entry to use. The key shows in two even lines, and the downloaded file names the entry.
+- A wrong code in the setup says which entry to use. The key shows on one line, and the downloaded file names the entry.
 
 ## v1.4.1
 
