@@ -13,9 +13,10 @@ export function SecretRequestPane({ request }: { request: SecretRequestView }) {
   const t = useT();
   const navigate = useNavigate();
   const { data: me } = useSuspenseQuery(meQuery);
-  const { approval, status } = request;
+  const { approval, purpose, status } = request;
   const granting = status === "pending" || status === "approved";
-  const scope = granting && approval !== "never" ? t(`secrets.request.scope.${approval}`) : null;
+  const mode = purpose === "share" ? "share" : approval;
+  const scope = granting && mode !== "never" ? t(`secrets.request.scope.${mode}`) : null;
   const organization = me.organizations.length > 1 ? request.organizationName : null;
   const vault = t("secrets.detail.vaultMeta", { name: request.vaultName ?? t("secrets.vaults.personal") });
 

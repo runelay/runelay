@@ -149,12 +149,37 @@ export const secretsMessages = {
     scope: {
       hour: "Vale por 1 hora",
       always: "Só desta vez",
+      share: "Só para um link",
     },
     deny: "Negar",
     authorize: "Autorizar",
     destination: "Destino",
     destinationShared: "A conexão ficará visível para o time.",
     sendTo: "Envio para {host}",
+    shareLink: "Link de compartilhamento",
+    shareNote: "O agente recebe o link e também pode abri-lo. O link abre uma única vez, e quem o tiver vê o segredo.",
+    share: {
+      pending: {
+        title: "Criar um link com {secret}?",
+        sentence: "Pedido de {agent}",
+      },
+      approved: {
+        title: "Link autorizado",
+        sentence: "Você autorizou {agent} a criar um link com {secret}",
+      },
+      used: {
+        title: "Link criado",
+        sentence: "{agent} criou o link com {secret}",
+      },
+      denied: {
+        title: "Link negado",
+        sentence: "Você não deixou {agent} criar um link com {secret}",
+      },
+      expired: {
+        title: "Pedido expirado",
+        sentence: "O pedido de {agent} não vale mais",
+      },
+    },
     send: {
       pending: {
         title: "Enviar {secret} para {host}?",

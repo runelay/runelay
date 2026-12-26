@@ -152,12 +152,37 @@ export const secretsMessages: MessagesShape<typeof ptBR> = {
     scope: {
       hour: "1 小时内有效",
       always: "仅限这一次",
+      share: "仅限一个链接",
     },
     deny: "拒绝",
     authorize: "授权",
     destination: "目标地址",
     destinationShared: "该连接将对团队可见。",
     sendTo: "发送到 {host}",
+    shareLink: "分享链接",
+    shareNote: "代理会收到这个链接，也能打开它。链接只能打开一次，拿到链接的人都能看到这个机密。",
+    share: {
+      pending: {
+        title: "用 {secret} 创建链接？",
+        sentence: "来自 {agent} 的请求",
+      },
+      approved: {
+        title: "已授权创建链接",
+        sentence: "你已授权 {agent} 用 {secret} 创建链接",
+      },
+      used: {
+        title: "链接已创建",
+        sentence: "{agent} 已用 {secret} 创建链接",
+      },
+      denied: {
+        title: "已拒绝创建链接",
+        sentence: "你没有允许 {agent} 用 {secret} 创建链接",
+      },
+      expired: {
+        title: "请求已过期",
+        sentence: "{agent} 的请求已失效",
+      },
+    },
     send: {
       pending: {
         title: "将 {secret} 发送到 {host}？",

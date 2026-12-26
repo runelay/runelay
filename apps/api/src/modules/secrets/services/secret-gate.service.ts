@@ -1,4 +1,12 @@
-import { fail, ok, PERSONAL_VAULT, type ReadSecretInput, type Result, type SecretValueView } from "@runelay/shared";
+import {
+  fail,
+  ok,
+  PERSONAL_VAULT,
+  type ReadSecretInput,
+  type Result,
+  type SecretRequestPurpose,
+  type SecretValueView,
+} from "@runelay/shared";
 import { env } from "@/config/env";
 import { findApiKeyOwner } from "@/modules/api-keys/repositories/api-key.repository";
 import { CODEMODE_MESSAGES } from "@/modules/gateway/constants/codemode.constants";
@@ -11,6 +19,8 @@ import {
   secretDeniedMessage,
   secretFieldRequiredMessage,
   secretRequestUrl,
+  secretShareApprovalRequiredMessage,
+  secretShareDeniedMessage,
   secretUnknownFieldMessage,
   secretWithoutFieldsMessage,
 } from "@/modules/secrets/constants/secret-request.constants";
@@ -38,7 +48,10 @@ const isoAt = (time: number) => new Date(time).toISOString();
 const notGranted = (name: string) => fail("FORBIDDEN", CODEMODE_MESSAGES.secretNotGranted(name));
 
 type ReadScope = Required<
-  Pick<SecretReadInput, "organizationId" | "apiKeyId" | "refs" | "singleValue" | "destination" | "destinationShared">
+  Pick<
+    SecretReadInput,
+    "organizationId" | "apiKeyId" | "refs" | "singleValue" | "destination" | "destinationShared" | "purpose"
+  >
 >;
 
 const vaultOf = ({ vaultName }: SecretGrant) => vaultName ?? PERSONAL_VAULT;
@@ -72,6 +85,17 @@ const resolveGrant = (
   return field.error ? field : ok(grant);
 };
 
+export const findGrantedSecret = (
+  organizationId: string,
+  apiKeyId: string,
+  ref: ReadSecretInput,
+): Result<SecretGrant> => {
+  const owner = findApiKeyOwner(apiKeyId);
+  if (owner.error) return owner;
+  const scope = { organizationId, apiKeyId, refs: [ref], singleValue: false };
+  return resolveGrant({ ...scope, destination: null, destinationShared: true, purpose: "read" }, owner.data, ref);
+};
+
 const requestApprovals = (
   ownerId: string,
   unapproved: Iterable<UnapprovedSecret>,
@@ -95,7 +119,8 @@ const requestApprovals = (
 };
 
 const checkAccess = (scope: ReadScope): Result<SecretAccess> => {
-  const { organizationId, apiKeyId, refs, destination, destinationShared } = scope;
+  const { organizationId, apiKeyId, refs, destination, destinationShared, purpose } = scope;
+  const sharing = purpose === "share";
   const owner = findApiKeyOwner(apiKeyId);
   if (owner.error) return owner;
   const ownerId = owner.data;
@@ -109,17 +134,17 @@ const checkAccess = (scope: ReadScope): Result<SecretAccess> => {
     if (grant.error) return grant;
     if (!ownerId) return notGranted(name);
     const { id: secretId, approval } = grant.data;
-    if (approval === "never") continue;
-    const key = { organizationId, secretId, apiKeyId, ownerId, destination, destinationShared };
+    if (approval === "never" && !sharing) continue;
+    const key = { organizationId, secretId, apiKeyId, ownerId, destination, destinationShared, purpose };
     const approved = hasApprovedRequest(key, checkedAt);
     if (approved.error) return approved;
     if (approved.data) {
-      if (approval === "always") consumable.set(secretId, key);
+      if (approval === "always" || sharing) consumable.set(secretId, key);
       continue;
     }
     const denied = wasDeniedSince(key, isoAt(now - SECRET_DENIED_COOLDOWN_MS));
     if (denied.error) return denied;
-    if (denied.data) return fail("FORBIDDEN", secretDeniedMessage(name));
+    if (denied.data) return fail("FORBIDDEN", (sharing ? secretShareDeniedMessage : secretDeniedMessage)(name));
     unapproved.set(secretId, { name, key });
   }
   const pending = ownerId ? requestApprovals(ownerId, unapproved.values(), now) : ok([]);
@@ -140,9 +165,10 @@ const readAll = (scope: ReadScope): Result<SecretValueView[]> => {
   return ok(secrets);
 };
 
-const approvalRequired = (pending: PendingSecret[]) => {
+const approvalRequired = (pending: PendingSecret[], purpose: SecretRequestPurpose) => {
   const links = pending.map(({ requestId }) => ({ requestId, url: secretRequestUrl(env.PUBLIC_URL, requestId) }));
-  const message = secretApprovalRequiredMessage(
+  const describe = purpose === "share" ? secretShareApprovalRequiredMessage : secretApprovalRequiredMessage;
+  const message = describe(
     pending.map(({ name }) => name),
     links.map(({ url }) => url),
   );
@@ -156,10 +182,11 @@ export const readApprovedSecrets = async ({
   singleValue = false,
   destination = null,
   destinationShared = true,
+  purpose = "read",
   wait,
   recheck = () => ok(null),
 }: SecretReadInput): Promise<Result<SecretValueView[]>> => {
-  const scope = { organizationId, apiKeyId, refs, singleValue, destination, destinationShared };
+  const scope = { organizationId, apiKeyId, refs, singleValue, destination, destinationShared, purpose };
   let leave: (() => void) | null = null;
   try {
     for (;;) {
@@ -172,7 +199,7 @@ export const readApprovedSecrets = async ({
         return consumeApprovedRequests(consumable, checkedAt, () => readAll(scope));
       }
       leave ??= wait.enter();
-      if (!leave || !(await wait.pause())) return approvalRequired(pending);
+      if (!leave || !(await wait.pause())) return approvalRequired(pending, purpose);
     }
   } finally {
     leave?.();

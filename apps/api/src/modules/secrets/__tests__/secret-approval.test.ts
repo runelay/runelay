@@ -725,7 +725,13 @@ test("a key keeps at most five live requests for a secret, so it cannot bury the
   const real = await createSecret("always");
   const noisy = await createSecret("always");
   expect((await read(real.name)).error?.code).toBe("APPROVAL_REQUIRED");
-  const base = { organizationId: owner.organizationId, secretId: noisy.id, apiKeyId: key.id, ownerId: owner.userId };
+  const base = {
+    organizationId: owner.organizationId,
+    secretId: noisy.id,
+    apiKeyId: key.id,
+    ownerId: owner.userId,
+    purpose: "read" as const,
+  };
   for (let index = 0; index < 60; index += 1) {
     const times = {
       now: new Date(Date.now() + index).toISOString(),
