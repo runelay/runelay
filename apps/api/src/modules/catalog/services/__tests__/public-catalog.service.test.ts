@@ -412,10 +412,16 @@ test("refuses the example address of a spec before any key is stored", async () 
     [{}, "https://specs.example.org"],
   ];
   for (const [document, address] of attempts) {
-    spec = document;
+    spec = { paths: {}, ...document };
     const form = await call("/v1/catalog/api", { cookie: account.cookie });
     const attempt = await install({ id: "api", token: "k", address });
-    for (const response of [form, attempt]) expect((await body(response)).error?.code).toBe("CONNECTION_FAILED");
+    for (const response of [form, attempt])
+      expect((await body(response)).error).toMatchObject({
+        code: "CONNECTION_FAILED",
+        message: expect.stringContaining(
+          "servers" in document || "host" in document ? "endereço de exemplo" : "não declara o endereço",
+        ),
+      });
   }
   expect(stored("api")).toBeNull();
 });
