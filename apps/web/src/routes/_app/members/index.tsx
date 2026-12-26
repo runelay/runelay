@@ -64,7 +64,7 @@ function MembersPage() {
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
         <SearchField
           value={q}
-          placeholder={t("teams.members.search")}
+          placeholder={t(canInvite ? "teams.members.searchWithInvites" : "teams.members.search")}
           onSearch={(value) => filterBy({ q: value || undefined })}
           className="sm:max-w-xs"
         />

@@ -58,12 +58,12 @@ export function RolesSkeleton() {
           </header>
           <div className="flex flex-col gap-2 pb-4">
             {GROUPS.map(({ name, permissions }) => (
-              <section key={name} className="rounded-xl bg-muted/60 dark:bg-card">
+              <section key={name} className="@container rounded-xl bg-muted/60 dark:bg-card">
                 <div className="flex min-h-12 items-center gap-3 px-3.5 text-[13px]">
                   <Skeleton className="size-4 rounded-sm" />
                   <TextBone className={name} />
                 </div>
-                <div className="grid gap-0.5 px-1.5 pb-1.5 sm:grid-cols-2">
+                <div className="grid gap-0.5 px-1.5 pb-1.5 @xl:grid-cols-2">
                   {permissions.map((width) => (
                     <div key={width} className="flex min-h-11 items-center gap-2.5 px-2 text-[13px] sm:min-h-10">
                       <Skeleton className="size-4 rounded-sm" />

@@ -6,14 +6,12 @@ import { createRoot } from "react-dom/client";
 import { ListSkeleton } from "@/components/ui/display/list-skeleton";
 import { loadDictionary } from "@/lib/i18n/dictionary";
 import { getLocale } from "@/lib/i18n/locale";
-import { translate } from "@/lib/i18n/translate";
 import { listenOAuthTabs } from "@/lib/oauth-tab";
 import { releasePointerFocus } from "@/lib/pointer-focus";
 import { queryClient } from "@/lib/query-client";
 import { startSound } from "@/lib/sound";
-import { toast } from "@/lib/toast";
 import { meQuery } from "@/modules/auth/api/session.api";
-import { watchActiveOrganization } from "@/modules/organizations/utils/watch-active-organization";
+import { followActiveOrganization } from "@/modules/organizations/utils/follow-active-organization";
 import { isSharePage } from "@/modules/shares/utils/is-share-page";
 import { routeTree } from "@/routeTree.gen";
 import "slot-text/style.css";
@@ -39,12 +37,7 @@ declare module "@tanstack/react-router" {
 
 startSound();
 releasePointerFocus();
-watchActiveOrganization(queryClient, async (me) => {
-  if (router.state.matches.some(({ routeId }) => routeId === "/_app")) await router.navigate({ to: "/overview" });
-  await queryClient.resetQueries({ predicate: (query) => query.queryKey[0] !== "me" });
-  await router.invalidate();
-  toast(translate("organizations.switcher.switched", { name: me.organization.name }));
-});
+followActiveOrganization(queryClient, router);
 listenOAuthTabs(({ name, error }) =>
   router.navigate({ to: "/connectors/$name", params: { name }, search: { oauth_error: error } }),
 );

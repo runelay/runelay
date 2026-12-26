@@ -16,6 +16,7 @@ import { AnimatedCount } from "@/components/ui/display/animated-count";
 import { UI_REDUCED_MOTION, UI_SPRING } from "@/components/ui/display/spring";
 import { useT } from "@/lib/i18n";
 import { CROSSFADE } from "@/lib/motion";
+import { useCanDuplicateRole } from "@/modules/teams/hooks/use-can-duplicate-role";
 import { roleLabel } from "@/modules/teams/utils/role-label";
 import { PermissionGroup } from "./permission-group";
 import { RoleAppearancePicker } from "./role-appearance-picker";
@@ -31,7 +32,6 @@ interface RoleEditorProps {
   role: RoleView;
   draft: boolean;
   editable: boolean;
-  canDuplicate: boolean;
   collapsed: ReadonlySet<string>;
   focusName: boolean;
   onCollapsedChange: (collapsed: ReadonlySet<string>) => void;
@@ -57,7 +57,6 @@ export function RoleEditor({
   role,
   draft,
   editable,
-  canDuplicate,
   collapsed,
   focusName,
   onCollapsedChange,
@@ -68,6 +67,7 @@ export function RoleEditor({
 }: RoleEditorProps) {
   const t = useT();
   const still = useReducedMotion();
+  const canDuplicate = useCanDuplicateRole(role);
   const [form, setForm] = useState(() => formOf(role));
   const name = form.name.trim();
   const dirty =
@@ -145,7 +145,10 @@ export function RoleEditor({
           {role.builtIn ? (
             <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <HugeiconsIcon icon={SquareLock02Icon} size={12} strokeWidth={1.8} className="shrink-0" aria-hidden />
-              {t("teams.rolesPage.systemHint")}
+              <span className="min-w-0">
+                {t("teams.rolesPage.systemHint")}
+                {canDuplicate && ` ${t("teams.rolesPage.duplicateHint")}`}
+              </span>
             </p>
           ) : (
             <p className="text-xs text-muted-foreground">{t.plural("teams.rolesPage.members", role.memberCount)}</p>

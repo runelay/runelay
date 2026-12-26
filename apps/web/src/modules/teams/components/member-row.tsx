@@ -1,5 +1,5 @@
 import { Delete02Icon, Logout03Icon } from "@hugeicons/core-free-icons";
-import { type MemberView, type MeView, OWNER_ROLE } from "@runelay/shared";
+import type { MemberView, MeView } from "@runelay/shared";
 import { UserAvatar } from "@/components/layout/user-avatar";
 import { formatDate } from "@/lib/format";
 import { useT } from "@/lib/i18n";
@@ -8,6 +8,7 @@ import { MEMBER_GRID, ROW_ACTIONS, ROW_HOVER } from "@/modules/teams/constants/t
 import { useCan } from "@/modules/teams/hooks/use-can";
 import { useMemberActions } from "@/modules/teams/hooks/use-member-actions";
 import { useRoleOptions } from "@/modules/teams/hooks/use-role-options";
+import { memberAccess } from "@/modules/teams/utils/member-access";
 import { roleLabel } from "@/modules/teams/utils/role-label";
 import { MoreMenu, type MoreMenuItem } from "./more-menu";
 import { RoleBadge } from "./role-badge";
@@ -22,9 +23,7 @@ export function MemberRow({ member, me }: MemberRowProps) {
   const roleOptions = useRoleOptions();
   const canManage = useCan("members.manage");
   const { changeRole, remove, leave } = useMemberActions(member, me);
-  const self = member.userId === me.user.id;
-  const owner = member.role === OWNER_ROLE;
-  const manageable = canManage && !owner && !self;
+  const { self, manageable, canLeave } = memberAccess(member, me, canManage);
   const label = roleLabel(member.role, member.roleName, t);
   const items: MoreMenuItem[] = [];
   if (manageable)
@@ -40,7 +39,7 @@ export function MemberRow({ member, me }: MemberRowProps) {
         onConfirm: () => remove.mutate(),
       },
     });
-  if (self && !owner)
+  if (canLeave)
     items.push({
       id: "leave",
       label: t("teams.members.leave"),
@@ -91,7 +90,7 @@ export function MemberRow({ member, me }: MemberRowProps) {
       <div
         className={cn(
           "col-start-2 row-span-2 row-start-1 flex justify-end sm:col-start-auto sm:row-span-1 sm:row-start-auto",
-          ROW_ACTIONS,
+          !canLeave && ROW_ACTIONS,
         )}
       >
         <MoreMenu label={t("teams.members.actions", { name: member.name })} items={items} />

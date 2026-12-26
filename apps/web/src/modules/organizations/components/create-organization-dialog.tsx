@@ -9,7 +9,9 @@ import { translate, translateError, translateMessage, useT } from "@/lib/i18n";
 import { slugify } from "@/lib/slugify";
 import { toast } from "@/lib/toast";
 import { fetchMe } from "@/modules/auth/api/session.api";
+import { beforeDraftLoss } from "@/modules/drafts/stores/draft-loss.store";
 import { createOrganization } from "@/modules/organizations/api/organizations.api";
+import { ORGANIZATION_MUTATION_KEY } from "@/modules/organizations/constants/organizations.constants";
 import { useResetOrganizationData } from "@/modules/organizations/hooks/use-switch-organization";
 
 interface CreateOrganizationDialogProps {
@@ -40,6 +42,7 @@ export function CreateOrganizationDialog({ open, onOpenChange }: CreateOrganizat
   };
 
   const create = useMutation({
+    mutationKey: ORGANIZATION_MUTATION_KEY,
     mutationFn: createOrganization,
     onSuccess: async (organization) => {
       await reset(await fetchMe());
@@ -52,7 +55,7 @@ export function CreateOrganizationDialog({ open, onOpenChange }: CreateOrganizat
   const submit = (event: FormEvent) => {
     event.preventDefault();
     setSubmitted(true);
-    if (parsed.success) create.mutate(parsed.data);
+    if (parsed.success && !create.isPending) beforeDraftLoss(() => create.mutateAsync(parsed.data));
   };
 
   return (

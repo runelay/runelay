@@ -8,6 +8,7 @@ import {
   type InvitationPreviewView,
   type MeView,
   ok,
+  organizationCode,
   type Result,
   type SignUpBlock,
 } from "@runelay/shared";
@@ -89,8 +90,16 @@ export const cancelInvitation = (organizationId: string, actor: TeamActor, id: s
 export const previewInvitation = (token: string): Result<InvitationPreviewView> => {
   const invite = activeInvite(token);
   if (invite.error) return invite;
-  const { organizationName, organizationLogo, email, role, roleName, expiresAt } = invite.data;
-  return ok({ organizationName, organizationLogo, email, role, roleName, expiresAt });
+  const { organizationId, organizationName, organizationLogo, email, role, roleName, expiresAt } = invite.data;
+  return ok({
+    organizationCode: organizationCode(organizationId),
+    organizationName,
+    organizationLogo,
+    email,
+    role,
+    roleName,
+    expiresAt,
+  });
 };
 
 export const acceptInvitation = async (headers: Headers, user: AuthUser, token: string): Promise<Result<MeView>> => {

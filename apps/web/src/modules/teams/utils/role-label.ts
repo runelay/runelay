@@ -3,7 +3,7 @@ import { type MessageKey, type PluralKey, translate, translatePlural } from "@/l
 
 type MessageValues = Record<string, string | number>;
 
-interface RoleTranslator {
+export interface RoleTranslator {
   (key: MessageKey, values?: MessageValues): string;
   plural: (key: PluralKey, count: number) => string;
 }

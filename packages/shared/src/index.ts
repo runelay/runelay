@@ -17,6 +17,7 @@ export type * from "./memories/memory.types";
 export * from "./memories/memory-folder.schema";
 export type * from "./memories/memory-folder.types";
 export type * from "./onboarding/onboarding.types";
+export * from "./organizations/organization.code";
 export * from "./organizations/organization.constants";
 export * from "./organizations/organization.schema";
 export type * from "./organizations/organization.types";

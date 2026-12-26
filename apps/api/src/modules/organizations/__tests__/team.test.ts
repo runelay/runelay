@@ -6,6 +6,7 @@ import {
   type MemberView,
   type MeView,
   ORGANIZATION_HEADER,
+  organizationCode,
 } from "@runelay/shared";
 import { env } from "@/config/env";
 import { db } from "@/db/connection";
@@ -181,7 +182,11 @@ describe("invitations", () => {
     expect(new Date(data.expiresAt).getTime()).toBeGreaterThan(Date.now() + 6 * 24 * 60 * 60 * 1000);
     const preview = await call(`/v1/invitations/${tokenOf(data.link)}`);
     expect(preview.status).toBe(200);
-    expect((await body<InvitationPreviewView>(preview)).data).toEqual({
+    const previewed = (await body<InvitationPreviewView>(preview)).data;
+    expect(previewed.organizationCode).toMatch(/^[A-Z0-9]{6}$/);
+    expect(JSON.stringify(previewed)).not.toContain(owner.organizationId);
+    expect(previewed).toEqual({
+      organizationCode: organizationCode(owner.organizationId),
       organizationName: expect.any(String),
       organizationLogo: null,
       email: null,

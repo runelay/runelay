@@ -39,7 +39,7 @@ export function PermissionGroup({
   const bodyId = `${baseId}-body`;
 
   return (
-    <section className="rounded-xl bg-muted/60 dark:bg-card">
+    <section className="@container rounded-xl bg-muted/60 dark:bg-card">
       <div className="flex items-center gap-3 py-1.5 pr-1.5 pl-3.5">
         <Checkbox
           checked={picked === 0 ? false : all ? true : "indeterminate"}
@@ -101,7 +101,7 @@ export function PermissionGroup({
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 transition={CROSSFADE}
-                className="grid gap-0.5 px-1.5 pb-1.5 sm:grid-cols-2"
+                className="grid gap-0.5 px-1.5 pb-1.5 @xl:grid-cols-2"
               >
                 {group.permissions.map((permission) => (
                   <PermissionRow
@@ -145,7 +145,7 @@ function PermissionRow({ id, permission, checked, readOnly, onToggle }: Permissi
       <label
         htmlFor={id}
         className={cn(
-          "min-w-0 py-1 text-[13px] leading-snug font-medium",
+          "min-w-0 py-1 text-[13px] wrap-break-word leading-snug font-medium",
           readOnly ? "cursor-default text-muted-foreground" : "cursor-pointer",
         )}
       >

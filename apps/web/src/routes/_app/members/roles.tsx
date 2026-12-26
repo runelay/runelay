@@ -115,7 +115,6 @@ function RolesPage() {
                 role={selected}
                 draft={drafting}
                 editable={canManage && !selected.builtIn}
-                canDuplicate={canManage}
                 collapsed={collapsed}
                 focusName={focusName}
                 onCollapsedChange={setCollapsed}

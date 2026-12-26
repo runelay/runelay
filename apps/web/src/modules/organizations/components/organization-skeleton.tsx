@@ -1,4 +1,4 @@
-import { Delete02Icon, HashtagIcon } from "@hugeicons/core-free-icons";
+import { Delete02Icon, HashtagIcon, IdentityCardIcon, UserShield01Icon } from "@hugeicons/core-free-icons";
 import { PanelOrganizationIcon } from "@/components/layout/panel-icons";
 import { ButtonBone } from "@/components/ui/display/button-bone";
 import { Skeleton } from "@/components/ui/display/skeleton";
@@ -34,6 +34,18 @@ export function OrganizationSkeleton() {
           color="gray"
           title={t("organizations.settings.slug")}
           detail={<TextBone className="w-28" />}
+        />
+        <SettingsRow
+          icon={IdentityCardIcon}
+          color="purple"
+          title={t("organizations.settings.code")}
+          detail={<TextBone className="w-56" />}
+        />
+        <SettingsRow
+          icon={UserShield01Icon}
+          color="green"
+          title={t("organizations.settings.role")}
+          detail={<TextBone className="w-16" />}
         />
       </SettingsGroup>
       <SettingsGroup title={t("organizations.settings.dangerTitle")}>
