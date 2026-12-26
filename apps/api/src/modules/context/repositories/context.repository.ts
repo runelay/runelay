@@ -62,6 +62,7 @@ export const searchContext = (
   organizationId: string,
   { query, kind, limit, folder }: ContextSearchInput,
   viewerId: string | null = null,
+  perKind = limit,
 ): Result<ContextHitView[]> => {
   const scope = folder ? resolveMemoryFolder(organizationId, folder, viewerId) : null;
   if (scope?.error) return scope;
@@ -79,7 +80,7 @@ export const searchContext = (
     organizationId,
     viewerId,
     ...(part === memoryHits ? memoryParams : []),
-    limit,
+    perKind,
   ]);
   const ranked = parts.map((part) => `SELECT * FROM (${part} ORDER BY rank LIMIT ?)`);
   return attemptSync(

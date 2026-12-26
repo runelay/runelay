@@ -59,6 +59,23 @@ describe("context search", () => {
     expect((await search(owner, "")).status).toBe(400);
   });
 
+  test("groups command hits with the same visibility and ranking as individual searches", async () => {
+    const path = "/v1/context/commands?query=zorbix";
+    expect((await call(path)).status).toBe(401);
+    expect((await call("/v1/context/commands?query=%20", { cookie: owner.cookie })).status).toBe(400);
+    const { data } = await body(await call(path, { cookie: owner.cookie }));
+    expect(data).toEqual({
+      memories: (await body(await search(owner, "query=zorbix&kind=memory&limit=6"))).data,
+      skills: (await body(await search(owner, "query=zorbix&kind=skill&limit=6"))).data,
+      tools: [],
+    });
+    expect((await body(await call(path, { cookie: stranger.cookie }))).data).toEqual({
+      memories: [],
+      skills: [],
+      tools: [],
+    });
+  });
+
   test("interleaves memory and skill hits, skipping disabled skills", async () => {
     const response = await call("/v1/context/search?query=zorbix&limit=30", { bearer: ownerKey });
     const { data } = await body<ContextHitView[]>(response);
