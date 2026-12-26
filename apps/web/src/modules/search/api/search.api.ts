@@ -1,35 +1,63 @@
 import type { ContextHitView, ContextMatchGroup, Page, ToolView } from "@runelay/shared";
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
-import { api } from "@/lib/api-client";
+import { ApiError, api } from "@/lib/api-client";
 
 export type SearchOrder = "rank" | "asc" | "desc";
 export type SearchKind = ContextHitView["kind"];
 
-const matches = (params: Record<string, string>) =>
-  api.get<Page<ContextMatchGroup>>(`/context/matches?${new URLSearchParams(params)}`);
+type Hits = Page<ContextMatchGroup> | ContextHitView[];
 
-export const contextSearchQuery = (query: string, kind: SearchKind, sort: SearchOrder) =>
-  infiniteQueryOptions({
-    queryKey: ["context", "matches", kind, query, sort],
-    initialPageParam: 0,
-    queryFn: ({ pageParam }) => matches({ query, kind, sort, cursor: String(pageParam) }),
-    getNextPageParam: (page) => page.nextCursor,
+interface CommandResults {
+  memories: Hits;
+  skills: Hits;
+  tools: Pick<ToolView, "name" | "description">[];
+}
+
+const searchCommands = async (query: string, sort: SearchOrder, signal: AbortSignal): Promise<CommandResults> => {
+  const params = new URLSearchParams({ query });
+  try {
+    return await api.get<CommandResults>(`/context/commands?${params}&sort=${sort}`, signal);
+  } catch (error) {
+    if (signal.aborted || !(error instanceof ApiError) || error.status !== 404) throw error;
+    const [memories, skills, tools] = await Promise.allSettled([
+      api.get<ContextHitView[]>(`/context/search?${params}&kind=memory&limit=6`, signal),
+      api.get<ContextHitView[]>(`/context/search?${params}&kind=skill&limit=6`, signal),
+      api.get<ToolView[]>(`/tools?${params}&limit=6`, signal),
+    ]);
+    if (memories.status === "rejected" && skills.status === "rejected" && tools.status === "rejected") throw error;
+    return {
+      memories: memories.status === "fulfilled" ? memories.value : [],
+      skills: skills.status === "fulfilled" ? skills.value : [],
+      tools: tools.status === "fulfilled" ? tools.value : [],
+    };
+  }
+};
+
+export const commandSearchQuery = (query: string, sort: SearchOrder) =>
+  queryOptions({
+    queryKey: ["context", "search", "commands", query, sort],
+    queryFn: ({ signal }) => searchCommands(query, sort, signal),
     enabled: query.length > 0,
+  });
+
+const matches = (params: Record<string, string>, signal: AbortSignal) =>
+  api.get<Page<ContextMatchGroup>>(`/context/matches?${new URLSearchParams(params)}`, signal);
+
+export const moreMatchesQuery = (query: string, kind: SearchKind, sort: SearchOrder, cursor: number | null) =>
+  infiniteQueryOptions({
+    queryKey: ["context", "matches", kind, query, sort, cursor],
+    initialPageParam: cursor ?? 0,
+    queryFn: ({ pageParam, signal }) => matches({ query, kind, sort, cursor: String(pageParam) }, signal),
+    getNextPageParam: (page) => page.nextCursor,
+    enabled: false,
   });
 
 export const excerptsQuery = (query: string, kind: SearchKind, hit: ContextMatchGroup) =>
   infiniteQueryOptions({
     queryKey: ["context", "excerpts", kind, query, hit.slug, hit.count, hit.excerpts],
     initialPageParam: hit.nextOffset ?? 0,
-    queryFn: async ({ pageParam }) =>
-      (await matches({ query, kind, slug: hit.slug, offset: String(pageParam) })).items[0] ?? null,
+    queryFn: async ({ pageParam, signal }) =>
+      (await matches({ query, kind, slug: hit.slug, offset: String(pageParam) }, signal)).items[0] ?? null,
     getNextPageParam: (page) => page?.nextOffset,
     enabled: false,
-  });
-
-export const toolSearchQuery = (query: string) =>
-  queryOptions({
-    queryKey: ["tools", query],
-    queryFn: () => api.get<ToolView[]>(`/tools?${new URLSearchParams({ query, limit: "6" })}`),
-    enabled: query.length > 0,
   });

@@ -1,4 +1,4 @@
-import { attemptSync, type ContextMatchGroup, ok, type Page, type Result } from "@runelay/shared";
+import { attemptSync, type ContextMatchGroup, contextSearchSchema, ok, type Page, type Result } from "@runelay/shared";
 import { z } from "zod";
 import { db } from "@/db/connection";
 import { memoryVisibleTo } from "@/modules/memory-folders/utils/folder-access";
@@ -6,10 +6,13 @@ import { toFtsQuery } from "@/shared/utils/fts-query";
 import { pageOf } from "@/shared/utils/page";
 import { visibleTo } from "@/shared/utils/visibility";
 
-export const matchesSchema = z.object({
-  query: z.string().trim().min(1).max(300),
+const orderSchema = z.enum(["rank", "asc", "desc"]);
+export const commandsSchema = contextSearchSchema.pick({ query: true }).extend({ sort: orderSchema.optional() });
+export type CommandInput = z.infer<typeof commandsSchema>;
+
+export const matchesSchema = commandsSchema.extend({
   kind: z.enum(["memory", "skill"]),
-  sort: z.enum(["rank", "asc", "desc"]).default("rank"),
+  sort: orderSchema.default("rank"),
   cursor: z.coerce.number().int().min(0).max(1_000_000).default(0),
   slug: z.string().min(1).max(300).optional(),
   offset: z.coerce.number().int().min(0).max(1_000_000).default(0),

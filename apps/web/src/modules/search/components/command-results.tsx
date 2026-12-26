@@ -2,12 +2,14 @@ import { Wrench01Icon } from "@hugeicons/core-free-icons";
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { m } from "motion/react";
 import { useState } from "react";
+import { PanelSkillsIcon } from "@/components/layout/panel-icons";
+import { RailBookIcon } from "@/components/layout/rail-icons";
 import { Button } from "@/components/ui/action/button";
 import { Skeleton } from "@/components/ui/display/skeleton";
 import { Select } from "@/components/ui/form/select";
 import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { contextSearchQuery, type SearchOrder, toolSearchQuery } from "../api/search.api";
+import { commandSearchQuery, moreMatchesQuery, type SearchOrder } from "../api/search.api";
 import { CommandGroup } from "./command-group";
 import { CommandResultLink } from "./command-result-link";
 import { ContextResult } from "./context-result";
@@ -22,18 +24,19 @@ interface CommandResultsProps {
 export function CommandResults({ term, onNavigate }: CommandResultsProps) {
   const t = useT();
   const [sort, setSort] = useState<SearchOrder>("rank");
-  const memoryHits = useInfiniteQuery({
-    ...contextSearchQuery(term, "memory", sort),
-    placeholderData: keepPreviousData,
-  });
-  const skillHits = useInfiniteQuery({ ...contextSearchQuery(term, "skill", sort), placeholderData: keepPreviousData });
-  const tools = useQuery({ ...toolSearchQuery(term), placeholderData: keepPreviousData });
+  const commands = useQuery({ ...commandSearchQuery(term, sort), placeholderData: keepPreviousData });
+  const memories = commands.data?.memories;
+  const skills = commands.data?.skills;
+  const memoryCursor = memories && !Array.isArray(memories) ? memories.nextCursor : null;
+  const skillCursor = skills && !Array.isArray(skills) ? skills.nextCursor : null;
+  const moreMemories = useInfiniteQuery(moreMatchesQuery(term, "memory", sort, memoryCursor));
+  const moreSkills = useInfiniteQuery(moreMatchesQuery(term, "skill", sort, skillCursor));
 
   if (!term) {
     return <p className="px-2.5 py-8 text-center text-[13px] text-muted-foreground">{t("search.hint")}</p>;
   }
 
-  if (memoryHits.isPending || skillHits.isPending || tools.isPending) {
+  if (commands.isPending) {
     return (
       <div className="flex flex-col gap-2 p-2.5">
         {PLACEHOLDERS.map((item) => (
@@ -44,13 +47,18 @@ export function CommandResults({ term, onNavigate }: CommandResultsProps) {
   }
 
   const groups = [
-    { kind: "memory", label: t("search.groups.memories"), more: t("search.moreMemories"), results: memoryHits },
-    { kind: "skill", label: t("search.groups.skills"), more: t("search.moreSkills"), results: skillHits },
+    {
+      kind: "memory",
+      label: t("search.groups.memories"),
+      more: t("search.moreMemories"),
+      first: memories,
+      extra: moreMemories,
+    },
+    { kind: "skill", label: t("search.groups.skills"), more: t("search.moreSkills"), first: skills, extra: moreSkills },
   ] as const;
-  const total = groups.reduce((sum, { results }) => sum + (results.data?.pages[0]?.total ?? 0), 0);
-  const toolHits = tools.data ?? [];
-  const failed = memoryHits.isError || skillHits.isError || tools.isError;
-  const stale = memoryHits.isPlaceholderData || skillHits.isPlaceholderData || tools.isPlaceholderData;
+  const total = groups.reduce((sum, { first }) => sum + (Array.isArray(first) ? first.length : (first?.total ?? 0)), 0);
+  const toolHits = commands.data?.tools ?? [];
+  const stale = commands.isPlaceholderData;
 
   return (
     <m.div
@@ -62,24 +70,18 @@ export function CommandResults({ term, onNavigate }: CommandResultsProps) {
       inert={stale}
       className={cn("flex flex-col gap-1 transition-opacity duration-200", stale && "opacity-60")}
     >
-      {failed && (
+      {commands.isError && (
         <div role="alert" className="flex items-center justify-between gap-2 px-2.5 py-2 text-xs text-muted-foreground">
           {t("search.error")}
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => {
-              for (const result of [memoryHits, skillHits, tools]) if (result.isError) void result.refetch();
-            }}
-          >
+          <Button variant="ghost" size="sm" onClick={() => void commands.refetch()}>
             {t("search.retry")}
           </Button>
         </div>
       )}
-      {!failed && !total && !toolHits.length && (
+      {!commands.isError && !total && !toolHits.length && (
         <p className="px-2.5 py-8 text-center text-[13px] text-muted-foreground">{t("search.empty", { term })}</p>
       )}
-      {total > 0 && (
+      {total > 0 && !Array.isArray(memories) && (
         <div className="flex min-h-9 items-center justify-between gap-2 px-2.5 text-xs text-muted-foreground">
           <span role="status" className="shrink-0 tabular-nums">
             {t.plural("search.results", total)}
@@ -98,26 +100,44 @@ export function CommandResults({ term, onNavigate }: CommandResultsProps) {
           />
         </div>
       )}
-      {groups.map(({ kind, label, more, results }) => {
-        const pages = results.data?.pages;
-        const count = pages?.[0]?.total;
-        if (!count || !pages) return null;
+      {groups.map(({ kind, label, more, first, extra }) => {
+        if (!first) return null;
+        if (Array.isArray(first)) {
+          if (!first.length) return null;
+          return (
+            <CommandGroup key={kind} label={label}>
+              {first.map((hit) => (
+                <CommandResultLink
+                  key={hit.slug}
+                  icon={kind === "memory" ? RailBookIcon : PanelSkillsIcon}
+                  title={hit.name}
+                  description={hit.snippet || hit.description}
+                  link={{ to: kind === "memory" ? "/memory/$slug" : "/skills/$slug", params: { slug: hit.slug } }}
+                  onNavigate={onNavigate}
+                />
+              ))}
+            </CommandGroup>
+          );
+        }
+        if (!first.total) return null;
+        const pages = [first, ...(extra.data?.pages ?? [])];
+        const hasMore = extra.data ? extra.hasNextPage : first.nextCursor !== null;
         return (
-          <CommandGroup key={kind} label={`${label} · ${count}`}>
+          <CommandGroup key={kind} label={`${label} · ${first.total}`}>
             {pages
               .flatMap((page) => page.items)
               .map((hit) => (
                 <ContextResult key={hit.slug} kind={kind} term={term} hit={hit} onNavigate={onNavigate} />
               ))}
-            {results.hasNextPage && (
+            {hasMore && (
               <Button
                 variant="ghost"
                 size="sm"
                 className="self-start text-muted-foreground"
-                disabled={results.isFetching || stale}
-                onClick={() => void results.fetchNextPage()}
+                disabled={extra.isFetching || stale}
+                onClick={() => void extra.fetchNextPage()}
               >
-                {more}
+                {extra.isError ? t("search.retry") : more}
               </Button>
             )}
           </CommandGroup>

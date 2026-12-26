@@ -59,6 +59,39 @@ describe("context search", () => {
     expect((await search(owner, "")).status).toBe(400);
   });
 
+  test("groups command hits with the same visibility and ranking as individual searches", async () => {
+    const path = "/v1/context/commands?query=zorbix";
+    expect((await call(path)).status).toBe(401);
+    expect((await call("/v1/context/commands?query=%20", { cookie: owner.cookie })).status).toBe(400);
+    const { data } = await body(await call(path, { cookie: owner.cookie }));
+    expect(data).toEqual({
+      memories: (await body(await search(owner, "query=zorbix&kind=memory&limit=6"))).data,
+      skills: (await body(await search(owner, "query=zorbix&kind=skill&limit=6"))).data,
+      tools: [],
+    });
+    expect((await body(await call(path, { cookie: stranger.cookie }))).data).toEqual({
+      memories: [],
+      skills: [],
+      tools: [],
+    });
+  });
+
+  test("commands with a sort order return the first page of highlighted matches per kind", async () => {
+    const path = "/v1/context/commands?query=zorbix&sort=desc";
+    const page = async (kind: string) =>
+      (await body(await call(`/v1/context/matches?query=zorbix&sort=desc&kind=${kind}`, { cookie: owner.cookie })))
+        .data;
+    const { data } = await body(await call(path, { cookie: owner.cookie }));
+    expect(data).toEqual({ memories: await page("memory"), skills: await page("skill"), tools: [] });
+    const empty = { items: [], total: 0, nextCursor: null };
+    expect((await body(await call(path, { cookie: stranger.cookie }))).data).toEqual({
+      memories: empty,
+      skills: empty,
+      tools: [],
+    });
+    expect((await call("/v1/context/commands?query=zorbix&sort=invalid", { cookie: owner.cookie })).status).toBe(400);
+  });
+
   test("interleaves memory and skill hits, skipping disabled skills", async () => {
     const response = await call("/v1/context/search?query=zorbix&limit=30", { bearer: ownerKey });
     const { data } = await body<ContextHitView[]>(response);

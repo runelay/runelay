@@ -178,6 +178,14 @@ describe("search_tools", () => {
     expect(tools.every((tool) => tool.inputSchema === undefined)).toBe(true);
   });
 
+  test("returns only the fields used by command links and caps tool matches", async () => {
+    const links = async (query: string) =>
+      (await body<{ tools: unknown[] }>(await call(`/v1/context/commands?query=${query}`, { cookie: account.cookie })))
+        .data.tools;
+    expect((await links("echo"))[0]).toEqual({ name: "remote.echo", description: "Echo the arguments back" });
+    expect(await links("bulk")).toHaveLength(6);
+  });
+
   test("ranks matches and returns full schemas for few results", async () => {
     const tools = (await callGateway("search_tools", { query: "echo arguments" })).json() as {
       name: string;
