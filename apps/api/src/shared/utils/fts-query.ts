@@ -1,4 +1,5 @@
 import { foldText } from "./fold-text";
+import { semanticQuery } from "./semantic-search";
 
 const words = (text: string) => text.match(/[\p{L}\p{N}_]+/gu) ?? [];
 
@@ -170,10 +171,11 @@ const conceptQuery = (words: string[]) => {
       words.some((word) => (clue.endsWith("*") ? word.startsWith(clue.slice(0, -1)) : word === clue)),
     );
   const found = concepts.filter(([action, subject]) => matches(action) && matches(subject));
-  return found.length === 1 ? found[0]?.[2].map(prefix).join(" OR ") : undefined;
+  if (found.length > 1) return "";
+  return found[0]?.[2].map(prefix).join(" OR ");
 };
 
-export const contextFallbacks = (query: string): string[] => {
+export const contextFallbacks = (query: string, semantic = semanticQuery(query)): string[] => {
   const tokens = words(query);
   if (tokens.length < 2) return [];
   const partial = prefixes(tokens).join(" OR ");
@@ -182,7 +184,9 @@ export const contextFallbacks = (query: string): string[] => {
   const useful = folded.filter((word) => !functionWords.has(word)).map((word) => corrections.get(word) ?? word);
   if (!useful.length || !useful.every((word) => /^[a-z]+$/.test(word))) return [partial];
   const concept = conceptQuery(useful);
-  if (!concept && useful.length === tokens.length && useful.every((word, i) => word === folded[i])) return [partial];
+  const expansion = concept === undefined && semantic?.expansion.map(prefix).join(" OR ");
+  if (!concept && !expansion && useful.length === tokens.length && useful.every((word, i) => word === folded[i]))
+    return [partial];
   const terms = new Set<string>();
   const partialTerms = new Set<string>();
   for (const word of useful) {
@@ -192,6 +196,7 @@ export const contextFallbacks = (query: string): string[] => {
     partialTerms.add(alternatives ?? prefix(/[aei]r$/.test(word) ? word : root));
   }
   if (concept) return [`(${[...terms].join(" AND ")}) OR (${concept})`, [...partialTerms].join(" OR ")];
+  if (expansion) return [[...terms].join(" AND "), expansion, [...partialTerms].join(" OR ")];
   if (terms.size === 1) return [...terms];
   return [[...terms].join(" AND "), [...partialTerms].join(" OR ")];
 };

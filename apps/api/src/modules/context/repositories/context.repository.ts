@@ -13,6 +13,7 @@ import { readFolders } from "@/modules/memory-folders/repositories/memory-folder
 import { resolveMemoryFolder } from "@/modules/memory-folders/services/memory-folder.service";
 import { folderVisibleTo, memoryVisibleTo } from "@/modules/memory-folders/utils/folder-access";
 import { contextFallbacks, contextQuery, toFtsQuery } from "@/shared/utils/fts-query";
+import { rerank, semanticQuery, semanticWindow } from "@/shared/utils/semantic-search";
 import { visibleTo } from "@/shared/utils/visibility";
 
 const MEMORY_DETAILS = `m.type, f.id AS folderId,
@@ -27,14 +28,14 @@ const HIT_COLUMNS = "kind, slug, name, description, snippet, type, folderId, fol
 const FTS_RANK = "bm25(4, 6, 3, 1)";
 
 const MEMORY_HITS = `SELECT 'memory' AS kind, memories_fts.slug, memories_fts.name, memories_fts.description,
-    snippet(memories_fts, -1, '**', '**', '...', ${SNIPPET_TOKENS}) AS snippet, ${MEMORY_DETAILS},
+    snippet(memories_fts, ?, '**', '**', '...', ${SNIPPET_TOKENS}) AS snippet, ${MEMORY_DETAILS},
     memories_fts.rank AS rank
   FROM memories_fts CROSS JOIN memories m ON m.organization_id = memories_fts.organization_id AND m.slug = memories_fts.slug
   ${MEMORY_FOLDER_JOIN}
   WHERE memories_fts MATCH ? AND memories_fts.rank MATCH '${FTS_RANK}' AND memories_fts.organization_id = ? AND ${memoryVisibleTo("m")}`;
 
 const SKILL_HITS = `SELECT 'skill' AS kind, skills_fts.slug, skills_fts.name, skills_fts.description,
-    snippet(skills_fts, -1, '**', '**', '...', ${SNIPPET_TOKENS}) AS snippet,
+    snippet(skills_fts, ?, '**', '**', '...', ${SNIPPET_TOKENS}) AS snippet,
     NULL AS type, NULL AS folderId, NULL AS folder, s.updated_at AS updatedAt, skills_fts.rank AS rank
   FROM skills_fts CROSS JOIN skills s ON s.organization_id = skills_fts.organization_id AND s.slug = skills_fts.slug
   WHERE skills_fts MATCH ? AND skills_fts.rank MATCH '${FTS_RANK}' AND skills_fts.organization_id = ? AND s.enabled = 1 AND ${visibleTo("s")}`;
@@ -68,7 +69,7 @@ export const relatedMemories = (
     () =>
       db
         .query<ContextHitView, SQLQueryBindings[]>(`SELECT ${HIT_COLUMNS} FROM (${MEMORY_HITS} ORDER BY rank LIMIT ?)`)
-        .all(viewerId, toFtsQuery(query, "OR"), organizationId, viewerId, limit),
+        .all(-1, viewerId, toFtsQuery(query, "OR"), organizationId, viewerId, limit),
     "STORAGE_FAILED",
   );
 
@@ -90,14 +91,15 @@ export const searchContext = (
   const memoryHits = folderId ? `${MEMORY_HITS} AND ${folderScope("m")}` : MEMORY_HITS;
   const memoryParams = folderId ? [folderId, organizationId, folderId] : [];
   const parts = [...(kind !== "skill" ? [memoryHits] : []), ...(kind !== "memory" && !folderId ? [SKILL_HITS] : [])];
-  const params = (terms: string): SQLQueryBindings[] =>
+  const params = (terms: string, count: number, column: number): SQLQueryBindings[] =>
     parts.flatMap((part) => [
+      column,
       ...(part === memoryHits ? [viewerId] : []),
       terms,
       organizationId,
       viewerId,
       ...(part === memoryHits ? memoryParams : []),
-      Math.max(perKind, MIN_RANK_CANDIDATES),
+      Math.max(count, MIN_RANK_CANDIDATES),
     ]);
   const ranked = parts.map((part) => `SELECT * FROM (${part} ORDER BY rank LIMIT ?)`);
   return attemptSync(() => {
@@ -108,12 +110,15 @@ export const searchContext = (
          FROM (${ranked.join(" UNION ALL ")})
        ) WHERE position <= ? ORDER BY position, kind LIMIT ?`,
     );
-    const run = (terms: string) => statement.all(query, query, ...params(terms), perKind, limit);
+    const run = (terms: string, count = perKind, total = limit, column = -1) =>
+      statement.all(query, query, ...params(terms, count, column), count, total);
     const hits = run(match);
     if (hits.length) return hits;
-    for (const fallback of contextFallbacks(query)) {
-      const related = run(fallback);
-      if (related.length) return related;
+    const semantic = semanticQuery(query);
+    const count = Math.max(perKind, semanticWindow);
+    for (const fallback of contextFallbacks(query, semantic)) {
+      const related = semantic ? run(fallback, count, count * parts.length, 3) : run(fallback);
+      if (related.length) return semantic ? rerank(related, semantic.vector, perKind, limit) : related;
     }
     return [];
   }, "STORAGE_FAILED");

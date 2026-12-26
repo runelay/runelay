@@ -1,0 +1,60 @@
+desbloqueio recuperação login | acesso autenticação bloqueado bloqueada entrar entro senha esqueci perdi conta contas identidade usuário autenticar errei tentativas recuperar credencial perfil
+senha redefinição password | redefinir login esqueci lembro palavra passe trocar mudar segredo segurança entrar
+autenticação verificação código token | sms telefone email celular identidade multifator autenticador acesso confirmar validação vídeo
+permissão acesso autorização | liberar concede grupo grupos usuário pessoas fornecedor administrador compartilhar visualizar painel ver autorizar privilégios temporário
+convite colaborador convidar | adicionar externo externa parceiro parceiros consultor consultores equipe projeto membro membros fornecedor chamar incluir convites empresa workspace espaço convidado
+inatividade inativo inativas | atividade usuário usuários conta contas antigo antigas desativar frequência revisão revisar permissões uso ativo último remover
+revogação rotação credencial token | invalidar comprometido comprometidas exposta exposto roubo vazamento vazou pública público chave chaves segredo segurança commit git credenciais revogar
+certificado tls renovação | expira validade renovar trocar vencimento vence rotação domínio infraestrutura segurança
+implantação publicação deploy release | servidor produção versão publicar distribuição atualização software serviço loja commit pacote aplicativo alterações imagem
+rollback reversão restauração | deploy publicação versão estável anterior desfazer voltar reverter atualização restaurar release código falha pior implantação imagem
+incidente interrupção indisponibilidade | plantão site sistema produção queda caiu cair falha serviço crise parou parar ar servidor responsáveis operação suporte causa duração erro relato
+latência lentidão desempenho | demora lento lenta lentos devagar resposta responder servidor tempo site sistema serviço performance api atraso métrica métricas
+alerta observabilidade monitoramento | métrica métricas latência plantão monitor aviso notificação canal infraestrutura avisado demora normal resposta lentidão
+offline sincronização conexão | wifi internet rede celular dados reconectar modo avião perdida sinal conectar campo captura fotos registros dispositivo sumir aplicativo
+backup restauração cópia | dados recuperar restaura banco arquivo arquivos apaguei apagar histórico ontem diário diários anterior cópias volumes backups restaurar deletado removi retenção
+hospedagem domínio renovação | servidor infraestrutura expira renovar pagar vencimento vence mensal espaço site aluguel
+importação migração transferência | importar arquivo arquivos markdown documentação documentos notas subir lote fila enviar converter
+exportação download csv | exportar baixar arquivo arquivos relatório clientes contatos planilha lista salvar extrair
+conector integração conexão | conectar configurar conta autorização instalação chave credencial sincronizar api github instalar
+git repositório github | branch commit código issues revisão acesso leitura mudanças pull merge clonagem
+pipeline compilação build | testes ações ci jobs integração contínua fila implantação release automação falhas validação cobertura
+banco consulta sql | armazenamento índice consultas dados tabela migração desempenho servidor acesso transação registros
+cache memória armazenamento | ram temporário desempenho ocupado consumo servidor disco arquivos espaço uso
+busca pesquisa índice | palavras consultas encontrar localizar notas resultados precisão filtro texto procurar pesquisar
+rede conexão internet | wifi sinal acesso servidor vpn endereço configurar dns dispositivo computador
+calendário agenda agendamento | reunião encontros horário encontro marcar evento eventos combinar agendar sala comercial equipe reserva convite compromissos
+contrato jurídico assinatura | cláusulas contratação análise analisa acordo aprovar revisão assinar aprovação digital documento eletrônica revisar advogado
+aprovação autorização gestor | aprovar gerente responsável libera solicitação pedido precisa aceitar revisão diretoria
+impressora impressão cartucho | toner tinta papel suporte trocar repor acabou manutenção escritório calibração
+salário folha pagamento | salários salarial funcionários pessoal funcionário corte fechamento processar mês mensal colaborador colaboradores contador contabilidade pagar vencimentos contracheque data fecha
+despesa recibo comprovante | viagem trabalho anexar justificar transporte táxi corrida gasto relatório financeiro mensal nota despesas custos
+reembolso estorno ressarcimento | devolução devoluções volta dinheiro devolver devolverem devolvi recebo mercadoria compra valor restituição paguei prazo gasto gestor autorização despesas
+cobrança mensalidade inadimplência | boleto atraso atrasada pagar assinatura cliente inadimplentes multa vencimento deixar deixa mensal suspende suspensão plano ativo atrasar pendente
+antifraude recusa recusado | pagamento cartão recusada rejeitado bloqueio limite exterior outro país internacional internacionais transação viagens viagem passa compra tentativas banco crédito débito
+rastreamento transportadora encomenda | entrega envio pacote pedido produto chega saiu acompanhar acompanho comprei caixa logística correio remessa mercadoria postagem levar despachado
+cancelamento cancelar desistir | compra comprador desisti produto envio pedido desistência prazo reserva hotel antes viagem devolução despachado
+logística estoque inventário | armazém envio pacote mercadoria frete produto entrega quantidade fornecedor pedidos reposição
+fatura faturamento cobrança | cartão boleto pagar emitir nota fiscal atraso empresa financeiro assinatura valor cliente vencimento pagamentos
+reserva hotel hospedagem | viagem diária diárias quartos entrada saída checkin viajar desistir cancelada acomodação estadia passagem antecedência turismo
+financeiro orçamento custo | meta metas gastos dinheiro mensal mês plano previsões comercial margem custos projeção trimestre lucro
+vendas preço cliente | comercial equipe compra campanha contrato orçamento desconto oferta clientes negócio loja produto
+suporte atendimento chamado | ticket cliente ajuda contato fale falar responsável canal problema erro dúvida incidente equipe acione
+documento arquivo registro | papel contratos documentação assinatura arquivos assinados prazo histórico armazenamento autorização cópia
+prazo data vencimento | termina dias final entrega dia mês tempo semana limite corte fechar validade término
+agendamento consulta clínica | médico atendimento hospital paciente horário marcar exames dentista saúde remarcar
+viagem passagem voo | embarque avião aeroporto reserva viajar bagagem documentos hotel cancelamento exterior transporte
+seguro sinistro indenização | seguradora carro acidente estacionamento colisão incidente multa veículo franquia danos
+trânsito multa recurso | infração reversão defesa placa motorista carro veículo advogado protocolo carteira estacionamento
+saúde cobertura plano | dependentes médico clínica odontológica seguro hospital exames consulta funcionário
+escritório manutenção equipamento | conserto suporte troca substituir reparo defeito sede limpeza mesa
+diretoria equipe funcionário | departamento time pessoas grupo empresa projeto gerente pessoal gestão comercial colaboradores administrador
+admissão contratação cadastro | novo membro equipe funcionários colaboradores onboarding incluir fornecedor documentação acesso parceiro
+férias licença ausência | folga descanso dias funcionário afastamento viagem gestor solicitar prazo saldo
+treinamento capacitação curso | aula matrícula material formação atividade aluno certificado conteúdo acesso aprender estudo
+senha cofre segredo | guardar credenciais chave token proteger segurança criptografia compartilhar
+proteção privacidade segurança | vazamento informação dados risco permissão acesso público pessoais política confidencial
+armazenamento disco espaço | volume arquivos documentos limite memória capacidade servidor ocupado liberar tamanho
+endereço localização rota | caminho transporte rua garagem escritório sede prédio entrada chegada mapa acesso
+notificação email mensagem | enviar envio aviso caixa correio telefone receber comunicação destinatário canal alerta
+evento reunião conferência | convidados presença convite encontros festa inscrição encontro sala calendário participação participantes
