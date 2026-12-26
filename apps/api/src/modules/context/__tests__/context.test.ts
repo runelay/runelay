@@ -182,6 +182,34 @@ describe("context search", () => {
     expect((await page(stranger)).total).toBe(0);
   });
 
+  test("expands a single supported intent only after a literal miss", async () => {
+    const account = await createAccount("Intent Search");
+    await post(account, "/v1/memories/import", {
+      memories: [
+        { slug: "restore", name: "Recuperação da conta", type: "project", body: "Use o código por telefone." },
+        { slug: "fast", name: "Alerta de latência", type: "project", body: "Monitoramento" },
+        { slug: "direct", name: "Perdi o acesso", type: "project", body: "Instruções" },
+      ],
+    });
+    const results = async (text: string) =>
+      (await body<ContextHitView[]>(await search(account, `query=${encodeURIComponent(text)}`))).data.map(
+        (hit) => hit.slug,
+      );
+    expect(await results("perdi o acesso")).toEqual(["direct"]);
+    expect(await results("Login bloqueado, como entrar?")).toEqual(["restore"]);
+    expect(await results("O site está lento")).toEqual(["fast"]);
+    expect(await results("Perdi contatos")).not.toContain("restore");
+    expect(await results("Contatos bloqueados")).toEqual([]);
+    expect(await results("O trem está lento")).toEqual([]);
+    expect(await results("login bloqueado site lento")).toEqual([]);
+    expect(await results("login bloqueado xyz_42")).toEqual([]);
+    const path = "/v1/context/matches?kind=memory&query=login%20bloqueado";
+    const page = async (user: TestAccount) =>
+      (await body<Page<ContextMatchGroup>>(await call(path, { cookie: user.cookie }))).data;
+    expect((await page(account)).items.map((hit) => hit.slug)).toEqual(["restore"]);
+    expect((await page(stranger)).total).toBe(0);
+  });
+
   test("filters by kind and limit", async () => {
     const memories = (await body<ContextHitView[]>(await search(owner, "query=zorbix&kind=memory"))).data;
     expect(memories.every((hit) => hit.kind === "memory")).toBe(true);
