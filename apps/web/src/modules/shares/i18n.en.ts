@@ -97,8 +97,16 @@ export const sharesMessages: MessagesShape<typeof ptBR> = {
   },
   tooLarge: "Too large to send by link.",
   receivedFrom: "Received from {host}",
+  footer: {
+    label: "runelay links",
+    terms: "Terms",
+    privacy: "Privacy",
+    docs: "Docs",
+    download: "Download",
+  },
   content: {
     showAll: "Show all",
+    showLess: "Show less",
     files: "Files",
     allFiles: "See all {count} files",
     empty: "No content.",
