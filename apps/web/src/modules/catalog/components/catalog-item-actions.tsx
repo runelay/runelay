@@ -80,8 +80,7 @@ export function CatalogItemActions({
         </m.div>
       </AnimatePresence>
       <ConnectorDetailsDialog
-        name={connector.name}
-        description={connector.description}
+        connector={connector}
         open={viewing}
         disabled={installing}
         onOpenChange={onViewingChange}

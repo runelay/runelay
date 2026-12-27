@@ -1,5 +1,5 @@
 import { fail, ok, type Result } from "@runelay/shared";
-import { listSourceTools } from "@/modules/connectors/services/connection.service";
+import { listSourceTools, toolsRevision } from "@/modules/connectors/services/connection.service";
 import type { Tool } from "@/modules/connectors/types/connector.types";
 import { CODEMODE_MESSAGES } from "@/modules/gateway/constants/codemode.constants";
 import { EXECUTE_LIMITS } from "@/modules/gateway/constants/sandbox.constants";
@@ -51,10 +51,13 @@ const runCodeInSlot = async (
   const listed = listEnabledSources(organizationId, viewerId);
   if (listed.error) return listed;
   const sources = connectorSources(listed.data);
-  const loaded = new Map<string, Promise<Result<Tool[]>>>();
+  const loaded = new Map<string, { revision: number; tools: Promise<Result<Tool[]>> }>();
   const toolsOf = (name: string) => {
-    const tools = loaded.get(name) ?? listSourceTools({ organizationId, name });
-    loaded.set(name, tools);
+    const revision = toolsRevision({ organizationId, name });
+    const cached = loaded.get(name);
+    if (cached?.revision === revision) return cached.tools;
+    const tools = listSourceTools({ organizationId, name });
+    loaded.set(name, { revision, tools });
     return tools;
   };
 

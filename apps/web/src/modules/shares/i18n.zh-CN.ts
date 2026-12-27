@@ -97,8 +97,16 @@ export const sharesMessages: MessagesShape<typeof ptBR> = {
   },
   tooLarge: "内容过大，无法通过链接发送。",
   receivedFrom: "来自 {host}",
+  footer: {
+    label: "runelay 链接",
+    terms: "条款",
+    privacy: "隐私",
+    docs: "文档",
+    download: "下载",
+  },
   content: {
     showAll: "显示全部",
+    showLess: "收起",
     files: "文件",
     allFiles: "查看全部 {count} 个文件",
     empty: "没有内容。",

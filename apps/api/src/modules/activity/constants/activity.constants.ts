@@ -14,7 +14,7 @@ export const CHARS_PER_TOKEN = 4;
 
 export const RESERVED_SOURCES = { skills: "skills", memories: "memories", runelay: "runelay" } as const;
 
-export const PRIVATE_CALL_PREFIXES = ["read_secret:", "reveal_secret:", "create_secret:"] as const;
+export const PRIVATE_CALL_PREFIXES = ["read_secret:", "reveal_secret:", "create_secret:", "agent_share:"] as const;
 
 export const NOBODY = "";
 

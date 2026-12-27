@@ -21,12 +21,12 @@ const playCelebration = (node: HTMLDivElement | null) => {
 
 export function SetupCelebrationDialog({ organizationId }: SetupCelebrationDialogProps) {
   const t = useT();
-  const { finished, loaded, usedKeys, scope } = useSetupProgress(organizationId);
+  const { finished, loaded, usedKeys, scope, guideFinished, confirmed } = useSetupProgress(organizationId);
   const storageKey = `runelay-setup-celebrated:${scope}`;
   const contributeVisible = useContributeVisible();
   const [celebrated, setCelebrated] = useState(() => readStorage(storageKey) === "true");
   const deciding = useLocation({ select: ({ pathname }) => pathname.startsWith("/approvals") });
-  const open = loaded && finished && !celebrated && !deciding;
+  const open = loaded && guideFinished && confirmed && finished && !celebrated && !deciding;
 
   const close = (next: boolean) => {
     if (next) return;

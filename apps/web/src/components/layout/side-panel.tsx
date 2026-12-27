@@ -1,4 +1,5 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
+import { useLocation } from "@tanstack/react-router";
 import { AnimatePresence, m } from "motion/react";
 import { IconAction } from "@/components/ui/action/icon-action";
 import { useT } from "@/lib/i18n";
@@ -21,6 +22,7 @@ interface SidePanelProps {
 export function SidePanel({ scope, onCollapse, onNavigate }: SidePanelProps) {
   const t = useT();
   const { data: me } = useSuspenseQuery(meQuery);
+  const inSetup = useLocation({ select: ({ pathname }) => pathname === "/setup" });
   const activeCategory = useActiveCategory();
   const categories =
     scope !== "drawer"
@@ -65,8 +67,10 @@ export function SidePanel({ scope, onCollapse, onNavigate }: SidePanelProps) {
         </AnimatePresence>
       </div>
 
-      <div className="flex flex-col gap-3">
-        <GettingStartedCard key={me.organization.id} organizationId={me.organization.id} onNavigate={onNavigate} />
+      <div className="flex flex-col gap-3 empty:hidden">
+        {!inSetup && (
+          <GettingStartedCard key={me.organization.id} organizationId={me.organization.id} onNavigate={onNavigate} />
+        )}
         {scope === "drawer" && <PanelUserRow user={me.user} />}
       </div>
     </div>

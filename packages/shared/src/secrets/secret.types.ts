@@ -7,6 +7,7 @@ import type {
   listSecretsSchema,
   readSecretSchema,
   SECRET_APPROVALS,
+  SECRET_REQUEST_PURPOSES,
   SECRET_REQUEST_STATUSES,
   SECRET_TYPES,
   SECRET_VAULT_LEVELS,
@@ -16,6 +17,8 @@ import type {
 
 export type SecretApproval = (typeof SECRET_APPROVALS)[number];
 export type SecretRequestStatus = (typeof SECRET_REQUEST_STATUSES)[number];
+
+export type SecretRequestPurpose = (typeof SECRET_REQUEST_PURPOSES)[number];
 export type CreateSecretInput = z.infer<typeof createSecretSchema>;
 export type CreateAgentSecretInput = z.infer<typeof createAgentSecretSchema>;
 export type UpdateSecretInput = z.infer<typeof updateSecretSchema>;
@@ -101,6 +104,7 @@ export interface SecretRequestView {
   organizationId: string;
   organizationName: string;
   approval: SecretApproval;
+  purpose: SecretRequestPurpose;
   status: SecretRequestStatus;
   createdAt: string;
   decidedAt: string | null;

@@ -13,7 +13,6 @@ import { ownApiKeysQuery } from "@/modules/api-keys/api/api-keys.api";
 import type { SecretDraft } from "@/modules/secrets/utils/secret-draft";
 import { type FieldDraft, fieldIssue, fieldPayload, issueField } from "@/modules/secrets/utils/secret-fields";
 import { finalSecretName, typedSecretName } from "@/modules/secrets/utils/secret-name";
-import type { PickedApiKey } from "./api-key-picker";
 import { CardCells } from "./card-cells";
 import { CardPreview } from "./card-preview";
 import { CellInput } from "./cell-input";
@@ -95,12 +94,6 @@ export function SecretForm({
   const patch = (change: Partial<SecretDraft>) => edit((current) => ({ ...current, ...change }));
   const changeFields = (change: (current: FieldDraft[]) => FieldDraft[]) =>
     edit((current) => ({ ...current, fields: change(current.fields) }));
-
-  const toggleKey = (apiKey: PickedApiKey, checked: boolean) =>
-    edit((current) => ({
-      ...current,
-      apiKeys: [...current.apiKeys.filter((item) => item.id !== apiKey.id), ...(checked ? [apiKey] : [])],
-    }));
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -190,7 +183,7 @@ export function SecretForm({
           }))}
           onVaultChange={(next) => patch({ vaultId: next })}
           onApprovalChange={(next) => patch({ approval: next })}
-          onApiKeyToggle={toggleKey}
+          onApiKeysChange={(next) => patch({ apiKeys: next })}
         />
       </fieldset>
     </form>

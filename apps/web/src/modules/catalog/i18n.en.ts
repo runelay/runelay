@@ -34,6 +34,11 @@ export const catalogMessages: MessagesShape<typeof ptBR> = {
     connect: "Connect",
     conty: "Run your creator campaigns from your agent: briefs, invites, video approvals, coupons and sales.",
   },
+  access: {
+    oauth: "You'll authorize access with your {name} account.",
+    api_key: "You'll enter your access details in the next step.",
+    none: "No sign-in needed.",
+  },
   install: "Install {name}",
   options: "{name} options",
   open: "Open",

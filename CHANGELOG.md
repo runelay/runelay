@@ -4,6 +4,54 @@
 
 - The Google connector has a YouTube service: channel, videos, search, upload, playlists, comments and Analytics. It only signs in with your own Google OAuth client, with the YouTube Data API v3 and the YouTube Analytics API turned on.
 
+## v1.5.6
+
+### Connectors
+
+- A connector whose server updated its tools, as Meta Ads does, now reconnects by itself instead of failing every call with "Tool definitions have changed since your session started". The refused call is repeated when the tool kept the same input; otherwise the agent is told to read its definition again.
+
+## v1.5.5
+
+### Connectors
+
+- The connector dialog in the catalog shows the connector icon, a full-width Connect button and what happens next.
+- Remove the personal X link from the sidebar after Getting started is finished.
+
+## v1.5.4
+
+### Agent setup and memories
+
+- Return to the overview after finishing setup. Dismiss sign-in reminders for existing connections in setup or Connectors while keeping the accounts.
+- Connect an agent one step at a time from the desktop app, terminal or manual configuration. Finish the guide before exploring optional tasks, even if some accounts need another sign-in.
+- Choose or drop a JSON or TOML file to review its connections before importing, or paste the configuration.
+- Show the same folder icon in the sidebar and memory labels. Keep long links in Cited by on one line with the full name available on hover or focus.
+
+## v1.5.3
+
+### Sharing
+
+- Shared pages now let readers collapse long text and file lists. Footer links open in a new tab so a one-time share stays open.
+- Messaging apps get a preview with the runelay icon and a generic description. The preview is the same for every link and reveals no item details.
+
+### Secrets
+
+- Select or clear all agents matching a search in one step. Agents outside the results keep their current access.
+
+## v1.5.2
+
+### Sharing
+
+- A share link an agent asks for with a secret is approved only in the panel, with protection on and an unlocked session. The desktop app showed it as an ordinary read, so its quick approval is refused for these requests.
+
+## v1.5.1
+
+### Sharing
+
+- Agents can create share links for a memory or a skill with `runelay.share_memory` and `runelay.share_skill`, inside `execute_write` only. The content is sealed with a key that only the link carries, as in the panel, and the link shows on the item's page, where it can be cancelled. It needs agents to be allowed to share items in the agent settings, follows the organization's share links switch and the limit of new links per person, and refuses a skill turned off for agents.
+- Agents can also share a secret granted to their API key with `runelay.share_secret`. Each link needs its own approval from the person, even for a secret that is read without one: the request says it is for a link, an approval covers one link only, and approvals to read and to share never stand in for each other. The link works once and lasts at most 7 days.
+- A secret link from an agent needs the person to have protection turned on, and approving it needs an unlocked session, as creating one in the panel does. Links that agents create for memories and skills always expire (at most 30 days). The calls agents make to create links show in Activity only to the person who owns the key.
+>>>>>>> origin/main
+
 ## v1.5.0
 
 ### Activity and usage

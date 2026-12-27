@@ -25,9 +25,11 @@ export function SecretRequestRow({ request, active, opened }: SecretRequestRowPr
       title={<VisibleText text={request.secretName} />}
       detail={`${revealHidden(agent)} · ${formatRelative(request.createdAt)}`}
       note={
-        request.destination && (
-          <SecretRequestSentence text={t("secrets.request.sendTo")} names={{ host: request.destination }} />
-        )
+        request.purpose === "share"
+          ? t("secrets.request.shareLink")
+          : request.destination && (
+              <SecretRequestSentence text={t("secrets.request.sendTo")} names={{ host: request.destination }} />
+            )
       }
       active={active}
     />

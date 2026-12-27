@@ -94,8 +94,16 @@ export const sharesMessages = {
   },
   tooLarge: "Grande demais para enviar por link.",
   receivedFrom: "Recebido de {host}",
+  footer: {
+    label: "Links do runelay",
+    terms: "Termos",
+    privacy: "Privacidade",
+    docs: "Docs",
+    download: "Download",
+  },
   content: {
     showAll: "Mostrar tudo",
+    showLess: "Mostrar menos",
     files: "Arquivos",
     allFiles: "Ver todos os {count} arquivos",
     empty: "Sem conteúdo.",

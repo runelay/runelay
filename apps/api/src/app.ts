@@ -37,6 +37,7 @@ import { credentialJsonOnly, loginLockout } from "@/shared/middlewares/login-loc
 import { noStore } from "@/shared/middlewares/no-store";
 import { publicRateLimit } from "@/shared/middlewares/rate-limit";
 import { securityHeaders, sharePage } from "@/shared/middlewares/security-headers";
+import { sharePreview } from "@/shared/middlewares/share-preview";
 import { describeError } from "@/shared/utils/safe-error";
 
 const v1 = new Hono()
@@ -92,7 +93,7 @@ export const app = new Hono()
     if (c.res.ok && !c.res.headers.get("content-type")?.startsWith("text/html"))
       c.header("Cache-Control", "public, max-age=31536000, immutable");
   })
-  .use(`${SHARE_PAGE_PREFIX}*`, noStore, sharePage)
+  .use(`${SHARE_PAGE_PREFIX}*`, noStore, sharePage, sharePreview)
   .use("*", serveStatic({ root: env.WEB_DIST }))
   .get("*", serveStatic({ root: env.WEB_DIST, path: "index.html" }))
   .notFound((c) => respondError(c, "NOT_FOUND"))

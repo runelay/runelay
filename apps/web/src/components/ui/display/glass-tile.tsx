@@ -14,7 +14,7 @@ export const TILE_CLASS: Record<MemoryFolderColor, string> = {
   gray: "[--tile-from:var(--tile-gray-from)] [--tile-to:var(--tile-gray-to)]",
 };
 
-export type GlassTileSize = "sm" | "md" | "picker" | "panel" | "lg" | "hero";
+export type GlassTileSize = "xs" | "sm" | "md" | "picker" | "panel" | "lg" | "hero";
 
 interface GlassTileProps {
   icon: IconSvgElement;
@@ -23,6 +23,7 @@ interface GlassTileProps {
 }
 
 const SIZE: Record<GlassTileSize, { className: string; icon: number }> = {
+  xs: { className: "size-4 rounded-sm tile-glass", icon: 11 },
   sm: { className: "size-5 rounded-sm tile-glass", icon: 13 },
   md: { className: "size-7.5 rounded-md tile-glass", icon: 18 },
   picker: { className: "size-9 rounded-[10px] tile-glass", icon: 22 },
