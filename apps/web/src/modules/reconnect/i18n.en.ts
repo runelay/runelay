@@ -3,6 +3,7 @@ import type { reconnectMessages as ptBR } from "./i18n.pt-BR";
 
 export const reconnectMessages: MessagesShape<typeof ptBR> = {
   banner: {
+    dismissAll: "Dismiss all",
     pending: {
       one: "1 account needs sign-in",
       other: "{count} accounts need sign-in",

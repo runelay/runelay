@@ -1,5 +1,6 @@
 export const reconnectMessages = {
   banner: {
+    dismissAll: "Dispensar todas",
     pending: {
       one: "1 conta pede login",
       other: "{count} contas pedem login",
