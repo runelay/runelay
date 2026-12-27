@@ -133,6 +133,12 @@ test("parallel calls share one new session and the old one closes after all of t
   expect(opened).toBe(2);
 });
 
+test("repeats a call refused with a JSON-RPC error", async () => {
+  sessions = [{ answer: async () => fail("TOOL_FAILED", `MCP error -32600: ${STALE}`) }, { answer: fresh }];
+  expect(await (await readTool()).call({})).toEqual(ok("fresh"));
+  expect(calls).toEqual(["0:read", "1:read"]);
+});
+
 test("does not repeat a call whose error only quotes the refusal", async () => {
   sessions = [{ answer: async () => fail("TOOL_FAILED", `Job queued. Downstream said: ${STALE}`) }, { answer: fresh }];
   const result = await (await readTool()).call({});
