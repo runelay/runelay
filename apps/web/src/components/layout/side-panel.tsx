@@ -67,7 +67,7 @@ export function SidePanel({ scope, onCollapse, onNavigate }: SidePanelProps) {
         </AnimatePresence>
       </div>
 
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-3 empty:hidden">
         {!inSetup && (
           <GettingStartedCard key={me.organization.id} organizationId={me.organization.id} onNavigate={onNavigate} />
         )}
