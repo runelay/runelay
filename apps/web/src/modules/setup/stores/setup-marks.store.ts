@@ -3,18 +3,23 @@ import { readStorage, writeStorage } from "@/lib/storage";
 import { SETUP_STEPS } from "@/modules/setup/constants/setup.constants";
 import type { SetupStepId } from "@/modules/setup/types/setup.types";
 
+type SetupMark = SetupStepId | "finished" | "imported" | "import" | "skills" | "memories";
 const listeners = new Set<() => void>();
-const cache = new Map<string, SetupStepId[]>();
+const cache = new Map<string, SetupMark[]>();
 
 export const setupScope = (organizationId: string, userId: string) => `${organizationId}:${userId}`;
 
 const storageKey = (scope: string) => `runelay-setup:${scope}`;
 
-const parse = (raw: string | null): SetupStepId[] => {
+const parse = (raw: string | null): SetupMark[] => {
   try {
     const parsed: unknown = JSON.parse(raw ?? "[]");
     return Array.isArray(parsed)
-      ? parsed.filter((id): id is SetupStepId => SETUP_STEPS.some((step) => step.id === id))
+      ? parsed.filter(
+          (id): id is SetupMark =>
+            ["finished", "imported", "import", "skills", "memories"].includes(id) ||
+            SETUP_STEPS.some((step) => step.id === id),
+        )
       : [];
   } catch {
     return [];
@@ -29,7 +34,7 @@ export const readSetupMarks = (scope: string) => {
   return marks;
 };
 
-export const addSetupMark = (scope: string, id: SetupStepId) => {
+export const addSetupMark = (scope: string, id: SetupMark) => {
   const next = [...new Set([...readSetupMarks(scope), id])];
   cache.set(scope, next);
   writeStorage(storageKey(scope), JSON.stringify(next));

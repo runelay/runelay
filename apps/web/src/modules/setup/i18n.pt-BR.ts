@@ -1,9 +1,8 @@
 export const setupMessages = {
   page: {
     title: "Configurar agentes",
-    description: "Poucos passos para todos os seus agentes usarem as mesmas contas e o mesmo contexto.",
+    description: "Configure todos de uma vez ou escolha um agente para ver as instruções.",
   },
-  progress: "{completed} de {total}",
   skip: "Pular por enquanto",
   later: "Deixar para depois",
   openCatalog: "Abrir catálogo",
@@ -12,10 +11,10 @@ export const setupMessages = {
   agentKey: {
     create: "Gerar chave do {client}",
     creating: "Gerando a chave do {client}…",
-    preview:
-      "Exemplo com {placeholder} no lugar da chave. Nenhuma chave foi criada: gere uma só quando for colar a configuração no {client}.",
+    preview: "O exemplo usa {placeholder}. Gere a chave do {client} para copiar a configuração pronta.",
     failed: "Não deu para gerar a chave. Nenhuma chave foi criada, tente de novo.",
-    onceNote: "Esta chave é só do {client} e aparece só agora. Dá para revogar a qualquer momento em",
+    onceNote:
+      "A chave do {client} só fica disponível nesta tela. Copie a configuração antes de sair. Para revogá-la, acesse",
   },
   sourcesReady: "Você já tem conta conectada e pronta para os seus agentes.",
   sourcesNotReady:
@@ -26,25 +25,68 @@ export const setupMessages = {
   },
   relogin: "Entrar de novo",
   agents: {
-    commandLabel: "Cole no Terminal (Aplicativos › Utilitários › Terminal) e aperte Enter",
+    commandLabel: "Execute no terminal",
     copyCommand: "Copiar comando",
-    commandCaption: "Instala o runelay, abre o navegador para você aprovar e liga seus agentes. Leva 1 minuto.",
+    commandCaption: "Autorize o acesso no navegador e siga as instruções do terminal.",
     waiting: "Nenhuma chave sua foi usada ainda",
-    waitingHint: "Abra o seu agente e mande qualquer mensagem. O uso da chave aparece aqui.",
     keyNamed: "Chave {name}",
     keyUsed: "Usada pela última vez {when}.",
-    keyUnused: "Ainda não foi usada. Abra o agente que recebeu esta chave e mande qualquer mensagem.",
+    keyUnused: "Ainda não foi usada.",
     stateUsed: "Chave já usada",
     stateUnused: "Chave sem uso",
     cursorRules:
       "Opcional: cole a regra do runelay em Cursor → Settings → Rules → User Rules para ele usar as memórias sempre.",
-    advanced: "Configurar à mão (avançado)",
+    choose: "Escolher agente",
+    automatic: "Automático",
+    other: "Outro agente MCP",
+    file: "Adicione ao arquivo {file}",
+    test: "Abra uma nova conversa no agente e envie",
+    prompt: "Use o runelay para listar minhas contas conectadas.",
+    copyPrompt: "Copiar mensagem de teste",
+    usage: "Uso das suas chaves",
+    loadError: "Não foi possível consultar suas chaves. Tentar de novo",
   },
-  cloudDesktop: {
-    title: "Use o runelay no app desktop",
-    description: "O app deixa o runelay sempre à mão no computador. Ele abre já conectado a este workspace.",
-    open: "Abrir no app desktop",
-    download: "Baixar o app",
+  guide: {
+    progress: "Passo {n} de {total}",
+    back: "Voltar",
+    options: "Outras opções",
+    app: "Pelo app do runelay",
+    cli: "Pelo terminal",
+    manual: "Configurar manualmente",
+    later: "Conectar depois",
+    install: "Instale o runelay no computador",
+    installBody:
+      "O app encontra o Claude Code, o Codex e outros agentes neste computador. Baixe o instalador para começar.",
+    afterDownload: "Abra o arquivo baixado e siga as instruções. Volte aqui quando terminar a instalação.",
+    download: "Baixar o runelay",
+    again: "Baixar de novo",
+    installed: "Já instalei",
+    connect: "Conecte seus agentes pelo app",
+    connectBody:
+      "Entre no app com a mesma conta de {host}. Em “Configurar agentes”, clique em “Conectar meus agentes”.",
+    local:
+      "No app, escolha “Conectar a um servidor” e cole o endereço abaixo. Entre na sua conta e abra “Configurar agentes”.",
+    unsupported: "Para usar o app, acesse este servidor por HTTPS. Você também pode conectar pelo terminal.",
+    mobile: "Continue no computador onde você usa seu agente. Copie o link e abra no navegador desse computador.",
+    copyLink: "Copiar link",
+    open: "Abrir o runelay",
+    connected: "Já conectei",
+    test: "Teste a conexão com uma mensagem",
+    testBody:
+      "Abra uma nova conversa no agente conectado, cole a mensagem e envie. Uma lista vazia também é uma resposta válida.",
+    finish: "Concluir",
+    waiting: "Aguardando confirmação",
+    waitBody: "Envie a mensagem de teste no seu agente. A confirmação aparece aqui assim que ele usar o runelay.",
+    success: "Agente conectado",
+    retry: "Testar de novo",
+    another: "Conectar outro agente",
+    optional: "Configurações opcionais",
+    count: "{done} de {total}",
+    import: "Importar de outros agentes",
+    importFile: "Importar conexões de um arquivo",
+    skill: "Adicionar uma habilidade",
+    memory: "Salvar uma memória",
+    laterLabel: "Para depois",
   },
   done: {
     title: "Tudo pronto.",
@@ -55,15 +97,11 @@ export const setupMessages = {
   steps: {
     desktop: {
       title: "Deixe o runelay sempre ligado",
-      description:
-        "Os agentes só acham o runelay com o app rodando. Com esta opção ele abre junto com o computador, e fechar a janela o deixa na bandeja em vez de encerrar.",
-      doneSummary: "Abre com o computador.",
     },
     agents: {
-      title: "Ligue seus agentes",
+      title: "Conectar agentes",
       description:
-        "Um comando só: ele traz suas memórias, habilidades e contas e liga todos os agentes do computador ao runelay.",
-      doneSummary: "Sua conta já usa o runelay.",
+        "O comando encontra os agentes instalados neste computador e importa memórias, habilidades e contas para o runelay.",
       used: {
         one: "{count} chave sua já foi usada.",
         other: "{count} chaves suas já foram usadas.",
@@ -74,10 +112,8 @@ export const setupMessages = {
       },
     },
     accounts: {
-      title: "Conecte as contas que ainda faltam",
-      description:
-        "Comece pelas que pedem login de novo. O login fica guardado com segurança no runelay, nunca no agente.",
-      doneSummary: "Contas em dia.",
+      title: "Conectar contas",
+      description: "Escolha quais contas os agentes poderão usar, como GitHub, Gmail ou Linear.",
     },
   },
   desktop: {
@@ -86,8 +122,7 @@ export const setupMessages = {
     openFile: "Abrir arquivo",
     openFileLabel: "Abrir o arquivo de instruções",
     signIn: "Entrar nas contas",
-    noAgents:
-      "Não encontramos nenhum agente conhecido neste computador. Acabou de instalar um? Clique de novo. Usa outro app? Ligue ele aqui embaixo.",
+    noAgents: "Nenhum agente detectado. Escolha um agente na lista para configurá-lo manualmente.",
     pendingLogins: "Contas que pedem para você entrar de novo: {count}",
     imported: "Trouxe {memories} memórias e {skills} habilidades para o runelay.",
     state: {
@@ -105,7 +140,7 @@ export const setupMessages = {
     },
     agent: {
       pending: "Conectando o {agent}…",
-      ready: "{agent} agora usa o runelay",
+      ready: "{agent} configurado",
       memoryReady: "{agent} agora guarda as memórias no runelay",
       notHooked: "Não consegui ligar o {agent} ao runelay",
       memoryOn: "{agent} ainda guarda memórias por conta própria",
@@ -133,15 +168,13 @@ export const setupMessages = {
       leftoverMemories: "Algumas memórias antigas ficaram neste computador",
     },
     agents: {
-      title: "Conectar meus agentes",
+      title: "Agentes deste computador",
       description:
-        "Um clique: o runelay acha os agentes instalados neste computador, traz as memórias e habilidades deles e passa a cuidar de tudo.",
-      doneDescription: "Seus agentes já usam o runelay. Instalou um agente novo? Confira de novo.",
+        "Ao conectar, o runelay importa memórias, habilidades e contas e atualiza as instruções dos agentes instalados.",
       action: "Conectar meus agentes",
-      recheck: "Conferir de novo",
+      recheck: "Verificar configuração",
     },
     manual: {
-      toggle: "Meu agente não aparece aqui",
       explain:
         "Qualquer app que aceite um servidor MCP funciona. Cole estes dois valores nas configurações de MCP dele.",
       serverUrl: "URL do servidor",
@@ -159,16 +192,18 @@ export const setupMessages = {
       guides: "Ver guias por agente",
     },
     accounts: {
-      title: "Conectar minhas contas",
-      description:
-        "Linear, GitHub, Notion e o resto entram uma vez aqui e aparecem em todos os agentes. O login fica guardado com segurança no runelay.",
       afterMigrate: {
-        one: "O passo 1 já trouxe {count} conta dos seus agentes. Conecte aqui as contas que ainda faltam.",
-        other: "O passo 1 já trouxe {count} contas dos seus agentes. Conecte aqui as contas que ainda faltam.",
+        one: "1 conta importada.",
+        other: "{count} contas importadas.",
       },
-      action: "Conectar minhas contas",
-      actionMissing: "Conectar as que faltam",
-      skip: "Deixar para depois",
+    },
+    partial: "Não foi possível concluir estas etapas ({steps}). Confira os resultados e tente de novo.",
+    failure: {
+      detect: "detecção",
+      migrate: "importação",
+      connect: "conexão",
+      pull: "atualização das instruções",
+      doctor: "verificação",
     },
   },
   celebration: {

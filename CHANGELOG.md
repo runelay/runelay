@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Agent setup and memories
+
+- Connect an agent one step at a time from the desktop app, terminal or manual configuration. Finish the guide before exploring optional tasks, even if some accounts need another sign-in.
+- Choose or drop a JSON or TOML file to review its connections before importing, or paste the configuration.
+- Show the same folder icon in the sidebar and memory labels. Keep long links in Cited by on one line with the full name available on hover or focus.
+
 ## v1.5.3
 
 ### Sharing

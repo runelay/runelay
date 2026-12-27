@@ -1,30 +1,12 @@
 import type { MessageKey } from "@/lib/i18n";
 import { CLIENT_SNIPPETS } from "@/modules/api-keys/constants/client-snippets.constants";
-import type { SetupStepDefinition, SetupStepId } from "@/modules/setup/types/setup.types";
+import type { SetupStepId } from "@/modules/setup/types/setup.types";
 
-export const SETUP_STEPS: SetupStepDefinition[] = [
-  {
-    id: "desktop",
-    title: "setup.steps.desktop.title",
-    description: "setup.steps.desktop.description",
-    doneSummary: "setup.steps.desktop.doneSummary",
-    skip: "setup.skip",
-  },
-  {
-    id: "agents",
-    title: "setup.steps.agents.title",
-    description: "setup.steps.agents.description",
-    doneSummary: "setup.steps.agents.doneSummary",
-    skip: "setup.skip",
-  },
-  {
-    id: "accounts",
-    title: "setup.steps.accounts.title",
-    description: "setup.steps.accounts.description",
-    doneSummary: "setup.steps.accounts.doneSummary",
-    skip: "setup.later",
-  },
-];
+export const SETUP_STEPS = [
+  { id: "desktop", title: "setup.steps.desktop.title" },
+  { id: "agents", title: "setup.steps.agents.title" },
+  { id: "accounts", title: "setup.steps.accounts.title" },
+] as const;
 
 export const DESKTOP_VARIANT_STEPS: SetupStepId[] = ["agents", "accounts"];
 
@@ -36,11 +18,11 @@ export const MANUAL_CLIENT = "manual";
 
 export const CURSOR_KEY_PREFIX = "Cursor";
 
-export const TIMELINE_EASE = [0.22, 1, 0.36, 1] as const;
+export const MANUAL_SNIPPETS = CLIENT_SNIPPETS.filter((snippet) => !("labelKey" in snippet));
+export const SETUP_CLIENTS = [...MANUAL_SNIPPETS.map(({ client }) => client), MANUAL_CLIENT, "terminal"] as const;
+export type SetupClient = (typeof SETUP_CLIENTS)[number];
 
 export const DESKTOP_KEY_NAME = "runelay desktop";
-
-export const DESKTOP_AUTO_STEPS: SetupStepId[] = ["desktop", "agents"];
 
 export const DESKTOP_RETRY_CHECKS = ["leftover_memories", "skills"];
 

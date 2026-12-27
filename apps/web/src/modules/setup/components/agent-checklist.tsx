@@ -8,7 +8,6 @@ import { AGENT_LOGOS, DESKTOP_RETRY_CHECKS } from "@/modules/setup/constants/set
 import type { DesktopAgentReport, DesktopDoctorCheck, DesktopSetupResult } from "@/types/runelay-desktop";
 import { AgentCheckRow, type AgentCheckState } from "./agent-check-row";
 import { ClientLogo } from "./client-logo";
-import { ManualAgentPanel } from "./manual-agent-panel";
 
 interface AgentChecklistProps {
   agents: DesktopAgentReport[];
@@ -132,14 +131,6 @@ export function AgentChecklist({
       />
     );
 
-  if (settled && !running && visible.length === 0)
-    return (
-      <div className="flex flex-col gap-3">
-        <p className="text-[13px] font-medium text-pretty">{t("setup.desktop.noAgents")}</p>
-        <ManualAgentPanel />
-      </div>
-    );
-
   return (
     <div className="flex flex-col gap-2">
       <ul aria-live="polite" aria-busy={running} className="flex flex-col gap-2">
@@ -171,7 +162,16 @@ export function AgentChecklist({
           {t("setup.desktop.imported", { memories: imported.memories, skills: imported.skills })}
         </p>
       )}
-      {settled && !running && <ManualAgentPanel />}
+      {settled && !running && visible.length === 0 && (
+        <p role="status" className="text-[13px] text-pretty">
+          {t("setup.desktop.noAgents")}
+        </p>
+      )}
+      {settled && imported && imported.sources > 0 && (
+        <p className="text-xs text-muted-foreground">
+          {t.plural("setup.desktop.accounts.afterMigrate", imported.sources)}
+        </p>
+      )}
     </div>
   );
 }

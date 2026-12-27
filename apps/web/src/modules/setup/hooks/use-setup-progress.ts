@@ -1,12 +1,11 @@
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
-import { useState } from "react";
 import { ownApiKeysQuery } from "@/modules/api-keys/api/api-keys.api";
 import { meQuery } from "@/modules/auth/api/session.api";
 import { onboardingQuery } from "@/modules/onboarding/api/onboarding.api";
 import { desktopStartupQuery } from "@/modules/settings/api/desktop-startup.api";
 import { DESKTOP_VARIANT_STEPS, SETUP_STEPS } from "@/modules/setup/constants/setup.constants";
 import { addSetupMark, setupScope, useSetupMarks } from "@/modules/setup/stores/setup-marks.store";
-import type { SetupStepId, SetupStepState } from "@/modules/setup/types/setup.types";
+import type { SetupStepId } from "@/modules/setup/types/setup.types";
 import { usedKeyNames } from "@/modules/setup/utils/key-usage";
 import { needsAuthQuery } from "@/modules/sources/api/sources.api";
 
@@ -25,10 +24,10 @@ export const useSetupProgress = (organizationId: string) => {
     : startup?.supported && startup.local !== false
       ? SETUP_STEPS
       : CHAINED_STEPS;
-  const { data: needsAuth } = useQuery(needsAuthQuery);
+  const { data: needsAuth, isPending: authPending } = useQuery(needsAuthQuery);
   const reloginCount = needsAuth?.length ?? 0;
   const marked = useSetupMarks(scope);
-  const [openId, setOpenId] = useState<SetupStepId | null>(null);
+  const guideFinished = marked.includes("finished");
   const usedKeys = usedKeyNames(apiKeys);
 
   const onboardingDone = (id: string) => Boolean(onboarding?.steps.some((step) => step.id === id && step.done));
@@ -36,51 +35,22 @@ export const useSetupProgress = (organizationId: string) => {
   const sourceReady = onboardingDone("source");
 
   const isDone = (id: SetupStepId) => {
-    if (marked.includes(id)) return true;
-    if (id === "desktop") return Boolean(startup?.openAtLogin);
-    if (id === "agents") return usedKeys.length > 0 || onboardingDone("agent");
-    return sourceReady && reloginCount === 0;
+    if (id === "agents") return guideFinished || usedKeys.length > 0 || onboardingDone("agent");
+    if (id === "desktop") return Boolean(startup?.openAtLogin) || marked.includes(id);
+    return (sourceReady && reloginCount === 0) || marked.includes(id);
   };
 
-  const steps: SetupStepState[] = visibleSteps.map((step, index) => {
-    const position = CHAINED_STEPS.findIndex((chained) => chained.id === step.id);
-    const previous = position > 0 ? CHAINED_STEPS[position - 1] : null;
-    return {
-      ...step,
-      index: index + 1,
-      done: isDone(step.id),
-      reachable: !previous || isDone(previous.id) || isDone(step.id),
-    };
-  });
-
+  const steps = visibleSteps.map((step) => ({ ...step, done: isDone(step.id) }));
   const currentStep = steps.find((step) => !step.done) ?? null;
-  const loaded = Boolean(onboarding) && startupLoaded && !keysPending;
-  const [seenCurrentId, setSeenCurrentId] = useState<SetupStepId | null | undefined>(undefined);
-  if (loaded && seenCurrentId !== (currentStep?.id ?? null)) {
-    setSeenCurrentId(currentStep?.id ?? null);
-    if (seenCurrentId === "agents" && openId === null && usedKeys.length > 0 && !marked.includes("agents")) {
-      setOpenId("agents");
-    }
-  }
-  const activeId = openId ?? currentStep?.id ?? null;
+  const loaded = Boolean(onboarding) && startupLoaded && !keysPending && !authPending;
   const completed = steps.filter((step) => step.done).length;
-
-  const markDone = (id: SetupStepId) => {
-    addSetupMark(scope, id);
-    setOpenId(null);
-  };
-
-  const toggle = (id: SetupStepId) => setOpenId(id === activeId ? null : id);
-
-  const keepOpen = (id: SetupStepId) => setOpenId(id);
 
   return {
     steps,
-    activeId,
+    guideFinished,
+    confirmed: onboardingDone("agent"),
     currentStep,
-    markDone,
-    toggle,
-    keepOpen,
+    markDone: (id: "accounts" | "desktop") => addSetupMark(scope, id),
     reloginCount,
     usedKeys,
     sourceReady,

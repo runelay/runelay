@@ -16,8 +16,13 @@ export const Route = createFileRoute("/")({
     const agentsReady =
       Boolean(onboarding?.steps.some((step) => step.id === "agent" && step.done)) ||
       usedKeyNames(apiKeys ?? undefined).length > 0 ||
-      (me !== null && readSetupMarks(setupScope(me.organization.id, me.user.id)).includes("agents"));
-    throw redirect({ to: me && onboarding && !agentsReady ? "/setup" : "/overview" });
+      (me !== null &&
+        readSetupMarks(setupScope(me.organization.id, me.user.id)).some(
+          (mark) => mark === "agents" || mark === "finished",
+        ));
+    throw redirect({
+      to: me && me.organization.role !== "viewer" && onboarding && !agentsReady ? "/setup" : "/overview",
+    });
   },
   pendingComponent: AppShellSkeleton,
 });

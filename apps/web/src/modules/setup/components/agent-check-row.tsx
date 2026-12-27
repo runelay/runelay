@@ -1,11 +1,11 @@
-import { Alert02Icon, Loading03Icon, Tick02Icon } from "@hugeicons/core-free-icons";
+import { Alert02Icon, Clock01Icon, Loading03Icon, Tick02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { AnimatePresence, m, useReducedMotion } from "motion/react";
 import type { ReactNode } from "react";
 import { UI_REDUCED_MOTION, UI_SPRING } from "@/components/ui/display/spring";
 import { cn } from "@/lib/utils";
 
-export type AgentCheckState = "pending" | "ok" | "warn";
+export type AgentCheckState = "idle" | "pending" | "ok" | "warn";
 
 interface AgentCheckRowProps {
   leading: ReactNode;
@@ -16,7 +16,7 @@ interface AgentCheckRowProps {
   action?: ReactNode;
 }
 
-const STATE_ICONS = { pending: Loading03Icon, ok: Tick02Icon, warn: Alert02Icon } as const;
+const STATE_ICONS = { idle: Clock01Icon, pending: Loading03Icon, ok: Tick02Icon, warn: Alert02Icon } as const;
 
 export function AgentCheckRow({ leading, title, detail, state, stateLabel, action }: AgentCheckRowProps) {
   const reduce = useReducedMotion();
@@ -32,7 +32,7 @@ export function AgentCheckRow({ leading, title, detail, state, stateLabel, actio
       className="flex min-h-12 items-center gap-3 rounded-lg bg-muted/60 px-3 py-2 dark:bg-muted/40"
     >
       <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-background/70">{leading}</span>
-      <span className="flex min-w-0 flex-1 flex-col">
+      <span className="flex min-w-0 flex-1 flex-col [overflow-wrap:anywhere]">
         <span className="text-[13px] font-medium text-pretty">{title}</span>
         {detail && <span className="text-[12px] text-pretty text-muted-foreground">{detail}</span>}
       </span>
@@ -44,7 +44,7 @@ export function AgentCheckRow({ leading, title, detail, state, stateLabel, actio
           "flex size-6 shrink-0 items-center justify-center rounded-full",
           state === "ok" && "bg-success/12 text-success",
           state === "warn" && "bg-warning/14 text-warning",
-          state === "pending" && "text-muted-foreground",
+          (state === "pending" || state === "idle") && "text-muted-foreground",
         )}
       >
         <AnimatePresence initial={false} mode="popLayout">
@@ -60,7 +60,7 @@ export function AgentCheckRow({ leading, title, detail, state, stateLabel, actio
               icon={STATE_ICONS[state]}
               size={13}
               strokeWidth={2.2}
-              className={cn(state === "pending" && "animate-spin")}
+              className={cn(state === "pending" && "animate-spin motion-reduce:animate-none")}
             />
           </m.span>
         </AnimatePresence>

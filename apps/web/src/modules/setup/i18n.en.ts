@@ -4,9 +4,8 @@ import type { setupMessages as ptBR } from "./i18n.pt-BR";
 export const setupMessages: MessagesShape<typeof ptBR> = {
   page: {
     title: "Set up agents",
-    description: "A few steps so all your agents share the same accounts and the same context.",
+    description: "Set up all your agents at once or choose one for individual instructions.",
   },
-  progress: "{completed} of {total}",
   skip: "Skip for now",
   later: "Leave it for later",
   openCatalog: "Open catalog",
@@ -15,10 +14,9 @@ export const setupMessages: MessagesShape<typeof ptBR> = {
   agentKey: {
     create: "Generate {client} key",
     creating: "Generating the {client} key…",
-    preview:
-      "Example with {placeholder} in place of the key. No key was created: generate one only when you are about to paste the config into {client}.",
+    preview: "No key was created. Generate a {client} key to replace {placeholder} in the example.",
     failed: "Couldn't generate the key. No key was created, try again.",
-    onceNote: "This key belongs to {client} alone and shows only now. You can revoke it anytime in",
+    onceNote: "This key belongs to {client} alone. Copy the configuration before leaving this page. Revoke the key in",
   },
   sourcesReady: "You already have a connected account ready for your agents.",
   sourcesNotReady:
@@ -29,25 +27,67 @@ export const setupMessages: MessagesShape<typeof ptBR> = {
   },
   relogin: "Sign in again",
   agents: {
-    commandLabel: "Paste it into Terminal (Applications › Utilities › Terminal) and press Enter",
+    commandLabel: "Run in your terminal",
     copyCommand: "Copy command",
-    commandCaption: "Installs runelay, opens the browser for you to approve and hooks up your agents. Takes 1 minute.",
+    commandCaption: "Approve access in your browser and follow the prompts in your terminal.",
     waiting: "None of your keys has been used yet",
-    waitingHint: "Open your agent and send any message. The key's use shows up here.",
     keyNamed: "Key {name}",
     keyUsed: "Last used {when}.",
-    keyUnused: "Not used yet. Open the agent that got this key and send any message.",
+    keyUnused: "Not used yet.",
     stateUsed: "Key already used",
     stateUnused: "Key not used",
     cursorRules:
       "Optional: paste the runelay rule into Cursor → Settings → Rules → User Rules so it always uses your memories.",
-    advanced: "Set it up by hand (advanced)",
+    choose: "Choose an agent",
+    automatic: "Automatic",
+    other: "Other MCP agent",
+    file: "Add to {file}",
+    test: "Start a new chat in your agent and send",
+    prompt: "Use runelay to list my connected accounts.",
+    copyPrompt: "Copy test message",
+    usage: "Your key activity",
+    loadError: "Couldn’t load your key activity. Try again",
   },
-  cloudDesktop: {
-    title: "Use runelay in the desktop app",
-    description: "The app keeps runelay at hand on your computer. It opens already connected to this workspace.",
-    open: "Open in the desktop app",
-    download: "Download the app",
+  guide: {
+    progress: "Step {n} of {total}",
+    back: "Back",
+    options: "Other options",
+    app: "Use the runelay app",
+    cli: "Use the terminal",
+    manual: "Manual setup",
+    later: "Connect later",
+    install: "Install runelay on your computer",
+    installBody:
+      "The app finds Claude Code, Codex and other agents on this computer. Download the installer to get started.",
+    afterDownload:
+      "Open the downloaded file and follow the instructions. Return here when you finish installing the app.",
+    download: "Download runelay",
+    again: "Download again",
+    installed: "Already installed",
+    connect: "Connect your agents in the app",
+    connectBody: "Sign in with the account you use on {host}. Under “Set up agents”, choose “Connect my agents”.",
+    local: "In the app, choose “Connect to a server” and paste this address. Sign in and open “Set up agents”.",
+    unsupported: "Open this server over HTTPS to use the app, or connect from the terminal.",
+    mobile: "Copy this link and open it on the computer where you use your agent.",
+    copyLink: "Copy link",
+    open: "Open runelay",
+    connected: "I’ve connected",
+    test: "Test the connection with a message",
+    testBody:
+      "Start a new chat in your connected agent and send the message below. An empty list is a valid response too.",
+    finish: "Finish",
+    waiting: "Waiting for confirmation",
+    waitBody: "Send the test message in your agent. This page updates when the agent uses runelay.",
+    success: "Agent connected",
+    retry: "Test again",
+    another: "Connect another agent",
+    optional: "Optional settings",
+    count: "{done} of {total}",
+    import: "Import from other agents",
+    importFile: "Import connections from a file",
+    skill: "Add a skill",
+    memory: "Save a memory",
+    laterLabel: "For later",
   },
   done: {
     title: "All set.",
@@ -58,15 +98,11 @@ export const setupMessages: MessagesShape<typeof ptBR> = {
   steps: {
     desktop: {
       title: "Keep runelay always on",
-      description:
-        "Agents only find runelay while the app is running. With this option it opens with your computer, and closing the window keeps it in the tray instead of quitting.",
-      doneSummary: "Opens with the computer.",
     },
     agents: {
-      title: "Hook up your agents",
+      title: "Connect agents",
       description:
-        "One command: it brings your memories, skills and accounts and hooks every agent on the computer up to runelay.",
-      doneSummary: "Your account already uses runelay.",
+        "This command detects agents on this computer and imports memories, skills and accounts into runelay.",
       used: {
         one: "{count} of your keys has been used.",
         other: "{count} of your keys have been used.",
@@ -77,10 +113,8 @@ export const setupMessages: MessagesShape<typeof ptBR> = {
       },
     },
     accounts: {
-      title: "Connect the accounts still missing",
-      description:
-        "Start with the ones asking to sign in again. Sign-ins stay safely stored in runelay, never in the agent.",
-      doneSummary: "Accounts up to date.",
+      title: "Connect accounts",
+      description: "Choose which accounts your agents can use, such as GitHub, Gmail or Linear.",
     },
   },
   desktop: {
@@ -89,8 +123,7 @@ export const setupMessages: MessagesShape<typeof ptBR> = {
     openFile: "Open file",
     openFileLabel: "Open the instructions file",
     signIn: "Sign in to accounts",
-    noAgents:
-      "We didn't find any known agent on this computer. Just installed one? Click again. Using another app? Hook it up below.",
+    noAgents: "No agents detected. Choose an agent from the list to set it up manually.",
     pendingLogins: "Accounts asking you to sign in again: {count}",
     imported: "Brought {memories} memories and {skills} skills into runelay.",
     state: {
@@ -108,7 +141,7 @@ export const setupMessages: MessagesShape<typeof ptBR> = {
     },
     agent: {
       pending: "Connecting {agent}…",
-      ready: "{agent} now uses runelay",
+      ready: "{agent} configured",
       memoryReady: "{agent} now keeps its memories in runelay",
       notHooked: "Couldn't hook {agent} up to runelay",
       memoryOn: "{agent} still keeps memories on its own",
@@ -136,15 +169,13 @@ export const setupMessages: MessagesShape<typeof ptBR> = {
       leftoverMemories: "Some old memories were left on this computer",
     },
     agents: {
-      title: "Connect my agents",
+      title: "Agents on this computer",
       description:
-        "One click: runelay finds the agents installed on this computer, brings in their memories and skills, and takes care of the rest.",
-      doneDescription: "Your agents already use runelay. Installed a new agent? Check again.",
+        "Connecting imports memories, skills and accounts and updates the instructions for installed agents.",
       action: "Connect my agents",
-      recheck: "Check again",
+      recheck: "Check setup",
     },
     manual: {
-      toggle: "My agent isn't listed",
       explain: "Any app that accepts an MCP server works. Paste these two values into its MCP settings.",
       serverUrl: "Server URL",
       copyUrl: "Copy server URL",
@@ -161,16 +192,18 @@ export const setupMessages: MessagesShape<typeof ptBR> = {
       guides: "See guides per agent",
     },
     accounts: {
-      title: "Connect my accounts",
-      description:
-        "Linear, GitHub, Notion and the rest get connected once, here, and show up in every agent. Sign-ins stay safely stored in runelay.",
       afterMigrate: {
-        one: "Step 1 already brought {count} account from your agents. Connect the accounts still missing here.",
-        other: "Step 1 already brought {count} accounts from your agents. Connect the accounts still missing here.",
+        one: "1 account imported.",
+        other: "{count} accounts imported.",
       },
-      action: "Connect my accounts",
-      actionMissing: "Connect the missing ones",
-      skip: "Leave it for later",
+    },
+    partial: "Some steps failed ({steps}). Check the results and try again.",
+    failure: {
+      detect: "detection",
+      migrate: "import",
+      connect: "connection",
+      pull: "instruction update",
+      doctor: "verification",
     },
   },
   celebration: {
