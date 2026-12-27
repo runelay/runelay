@@ -6,6 +6,8 @@ export const SECRET_APPROVED_TTL_MS = { hour: 60 * 60_000, always: 5 * 60_000 } 
 
 export const SECRET_SHARE_APPROVED_TTL_MS = 5 * 60_000;
 
+export const SECRET_SHARE_PANEL_ONLY_MESSAGE = "Aprove este link de compartilhamento pelo painel do runelay.";
+
 export const SECRET_DENIED_COOLDOWN_MS = 5 * 60_000;
 
 export const SECRET_REQUEST_RETENTION_MS = 30 * 24 * 60 * 60_000;

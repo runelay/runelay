@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Sharing
+
+- A share link an agent asks for with a secret is approved only in the panel, with protection on and an unlocked session. The desktop app showed it as an ordinary read, so its quick approval is refused for these requests.
+
 ## v1.5.1
 
 ### Sharing

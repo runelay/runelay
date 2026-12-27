@@ -259,17 +259,17 @@ test("a secret link needs the person to have protection, and its approval an unl
   expect(statusOf(asked)).toBe("pending");
 });
 
-test("a link approval by device names its purpose, and turning protection off stops it", async () => {
+test("a link is approved only in the panel, never by a device, and needs protection still on", async () => {
   const base = await newAgent("Device keeper", true);
   const guarded: Keeper = { ...(await protect(base)), keyId: base.keyId };
-  const secret = await newSecret(guarded, "never");
+  const secret = await newSecret(guarded, "always");
   const asked = requestOf(await asAgent(guarded, "share_secret", { name: secret.name }));
   const challenge = await challengeFor(guarded, { action: "approve", requestId: asked });
-  expect(challenge.status).toBe(201);
-  expect(challenge.data.fields).toContainEqual({ name: "purpose", value: "share" });
+  expect([challenge.status, challenge.error?.code]).toEqual([403, "FORBIDDEN"]);
+  const proof = { challengeId: crypto.randomUUID(), signature: "AAAA" };
+  const signed = await ask(guarded, "POST", `/v1/secrets/requests/${asked}/approve`, proof, await unlocked(guarded));
+  expect([signed.status, signed.error?.code]).toEqual([403, "FORBIDDEN"]);
   db.query("UPDATE user_protection SET enabled_at = NULL WHERE user_id = ?").run(guarded.userId);
-  const refused = await challengeFor(guarded, { action: "approve", requestId: asked });
-  expect([refused.status, refused.error?.code]).toEqual([403, "PROTECTION_REQUIRED"]);
   const approved = await ask(guarded, "POST", `/v1/secrets/requests/${asked}/approve`);
   expect([approved.status, approved.error?.code]).toEqual([403, "PROTECTION_REQUIRED"]);
   expect(statusOf(asked)).toBe("pending");

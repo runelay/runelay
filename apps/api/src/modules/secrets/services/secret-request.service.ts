@@ -10,11 +10,12 @@ import {
 } from "@runelay/shared";
 import { transact } from "@/db/transact";
 import { consumeChallenge, issueChallenge } from "@/modules/protection/services/challenge.service";
-import { isProtected, requireProtectedUnlock, requireUnlock } from "@/modules/protection/services/unlock.service";
+import { requireProtectedUnlock, requireUnlock } from "@/modules/protection/services/unlock.service";
 import type { ActiveSession } from "@/modules/protection/types/protection.types";
 import {
   SECRET_APPROVED_TTL_MS,
   SECRET_SHARE_APPROVED_TTL_MS,
+  SECRET_SHARE_PANEL_ONLY_MESSAGE,
 } from "@/modules/secrets/constants/secret-request.constants";
 import {
   decideRequestRow,
@@ -45,9 +46,10 @@ const approvalFields = (view: SecretRequestView): ProtectionChallengeField[] => 
   { name: "key", value: view.apiKeyName ?? "" },
   { name: "keyPrefix", value: view.apiKeyStart ?? "" },
   { name: "mode", value: view.approval },
-  ...(view.purpose === "share" ? [{ name: "purpose", value: "share" }] : []),
   ...(view.destination ? [{ name: "destination", value: view.destination }] : []),
 ];
+
+const panelOnly = () => fail("FORBIDDEN", SECRET_SHARE_PANEL_ONLY_MESSAGE);
 
 const decidable = ({ status, approval, purpose }: SecretRequestView) =>
   status === "pending" && (purpose === "share" || approval !== "never");
@@ -89,13 +91,12 @@ export const approveSecretRequest = (
   id: string,
   proof: DeviceProofInput | null,
 ): Result<SecretRequestView> =>
-  decide(caller.userId, id, "approved", (view) =>
-    proof
+  decide(caller.userId, id, "approved", (view) => {
+    if (view.purpose === "share") return proof ? panelOnly() : requireProtectedUnlock(caller);
+    return proof
       ? consumeChallenge(caller, proof, { action: "approve", subjectId: id, fields: approvalFields(view) })
-      : view.purpose === "share"
-        ? requireProtectedUnlock(caller)
-        : requireUnlock(caller),
-  );
+      : requireUnlock(caller);
+  });
 
 export const denySecretRequest = (ownerId: string, id: string) => decide(ownerId, id, "denied", () => ok(null));
 
@@ -103,10 +104,6 @@ export const startApproval = (caller: ActiveSession, id: string): Result<Protect
   const view = getSecretRequest(caller.userId, id);
   if (view.error) return view;
   if (!decidable(view.data)) return fail("CONFLICT");
-  if (view.data.purpose === "share") {
-    const protectedNow = isProtected(caller.userId);
-    if (protectedNow.error) return protectedNow;
-    if (!protectedNow.data) return fail("PROTECTION_REQUIRED");
-  }
+  if (view.data.purpose === "share") return panelOnly();
   return issueChallenge(caller, { action: "approve", subjectId: id, fields: approvalFields(view.data) });
 };
