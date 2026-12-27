@@ -8,14 +8,33 @@ import { BUSY_TIMEOUT_MS, DATABASE_FILE, LEGACY_DATABASE_FILE } from "@/db/const
 import { MIGRATIONS } from "@/db/schema";
 
 const originalData = env.RUNELAY_DATA;
+const originalAuditDays = env.RUNELAY_AUDIT_EVENT_RETENTION_DAYS;
 
 afterEach(() => {
   env.RUNELAY_DATA = originalData;
+  env.RUNELAY_AUDIT_EVENT_RETENTION_DAYS = originalAuditDays;
 });
 
 const loadConnection = (tag: string): Promise<typeof import("../connection")> => import(`../connection.ts?case=${tag}`);
 
 const freshDir = () => mkdtempSync(join(tmpdir(), "runelay-connection-"));
+
+test("creates the audit date index only when the server first enables audit retention", async () => {
+  env.RUNELAY_DATA = freshDir();
+  const hasIndex = async (tag: string) => {
+    const { db } = await loadConnection(tag);
+    try {
+      return db.query("SELECT 1 FROM sqlite_master WHERE name = 'audit_events_organization_created'").get() !== null;
+    } finally {
+      db.close();
+    }
+  };
+  env.RUNELAY_AUDIT_EVENT_RETENTION_DAYS = new Map();
+  expect(await hasIndex("no-retention")).toBe(false);
+  env.RUNELAY_AUDIT_EVENT_RETENTION_DAYS = new Map([["org", 30]]);
+  expect(await hasIndex("enable-retention")).toBe(true);
+  expect(await hasIndex("restart-retention")).toBe(true);
+});
 
 test("refuses a database that still uses the schema without organizations", async () => {
   const dir = freshDir();

@@ -67,3 +67,30 @@ test("blank or short tokens stay invalid", () => {
     expect(serverEnvSchema.safeParse({ ...base, RUNELAY_UPDATER_TOKEN: token }).success).toBe(false);
   }
 });
+
+test("history retention is opt-in for each organization and table", () => {
+  const defaults = serverEnvSchema.parse(base);
+  expect(defaults.RUNELAY_TOOL_CALL_RETENTION_DAYS.size).toBe(0);
+  expect(defaults.RUNELAY_AUDIT_EVENT_RETENTION_DAYS.size).toBe(0);
+  const policies = serverEnvSchema.parse({
+    ...base,
+    RUNELAY_TOOL_CALL_RETENTION_DAYS: "org-a:1, B_2:3650",
+    RUNELAY_AUDIT_EVENT_RETENTION_DAYS: "org-a:180",
+  });
+  expect([...policies.RUNELAY_TOOL_CALL_RETENTION_DAYS]).toEqual([
+    ["org-a", 1],
+    ["B_2", 3650],
+  ]);
+  expect([...policies.RUNELAY_AUDIT_EVENT_RETENTION_DAYS]).toEqual([["org-a", 180]]);
+});
+
+test("one malformed or duplicate entry rejects the entire configuration", () => {
+  for (const entry of ["", "*:30", ":7", "a", "a:0", "a:-1", "a:1.5", "a:3651", "a:1e2", "a:7:9", "org:60"]) {
+    const input = {
+      ...base,
+      RUNELAY_TOOL_CALL_RETENTION_DAYS: "b:90",
+      RUNELAY_AUDIT_EVENT_RETENTION_DAYS: `org:7,${entry}`,
+    };
+    expect(serverEnvSchema.safeParse(input).success).toBe(false);
+  }
+});

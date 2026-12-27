@@ -4,7 +4,7 @@ import { Hono } from "hono";
 import { env } from "@/config/env";
 import { LOGIN_LOCKOUT } from "@/shared/constants/edge.constants";
 import { publicError } from "@/shared/http";
-import { redactPath } from "@/shared/middlewares/access-log";
+import { hasRecentRequest, redactPath } from "@/shared/middlewares/access-log";
 import { lockedFor, lockoutFor, recordLoginFailure, trackedLoginAccounts } from "@/shared/middlewares/login-lockout";
 import { createSecurityHeaders, inlineScriptHashes } from "@/shared/middlewares/security-headers";
 import { PASSWORD } from "../../../test/auth-helpers";
@@ -49,6 +49,22 @@ const formPost = (path: string, fields: Record<string, string>) =>
   });
 
 describe("access log", () => {
+  test("backs off history cleanup for two seconds after the latest request", async () => {
+    const clock = spyOn(performance, "now").mockReturnValue(1_000);
+    try {
+      await call("/health");
+      clock.mockReturnValue(2_999);
+      expect(hasRecentRequest()).toBe(true);
+      await call("/health");
+      clock.mockReturnValue(3_000);
+      expect(hasRecentRequest()).toBe(true);
+      clock.mockReturnValue(4_999);
+      expect(hasRecentRequest()).toBe(false);
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
   test("drops credentials that travel in the path", () => {
     expect(redactPath("/v1/invitations/abc123secret/accept")).toBe("/v1/invitations/:redacted/accept");
     expect(redactPath("/v1/google/files/payload.signature")).toBe("/v1/google/files/:redacted");
