@@ -52,6 +52,8 @@ export const PROFILE_INVALID_MESSAGE = "Nome ou foto inválidos. A foto precisa 
 export const ORGANIZATION_DATA_TABLES = [
   "sources",
   "tool_calls",
+  "activity_agent_progress",
+  "activity_history_bounds",
   "agent_output_usage",
   "memories",
   "memory_versions",
