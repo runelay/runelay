@@ -290,6 +290,8 @@ export const secretsMessages = {
     keys: "Agentes que podem ler",
     noKeys: "Crie uma chave de API para o seu agente primeiro.",
     searchKeys: "Buscar agentes",
+    selectAllKeys: "Selecionar todos",
+    tooManyKeys: "O limite é de {max} agentes por segredo.",
     nothingFound: "Nenhum agente encontrado.",
     keysSelected: { one: "{count} agente selecionado", other: "{count} agentes selecionados" },
     unnamedKey: "Sem nome",

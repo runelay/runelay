@@ -9,13 +9,22 @@ const MAX_UNANSWERED = 8;
 interface SearchFieldProps {
   value: string;
   onSearch: (value: string) => void;
+  onDraft?: (value: string) => void;
   placeholder: string;
   delay?: number;
   className?: string;
   autoFocus?: boolean;
 }
 
-export function SearchField({ value, onSearch, placeholder, delay = 280, className, autoFocus }: SearchFieldProps) {
+export function SearchField({
+  value,
+  onSearch,
+  onDraft,
+  placeholder,
+  delay = 280,
+  className,
+  autoFocus,
+}: SearchFieldProps) {
   const [draft, setDraft] = useState(value);
   const [current, setCurrent] = useState(value);
   const [sent, setSent] = useState<string[]>([]);
@@ -43,6 +52,7 @@ export function SearchField({ value, onSearch, placeholder, delay = 280, classNa
   const change = (event: ChangeEvent<HTMLInputElement>) => {
     const next = event.target.value;
     setDraft(next);
+    onDraft?.(next);
     clearTimeout(timer.current);
     timer.current = setTimeout(() => {
       const latest = live.current;

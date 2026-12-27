@@ -18,10 +18,8 @@ export function SecretReaders({ secret }: { secret: SecretView }) {
     return { id, name: apiKey?.name ?? null, start: apiKey?.start };
   });
 
-  const toggle = ({ id }: PickedApiKey, checked: boolean) => {
-    const rest = secret.apiKeyIds.filter((current) => current !== id);
-    update.mutate({ secret, input: { apiKeyIds: checked ? [...rest, id] : rest } });
-  };
+  const change = (apiKeys: PickedApiKey[]) =>
+    update.mutate({ secret, input: { apiKeyIds: apiKeys.map(({ id }) => id) } });
 
   return (
     <div className="flex min-h-12 items-center gap-2.5 py-2 pr-1.5 pl-3.5">
@@ -52,7 +50,7 @@ export function SecretReaders({ secret }: { secret: SecretView }) {
       </div>
       <ApiKeyPicker
         value={readers}
-        onToggle={toggle}
+        onChange={change}
         trigger={
           <IconAction
             icon={Add01Icon}
