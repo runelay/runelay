@@ -5,6 +5,7 @@ import type { GoogleApi, GoogleRawResponse } from "@/modules/google/types/google
 import { googleFetch } from "@/modules/google/utils/google-fetch";
 import { defineGoogleTool } from "@/modules/google/utils/google-tool";
 import { MAX_RESPONSE_BYTES } from "@/modules/sources/constants/network.constants";
+import { readBytesLimited } from "@/modules/sources/utils/read-limited";
 
 const READ_SCOPE = "Scope: youtube.readonly.";
 
@@ -78,15 +79,10 @@ const download = async (address: string): Promise<Result<{ bytes: Uint8Array; mi
   const response = await attempt(() => googleFetch(address), "TOOL_FAILED");
   if (response.error) return response;
   if (!response.data.ok) return fail("TOOL_FAILED", `Não foi possível baixar o vídeo: HTTP ${response.data.status}`);
-  const tooBig = fail("INVALID_INPUT", `O vídeo passou do limite de ${MAX_RESPONSE_BYTES} bytes.`);
-  if (Number(response.data.headers.get("content-length")) > MAX_RESPONSE_BYTES) {
-    await response.data.body?.cancel();
-    return tooBig;
-  }
-  const bytes = new Uint8Array(await response.data.arrayBuffer());
-  if (bytes.byteLength > MAX_RESPONSE_BYTES) return tooBig;
+  const bytes = await attempt(() => readBytesLimited(response.data, MAX_RESPONSE_BYTES), "INVALID_INPUT");
+  if (bytes.error) return bytes;
   const mimeType = response.data.headers.get("content-type")?.split(";")[0]?.trim() ?? null;
-  return ok({ bytes, mimeType });
+  return ok({ bytes: bytes.data, mimeType });
 };
 
 const isGoogleApiAddress = (location: string) => {
