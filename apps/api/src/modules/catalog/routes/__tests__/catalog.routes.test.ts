@@ -180,6 +180,7 @@ test("Google is one catalog item per service: Agenda and Gmail are popular, the 
     ["google_slides", "slides", "googleslides"],
     ["google_forms", "forms", "googleforms"],
     ["google_meet", "meet", "googlemeet"],
+    ["google_youtube", "youtube", "youtube"],
   ]);
   expect(google.every((item) => item.auth === "oauth" && !item.broker)).toBe(true);
   expect(new Set(google.map((item) => hashUrl(item.url))).size).toBe(google.length);
@@ -233,7 +234,7 @@ test("installing a Google item rejects unknown services", async () => {
   const response = await call("/v1/catalog/install", {
     method: "POST",
     cookie: account.cookie,
-    json: { id: "google_meet", services: ["youtube"] },
+    json: { id: "google_meet", services: ["photos"] },
   });
   expect(response.status).toBe(400);
 });

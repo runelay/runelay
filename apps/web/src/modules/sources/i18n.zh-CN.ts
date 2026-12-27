@@ -153,6 +153,7 @@ export const sourcesMessages: MessagesShape<typeof ptBR> = {
       gmail: "Gmail",
       forms: "Google Forms",
       meet: "Google Meet",
+      youtube: "YouTube",
     },
   },
   token: {

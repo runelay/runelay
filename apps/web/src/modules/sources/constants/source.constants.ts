@@ -52,6 +52,7 @@ export const GOOGLE_SERVICE_LABEL: Record<GoogleService, MessageKey> = {
   gmail: "sources.google.services.gmail",
   forms: "sources.google.services.forms",
   meet: "sources.google.services.meet",
+  youtube: "sources.google.services.youtube",
 };
 
 export const OAUTH_CALLBACK_PATH = "/v1/oauth/callback";

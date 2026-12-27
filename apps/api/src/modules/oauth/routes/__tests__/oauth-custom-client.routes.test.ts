@@ -286,3 +286,20 @@ test("a Google source keeps its own client, needs the secret and drops the old l
   expect(stored?.tokens).toBeUndefined();
   expect(stored?.google).toBeUndefined();
 });
+
+test("a Google source with YouTube signs in only with its own client and cannot drop it", async () => {
+  const youtube = { kind: "google", services: ["drive", "youtube"] };
+  const save = (json: Record<string, unknown>, path = "/v1/sources", method = "POST") =>
+    call(path, { method, cookie: account.cookie, json });
+  expect((await save({ name: "gyoutube", config: youtube })).status).toBe(201);
+  const login = await call("/v1/sources/gyoutube/oauth", { method: "POST", cookie: account.cookie });
+  expect(await login.json()).toMatchObject({
+    error: { code: "OAUTH_FAILED", message: expect.stringContaining("Ajustes da conexão") },
+  });
+  expect((await save({ oauthClient: CLIENT }, "/v1/sources/gyoutube", "PATCH")).status).toBe(200);
+  const cleared = await save({ oauthClient: null }, "/v1/sources/gyoutube", "PATCH");
+  expect(await cleared.json()).toMatchObject({ error: { code: "INVALID_INPUT" } });
+  expect(findSource({ organizationId: account.organizationId, name: "gyoutube" }).data?.oauth.customClient).toEqual(
+    CLIENT,
+  );
+});

@@ -2,6 +2,7 @@ import { afterAll, beforeAll, expect, test } from "bun:test";
 import type { Tool } from "@/modules/connectors/types/connector.types";
 import { connectGoogle } from "@/modules/google/clients/google.client";
 import { GOOGLE_SERVICES } from "@/modules/google/constants/google.constants";
+import { startGoogleLogin } from "@/modules/google/services/google-auth.service";
 import {
   addressOf,
   buildRawMessage,
@@ -51,7 +52,7 @@ const run = (name: string, args: Record<string, unknown> = {}) => {
 const json = (body: string) => JSON.parse(body) as Record<string, unknown>;
 
 test("every REST tool has a described input schema", () => {
-  expect(tools.size).toBe(34);
+  expect(tools.size).toBe(46);
   for (const tool of tools.values()) {
     expect(tool.source).toBe("google");
     expect(tool.description).toMatch(/Scopes?: /);
@@ -1042,6 +1043,72 @@ test("meet_create_space creates a meeting space", async () => {
   expect(google.last().method).toBe("POST");
   google.routes.set("POST meet.googleapis.com/v2/spaces", () => ({ status: 403 }));
   expect((await run("meet_create_space")).error).toBeTruthy();
+});
+
+test("youtube tools upload resumably, keep untouched fields and mark reads", async () => {
+  expect([...tools.keys()].filter((name) => name.startsWith("youtube_")).sort()).toEqual([
+    "youtube_add_to_playlist",
+    "youtube_channel_analytics",
+    "youtube_create_playlist",
+    "youtube_get_channel",
+    "youtube_get_video",
+    "youtube_list_comment_threads",
+    "youtube_list_playlists",
+    "youtube_list_videos",
+    "youtube_reply_comment",
+    "youtube_search",
+    "youtube_update_video",
+    "youtube_upload_video",
+  ]);
+  expect(tools.get("youtube_search")?.readOnly).toBe(true);
+  expect(tools.get("youtube_channel_analytics")?.readOnly).toBe(true);
+  expect(tools.get("youtube_upload_video")?.readOnly).toBe(false);
+  expect(tools.get("youtube_upload_video")?.inputSchema.required).toContain("privacyStatus");
+
+  google.routes.set("POST www.googleapis.com/upload/youtube/v3/videos", () => ({
+    headers: { location: "https://www.googleapis.com/upload/youtube/v3/videos?upload_id=yt" },
+  }));
+  google.routes.set("PUT www.googleapis.com/upload/youtube/v3/videos", () => ({ body: { id: "v1" } }));
+  const video = Buffer.from("fake-video").toString("base64");
+  const upload = { title: "Reel", privacyStatus: "unlisted", videoBase64: video };
+  expect((await run("youtube_upload_video", upload)).data).toEqual({ id: "v1" });
+  expect(google.last()).toMatchObject({ method: "PUT", contentType: "video/mp4", body: "fake-video" });
+  expect(google.last().query.get("upload_id")).toBe("yt");
+  const started = google.requests.at(-2);
+  expect(started?.query.get("uploadType")).toBe("resumable");
+  expect(json(started?.body ?? "{}")).toEqual({ snippet: { title: "Reel" }, status: { privacyStatus: "unlisted" } });
+  expect((await run("youtube_upload_video", { title: "Reel", videoBase64: video })).error?.code).toBe("INVALID_INPUT");
+  expect((await run("youtube_upload_video", { ...upload, videoUrl: "https://example.com/v.mp4" })).error?.code).toBe(
+    "INVALID_INPUT",
+  );
+  google.routes.set("POST www.googleapis.com/upload/youtube/v3/videos", () => ({
+    headers: { location: "https://evil.example.com/upload" },
+  }));
+  expect((await run("youtube_upload_video", upload)).error?.code).toBe("TOOL_FAILED");
+
+  google.routes.set("GET www.googleapis.com/youtube/v3/videos", () => ({
+    body: { items: [{ snippet: { title: "Old", categoryId: "22" }, status: { privacyStatus: "private" } }] },
+  }));
+  google.routes.set("PUT www.googleapis.com/youtube/v3/videos", () => ({ body: { id: "v1" } }));
+  await run("youtube_update_video", { videoId: "v1", privacyStatus: "public" });
+  expect(json(google.last().body)).toEqual({
+    id: "v1",
+    snippet: { title: "Old", categoryId: "22" },
+    status: { privacyStatus: "public" },
+  });
+});
+
+test("youtube needs the source's own OAuth client", async () => {
+  const account = await createAccount("YouTube Own Client");
+  const key = { organizationId: account.organizationId, name: "google" };
+  const config = { kind: "google", services: ["youtube"] } as const;
+  upsertSource(account.organizationId, { name: "google", config });
+  const refused = startGoogleLogin(key, config);
+  expect(refused.error?.code).toBe("OAUTH_FAILED");
+  expect(refused.error?.message).toContain("YouTube");
+  updateOAuth(key, { customClient: { clientId: "own.apps.googleusercontent.com", clientSecret: "own-secret" } });
+  const scope = new URL(startGoogleLogin(key, config).data?.authorizationUrl ?? "").searchParams.get("scope");
+  expect(scope).toContain("https://www.googleapis.com/auth/youtube.upload");
 });
 
 test("network failures and empty bodies are reported", async () => {

@@ -11,12 +11,14 @@ import {
   type OAuthClientInput,
   ok,
   type Result,
+  type SourceConfig,
   type SourceView,
   type UpdateSourceInput,
 } from "@runelay/shared";
 import { parseClientConfig } from "@runelay/shared/importers";
 import type { AuthMethod } from "@/modules/auth/types/auth.types";
 import { connectSource, disconnectSource } from "@/modules/connectors/services/connection.service";
+import { YOUTUBE_CLIENT_REQUIRED } from "@/modules/google/constants/google.constants";
 import { PRIVATE_OWNER_REQUIRED_MESSAGE } from "@/modules/organizations/constants/team.constants";
 import { can, ensurePermission } from "@/modules/organizations/services/permission.service";
 import {
@@ -65,6 +67,9 @@ const CREDENTIALS_FORBIDDEN =
   "Só quem pode compartilhar conexões troca o endereço, os segredos ou o login desta. Para usar a sua conta, crie uma conexão privada, ou peça a um admin.";
 
 const OWN_CLIENT_KINDS = new Set(["mcp", "google"]);
+
+const youtubeWithoutClient = (config: SourceConfig, client: OAuthClientInput | undefined) =>
+  config.kind === "google" && config.services.includes("youtube") && !client;
 
 const GOOGLE_SECRET_REQUIRED = "O Google exige o client secret do seu cliente OAuth.";
 
@@ -235,6 +240,9 @@ export const updateSource = async (
     : undefined;
   if (kind === "google" && customClient && !customClient.clientSecret) {
     return fail("INVALID_INPUT", GOOGLE_SECRET_REQUIRED);
+  }
+  if (ownClient && youtubeWithoutClient(config ?? current.data.config, customClient)) {
+    return fail("INVALID_INPUT", YOUTUBE_CLIENT_REQUIRED);
   }
   const renamed = await renameTo(key, input.name);
   if (renamed.error) return renamed;
