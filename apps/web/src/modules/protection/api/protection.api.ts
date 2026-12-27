@@ -16,13 +16,15 @@ const PROTECTION_KEY = ["protection"] as const;
 
 export const PROTECTED_KEY = "runelay-protected";
 
+export const readProtection = async () => {
+  const protection = await api.get<ProtectionView>("/protection");
+  writeStorage(PROTECTED_KEY, protection.enabledAt ? "true" : null);
+  return protection;
+};
+
 export const protectionQuery = queryOptions({
   queryKey: [...PROTECTION_KEY, "state"],
-  queryFn: async () => {
-    const protection = await api.get<ProtectionView>("/protection");
-    writeStorage(PROTECTED_KEY, protection.enabledAt ? "true" : null);
-    return protection;
-  },
+  queryFn: () => readProtection(),
 });
 
 export const accountSessionsQuery = queryOptions({
