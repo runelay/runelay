@@ -1,6 +1,6 @@
 {
   "name": "@runelay/shared",
-  "version": "1.5.5",
+  "version": "1.5.6",
   "private": true,
   "type": "module",
   "sideEffects": false,
