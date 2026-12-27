@@ -15,6 +15,7 @@ import {
   DAY_MS,
   KEY_NAMES_BACKFILL_SETTING,
   NOBODY,
+  ONBOARDING_CALL,
   PRIVATE_CALL_PREFIXES,
   RANKING_LIMIT,
   RESERVED_SOURCES,
@@ -205,6 +206,15 @@ const recentUsage = (rows: ActivityBucketRow[], source: string): RecentUsageView
 
 export const dayBefore = (now: number, days: number) => new Date(now - days * DAY_MS).toISOString().slice(0, 10);
 
+export const activityWindow = (organizationId: string, now: number, days: number) => {
+  const start = dayBefore(now, days - 1);
+  const previousStart = dayBefore(now, days * 2 - 1);
+  const incomplete = db
+    .query("SELECT 1 FROM activity_history_bounds WHERE organization_id = ? AND last_removed_day >= ?")
+    .get(organizationId, previousStart);
+  return { start, previousStart: incomplete ? start : previousStart };
+};
+
 export const summarizeActivity = (
   organizationId: string,
   days: number,
@@ -212,7 +222,7 @@ export const summarizeActivity = (
 ): Result<ActivitySummaryView> =>
   attemptSync(() => {
     const now = Date.now();
-    const start = dayBefore(now, days - 1);
+    const { start, previousStart } = activityWindow(organizationId, now, days);
     const rows = db
       .query<ActivityBucketRow, [string, string, string | null]>(
         `WITH buckets AS MATERIALIZED (
@@ -224,7 +234,7 @@ export const summarizeActivity = (
          SELECT day, source, tool, calls, errors, durationMs, lastUsedAt FROM buckets
          WHERE NOT ${hiddenCall("buckets", "?3")}`,
       )
-      .all(organizationId, dayBefore(now, days * 2 - 1), viewerId);
+      .all(organizationId, previousStart, viewerId);
     const current = rows.filter(({ day }) => day >= start);
     const connectors = current.filter((row) => !isContext(row));
     const calls = sumOf(current, "calls");
@@ -269,8 +279,8 @@ export const findOnboardingProgress = (
                AND s.tool_count > 0 AND (s.owner_user_id IS NULL OR s.owner_user_id = ?2)) AS source,
              EXISTS (SELECT 1 FROM apikey k JOIN api_key_owners o ON o.key_id = k.id AND o.organization_id = k.referenceId
                WHERE k.referenceId = ?1 AND o.user_id = ?2) AS api_key,
-             EXISTS (SELECT 1 FROM tool_calls WHERE organization_id = ?1 AND caller_user_id = ?2 AND ok = 1
-               AND NOT (source = '${RESERVED_SOURCES.runelay}' AND (tool LIKE 'reveal\\_secret:%' ESCAPE '\\' OR shared_kind IS NOT NULL))) AS agent)`,
+             EXISTS (SELECT 1 FROM activity_agent_progress WHERE organization_id = ?1 AND user_id = ?2
+               UNION ALL SELECT 1 FROM tool_calls WHERE organization_id = ?1 AND caller_user_id = ?2 AND ${ONBOARDING_CALL}) AS agent)`,
         )
         .get(organizationId, viewerId),
     "STORAGE_FAILED",

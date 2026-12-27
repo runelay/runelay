@@ -10,7 +10,7 @@ import {
 } from "@runelay/shared";
 import { db } from "@/db/connection";
 import { CHARS_PER_TOKEN } from "@/modules/activity/constants/activity.constants";
-import { dayBefore, hiddenCall, round } from "@/modules/activity/repositories/activity.repository";
+import { activityWindow, dayBefore, hiddenCall, round } from "@/modules/activity/repositories/activity.repository";
 import type {
   AgentOutputRecord,
   AuthorScope,
@@ -146,14 +146,12 @@ export const listUsageRows = (
   { cursor, limit, days, groupBy, sort, memberId, query }: ActivityUsageInput,
 ): Result<Page<ActivityUsageView>> => {
   const result = attemptSync(() => {
-    const now = Date.now();
     const params = {
       organizationId,
       viewerId,
       apiKeyId,
       seesEveryone: seesEveryone ? 1 : 0,
-      start: dayBefore(now, days - 1),
-      previousStart: dayBefore(now, days * 2 - 1),
+      ...activityWindow(organizationId, Date.now(), days),
       memberId: memberId ?? null,
       query: query ? likePattern(query) : null,
     };

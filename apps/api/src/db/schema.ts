@@ -1,5 +1,8 @@
 import { SQL_NOW } from "@/shared/constants/sql.constants";
 
+export const AUDIT_RETENTION_INDEX =
+  "CREATE INDEX IF NOT EXISTS audit_events_organization_created ON audit_events (organization_id, created_at)";
+
 export const MIGRATIONS = [
   `CREATE TABLE sources (
     organization_id TEXT NOT NULL,
@@ -455,4 +458,13 @@ export const MIGRATIONS = [
   "ALTER TABLE tool_calls ADD COLUMN api_key_name TEXT",
   "ALTER TABLE tool_calls ADD COLUMN error_code TEXT",
   "ALTER TABLE secret_requests ADD COLUMN purpose TEXT NOT NULL DEFAULT 'read' CHECK (purpose IN ('read', 'share'))",
+  `CREATE TABLE activity_agent_progress (
+    organization_id TEXT NOT NULL,
+    user_id TEXT NOT NULL,
+    PRIMARY KEY (organization_id, user_id)
+  ) WITHOUT ROWID`,
+  `CREATE TABLE activity_history_bounds (
+    organization_id TEXT NOT NULL PRIMARY KEY,
+    last_removed_day TEXT NOT NULL
+  ) WITHOUT ROWID`,
 ];

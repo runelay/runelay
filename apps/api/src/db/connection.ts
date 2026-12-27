@@ -10,7 +10,7 @@ import {
   LEGACY_DATABASE_FILE,
   LEGACY_SCHEMA_MESSAGE,
 } from "./constants";
-import { MIGRATIONS } from "./schema";
+import { AUDIT_RETENTION_INDEX, MIGRATIONS } from "./schema";
 
 mkdirSync(env.RUNELAY_DATA, { recursive: true, mode: DATA_DIR_MODE });
 
@@ -50,3 +50,5 @@ MIGRATIONS.slice(applied).forEach((sql, index) => {
     db.run(`PRAGMA user_version = ${applied + index + 1}`);
   })();
 });
+
+if (env.RUNELAY_AUDIT_EVENT_RETENTION_DAYS.size) db.run(AUDIT_RETENTION_INDEX);
