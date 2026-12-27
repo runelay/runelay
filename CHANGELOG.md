@@ -1,5 +1,16 @@
 # Changelog
 
+## v1.5.3
+
+### Sharing
+
+- Shared pages now let readers collapse long text and file lists. Footer links open in a new tab so a one-time share stays open.
+- Messaging apps get a preview with the runelay icon and a generic description. The preview is the same for every link and reveals no item details.
+
+### Secrets
+
+- Select or clear all agents matching a search in one step. Agents outside the results keep their current access.
+
 ## v1.5.2
 
 ### Sharing

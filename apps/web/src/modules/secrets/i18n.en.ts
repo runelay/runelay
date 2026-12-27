@@ -295,6 +295,8 @@ export const secretsMessages: MessagesShape<typeof ptBR> = {
     keys: "Agents that can read it",
     noKeys: "Create an API key for your agent first.",
     searchKeys: "Search agents",
+    selectAllKeys: "Select all",
+    tooManyKeys: "The limit is {max} agents per secret.",
     nothingFound: "No agent found.",
     keysSelected: { one: "{count} agent selected", other: "{count} agents selected" },
     unnamedKey: "Unnamed",

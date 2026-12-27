@@ -293,6 +293,8 @@ export const secretsMessages: MessagesShape<typeof ptBR> = {
     keys: "可以读取的智能体",
     noKeys: "请先为你的智能体创建一个 API 密钥。",
     searchKeys: "搜索智能体",
+    selectAllKeys: "全选",
+    tooManyKeys: "每个机密最多可选择 {max} 个智能体。",
     nothingFound: "未找到智能体。",
     keysSelected: { one: "已选择 {count} 个智能体", other: "已选择 {count} 个智能体" },
     unnamedKey: "未命名",

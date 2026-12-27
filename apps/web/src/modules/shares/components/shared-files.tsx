@@ -1,11 +1,11 @@
 import type { SkillFileInput } from "@runelay/shared";
-import { useState } from "react";
-import { Button } from "@/components/ui/action/button";
+import { useId, useState } from "react";
 import { useT } from "@/lib/i18n";
 import { SENSITIVE_CLASS } from "@/lib/sensitive";
 import { cn } from "@/lib/utils";
 import type { ReviewFinding } from "@/modules/shares/utils/review-texts";
 import { SharedFileRow } from "./shared-file-row";
+import { ShowMoreButton } from "./show-more-button";
 
 const FILES_SHOWN = 8;
 
@@ -17,10 +17,12 @@ interface SharedFilesProps {
 
 export function SharedFiles({ files, hidden, className }: SharedFilesProps) {
   const t = useT();
-  const [all, setAll] = useState(files.length <= FILES_SHOWN + 1);
+  const listId = useId();
+  const [all, setAll] = useState(false);
   const [openPath, setOpenPath] = useState<string | null>(null);
   const marked = new Set(hidden.map(({ source }) => source));
-  const rows = all ? files : files.slice(0, FILES_SHOWN);
+  const long = files.length > FILES_SHOWN + 1;
+  const rows = all || !long ? files : files.slice(0, FILES_SHOWN);
 
   return (
     <section
@@ -31,7 +33,7 @@ export function SharedFiles({ files, hidden, className }: SharedFilesProps) {
         <h2 className="font-medium">{t("shares.content.files")}</h2>
         <span className="tabular-nums">{files.length}</span>
       </header>
-      <ul className="[&>*]:hairline-t">
+      <ul id={listId} className="[&>*]:hairline-t">
         {rows.map(({ path, content }) => (
           <li key={path}>
             <SharedFileRow
@@ -44,11 +46,14 @@ export function SharedFiles({ files, hidden, className }: SharedFilesProps) {
           </li>
         ))}
       </ul>
-      {!all && (
+      {long && (
         <div className="p-2 hairline-t">
-          <Button variant="ghost" onClick={() => setAll(true)} className="h-11 w-full text-foreground sm:h-9">
-            {t("shares.content.allFiles", { count: files.length })}
-          </Button>
+          <ShowMoreButton
+            expanded={all}
+            controls={listId}
+            moreLabel={t("shares.content.allFiles", { count: files.length })}
+            onChange={setAll}
+          />
         </div>
       )}
     </section>

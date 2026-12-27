@@ -14,7 +14,7 @@ interface SecretSettingsProps {
   apiKeys: PickedApiKey[];
   onVaultChange: (vaultId: string | null) => void;
   onApprovalChange: (approval: SecretApproval) => void;
-  onApiKeyToggle: (apiKey: PickedApiKey, checked: boolean) => void;
+  onApiKeysChange: (apiKeys: PickedApiKey[]) => void;
 }
 
 export function SecretSettings({
@@ -24,7 +24,7 @@ export function SecretSettings({
   apiKeys,
   onVaultChange,
   onApprovalChange,
-  onApiKeyToggle,
+  onApiKeysChange,
 }: SecretSettingsProps) {
   const t = useT();
 
@@ -50,7 +50,7 @@ export function SecretSettings({
         />
       </OptionRow>
       <OptionRow icon={RoboticIcon} label={t("secrets.form.agents")}>
-        <ApiKeyPicker value={apiKeys} onToggle={onApiKeyToggle} />
+        <ApiKeyPicker value={apiKeys} onChange={onApiKeysChange} />
       </OptionRow>
     </div>
   );
