@@ -9,6 +9,29 @@ const bytes = (fallback: number) => z.coerce.number().int().min(1024).default(fa
 
 const perMinute = (fallback: number) => z.coerce.number().int().min(1).default(fallback);
 
+const retentionDays = z
+  .string()
+  .trim()
+  .default("")
+  .transform((value, ctx) => {
+    const policies = new Map<string, number>();
+    if (!value) return policies;
+    for (const entry of value.split(",")) {
+      const match = /^([A-Za-z0-9_-]{1,128}):([1-9][0-9]{0,3})$/.exec(entry.trim());
+      const organizationId = match?.[1];
+      const days = Number(match?.[2]);
+      if (!organizationId || days > 3650 || policies.has(organizationId)) {
+        ctx.addIssue({
+          code: "custom",
+          message: "Informe cada ID de organização uma vez, com prazo de 1 a 3650 dias.",
+        });
+        return z.NEVER;
+      }
+      policies.set(organizationId, days);
+    }
+    return policies;
+  });
+
 const flagOn = z
   .enum(["true", "false", "1", "0"])
   .default("true")
@@ -61,6 +84,8 @@ const baseEnvSchema = z.object({
   RUNELAY_BODY_LIMIT_BYTES: bytes(1024 * 1024),
   RUNELAY_IMPORT_BODY_LIMIT_BYTES: bytes(25 * 1024 * 1024),
   RUNELAY_IDLE_TIMEOUT_SECONDS: z.coerce.number().int().min(1).max(255).default(120),
+  RUNELAY_TOOL_CALL_RETENTION_DAYS: retentionDays,
+  RUNELAY_AUDIT_EVENT_RETENTION_DAYS: retentionDays,
   RUNELAY_QUOTAS: flag,
   RUNELAY_MAX_MEMORIES: z.coerce.number().int().min(1).default(10_000),
   RUNELAY_MAX_SKILL_FILES: z.coerce.number().int().min(1).default(5_000),
