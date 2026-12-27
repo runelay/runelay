@@ -3,6 +3,7 @@
 ## Unreleased
 
 - The connector dialog in the catalog shows the connector icon, a full-width Connect button and what happens next.
+- Remove the personal X link from the sidebar after Getting started is finished.
 
 ## v1.5.4
 
