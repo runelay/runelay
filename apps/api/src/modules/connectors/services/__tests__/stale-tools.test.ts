@@ -1,13 +1,14 @@
 import { afterAll, beforeAll, beforeEach, expect, spyOn, test } from "bun:test";
 import { fail, ok, type Result } from "@runelay/shared";
 import * as mcpClient from "@/modules/connectors/clients/mcp.client";
-import { disconnectSource, findTool } from "@/modules/connectors/services/connection.service";
+import { connectSource, disconnectSource, findTool } from "@/modules/connectors/services/connection.service";
 import type { Connection, JsonSchema } from "@/modules/connectors/types/connector.types";
+import { runCode } from "@/modules/gateway/services/execute.service";
 import { upsertSource } from "@/modules/sources/repositories/source.repository";
 import { createAccount } from "../../../../../test/account-helpers";
 
 const STALE =
-  "Tool definitions have changed since your session started. Please ask the user to restart the MCP client.";
+  "Tool definitions have changed since your session started. Please ask the user to restart the MCP client or refresh the MCP connector in Settings to get the updated tools.";
 const SCHEMA: JsonSchema = { type: "object", properties: { id: { type: "string" } } };
 
 type Session = { schema?: JsonSchema; names?: string[]; closeFails?: boolean; answer: () => Promise<Result<unknown>> };
@@ -16,6 +17,7 @@ const stale = async () => fail("TOOL_FAILED", STALE);
 const fresh = async () => ok("fresh");
 
 let organizationId: string;
+let userId: string;
 let sessions: Session[] = [];
 let opened = 0;
 let calls: string[] = [];
@@ -52,7 +54,7 @@ const readTool = async () => {
 };
 
 beforeAll(async () => {
-  ({ organizationId } = await createAccount("Stale tools"));
+  ({ organizationId, userId } = await createAccount("Stale tools"));
   upsertSource(organizationId, { name: "ads", config: { kind: "mcp", url: "http://127.0.0.1:1", headers: {} } });
 });
 
@@ -129,4 +131,43 @@ test("parallel calls share one new session and the old one closes after all of t
   await Bun.sleep(0);
   expect(closed).toEqual([0]);
   expect(opened).toBe(2);
+});
+
+test("does not repeat a call whose error only quotes the refusal", async () => {
+  sessions = [{ answer: async () => fail("TOOL_FAILED", `Job queued. Downstream said: ${STALE}`) }, { answer: fresh }];
+  const result = await (await readTool()).call({});
+  expect(result.error?.message).toContain("Job queued");
+  expect(calls).toEqual(["0:read"]);
+});
+
+test("does not send a retained tool to a reconfigured source", async () => {
+  sessions = [{ answer: stale }, { answer: fresh }];
+  const tool = await readTool();
+  await tool.call({});
+  await connectSource(key());
+  const result = await tool.call({});
+  expect(result.error?.message).toContain("reconfigurada");
+  expect(calls).toEqual(["0:read", "1:read"]);
+});
+
+test("gives each later call of a retained tool its own retry", async () => {
+  let replaced = false;
+  sessions = [{ answer: stale }, { answer: async () => (replaced ? stale() : fresh()) }, { answer: fresh }];
+  const tool = await readTool();
+  expect(await tool.call({})).toEqual(ok("fresh"));
+  replaced = true;
+  expect(await tool.call({})).toEqual(ok("fresh"));
+  expect(calls).toEqual(["0:read", "1:read", "1:read", "2:read"]);
+});
+
+test("describes the new definition later in the same execution", async () => {
+  sessions = [
+    { answer: stale },
+    { answer: fresh, schema: { type: "object", properties: { newField: { type: "string" } } } },
+  ];
+  const code = `await codemode.describe({ path: "ads.read" });
+    await ads.read({ id: "1" });
+    return (await codemode.describe({ path: "ads.read" })).data;`;
+  const output = await runCode({ organizationId, viewerId: userId, apiKeyId: null }, code, { allowWrites: true });
+  expect(JSON.stringify(output.data?.result)).toContain("newField");
 });

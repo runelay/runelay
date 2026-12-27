@@ -7,6 +7,7 @@ import {
   ok,
   openShareSchema,
   type Result,
+  SHARE_CIPHERTEXT_MAX,
   type ShareKind,
   type ShareSettingsView,
   type ShareView,
@@ -41,10 +42,11 @@ const recordShare = (
   event: keyof typeof SHARE_TOOLS,
   callerUserId: string | null,
   item: { kind: ShareKind; id: string; name: string; creatorId: string },
+  apiKeyId: string | null = null,
 ) =>
   recordToolCall({
     organizationId,
-    apiKeyId: null,
+    apiKeyId,
     callerUserId,
     source: RESERVED_SOURCES.runelay,
     tool: `${SHARE_TOOLS[event](item.kind)}:${item.name}`,
@@ -67,24 +69,31 @@ const scopeOf = (
   return ok({ item: item.data, scope: { organizationId, kind, itemId: item.data.id, viewerId, seesAll } });
 };
 
-export const createShare = (
+export const checkShareable = (
   organizationId: string,
-  caller: SessionCaller,
+  creatorId: string,
   kind: ShareKind,
   ref: string,
-  { validity, ...input }: CreateShareInput,
-): Result<ShareView> => {
-  const creatorId = caller.userId;
+): Result<ShareableItem> => {
   const item = findShareable(organizationId, creatorId, kind, ref);
   if (item.error) return item;
   if (item.data.editable.error) return item.data.editable;
   const enabled = areShareLinksOn(organizationId);
   if (enabled.error) return enabled;
-  if (!enabled.data) return fail("SHARE_LINKS_DISABLED");
-  const unlocked = kind === "secret" ? requireProtectedUnlock(caller) : ok(null);
-  if (unlocked.error) return unlocked;
-  const { id: itemId, name } = item.data;
-  const contentHash = item.data.contentHash();
+  return enabled.data ? item : fail("SHARE_LINKS_DISABLED");
+};
+
+export const storeShare = (
+  organizationId: string,
+  creatorId: string,
+  kind: ShareKind,
+  item: ShareableItem,
+  { validity, ...input }: CreateShareInput,
+  apiKeyId: string | null = null,
+): Result<ShareView> => {
+  const { id: itemId, name } = item;
+  if (input.ciphertext.length > SHARE_CIPHERTEXT_MAX[kind]) return fail("PAYLOAD_TOO_LARGE");
+  const contentHash = item.contentHash();
   if (contentHash.error) return contentHash;
   const now = Date.now();
   const lasts = SHARE_VALIDITY_MS[validity];
@@ -98,12 +107,25 @@ export const createShare = (
     contentHash: contentHash.data,
   });
   if (inserted.error) return inserted;
-  recordShare(organizationId, "created", creatorId, { kind, id: itemId, name, creatorId });
+  recordShare(organizationId, "created", creatorId, { kind, id: itemId, name, creatorId }, apiKeyId);
   const scope = { organizationId, kind, itemId, viewerId: creatorId, seesAll: false };
   const shares = listShareViews(scope, contentHash.data);
   if (shares.error) return shares;
   const created = shares.data.find(({ id }) => id === input.id);
   return created ? ok(created) : fail("STORAGE_FAILED");
+};
+
+export const createShare = (
+  organizationId: string,
+  caller: SessionCaller,
+  kind: ShareKind,
+  ref: string,
+  input: CreateShareInput,
+): Result<ShareView> => {
+  const item = checkShareable(organizationId, caller.userId, kind, ref);
+  if (item.error) return item;
+  const unlocked = kind === "secret" ? requireProtectedUnlock(caller) : ok(null);
+  return unlocked.error ? unlocked : storeShare(organizationId, caller.userId, kind, item.data, input);
 };
 
 export const listShares = (

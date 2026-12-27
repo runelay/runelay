@@ -34,6 +34,8 @@ export const SECRET_APPROVALS = ["hour", "always", "never"] as const;
 
 export const SECRET_REQUEST_STATUSES = ["pending", "approved", "denied", "used", "expired"] as const;
 
+export const SECRET_REQUEST_PURPOSES = ["read", "share"] as const;
+
 export const DEFAULT_SECRET_APPROVAL = "hour" satisfies (typeof SECRET_APPROVALS)[number];
 
 export const secretNameSchema = z

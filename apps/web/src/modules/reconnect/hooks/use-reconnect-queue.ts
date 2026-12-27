@@ -6,10 +6,13 @@ import { toast } from "@/lib/toast";
 import { RECONNECT_POLL_MS, type ReconnectRowState } from "@/modules/reconnect/constants/reconnect.constants";
 import { needsAuthQuery, sourcesQuery, startSourceOAuth } from "@/modules/sources/api/sources.api";
 
+import { useReconnectReminder } from "./use-reconnect-reminder";
+
 export const useReconnectQueue = () => {
   const queryClient = useQueryClient();
   const [waiting, setWaiting] = useState<string | null>(null);
-  const [skipped, setSkipped] = useState<string[]>([]);
+  const { dismissedNames } = useReconnectReminder();
+  const [skipped, setSkipped] = useState(dismissedNames);
   const { data: pending } = useSuspenseQuery({
     ...needsAuthQuery,
     refetchInterval: ({ state: { data } }) =>

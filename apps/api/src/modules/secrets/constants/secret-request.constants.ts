@@ -4,6 +4,10 @@ export const SECRET_REQUEST_PENDING_MS = 15 * 60_000;
 
 export const SECRET_APPROVED_TTL_MS = { hour: 60 * 60_000, always: 5 * 60_000 } as const;
 
+export const SECRET_SHARE_APPROVED_TTL_MS = 5 * 60_000;
+
+export const SECRET_SHARE_PANEL_ONLY_MESSAGE = "Aprove este link de compartilhamento pelo painel do runelay.";
+
 export const SECRET_DENIED_COOLDOWN_MS = 5 * 60_000;
 
 export const SECRET_REQUEST_RETENTION_MS = 30 * 24 * 60 * 60_000;
@@ -24,7 +28,7 @@ export const SECRET_SOCKET_MAX_PAYLOAD_BYTES = 1_024;
 
 export const SECRET_REQUEST_SELECT = `SELECT r.id, s.name AS secretName, v.name AS vaultName, r.api_key_id AS apiKeyId, k.name AS apiKeyName,
     k.start AS apiKeyStart, r.destination, r.destination_shared AS destinationShared,
-    r.organization_id AS organizationId, o.name AS organizationName, s.approval, r.status,
+    r.organization_id AS organizationId, o.name AS organizationName, s.approval, r.purpose, r.status,
     r.created_at AS createdAt, r.decided_at AS decidedAt, r.expires_at AS expiresAt
   FROM secret_requests r
   JOIN member m ON m.userId = r.owner_id AND m.organizationId = r.organization_id
@@ -59,3 +63,9 @@ export const secretFieldRequiredMessage = (name: string, fields: string[]) =>
 
 export const secretDeniedMessage = (name: string) =>
   `The user denied reading the secret "${name}". Do not retry and do not ask for it again unless the user tells you to.`;
+
+export const secretShareApprovalRequiredMessage = (names: string[], urls: string[]) =>
+  `Creating a share link for the secret ${names.map((name) => `"${name}"`).join(" and ")} needs the user's approval for this link. Ask the user to approve it at ${urls.join(" and ")}, then run the same call again.`;
+
+export const secretShareDeniedMessage = (name: string) =>
+  `The user denied a share link for the secret "${name}". Do not retry and do not ask for it again unless the user tells you to.`;

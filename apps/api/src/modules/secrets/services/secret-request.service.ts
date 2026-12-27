@@ -10,9 +10,13 @@ import {
 } from "@runelay/shared";
 import { transact } from "@/db/transact";
 import { consumeChallenge, issueChallenge } from "@/modules/protection/services/challenge.service";
-import { requireUnlock } from "@/modules/protection/services/unlock.service";
+import { requireProtectedUnlock, requireUnlock } from "@/modules/protection/services/unlock.service";
 import type { ActiveSession } from "@/modules/protection/types/protection.types";
-import { SECRET_APPROVED_TTL_MS } from "@/modules/secrets/constants/secret-request.constants";
+import {
+  SECRET_APPROVED_TTL_MS,
+  SECRET_SHARE_APPROVED_TTL_MS,
+  SECRET_SHARE_PANEL_ONLY_MESSAGE,
+} from "@/modules/secrets/constants/secret-request.constants";
 import {
   decideRequestRow,
   expireSecretRequests,
@@ -45,6 +49,14 @@ const approvalFields = (view: SecretRequestView): ProtectionChallengeField[] => 
   ...(view.destination ? [{ name: "destination", value: view.destination }] : []),
 ];
 
+const panelOnly = () => fail("FORBIDDEN", SECRET_SHARE_PANEL_ONLY_MESSAGE);
+
+const decidable = ({ status, approval, purpose }: SecretRequestView) =>
+  status === "pending" && (purpose === "share" || approval !== "never");
+
+const approvedTtl = ({ approval, purpose }: SecretRequestView) =>
+  purpose === "share" || approval === "never" ? SECRET_SHARE_APPROVED_TTL_MS : SECRET_APPROVED_TTL_MS[approval];
+
 const decide = (
   ownerId: string,
   id: string,
@@ -55,7 +67,7 @@ const decide = (
   if (current.error) return current;
   const view = current.data;
   const { approval, expiresAt } = view;
-  if (view.status !== "pending" || approval === "never") return fail("CONFLICT");
+  if (!decidable(view)) return fail("CONFLICT");
   const now = Date.now();
   const decided = transact(() => {
     const confirmed = confirm(view);
@@ -64,7 +76,7 @@ const decide = (
       status,
       approval,
       now: new Date(now).toISOString(),
-      expiresAt: status === "approved" ? new Date(now + SECRET_APPROVED_TTL_MS[approval]).toISOString() : expiresAt,
+      expiresAt: status === "approved" ? new Date(now + approvedTtl(view)).toISOString() : expiresAt,
     });
     if (written.error) return written;
     return written.data ? ok(null) : fail("CONFLICT");
@@ -79,17 +91,19 @@ export const approveSecretRequest = (
   id: string,
   proof: DeviceProofInput | null,
 ): Result<SecretRequestView> =>
-  decide(caller.userId, id, "approved", (view) =>
-    proof
+  decide(caller.userId, id, "approved", (view) => {
+    if (view.purpose === "share") return proof ? panelOnly() : requireProtectedUnlock(caller);
+    return proof
       ? consumeChallenge(caller, proof, { action: "approve", subjectId: id, fields: approvalFields(view) })
-      : requireUnlock(caller),
-  );
+      : requireUnlock(caller);
+  });
 
 export const denySecretRequest = (ownerId: string, id: string) => decide(ownerId, id, "denied", () => ok(null));
 
 export const startApproval = (caller: ActiveSession, id: string): Result<ProtectionChallengeView> => {
   const view = getSecretRequest(caller.userId, id);
   if (view.error) return view;
-  if (view.data.status !== "pending" || view.data.approval === "never") return fail("CONFLICT");
+  if (!decidable(view.data)) return fail("CONFLICT");
+  if (view.data.purpose === "share") return panelOnly();
   return issueChallenge(caller, { action: "approve", subjectId: id, fields: approvalFields(view.data) });
 };

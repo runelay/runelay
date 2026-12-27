@@ -3,6 +3,7 @@ import type {
   ReadSecretInput,
   Result,
   SecretApproval,
+  SecretRequestPurpose,
   SecretRequestView,
   SecretView,
 } from "@runelay/shared";
@@ -41,6 +42,7 @@ export interface SecretRequestKey {
   ownerId: string;
   destination: string | null;
   destinationShared: boolean;
+  purpose: SecretRequestPurpose;
 }
 
 export interface SecretWaitOptions {
@@ -78,6 +80,7 @@ export interface SecretReadInput {
   singleValue?: boolean;
   destination?: string | null;
   destinationShared?: boolean;
+  purpose?: SecretRequestPurpose;
   wait: SecretWait;
   recheck?: () => Result<null>;
 }

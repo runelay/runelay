@@ -2,10 +2,10 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { ApiError } from "@/lib/api-client";
 import { apiKeysQuery, createApiKey } from "@/modules/api-keys/api/api-keys.api";
+import { onboardingQuery } from "@/modules/onboarding/api/onboarding.api";
 import { unwrapBridge } from "@/modules/settings/api/desktop-server.api";
 import { desktopStartupQuery } from "@/modules/settings/api/desktop-startup.api";
-import { DESKTOP_AUTO_STEPS, DESKTOP_KEY_NAME } from "@/modules/setup/constants/setup.constants";
-import { addSetupMark } from "@/modules/setup/stores/setup-marks.store";
+import { DESKTOP_KEY_NAME } from "@/modules/setup/constants/setup.constants";
 import type {
   DesktopAgentReport,
   DesktopDoctorCheck,
@@ -17,6 +17,7 @@ import type {
 
 interface AgentSetupProgress {
   step: DesktopSetupStep | null;
+  failed: DesktopSetupStep[];
   agents: DesktopAgentReport[];
   settled: boolean;
   connected: boolean;
@@ -44,7 +45,15 @@ const toFailure = (error: Error | null): DesktopSetupFailure | null =>
     message: error.message,
   };
 
-const IDLE: AgentSetupProgress = { step: null, agents: [], settled: false, connected: false, checks: [], result: null };
+const IDLE: AgentSetupProgress = {
+  step: null,
+  failed: [],
+  agents: [],
+  settled: false,
+  connected: false,
+  checks: [],
+  result: null,
+};
 
 const ensureAgentKey = async (bridge: RunelayDesktopBridge) => {
   const status = await bridge.agentKeyStatus?.();
@@ -59,7 +68,7 @@ const unwrapSetup = (result: DesktopSetupResult) => {
   return result;
 };
 
-export const useAgentSetup = (bridge: RunelayDesktopBridge, scope: string) => {
+export const useAgentSetup = (bridge: RunelayDesktopBridge) => {
   const queryClient = useQueryClient();
   const [progress, setProgress] = useState<AgentSetupProgress>(IDLE);
 
@@ -69,8 +78,9 @@ export const useAgentSetup = (bridge: RunelayDesktopBridge, scope: string) => {
         ? { ...current, agents: event.agents }
         : {
             ...current,
+            failed: event.status === "failed" ? [...current.failed, event.step] : current.failed,
             step: event.status === "running" ? event.step : current.step,
-            connected: current.connected || (event.step === "connect" && event.status !== "running"),
+            connected: current.connected || (event.step === "connect" && event.status === "done"),
           },
     );
 
@@ -86,11 +96,13 @@ export const useAgentSetup = (bridge: RunelayDesktopBridge, scope: string) => {
         ...current,
         step: null,
         settled: true,
+        failed: [...new Set([...current.failed, ...(result.failed ?? [])])],
         agents: result.agents ?? current.agents,
         checks: result.checks ?? [],
         result,
       }));
-      for (const id of DESKTOP_AUTO_STEPS) addSetupMark(scope, id);
+      queryClient.invalidateQueries({ queryKey: onboardingQuery.queryKey });
+      queryClient.invalidateQueries({ queryKey: ["sources"] });
       queryClient.invalidateQueries({ queryKey: desktopStartupQuery(bridge).queryKey });
     },
     onError: () => setProgress((current) => ({ ...current, step: null, settled: true })),
@@ -99,13 +111,13 @@ export const useAgentSetup = (bridge: RunelayDesktopBridge, scope: string) => {
   const check = useMutation({
     mutationFn: async () => {
       if (!bridge.doctor) throw new DesktopSetupError("unsupported");
+      setProgress(IDLE);
       const report = await bridge.doctor();
-      if (report.code === "missing_key") return null;
+      if (report.code === "missing_key") throw new DesktopSetupError(report.code);
       if (report.error) throw new DesktopSetupError(report.errorCode ?? report.code, report.error);
       return report;
     },
     onSuccess: (report) => {
-      if (!report) return setup.mutate();
       setProgress({ ...IDLE, settled: true, agents: report.agents, checks: report.checks });
     },
   });
@@ -117,9 +129,17 @@ export const useAgentSetup = (bridge: RunelayDesktopBridge, scope: string) => {
   return {
     progress,
     running: setup.isPending || check.isPending,
+    checking: check.isPending,
     error: toFailure(setup.error ?? check.error),
-    run: () => setup.mutate(),
-    recheck: () => check.mutate(),
+    checkFailed: check.isError,
+    run: () => {
+      check.reset();
+      setup.mutate();
+    },
+    recheck: () => {
+      setup.reset();
+      check.mutate();
+    },
     openPaths,
   };
 };

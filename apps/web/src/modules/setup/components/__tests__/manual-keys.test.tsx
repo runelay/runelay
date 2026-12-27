@@ -2,20 +2,31 @@
 import { afterAll, afterEach, describe, expect, test } from "bun:test";
 import type { ApiKeyView, MeView, OnboardingView } from "@runelay/shared";
 import type { QueryClient } from "@tanstack/react-query";
-import { act } from "react";
+import { act, useState } from "react";
 import { button, click, openPanel, restoreGlobals, stored, text, wait } from "@/modules/drafts/__tests__/panel-dom";
 
 const { meQuery } = await import("@/modules/auth/api/session.api");
 const { KEY_PLACEHOLDER } = await import("@/modules/setup/constants/setup.constants");
-const { useManualKeys } = await import("@/modules/setup/hooks/use-manual-keys");
+
+import type { SetupClient } from "@/modules/setup/constants/setup.constants";
+
 const { useSetupProgress } = await import("@/modules/setup/hooks/use-setup-progress");
-const { ClientBranches } = await import("../client-branches");
+
 const { KeyUsageList } = await import("../key-usage-list");
-const { ManualAgentPanel } = await import("../manual-agent-panel");
+const { SetupGuide } = await import("../setup-guide");
+const { useReconnectQueue } = await import("@/modules/reconnect/hooks/use-reconnect-queue");
+const { ReconnectBanner } = await import("@/modules/reconnect/components/reconnect-banner");
 
 const ME: MeView = {
   user: { id: "u1", name: "Marina", email: "marina@one.test", image: null },
-  organization: { id: "o1", name: "Workshop", slug: "workshop", logo: null, role: "owner", permissions: [] },
+  organization: {
+    id: "o1",
+    name: "Workshop",
+    slug: "workshop",
+    logo: null,
+    role: "owner",
+    permissions: ["connections.create", "skills.write", "memories.write"],
+  },
   organizations: [],
 };
 
@@ -36,7 +47,7 @@ const onboardingWith = (...done: string[]): OnboardingView => ({
 });
 
 const SECRET = "rl_live_secret_value";
-const server = { created: 0, failNext: false, own: [] as ApiKeyView[], onboarding: onboardingWith() };
+const server = { pending: 0, created: 0, failNext: false, own: [] as ApiKeyView[], onboarding: onboardingWith() };
 
 const answer = async (path: string, method: string, body: unknown) => {
   if (path === "/api-keys" && method === "POST") {
@@ -51,6 +62,9 @@ const answer = async (path: string, method: string, body: unknown) => {
   if (path === "/api-keys?owner=me") return server.own;
   if (path === "/api-keys") return [keyOf("other", "Claude Code", "2026-12-20T10:00:00.000Z")];
   if (path === "/onboarding") return server.onboarding;
+  if (path.startsWith("/memories") || path.startsWith("/skills")) return { items: [], nextCursor: null, total: 0 };
+  if (path === "/sources?status=needs_auth")
+    return Array.from({ length: server.pending }, (_, i) => ({ name: `account-${i}` }));
   if (path.startsWith("/sources")) return [];
   return null;
 };
@@ -58,7 +72,8 @@ const answer = async (path: string, method: string, body: unknown) => {
 const seed = (client: QueryClient) => client.setQueryData(meQuery.queryKey, ME);
 
 function BranchesPage() {
-  return <ClientBranches manualKeys={useManualKeys()} />;
+  const [selected, setSelected] = useState<SetupClient>();
+  return <SetupGuide selected={selected} onSelect={setSelected} />;
 }
 
 function ProgressPage() {
@@ -73,6 +88,7 @@ function ProgressPage() {
 let panel: Awaited<ReturnType<typeof openPanel>>;
 afterEach(async () => {
   await panel.close();
+  server.pending = 0;
   server.created = 0;
   server.failNext = false;
   server.own = [];
@@ -81,7 +97,20 @@ afterEach(async () => {
 afterAll(restoreGlobals);
 
 const posts = () => panel.requests.filter((request) => request === "POST /api-keys");
-const pick = (client: string) => click(client);
+const pick = async (client: string) => {
+  await act(() => {
+    button("Other options").dispatchEvent(
+      new window.KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true }),
+    );
+  });
+  await wait(20);
+  const item = [...document.querySelectorAll<HTMLElement>('[role="menuitemcheckbox"]')].find(
+    (x) => x.textContent?.trim() === client,
+  );
+  if (!item) throw new Error(`Missing menu option ${client}`);
+  await act(() => item.click());
+  await wait(20);
+};
 
 describe("manual setup by client", () => {
   test("choosing a client shows the instructions with a placeholder and creates no key", async () => {
@@ -132,8 +161,8 @@ describe("manual setup by client", () => {
   });
 
   test("the panel for another agent also creates one key for two submits", async () => {
-    panel = await openPanel(() => <ManualAgentPanel />, seed, answer);
-    await click("My agent isn't listed");
+    panel = await openPanel(() => <BranchesPage />, seed, answer);
+    await pick("Other MCP agent");
     const form = document.querySelector("form");
     await act(() => {
       form?.dispatchEvent(new window.Event("submit", { bubbles: true, cancelable: true }));
@@ -172,4 +201,130 @@ describe("key use in the guide", () => {
     expect(text()).toContain("used:Claude Code");
     expect(panel.requests).not.toContain("GET /api-keys");
   });
+});
+
+test("finishing reveals optional settings without confirming a connection", async () => {
+  panel = await openPanel(() => <BranchesPage />, seed, answer);
+  expect(text()).toContain("Step 1 of 3");
+  await click("Already installed");
+  expect(text()).toContain("Step 2 of 3");
+  await click("Back");
+  await click("Already installed");
+  await click("I’ve connected");
+  expect(text()).toContain("Step 3 of 3");
+  expect(text()).not.toContain("Optional settings");
+  await click("Finish");
+  expect(text()).toContain("Waiting for confirmation");
+  expect(text()).toContain("Optional settings");
+  await click("Test again");
+  expect(text()).toContain("Step 3 of 3");
+  await click("Finish");
+  await act(() => {
+    panel.client.setQueryData(["onboarding"], onboardingWith("agent"));
+  });
+  await wait(20);
+  expect(text()).toContain("Agent connected");
+  await click("Connect another agent");
+  await click("Back");
+  expect(text()).toContain("Optional settings");
+  expect(posts()).toEqual([]);
+});
+
+test("reconnect reminders do not prevent finishing the desktop guide", async () => {
+  const { addSetupMark, setupScope } = await import("../../stores/setup-marks.store");
+  const scope = setupScope("o1", "desktop-member");
+  addSetupMark(scope, "finished");
+  server.onboarding = onboardingWith("agent");
+  server.pending = 9;
+  const previous = window.runelayDesktop;
+  Object.assign(window, {
+    runelayDesktop: {
+      setupAgents: async () => {
+        throw new Error("unexpected setup");
+      },
+    },
+  });
+  try {
+    panel = await openPanel(
+      () => <BranchesPage />,
+      (client) => client.setQueryData(meQuery.queryKey, { ...ME, user: { ...ME.user, id: "desktop-member" } }),
+      answer,
+    );
+    await click("Connect another agent");
+    await click("Back");
+    await click("Connect accounts");
+    expect(text()).toContain("9 accounts need you to sign in again.");
+    expect(text()).toContain("Open catalog");
+    await click("Dismiss all");
+    expect(text()).not.toContain("Connect accounts");
+    expect(button("Finish").classList.contains("w-1/2")).toBe(true);
+    expect(button("Finish").classList.contains("self-center")).toBe(true);
+    await click("Finish");
+    expect(panel.path()).toBe("/overview");
+    await panel.go("/");
+    expect(text()).toContain("Optional settings");
+    expect(text()).not.toContain("Finish");
+    await click("Go to overview");
+    expect(panel.path()).toBe("/overview");
+    expect(posts()).toEqual([]);
+  } finally {
+    Object.assign(window, { runelayDesktop: previous });
+  }
+});
+
+test("a previously skipped last option has no repeated finish action", async () => {
+  const { addSetupMark, setupScope } = await import("../../stores/setup-marks.store");
+  const scope = setupScope("o1", "returning-member");
+  addSetupMark(scope, "finished");
+  addSetupMark(scope, "accounts");
+  panel = await openPanel(
+    () => <BranchesPage />,
+    (client) =>
+      client.setQueryData(meQuery.queryKey, {
+        ...ME,
+        user: { ...ME.user, id: "returning-member" },
+        organization: { ...ME.organization, permissions: [] },
+      }),
+    answer,
+  );
+  expect(text()).toContain("1 of 1");
+  expect(text()).not.toContain("Finish");
+  await click("Go to overview");
+  expect(panel.path()).toBe("/overview");
+});
+
+function NextAccount() {
+  const { current, queue } = useReconnectQueue();
+  return (
+    <p>
+      {queue.length} remaining: {current?.name}
+    </p>
+  );
+}
+
+test("dismissing the banner also hides setup reminders without editing sources", async () => {
+  const { addSetupMark, setupScope } = await import("../../stores/setup-marks.store");
+  const { needsAuthQuery } = await import("@/modules/sources/api/sources.api");
+  const member = { ...ME, user: { ...ME.user, id: "banner-member" } };
+  const seedMember = (client: QueryClient) => client.setQueryData(meQuery.queryKey, member);
+  addSetupMark(setupScope("o1", member.user.id), "finished");
+  server.pending = 9;
+  panel = await openPanel(() => <ReconnectBanner />, seedMember, answer);
+  expect(text()).toContain("9 accounts need sign-in");
+  await click("Dismiss all");
+  expect(panel.requests.every((request) => request.startsWith("GET "))).toBe(true);
+  expect(panel.client.getQueryData(needsAuthQuery.queryKey)).toHaveLength(9);
+  await panel.close();
+  panel = await openPanel(() => <BranchesPage />, seedMember, answer);
+  expect(text()).not.toContain("Connect accounts");
+  await panel.close();
+  server.pending = 10;
+  panel = await openPanel(() => <ReconnectBanner />, seedMember, answer);
+  expect(text()).toContain("1 account needs sign-in");
+  await panel.close();
+  panel = await openPanel(() => <NextAccount />, seedMember, answer);
+  expect(text()).toContain("1 remaining: account-9");
+  await panel.close();
+  panel = await openPanel(() => <ReconnectBanner />, seed, answer);
+  expect(text()).toContain("10 accounts need sign-in");
 });

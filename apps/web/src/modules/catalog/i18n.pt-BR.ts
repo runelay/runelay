@@ -31,6 +31,11 @@ export const catalogMessages = {
     connect: "Conectar",
     conty: "Rode suas campanhas com creators pelo agente: briefing, convites, aprovação de vídeos, cupons e vendas.",
   },
+  access: {
+    oauth: "Você autoriza o acesso com sua conta {name}.",
+    api_key: "Você preenche os dados de acesso na próxima etapa.",
+    none: "Não precisa de login.",
+  },
   install: "Instalar {name}",
   options: "Opções de {name}",
   open: "Abrir",

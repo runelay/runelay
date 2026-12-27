@@ -47,3 +47,8 @@ export const SHARE_SETTINGS_SESSION_ONLY_MESSAGE =
 export const SHARE_SETTINGS_FORBIDDEN_MESSAGE = "Seu cargo não permite gerenciar políticas.";
 
 export const SHARE_TAKEN_MESSAGE = "Este link já existe. Crie de novo.";
+
+export const AGENT_SHARE_NEEDS_KEY_MESSAGE =
+  "Só um agente com chave de API de uma pessoa cria links de compartilhamento por aqui.";
+
+export const AGENT_SHARE_UNSEALABLE_MESSAGE = "Este item não cabe num link de compartilhamento.";

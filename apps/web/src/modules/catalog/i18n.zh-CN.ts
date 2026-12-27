@@ -34,6 +34,11 @@ export const catalogMessages: MessagesShape<typeof ptBR> = {
     connect: "连接",
     conty: "通过智能体运营你的创作者营销活动：简报、邀请、视频审核、优惠券和销售。",
   },
+  access: {
+    oauth: "你将使用 {name} 账号授权访问。",
+    api_key: "下一步填写访问信息。",
+    none: "无需登录。",
+  },
   install: "安装 {name}",
   options: "{name} 选项",
   open: "打开",

@@ -152,12 +152,38 @@ export const secretsMessages: MessagesShape<typeof ptBR> = {
     scope: {
       hour: "Lasts 1 hour",
       always: "Just this once",
+      share: "For one link only",
     },
     deny: "Deny",
     authorize: "Authorize",
     destination: "Destination",
     destinationShared: "The connection will be visible to the team.",
     sendTo: "Send to {host}",
+    shareLink: "Share link",
+    shareNote:
+      "The agent receives the link and can open it too. The link opens only once, and whoever has it sees the secret.",
+    share: {
+      pending: {
+        title: "Create a link with {secret}?",
+        sentence: "Requested by {agent}",
+      },
+      approved: {
+        title: "Link authorized",
+        sentence: "You authorized {agent} to create a link with {secret}",
+      },
+      used: {
+        title: "Link created",
+        sentence: "{agent} created the link with {secret}",
+      },
+      denied: {
+        title: "Link denied",
+        sentence: "You did not let {agent} create a link with {secret}",
+      },
+      expired: {
+        title: "Request expired",
+        sentence: "The request from {agent} is no longer valid",
+      },
+    },
     send: {
       pending: {
         title: "Send {secret} to {host}?",
@@ -269,6 +295,8 @@ export const secretsMessages: MessagesShape<typeof ptBR> = {
     keys: "Agents that can read it",
     noKeys: "Create an API key for your agent first.",
     searchKeys: "Search agents",
+    selectAllKeys: "Select all",
+    tooManyKeys: "The limit is {max} agents per secret.",
     nothingFound: "No agent found.",
     keysSelected: { one: "{count} agent selected", other: "{count} agents selected" },
     unnamedKey: "Unnamed",

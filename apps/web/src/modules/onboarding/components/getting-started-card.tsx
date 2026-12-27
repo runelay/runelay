@@ -3,7 +3,6 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Link } from "@tanstack/react-router";
 import { AnimatePresence, m } from "motion/react";
 import { useState } from "react";
-import { AuthorHandleLink } from "@/components/brand/author-handle-link";
 import { buttonVariants } from "@/components/ui/action/button";
 import { IconAction } from "@/components/ui/action/icon-action";
 import { useT } from "@/lib/i18n";
@@ -36,7 +35,6 @@ export function GettingStartedCard({ organizationId, onNavigate }: GettingStarte
   if (loaded && finished && cloud) {
     return <span className="mx-auto w-fit py-1 font-mono text-xs text-muted-foreground">v{CLOUD_VERSION}</span>;
   }
-  if (loaded && finished) return <AuthorHandleLink />;
 
   return (
     <AnimatePresence initial={false}>
