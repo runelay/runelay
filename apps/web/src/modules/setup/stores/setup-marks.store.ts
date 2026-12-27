@@ -3,7 +3,7 @@ import { readStorage, writeStorage } from "@/lib/storage";
 import { SETUP_STEPS } from "@/modules/setup/constants/setup.constants";
 import type { SetupStepId } from "@/modules/setup/types/setup.types";
 
-type SetupMark = SetupStepId | "finished" | "imported" | "import" | "skills" | "memories";
+type SetupMark = SetupStepId | "completed" | "finished" | "imported" | "import" | "skills" | "memories";
 const listeners = new Set<() => void>();
 const cache = new Map<string, SetupMark[]>();
 
@@ -17,7 +17,7 @@ const parse = (raw: string | null): SetupMark[] => {
     return Array.isArray(parsed)
       ? parsed.filter(
           (id): id is SetupMark =>
-            ["finished", "imported", "import", "skills", "memories"].includes(id) ||
+            ["completed", "finished", "imported", "import", "skills", "memories"].includes(id) ||
             SETUP_STEPS.some((step) => step.id === id),
         )
       : [];
@@ -34,8 +34,10 @@ export const readSetupMarks = (scope: string) => {
   return marks;
 };
 
-export const addSetupMark = (scope: string, id: SetupMark) => {
-  const next = [...new Set([...readSetupMarks(scope), id])];
+export const addSetupMark = (scope: string, id: SetupMark, ...rest: SetupMark[]) => {
+  const previous = readSetupMarks(scope);
+  const next = [...new Set([...previous, id, ...rest])];
+  if (next.length === previous.length) return;
   cache.set(scope, next);
   writeStorage(storageKey(scope), JSON.stringify(next));
   for (const listener of listeners) listener();

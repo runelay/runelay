@@ -58,7 +58,7 @@ export const useSetupProgress = (organizationId: string) => {
     isDone,
     completed,
     total: steps.length,
-    finished: completed === steps.length,
+    finished: marked.includes("completed") || completed === steps.length,
     loaded,
   };
 };

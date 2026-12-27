@@ -252,10 +252,38 @@ test("reconnect reminders do not prevent finishing the desktop guide", async () 
     expect(text()).toContain("Open catalog");
     await click("Leave it for later");
     expect(text()).toContain("For later");
+    expect(button("Finish").classList.contains("w-1/2")).toBe(true);
+    expect(button("Finish").classList.contains("self-center")).toBe(true);
     await click("Finish");
+    expect(panel.path()).toBe("/overview");
+    await panel.go("/");
+    expect(text()).toContain("Optional settings");
+    expect(text()).not.toContain("Finish");
+    await click("Go to overview");
     expect(panel.path()).toBe("/overview");
     expect(posts()).toEqual([]);
   } finally {
     Object.assign(window, { runelayDesktop: previous });
   }
+});
+
+test("a previously skipped last option has no repeated finish action", async () => {
+  const { addSetupMark, setupScope } = await import("../../stores/setup-marks.store");
+  const scope = setupScope("o1", "returning-member");
+  addSetupMark(scope, "finished");
+  addSetupMark(scope, "accounts");
+  panel = await openPanel(
+    () => <BranchesPage />,
+    (client) =>
+      client.setQueryData(meQuery.queryKey, {
+        ...ME,
+        user: { ...ME.user, id: "returning-member" },
+        organization: { ...ME.organization, permissions: [] },
+      }),
+    answer,
+  );
+  expect(text()).toContain("1 of 1");
+  expect(text()).not.toContain("Finish");
+  await click("Go to overview");
+  expect(panel.path()).toBe("/overview");
 });

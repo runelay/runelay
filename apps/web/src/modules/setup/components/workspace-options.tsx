@@ -47,8 +47,11 @@ export function WorkspaceOptions({ progress }: { progress: ReturnType<typeof use
   const canImport = useCan("connections.create");
   const canWriteSkills = useCan("skills.write");
   const canWriteMemories = useCan("memories.write");
-  const { data: memories } = useInfiniteQuery({ ...memoriesQuery({ query: "" }), enabled: canWriteMemories });
-  const { data: skills } = useInfiniteQuery({ ...skillsQuery(""), enabled: canWriteSkills });
+  const { data: memories, isLoading: loadingMemories } = useInfiniteQuery({
+    ...memoriesQuery({ query: "" }),
+    enabled: canWriteMemories,
+  });
+  const { data: skills, isLoading: loadingSkills } = useInfiniteQuery({ ...skillsQuery(""), enabled: canWriteSkills });
   const { data: folders } = useQuery({ ...memoryFoldersQuery, enabled: dialog === "memories" });
   const skip = (id: Option["id"]) => {
     addSetupMark(scope, id);
@@ -111,13 +114,13 @@ export function WorkspaceOptions({ progress }: { progress: ReturnType<typeof use
       ),
     });
   const skipped = (item: Option) => !item.done && marks.includes(item.id);
+  const remaining = items.filter((item) => !item.done && !skipped(item));
+  const count = items.length - remaining.length;
+  const finished = marks.includes("completed") || !remaining.length;
   const finish = () => {
-    for (const item of items) {
-      if (!item.done && !skipped(item)) addSetupMark(scope, item.id);
-    }
-    void navigate({ to: "/overview" });
+    if (!finished) addSetupMark(scope, "completed", ...remaining.map((item) => item.id));
+    void navigate({ to: "/overview", replace: true });
   };
-  const count = items.reduce((sum, item) => sum + Number(item.done || skipped(item)), 0);
   return (
     <section className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-2">
@@ -183,9 +186,15 @@ export function WorkspaceOptions({ progress }: { progress: ReturnType<typeof use
           );
         })}
       </ul>
-      <Button className="mt-2 min-h-10 self-end" onClick={finish}>
-        {t("setup.guide.finish")}
-      </Button>
+      {progress.loaded && !loadingMemories && !loadingSkills && (
+        <Button
+          variant={finished ? "ghost" : "default"}
+          className="mt-2 min-h-10 w-1/2 min-w-fit self-center"
+          onClick={finish}
+        >
+          {t(finished ? "setup.done.overview" : "setup.guide.finish")}
+        </Button>
+      )}
       {canImport && (
         <ImportDialog
           open={dialog === "import"}
