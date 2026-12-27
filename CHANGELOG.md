@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The Google connector has a YouTube service: channel, videos, search, upload, playlists, comments and Analytics.
+
 ## v1.5.6
 
 ### Connectors

@@ -12,7 +12,7 @@ const auth = (name: string) => `https://www.googleapis.com/auth/${name}`;
 
 test("the union of every service is exactly the registered scope list", () => {
   expect(scopesFor(GOOGLE_SERVICES).sort()).toEqual([...GOOGLE_REGISTERED_SCOPES].sort());
-  expect(new Set(GOOGLE_REGISTERED_SCOPES).size).toBe(12);
+  expect(new Set(GOOGLE_REGISTERED_SCOPES).size).toBe(16);
   expect(GOOGLE_SERVICES).toEqual(googleServiceSchema.options);
 });
 
@@ -27,6 +27,12 @@ test("each service maps to its registered scopes", () => {
     gmail: [auth("gmail.send")],
     forms: [auth("forms.body"), auth("drive.file")],
     meet: [auth("meetings.space.created")],
+    youtube: [
+      auth("youtube.readonly"),
+      auth("youtube.upload"),
+      auth("youtube.force-ssl"),
+      auth("yt-analytics.readonly"),
+    ],
   });
   for (const service of GOOGLE_SERVICES) {
     expect(scopesFor([service])).toEqual([...GOOGLE_BASE_SCOPES, ...GOOGLE_SERVICE_SCOPES[service]]);
@@ -35,7 +41,7 @@ test("each service maps to its registered scopes", () => {
 
 test("never asks for scopes outside the registered list", () => {
   const all = scopesFor(GOOGLE_SERVICES);
-  for (const forbidden of ["gmail.readonly", "gmail.modify", "gmail.compose", "drive", "calendar"]) {
+  for (const forbidden of ["gmail.readonly", "gmail.modify", "gmail.compose", "drive", "calendar", "youtube"]) {
     expect(all).not.toContain(auth(forbidden));
   }
 });

@@ -11,6 +11,7 @@ import { gmailTools } from "@/modules/google/tools/gmail.tools";
 import { meetTools } from "@/modules/google/tools/meet.tools";
 import { sheetsTools } from "@/modules/google/tools/sheets.tools";
 import { slidesTools } from "@/modules/google/tools/slides.tools";
+import { youtubeTools } from "@/modules/google/tools/youtube.tools";
 import type { GoogleToolDefinition } from "@/modules/google/types/google.types";
 import { missingScopes } from "@/modules/google/utils/google-scopes";
 import { toGoogleTool } from "@/modules/google/utils/google-tool";
@@ -26,6 +27,7 @@ const SERVICE_TOOLS: Record<GoogleService, GoogleToolDefinition[]> = {
   gmail: gmailTools,
   forms: formsTools,
   meet: meetTools,
+  youtube: youtubeTools,
 };
 
 const serviceTools = (key: SourceKey, services: GoogleService[]): Tool[] => {

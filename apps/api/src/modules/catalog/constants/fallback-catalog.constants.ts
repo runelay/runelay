@@ -258,6 +258,15 @@ export const FALLBACK_CATALOG: FallbackSection[] = [
         googleService: "meet",
       },
       {
+        id: "google_youtube",
+        name: "YouTube",
+        description: "Canal, vídeos, playlists, comentários e Analytics.",
+        url: "https://www.googleapis.com/youtube/v3",
+        icon: "youtube",
+        auth: "oauth",
+        googleService: "youtube",
+      },
+      {
         id: "monday",
         name: "monday.com",
         description: "Quadros, itens e atualizações.",

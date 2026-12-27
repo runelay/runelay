@@ -17,6 +17,7 @@ export const GOOGLE_SERVICES: GoogleService[] = [
   "gmail",
   "forms",
   "meet",
+  "youtube",
 ];
 
 export const GOOGLE_BASE_SCOPES = ["openid", scope("userinfo.email"), scope("userinfo.profile")];
@@ -30,6 +31,12 @@ export const GOOGLE_SERVICE_SCOPES: Record<GoogleService, string[]> = {
   gmail: [scope("gmail.send")],
   forms: [scope("forms.body"), scope("drive.file")],
   meet: [scope("meetings.space.created")],
+  youtube: [
+    scope("youtube.readonly"),
+    scope("youtube.upload"),
+    scope("youtube.force-ssl"),
+    scope("yt-analytics.readonly"),
+  ],
 };
 
 // A broader scope Google grants also covers the narrower one runelay asks for.
@@ -51,6 +58,10 @@ export const GOOGLE_REGISTERED_SCOPES = [
   scope("forms.body"),
   scope("gmail.send"),
   scope("meetings.space.created"),
+  scope("youtube.readonly"),
+  scope("youtube.upload"),
+  scope("youtube.force-ssl"),
+  scope("yt-analytics.readonly"),
 ];
 
 export const GOOGLE_SERVICE_LABELS: Record<GoogleService, string> = {
@@ -62,6 +73,7 @@ export const GOOGLE_SERVICE_LABELS: Record<GoogleService, string> = {
   gmail: "Gmail",
   forms: "Formulários",
   meet: "Meet",
+  youtube: "YouTube",
 };
 
 export const GOOGLE_API = {
@@ -76,6 +88,9 @@ export const GOOGLE_API = {
   gmailSend: "https://gmail.googleapis.com/gmail/v1/users/me/messages/send",
   forms: "https://forms.googleapis.com/v1/forms",
   meetSpaces: "https://meet.googleapis.com/v2/spaces",
+  youtube: "https://www.googleapis.com/youtube/v3",
+  youtubeUpload: "https://www.googleapis.com/upload/youtube/v3/videos",
+  youtubeAnalytics: "https://youtubeanalytics.googleapis.com/v2/reports",
 };
 
 export const DRIVE_READ_DEFAULT_BYTES = 5 * 1024 * 1024;

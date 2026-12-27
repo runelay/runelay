@@ -1,7 +1,9 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
+import type { GoogleConfig } from "@runelay/shared";
 import type { Tool } from "@/modules/connectors/types/connector.types";
 import { connectGoogle } from "@/modules/google/clients/google.client";
 import { GOOGLE_SERVICES } from "@/modules/google/constants/google.constants";
+import { startGoogleLogin } from "@/modules/google/services/google-auth.service";
 import {
   addressOf,
   buildRawMessage,
@@ -11,6 +13,7 @@ import {
   splitAddresses,
 } from "@/modules/google/tools/gmail.tools";
 import { scopesFor } from "@/modules/google/utils/google-scopes";
+import { GOOGLE_BROKER_CLIENT_ID } from "@/modules/oauth/constants/oauth.constants";
 import { updateOAuth, upsertSource } from "@/modules/sources/repositories/source.repository";
 import { createAccount } from "../../../../../test/account-helpers";
 import { type FakeGoogle, startFakeGoogle } from "../../../../../test/google-helpers";
@@ -51,7 +54,7 @@ const run = (name: string, args: Record<string, unknown> = {}) => {
 const json = (body: string) => JSON.parse(body) as Record<string, unknown>;
 
 test("every REST tool has a described input schema", () => {
-  expect(tools.size).toBe(34);
+  expect(tools.size).toBe(46);
   for (const tool of tools.values()) {
     expect(tool.source).toBe("google");
     expect(tool.description).toMatch(/Scopes?: /);
@@ -1042,6 +1045,164 @@ test("meet_create_space creates a meeting space", async () => {
   expect(google.last().method).toBe("POST");
   google.routes.set("POST meet.googleapis.com/v2/spaces", () => ({ status: 403 }));
   expect((await run("meet_create_space")).error).toBeTruthy();
+});
+
+test("youtube tools upload resumably, keep untouched fields and mark reads", async () => {
+  expect([...tools.keys()].filter((name) => name.startsWith("youtube_")).sort()).toEqual([
+    "youtube_add_to_playlist",
+    "youtube_channel_analytics",
+    "youtube_create_playlist",
+    "youtube_get_channel",
+    "youtube_get_video",
+    "youtube_list_comment_threads",
+    "youtube_list_playlists",
+    "youtube_list_videos",
+    "youtube_reply_comment",
+    "youtube_search",
+    "youtube_update_video",
+    "youtube_upload_video",
+  ]);
+  expect(tools.get("youtube_search")?.readOnly).toBe(true);
+  expect(tools.get("youtube_channel_analytics")?.readOnly).toBe(true);
+  expect(tools.get("youtube_upload_video")?.readOnly).toBe(false);
+  expect(tools.get("youtube_upload_video")?.inputSchema.required).toContain("privacyStatus");
+
+  google.routes.set("POST www.googleapis.com/upload/youtube/v3/videos", () => ({
+    headers: { location: "https://www.googleapis.com/upload/youtube/v3/videos?upload_id=yt" },
+  }));
+  google.routes.set("PUT www.googleapis.com/upload/youtube/v3/videos", () => ({ body: { id: "v1" } }));
+  const video = Buffer.from("fake-video").toString("base64");
+  const upload = { title: "Reel", privacyStatus: "unlisted", videoBase64: video };
+  expect((await run("youtube_upload_video", upload)).data).toEqual({ id: "v1" });
+  expect(google.last()).toMatchObject({ method: "PUT", contentType: "video/mp4", body: "fake-video" });
+  expect(google.last().query.get("upload_id")).toBe("yt");
+  const started = google.requests.at(-2);
+  expect(started?.query.get("uploadType")).toBe("resumable");
+  expect(json(started?.body ?? "{}")).toEqual({ snippet: { title: "Reel" }, status: { privacyStatus: "unlisted" } });
+  expect((await run("youtube_upload_video", { title: "Reel", videoBase64: video })).error?.code).toBe("INVALID_INPUT");
+  expect((await run("youtube_upload_video", { ...upload, videoUrl: "https://example.com/v.mp4" })).error?.code).toBe(
+    "INVALID_INPUT",
+  );
+  google.routes.set("POST www.googleapis.com/upload/youtube/v3/videos", () => ({
+    headers: { location: "https://evil.example.com/upload" },
+  }));
+  expect((await run("youtube_upload_video", upload)).error?.code).toBe("TOOL_FAILED");
+
+  google.routes.set("GET www.googleapis.com/youtube/v3/videos", () => ({
+    body: { items: [{ snippet: { title: "Old", categoryId: "22" }, status: { privacyStatus: "private" } }] },
+  }));
+  google.routes.set("PUT www.googleapis.com/youtube/v3/videos", () => ({ body: { id: "v1" } }));
+  await run("youtube_update_video", { videoId: "v1", privacyStatus: "public" });
+  expect(json(google.last().body)).toEqual({
+    id: "v1",
+    snippet: { title: "Old", categoryId: "22" },
+    status: { privacyStatus: "public" },
+  });
+});
+
+test("youtube read and write tools call the Data and Analytics APIs", async () => {
+  const yt = "www.googleapis.com/youtube/v3";
+  const channel = { id: "c1", contentDetails: { relatedPlaylists: { uploads: "UU1" } } };
+  google.routes.set(`GET ${yt}/channels`, () => ({ body: { items: [channel] } }));
+  expect((await run("youtube_get_channel")).data).toEqual(channel);
+  expect(google.last().query.get("mine")).toBe("true");
+
+  google.routes.set(`GET ${yt}/playlistItems`, () => ({ body: { items: [{ id: "i1" }], nextPageToken: "n" } }));
+  expect((await run("youtube_list_videos", { pageToken: "p" })).data).toEqual({
+    items: [{ id: "i1" }],
+    nextPageToken: "n",
+  });
+  expect(google.last().query.get("playlistId")).toBe("UU1");
+  google.routes.set(`GET ${yt}/playlistItems`, () => ({ status: 403, body: { error: { message: "quota" } } }));
+  expect((await run("youtube_list_videos")).error?.message).toBe("Google: quota");
+  google.routes.set(`GET ${yt}/channels`, () => ({ body: { items: [{ id: "c1" }] } }));
+  expect((await run("youtube_list_videos")).error?.code).toBe("TOOL_FAILED");
+  google.routes.set(`GET ${yt}/channels`, () => ({ body: {} }));
+  expect((await run("youtube_list_videos")).error?.message).toContain("nenhum canal");
+  google.routes.set(`GET ${yt}/channels`, () => ({ status: 401, body: {} }));
+  expect((await run("youtube_get_channel")).error?.code).toBe("TOOL_FAILED");
+
+  google.routes.set(`GET ${yt}/videos`, () => ({ body: { items: [{ id: "v1" }] } }));
+  expect((await run("youtube_get_video", { videoId: "v1" })).data).toEqual({ id: "v1" });
+  google.routes.set(`GET ${yt}/videos`, () => ({ body: { items: [] } }));
+  expect((await run("youtube_get_video", { videoId: "v1" })).error?.message).toContain("não encontrado");
+  expect((await run("youtube_update_video", { videoId: "v1", title: "New" })).error?.code).toBe("TOOL_FAILED");
+
+  google.routes.set(`GET ${yt}/search`, () => ({ body: {} }));
+  expect((await run("youtube_search", { q: "cats", type: "video" })).data).toEqual({ items: [], nextPageToken: null });
+  expect(google.last().query.get("type")).toBe("video");
+
+  google.routes.set(`GET ${yt}/playlists`, () => ({ body: { items: [{ id: "pl1" }] } }));
+  expect((await run("youtube_list_playlists")).data).toEqual({ items: [{ id: "pl1" }], nextPageToken: null });
+  google.routes.set(`POST ${yt}/playlists`, () => ({ body: { id: "pl2" } }));
+  expect((await run("youtube_create_playlist", { title: "Best" })).data).toEqual({ id: "pl2" });
+  expect(json(google.last().body)).toEqual({ snippet: { title: "Best" }, status: { privacyStatus: "private" } });
+  google.routes.set(`POST ${yt}/playlistItems`, () => ({ body: { id: "pi1" } }));
+  await run("youtube_add_to_playlist", { playlistId: "pl2", videoId: "v1", position: 0 });
+  expect(json(google.last().body)).toEqual({
+    snippet: { playlistId: "pl2", resourceId: { kind: "youtube#video", videoId: "v1" }, position: 0 },
+  });
+
+  google.routes.set(`GET ${yt}/commentThreads`, () => ({ body: { items: [{ id: "t1" }] } }));
+  expect((await run("youtube_list_comment_threads", { videoId: "v1" })).data).toEqual({
+    items: [{ id: "t1" }],
+    nextPageToken: null,
+  });
+  expect((await run("youtube_list_comment_threads")).error?.code).toBe("INVALID_INPUT");
+  google.routes.set(`POST ${yt}/comments`, () => ({ body: { id: "r1" } }));
+  await run("youtube_reply_comment", { parentId: "t1", text: "Valeu!" });
+  expect(json(google.last().body)).toEqual({ snippet: { parentId: "t1", textOriginal: "Valeu!" } });
+
+  google.routes.set("GET youtubeanalytics.googleapis.com/v2/reports", () => ({ body: { rows: [] } }));
+  const report = { startDate: "2026-12-01", endDate: "2026-12-07", maxResults: 10 };
+  expect((await run("youtube_channel_analytics", report)).data).toEqual({ rows: [] });
+  expect(Object.fromEntries(google.last().query)).toEqual({
+    ids: "channel==MINE",
+    startDate: "2026-12-01",
+    endDate: "2026-12-07",
+    metrics: "views,estimatedMinutesWatched,subscribersGained,likes",
+    dimensions: "day",
+    maxResults: "10",
+  });
+  expect((await run("youtube_channel_analytics", { ...report, metrics: ["revenue"] })).error?.code).toBe(
+    "INVALID_INPUT",
+  );
+});
+
+test("youtube_upload_video downloads videoUrl and reports download and start failures", async () => {
+  const upload = { title: "Reel", privacyStatus: "private", videoUrl: "https://cdn.example.com/v.webm" };
+  google.routes.set("GET cdn.example.com/v.webm", () => ({
+    bytes: new TextEncoder().encode("webm-bytes"),
+    headers: { "content-type": "video/webm; codecs=vp9" },
+  }));
+  google.routes.set("POST www.googleapis.com/upload/youtube/v3/videos", () => ({
+    headers: { location: "https://www.googleapis.com/upload/youtube/v3/videos?upload_id=u2" },
+  }));
+  google.routes.set("PUT www.googleapis.com/upload/youtube/v3/videos", () => ({ body: { id: "v2" } }));
+  expect((await run("youtube_upload_video", upload)).data).toEqual({ id: "v2" });
+  expect(google.last()).toMatchObject({ method: "PUT", contentType: "video/webm", body: "webm-bytes" });
+
+  google.routes.set("POST www.googleapis.com/upload/youtube/v3/videos", () => ({ status: 403, body: {} }));
+  expect((await run("youtube_upload_video", upload)).error?.code).toBe("TOOL_FAILED");
+  google.routes.set("GET cdn.example.com/v.webm", () => ({ bytes: new Uint8Array(20 * 1024 * 1024 + 1) }));
+  expect((await run("youtube_upload_video", upload)).error?.code).toBe("INVALID_INPUT");
+  google.routes.set("GET cdn.example.com/v.webm", () => ({ status: 404 }));
+  expect((await run("youtube_upload_video", upload)).error?.message).toContain("HTTP 404");
+  const previous = google.base;
+  google.base = "http://127.0.0.1:1";
+  expect((await run("youtube_upload_video", upload)).error?.code).toBe("TOOL_FAILED");
+  google.base = previous;
+});
+
+test("a youtube source signs in through the shared client with the YouTube scopes", async () => {
+  const account = await createAccount("YouTube Broker");
+  const key = { organizationId: account.organizationId, name: "google" };
+  const config: GoogleConfig = { kind: "google", services: ["youtube"] };
+  upsertSource(account.organizationId, { name: "google", config });
+  const url = new URL(startGoogleLogin(key, config).data?.authorizationUrl ?? "");
+  expect(url.searchParams.get("client_id")).toBe(GOOGLE_BROKER_CLIENT_ID);
+  expect(url.searchParams.get("scope")?.split(" ")).toEqual(scopesFor(["youtube"]));
+  expect(url.searchParams.get("scope")).toContain("https://www.googleapis.com/auth/youtube.upload");
 });
 
 test("network failures and empty bodies are reported", async () => {

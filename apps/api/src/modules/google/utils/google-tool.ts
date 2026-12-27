@@ -4,7 +4,7 @@ import type { JsonSchema, Tool } from "@/modules/connectors/types/connector.type
 import type { GoogleApi, GoogleToolDefinition } from "@/modules/google/types/google.types";
 import type { SourceKey } from "@/modules/sources/types/source.types";
 
-const READ_ONLY_TOOL = /^(?:[a-z]+_)?(?:get|list|read|search)_|whoami$/;
+const READ_ONLY_TOOL = /^(?:[a-z]+_)?(?:get|list|read|search)(?:_|$)|whoami$|_analytics$/;
 
 export const defineGoogleTool = <Schema extends z.ZodType>(definition: GoogleToolDefinition<Schema>) =>
   definition as unknown as GoogleToolDefinition;

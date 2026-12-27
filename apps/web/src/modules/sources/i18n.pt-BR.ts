@@ -164,6 +164,7 @@ export const sourcesMessages = {
       gmail: "Gmail",
       forms: "Google Forms",
       meet: "Google Meet",
+      youtube: "YouTube",
     },
   },
   token: {
