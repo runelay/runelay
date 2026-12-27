@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Account protection
+
+- In the Mac app, protected actions open Touch ID right away. The dialog with the authenticator code appears only when you cancel Touch ID or it fails.
+
 ## v1.5.7
 
 ### Activity
