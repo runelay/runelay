@@ -6,6 +6,10 @@ export const OPENAPI_VERBS: HttpVerb[] = ["get", "post", "put", "patch", "delete
 
 export const ERROR_BODY_PREVIEW = 500;
 
+// Meta refuses every call of a session opened before it updated its tools, until the client opens a new one.
+// Anchored on purpose: a tool that only quotes this inside its own error may already have run.
+export const STALE_TOOLS_PATTERN = /^(?:MCP error -?\d+: )?Tool definitions have changed since your session started\./;
+
 export const RECONNECT_COOLDOWN_MS = 30_000;
 
 export const SEARCH_CONNECT_WAIT_MS = 5_000;

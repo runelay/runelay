@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- A connector whose server updated its tools, as Meta Ads does, now reconnects by itself instead of failing every call with "Tool definitions have changed since your session started". The refused call is repeated when the tool kept the same input; otherwise the agent is told to read its definition again.
+
 ## v1.5.5
 
 ### Connectors

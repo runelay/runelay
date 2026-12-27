@@ -1,9 +1,14 @@
+import { isDeepStrictEqual } from "node:util";
 import { fail, ok, type Result } from "@runelay/shared";
 import { instanceAdminBelongsTo } from "@/modules/auth/repositories/membership.repository";
 import { connectMcpRemote, connectStdio } from "@/modules/connectors/clients/mcp.client";
 import { connectOpenApi } from "@/modules/connectors/clients/openapi.client";
-import { RECONNECT_COOLDOWN_MS, SEARCH_CONNECT_WAIT_MS } from "@/modules/connectors/constants/connector.constants";
-import type { Connection, Tool } from "@/modules/connectors/types/connector.types";
+import {
+  RECONNECT_COOLDOWN_MS,
+  SEARCH_CONNECT_WAIT_MS,
+  STALE_TOOLS_PATTERN,
+} from "@/modules/connectors/constants/connector.constants";
+import type { Connection, Tool, ToolArgs, ToolCallContext } from "@/modules/connectors/types/connector.types";
 import { connectGoogle } from "@/modules/google/clients/google.client";
 import { STDIO_FORBIDDEN_MESSAGE } from "@/modules/sources/constants/source-policy.constants";
 import {
@@ -17,11 +22,26 @@ import { connectionSecrets } from "@/modules/sources/utils/connection-secrets";
 import { clearToolCache } from "@/modules/tool-cache/services/tool-cache.service";
 import { redactValues } from "@/shared/utils/redact-values";
 
-const live = new Map<string, Connection>();
+interface WatchedConnection extends Connection {
+  // Calls a tool on this session only, so a server that always reports stale tools cannot loop.
+  send: (name: string, args: ToolArgs, context?: ToolCallContext) => Promise<Result<unknown>>;
+  retire: () => void;
+}
+
+const live = new Map<string, WatchedConnection>();
 const opening = new Map<string, { startedAt: number; result: Promise<Result<Connection>> }>();
 const failures = new Map<string, { until: number; result: Result<Connection> }>();
 
 const liveKey = ({ organizationId, name }: SourceKey) => `${organizationId}/${name}`;
+
+// Counts reconnections asked from outside, which may point the same name at another server or account.
+const configurations = new Map<string, number>();
+const configurationOf = (key: SourceKey) => configurations.get(liveKey(key)) ?? 0;
+const reconfigure = (key: SourceKey) => configurations.set(liveKey(key), configurationOf(key) + 1);
+
+// Counts sessions replaced because of stale tools, for whoever keeps a list of tools.
+const revisions = new Map<string, number>();
+export const toolsRevision = (key: SourceKey) => revisions.get(liveKey(key)) ?? 0;
 
 const open = async (source: Source): Promise<Result<Connection>> => {
   if (source.config.kind === "openapi") return connectOpenApi(source, source.config);
@@ -43,26 +63,91 @@ const withoutSecrets = <T>(key: SourceKey, used: Source, result: Result<T>): Res
   return { data: null, error: redactValues(result.error, secrets) };
 };
 
+const toolUnavailable = (name: string) =>
+  fail("TOOL_NOT_FOUND", `O servidor atualizou as ferramentas e "${name}" não existe mais. Use search_tools.`);
+
+const reconfigured = (name: string) =>
+  fail("TOOL_FAILED", `A conexão "${name}" foi reconfigurada e a chamada não foi feita. Chame de novo.`);
+
+// Finds the session that replaced a stale one. The agent wrote its arguments for the old definition,
+// so a changed tool is not called on its behalf.
+const successorOf = async (key: SourceKey, old: Tool, configuration: number): Promise<Result<WatchedConnection>> => {
+  if (configurationOf(key) !== configuration) return reconfigured(key.name);
+  if (!live.has(liveKey(key))) {
+    const connected = await connectOnDemand(key);
+    if (connected.error) return connected;
+  }
+  const connection = live.get(liveKey(key));
+  if (!connection || configurationOf(key) !== configuration) return reconfigured(key.name);
+  const tool = connection.tools.find((candidate) => candidate.name === old.name);
+  if (!tool) return toolUnavailable(old.name);
+  if (!isDeepStrictEqual(tool.inputSchema, old.inputSchema) || tool.readOnly !== old.readOnly) {
+    return fail(
+      "TOOL_FAILED",
+      `O servidor atualizou a ferramenta "${old.name}" e a chamada não foi feita. Confira codemode.describe e chame de novo.`,
+    );
+  }
+  return ok(connection);
+};
+
 // A token can expire after connecting; without this the dashboard keeps showing "ok" until someone reconnects by hand.
-const watchAuth = (key: SourceKey, source: Source, connection: Connection): Connection => {
-  const watched: Connection = {
+// Tool definitions can change too, and only a new session clears that.
+const watch = (key: SourceKey, source: Source, connection: Connection): WatchedConnection => {
+  const inFlight = new Set<Promise<unknown>>();
+  const configuration = configurationOf(key);
+  const mcp = source.config.kind === "mcp" || source.config.kind === "stdio";
+  let retired = false;
+  const retire = () => {
+    if (retired) return;
+    retired = true;
+    revisions.set(liveKey(key), toolsRevision(key) + 1);
+    if (live.get(liveKey(key)) === watched) {
+      live.delete(liveKey(key));
+      clearToolCache(key);
+    }
+    // Closing right away would abort parallel calls that are still waiting for their answer.
+    void Promise.allSettled([...inFlight])
+      .then(() => connection.close())
+      .catch(() => {});
+  };
+  const send: WatchedConnection["send"] = async (name, args, context) => {
+    const tool = connection.tools.find((candidate) => candidate.name === name);
+    if (!tool) return toolUnavailable(name);
+    const request = tool.call(args, context);
+    inFlight.add(request);
+    try {
+      const result = withoutSecrets(key, source, await request);
+      if (result.error?.code === "NEEDS_AUTH" && live.get(liveKey(key)) === watched) {
+        updateStatus(key, { status: "needs_auth", error: result.error.message });
+        await disconnectSource(key);
+      }
+      return result;
+    } finally {
+      inFlight.delete(request);
+    }
+  };
+  const watched: WatchedConnection = {
     ...connection,
+    send,
+    retire,
     tools: connection.tools.map((tool) => ({
       ...tool,
       call: async (args, context) => {
-        const result = withoutSecrets(key, source, await tool.call(args, context));
-        if (result.error?.code === "NEEDS_AUTH" && live.get(liveKey(key)) === watched) {
-          updateStatus(key, { status: "needs_auth", error: result.error.message });
-          await disconnectSource(key);
-        }
-        return result;
+        // Code that is still running can hold tools of a session that was already replaced.
+        const current = retired ? await successorOf(key, tool, configuration) : ok(watched);
+        if (current.error) return current;
+        const result = await current.data.send(tool.name, args, context);
+        if (!mcp || !result.error || !STALE_TOOLS_PATTERN.test(result.error.message)) return result;
+        current.data.retire();
+        const next = await successorOf(key, tool, configuration);
+        return next.error ? next : next.data.send(tool.name, args, context);
       },
     })),
   };
   return watched;
 };
 
-export const disconnectSource = async (key: SourceKey): Promise<void> => {
+const closeSource = async (key: SourceKey): Promise<void> => {
   const connection = live.get(liveKey(key));
   live.delete(liveKey(key));
   failures.delete(liveKey(key));
@@ -70,8 +155,13 @@ export const disconnectSource = async (key: SourceKey): Promise<void> => {
   await connection?.close().catch(() => {});
 };
 
-export const connectSource = async (key: SourceKey): Promise<Result<Connection>> => {
-  await disconnectSource(key);
+export const disconnectSource = (key: SourceKey): Promise<void> => {
+  reconfigure(key);
+  return closeSource(key);
+};
+
+const openSource = async (key: SourceKey): Promise<Result<Connection>> => {
+  await closeSource(key);
   const source = findSource(key);
   if (source.error) return source;
   if (!source.data.enabled) return disabledSource(key.name);
@@ -84,10 +174,15 @@ export const connectSource = async (key: SourceKey): Promise<Result<Connection>>
     });
     return connection;
   }
-  const watched = watchAuth(key, source.data, connection.data);
+  const watched = watch(key, source.data, connection.data);
   live.set(liveKey(key), watched);
   updateStatus(key, { status: "ok", error: null, toolCount: watched.tools.length });
   return ok(watched);
+};
+
+export const connectSource = (key: SourceKey): Promise<Result<Connection>> => {
+  reconfigure(key);
+  return openSource(key);
 };
 
 const connectOnDemand = (key: SourceKey): Promise<Result<Connection>> => {
@@ -96,7 +191,7 @@ const connectOnDemand = (key: SourceKey): Promise<Result<Connection>> => {
   if (failure && failure.until > Date.now()) return Promise.resolve(failure.result);
   const pending = opening.get(id) ?? {
     startedAt: performance.now(),
-    result: connectSource(key).finally(() => opening.delete(id)),
+    result: openSource(key).finally(() => opening.delete(id)),
   };
   opening.set(id, pending);
   return pending.result;
