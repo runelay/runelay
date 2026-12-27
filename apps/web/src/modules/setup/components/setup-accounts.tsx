@@ -49,9 +49,9 @@ export function SetupAccounts({ reloginCount, ready, done, onSkip }: SetupAccoun
             {t("setup.openCatalog")}
           </Link>
         )}
-        {!done && (
+        {(!done || reloginCount > 0) && (
           <Button variant="ghost" size="sm" onClick={onSkip}>
-            {t("setup.later")}
+            {t(reloginCount ? "reconnect.banner.dismissAll" : "setup.later")}
           </Button>
         )}
       </div>

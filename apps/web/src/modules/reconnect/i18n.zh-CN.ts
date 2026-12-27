@@ -3,6 +3,7 @@ import type { reconnectMessages as ptBR } from "./i18n.pt-BR";
 
 export const reconnectMessages: MessagesShape<typeof ptBR> = {
   banner: {
+    dismissAll: "全部忽略",
     pending: {
       one: "1 个账号需要登录",
       other: "{count} 个账号需要登录",

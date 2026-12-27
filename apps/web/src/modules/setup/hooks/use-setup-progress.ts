@@ -2,12 +2,12 @@ import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { ownApiKeysQuery } from "@/modules/api-keys/api/api-keys.api";
 import { meQuery } from "@/modules/auth/api/session.api";
 import { onboardingQuery } from "@/modules/onboarding/api/onboarding.api";
+import { useReconnectReminder } from "@/modules/reconnect/hooks/use-reconnect-reminder";
 import { desktopStartupQuery } from "@/modules/settings/api/desktop-startup.api";
 import { DESKTOP_VARIANT_STEPS, SETUP_STEPS } from "@/modules/setup/constants/setup.constants";
 import { addSetupMark, setupScope, useSetupMarks } from "@/modules/setup/stores/setup-marks.store";
 import type { SetupStepId } from "@/modules/setup/types/setup.types";
 import { usedKeyNames } from "@/modules/setup/utils/key-usage";
-import { needsAuthQuery } from "@/modules/sources/api/sources.api";
 
 const CHAINED_STEPS = SETUP_STEPS.filter((step) => step.id !== "desktop");
 
@@ -24,8 +24,7 @@ export const useSetupProgress = (organizationId: string) => {
     : startup?.supported && startup.local !== false
       ? SETUP_STEPS
       : CHAINED_STEPS;
-  const { data: needsAuth, isPending: authPending } = useQuery(needsAuthQuery);
-  const reloginCount = needsAuth?.length ?? 0;
+  const { count: reloginCount, isPending: authPending, dismissedAll, dismissAll } = useReconnectReminder();
   const marked = useSetupMarks(scope);
   const guideFinished = marked.includes("finished");
   const usedKeys = usedKeyNames(apiKeys);
@@ -37,7 +36,7 @@ export const useSetupProgress = (organizationId: string) => {
   const isDone = (id: SetupStepId) => {
     if (id === "agents") return guideFinished || usedKeys.length > 0 || onboardingDone("agent");
     if (id === "desktop") return Boolean(startup?.openAtLogin) || marked.includes(id);
-    return (sourceReady && reloginCount === 0) || marked.includes(id);
+    return dismissedAll || (sourceReady && reloginCount === 0) || marked.includes(id);
   };
 
   const steps = visibleSteps.map((step) => ({ ...step, done: isDone(step.id) }));
@@ -52,6 +51,8 @@ export const useSetupProgress = (organizationId: string) => {
     currentStep,
     markDone: (id: "accounts" | "desktop") => addSetupMark(scope, id),
     reloginCount,
+    dismissedAll,
+    dismissAll,
     usedKeys,
     sourceReady,
     scope,

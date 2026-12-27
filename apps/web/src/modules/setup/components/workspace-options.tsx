@@ -79,20 +79,26 @@ export function WorkspaceOptions({ progress }: { progress: ReturnType<typeof use
         </Button>
       ),
     });
-  items.push({
-    id: "accounts",
-    icon: InboxIcon,
-    title: t("setup.steps.accounts.title"),
-    done: sourceReady && !reloginCount,
-    content: (
-      <SetupAccounts
-        reloginCount={reloginCount}
-        ready={sourceReady}
-        done={isDone("accounts")}
-        onSkip={() => skip("accounts")}
-      />
-    ),
-  });
+  if (!progress.dismissedAll)
+    items.push({
+      id: "accounts",
+      icon: InboxIcon,
+      title: t("setup.steps.accounts.title"),
+      done: sourceReady && !reloginCount,
+      content: (
+        <SetupAccounts
+          reloginCount={reloginCount}
+          ready={sourceReady}
+          done={isDone("accounts")}
+          onSkip={() => {
+            if (reloginCount) {
+              progress.dismissAll();
+              setExpanded(null);
+            } else skip("accounts");
+          }}
+        />
+      ),
+    });
   if (canWriteSkills)
     items.push({
       id: "skills",
@@ -123,69 +129,73 @@ export function WorkspaceOptions({ progress }: { progress: ReturnType<typeof use
   };
   return (
     <section className="flex flex-col gap-2">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold">{t("setup.guide.optional")}</h2>
-        <span className="flex items-center gap-3 text-xs whitespace-nowrap text-muted-foreground tabular-nums">
-          <span className="hidden h-1 w-16 overflow-hidden rounded-full bg-foreground/10 @sm:block" aria-hidden>
-            <m.span
-              className="block size-full origin-left bg-foreground"
-              animate={{ scaleX: count / items.length }}
-              transition={reduce ? UI_REDUCED_MOTION : UI_SPRING}
-            />
-          </span>
-          {t("setup.guide.count", { done: count, total: items.length })}
-        </span>
-      </div>
-      <ul className="rounded-xl bg-panel p-1.5">
-        {items.map((item) => {
-          const open = expanded === item.id;
-          const deferred = skipped(item);
-          return (
-            <li key={item.id}>
-              <button
-                type="button"
-                aria-expanded={open}
-                className="flex min-h-12 w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-[13px] font-medium transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring/25"
-                onClick={() => setExpanded(open ? null : item.id)}
-              >
-                <HugeiconsIcon
-                  icon={item.done && !deferred ? Tick02Icon : item.icon}
-                  size={17}
-                  strokeWidth={1.7}
-                  className={item.done && !deferred ? "text-success" : "text-muted-foreground"}
+      {items.length > 0 && (
+        <>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold">{t("setup.guide.optional")}</h2>
+            <span className="flex items-center gap-3 text-xs whitespace-nowrap text-muted-foreground tabular-nums">
+              <span className="hidden h-1 w-16 overflow-hidden rounded-full bg-foreground/10 @sm:block" aria-hidden>
+                <m.span
+                  className="block size-full origin-left bg-foreground"
+                  animate={{ scaleX: count / items.length }}
+                  transition={reduce ? UI_REDUCED_MOTION : UI_SPRING}
                 />
-                <span className="flex-1">{item.title}</span>
-                {deferred && <span className="text-xs text-muted-foreground">{t("setup.guide.laterLabel")}</span>}
-                <HugeiconsIcon
-                  icon={ArrowDown01Icon}
-                  size={14}
-                  className={cn("text-muted-foreground transition-transform", open && "rotate-180")}
-                />
-              </button>
-              <AnimatePresence initial={false}>
-                {open && (
-                  <m.div
-                    className="overflow-hidden"
-                    initial={{ height: 0, opacity: 0 }}
-                    animate={{ height: "auto", opacity: 1 }}
-                    exit={{ height: 0, opacity: 0 }}
-                    transition={reduce ? UI_REDUCED_MOTION : UI_SPRING}
+              </span>
+              {t("setup.guide.count", { done: count, total: items.length })}
+            </span>
+          </div>
+          <ul className="rounded-xl bg-panel p-1.5">
+            {items.map((item) => {
+              const open = expanded === item.id;
+              const deferred = skipped(item);
+              return (
+                <li key={item.id}>
+                  <button
+                    type="button"
+                    aria-expanded={open}
+                    className="flex min-h-12 w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-[13px] font-medium transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring/25"
+                    onClick={() => setExpanded(open ? null : item.id)}
                   >
-                    <div className="flex flex-wrap items-center gap-2 px-3 pt-1 pb-4 @sm:pl-10">
-                      {item.content}
-                      {item.id !== "accounts" && !item.done && !deferred && (
-                        <Button size="sm" variant="ghost" onClick={() => skip(item.id)}>
-                          {t("setup.skip")}
-                        </Button>
-                      )}
-                    </div>
-                  </m.div>
-                )}
-              </AnimatePresence>
-            </li>
-          );
-        })}
-      </ul>
+                    <HugeiconsIcon
+                      icon={item.done && !deferred ? Tick02Icon : item.icon}
+                      size={17}
+                      strokeWidth={1.7}
+                      className={item.done && !deferred ? "text-success" : "text-muted-foreground"}
+                    />
+                    <span className="flex-1">{item.title}</span>
+                    {deferred && <span className="text-xs text-muted-foreground">{t("setup.guide.laterLabel")}</span>}
+                    <HugeiconsIcon
+                      icon={ArrowDown01Icon}
+                      size={14}
+                      className={cn("text-muted-foreground transition-transform", open && "rotate-180")}
+                    />
+                  </button>
+                  <AnimatePresence initial={false}>
+                    {open && (
+                      <m.div
+                        className="overflow-hidden"
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: "auto", opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        transition={reduce ? UI_REDUCED_MOTION : UI_SPRING}
+                      >
+                        <div className="flex flex-wrap items-center gap-2 px-3 pt-1 pb-4 @sm:pl-10">
+                          {item.content}
+                          {item.id !== "accounts" && !item.done && !deferred && (
+                            <Button size="sm" variant="ghost" onClick={() => skip(item.id)}>
+                              {t("setup.skip")}
+                            </Button>
+                          )}
+                        </div>
+                      </m.div>
+                    )}
+                  </AnimatePresence>
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
       {progress.loaded && !loadingMemories && !loadingSkills && (
         <Button
           variant={finished ? "ghost" : "default"}
