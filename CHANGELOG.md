@@ -50,7 +50,6 @@
 - Agents can create share links for a memory or a skill with `runelay.share_memory` and `runelay.share_skill`, inside `execute_write` only. The content is sealed with a key that only the link carries, as in the panel, and the link shows on the item's page, where it can be cancelled. It needs agents to be allowed to share items in the agent settings, follows the organization's share links switch and the limit of new links per person, and refuses a skill turned off for agents.
 - Agents can also share a secret granted to their API key with `runelay.share_secret`. Each link needs its own approval from the person, even for a secret that is read without one: the request says it is for a link, an approval covers one link only, and approvals to read and to share never stand in for each other. The link works once and lasts at most 7 days.
 - A secret link from an agent needs the person to have protection turned on, and approving it needs an unlocked session, as creating one in the panel does. Links that agents create for memories and skills always expire (at most 30 days). The calls agents make to create links show in Activity only to the person who owns the key.
->>>>>>> origin/main
 
 ## v1.5.0
 
