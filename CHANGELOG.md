@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Self-hosted servers can [expire tool calls and audit events](README.md#self-hosted-history-retention) per organization. Both histories stay unlimited by default. Cleanup preserves agent setup progress and skips incomplete activity comparisons.
 - The Google connector has a YouTube service: channel, videos, search, upload, playlists, comments and Analytics.
 
 ## v1.5.6

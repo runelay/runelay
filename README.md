@@ -146,6 +146,25 @@ When an agent runs from a script or a pipeline, an exit code of zero does not me
 - Only calls to connected accounts are counted. `runelay.*` and `codemode.*` are not, and a call the code did not await is still waited for and counted.
 - A write tried through `execute` is refused with `FORBIDDEN`, never reaches the connector and is listed in Activity as a failed call of that agent and person. Run it with `execute_write`.
 
+## Self-hosted history retention
+
+By default, tool calls and audit events stay in SQLite indefinitely. Audit events include API key requests and audited changes made from the panel. To expire either history, set the corresponding server variable in `.env` and restart the server. With Compose, run `docker compose up -d` to apply the changed environment. Back up your database first. Deletion is permanent and also applies to existing rows.
+
+Use the exact, case-sensitive organization `id` from the signed-in `GET /v1/organizations` response. Replace the example IDs below with your own. Each entry pairs one ID with a whole number of days (1–3650). Separate entries with commas. Wildcards, duplicate IDs in one variable and invalid entries stop startup before cleanup.
+
+```dotenv
+RUNELAY_TOOL_CALL_RETENTION_DAYS=orgA:90,orgB:180
+RUNELAY_AUDIT_EVENT_RETENTION_DAYS=orgA:365
+```
+
+Here, orgB keeps audit events indefinitely. An empty or unset variable disables expiration for that history. Remove an entry and restart to stop future deletion for that organization. Increasing a period cannot recover deleted rows.
+
+The first startup with audit retention enabled builds an index on existing audit events. Allow extra time for large databases. The index stays in place if you later disable retention.
+
+Cleanup starts after 30 seconds and rotates through small batches, slowing down during requests. It deletes rows strictly older than the configured number of 24-hour periods. A drained history is checked again in an hour. Large backlogs may take longer. SQLite can reuse freed pages without reducing the file size.
+
+Activity and key history show the remaining records. Overview and Usage omit the percentage change when either comparison period overlaps removed calls, even after you disable cleanup. For complete 90-day comparisons, keep at least 180 days of calls. Agent setup progress and daily output estimates are preserved.
+
 ## 📊 Telemetry
 
 Each self-hosted runelay sends one anonymous ping to `https://runelay.cloud/v1/telemetry/ping` about a minute after it starts and then every 24 hours. The body is exactly:
