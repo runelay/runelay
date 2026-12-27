@@ -260,7 +260,7 @@ export const FALLBACK_CATALOG: FallbackSection[] = [
       {
         id: "google_youtube",
         name: "YouTube",
-        description: "Canal, vídeos, playlists, comentários e Analytics. Usa seu próprio cliente OAuth do Google.",
+        description: "Canal, vídeos, playlists, comentários e Analytics.",
         url: "https://www.googleapis.com/youtube/v3",
         icon: "youtube",
         auth: "oauth",

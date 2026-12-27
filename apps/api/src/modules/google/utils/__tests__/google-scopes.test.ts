@@ -10,10 +10,9 @@ import { grantedServices, missingScopes, scopesFor, splitScopes } from "@/module
 
 const auth = (name: string) => `https://www.googleapis.com/auth/${name}`;
 
-test("the union of every shared-client service is exactly the registered scope list", () => {
-  const shared = GOOGLE_SERVICES.filter((service) => service !== "youtube");
-  expect(scopesFor(shared).sort()).toEqual([...GOOGLE_REGISTERED_SCOPES].sort());
-  expect(new Set(GOOGLE_REGISTERED_SCOPES).size).toBe(12);
+test("the union of every service is exactly the registered scope list", () => {
+  expect(scopesFor(GOOGLE_SERVICES).sort()).toEqual([...GOOGLE_REGISTERED_SCOPES].sort());
+  expect(new Set(GOOGLE_REGISTERED_SCOPES).size).toBe(16);
   expect(GOOGLE_SERVICES).toEqual(googleServiceSchema.options);
 });
 

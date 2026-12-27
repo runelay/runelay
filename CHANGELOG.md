@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- The Google connector has a YouTube service: channel, videos, search, upload, playlists, comments and Analytics. It only signs in with your own Google OAuth client, with the YouTube Data API v3 and the YouTube Analytics API turned on.
+- The Google connector has a YouTube service: channel, videos, search, upload, playlists, comments and Analytics.
 
 ## v1.5.6
 

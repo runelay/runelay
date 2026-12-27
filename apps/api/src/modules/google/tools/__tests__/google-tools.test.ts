@@ -13,6 +13,7 @@ import {
   splitAddresses,
 } from "@/modules/google/tools/gmail.tools";
 import { scopesFor } from "@/modules/google/utils/google-scopes";
+import { GOOGLE_BROKER_CLIENT_ID } from "@/modules/oauth/constants/oauth.constants";
 import { updateOAuth, upsertSource } from "@/modules/sources/repositories/source.repository";
 import { createAccount } from "../../../../../test/account-helpers";
 import { type FakeGoogle, startFakeGoogle } from "../../../../../test/google-helpers";
@@ -1193,17 +1194,15 @@ test("youtube_upload_video downloads videoUrl and reports download and start fai
   google.base = previous;
 });
 
-test("youtube needs the source's own OAuth client", async () => {
-  const account = await createAccount("YouTube Own Client");
+test("a youtube source signs in through the shared client with the YouTube scopes", async () => {
+  const account = await createAccount("YouTube Broker");
   const key = { organizationId: account.organizationId, name: "google" };
   const config: GoogleConfig = { kind: "google", services: ["youtube"] };
   upsertSource(account.organizationId, { name: "google", config });
-  const refused = startGoogleLogin(key, config);
-  expect(refused.error?.code).toBe("OAUTH_FAILED");
-  expect(refused.error?.message).toContain("YouTube");
-  updateOAuth(key, { customClient: { clientId: "own.apps.googleusercontent.com", clientSecret: "own-secret" } });
-  const scope = new URL(startGoogleLogin(key, config).data?.authorizationUrl ?? "").searchParams.get("scope");
-  expect(scope).toContain("https://www.googleapis.com/auth/youtube.upload");
+  const url = new URL(startGoogleLogin(key, config).data?.authorizationUrl ?? "");
+  expect(url.searchParams.get("client_id")).toBe(GOOGLE_BROKER_CLIENT_ID);
+  expect(url.searchParams.get("scope")?.split(" ")).toEqual(scopesFor(["youtube"]));
+  expect(url.searchParams.get("scope")).toContain("https://www.googleapis.com/auth/youtube.upload");
 });
 
 test("network failures and empty bodies are reported", async () => {

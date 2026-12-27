@@ -7,7 +7,6 @@ import {
   GOOGLE_REFRESH_MARGIN_MS,
   GOOGLE_SERVICE_LABELS,
   GOOGLE_TOKEN_URL,
-  YOUTUBE_CLIENT_REQUIRED,
 } from "@/modules/google/constants/google.constants";
 import type { GoogleOAuthState, GoogleTokenResponse } from "@/modules/google/types/google.types";
 import { googleFetch } from "@/modules/google/utils/google-fetch";
@@ -99,9 +98,6 @@ export const startGoogleLogin = (
       "OAUTH_FAILED",
       "O broker OAuth está desligado neste servidor: use seu próprio cliente OAuth do Google.",
     );
-  }
-  if (!source.data.oauth.customClient && config.services.includes("youtube")) {
-    return fail("OAUTH_FAILED", YOUTUBE_CLIENT_REQUIRED);
   }
   const probe = buildGoogleAuthorizationUrl(key, config, source.data.oauth);
   if (source.data.oauth.tokens?.refresh_token && probe.scopes.length === 0) return ok({ authorizationUrl: null });

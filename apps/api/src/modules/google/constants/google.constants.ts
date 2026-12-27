@@ -20,9 +20,6 @@ export const GOOGLE_SERVICES: GoogleService[] = [
   "youtube",
 ];
 
-export const YOUTUBE_CLIENT_REQUIRED =
-  "O YouTube precisa do seu próprio cliente OAuth do Google (com a YouTube Data API v3 e a YouTube Analytics API ativadas). Configure em Ajustes da conexão.";
-
 export const GOOGLE_BASE_SCOPES = ["openid", scope("userinfo.email"), scope("userinfo.profile")];
 
 export const GOOGLE_SERVICE_SCOPES: Record<GoogleService, string[]> = {
@@ -61,6 +58,10 @@ export const GOOGLE_REGISTERED_SCOPES = [
   scope("forms.body"),
   scope("gmail.send"),
   scope("meetings.space.created"),
+  scope("youtube.readonly"),
+  scope("youtube.upload"),
+  scope("youtube.force-ssl"),
+  scope("yt-analytics.readonly"),
 ];
 
 export const GOOGLE_SERVICE_LABELS: Record<GoogleService, string> = {
