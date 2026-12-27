@@ -1,6 +1,7 @@
 import type { ProtectionTokenView } from "@runelay/shared";
 import { useSyncExternalStore } from "react";
 import { registerUnlockGate } from "@/lib/unlock-gate";
+import { unlockHere } from "@/modules/protection/api/device.api";
 
 const TICK_MS = 10_000;
 const CODE_MS = 30_000;
@@ -97,26 +98,39 @@ export const answerPrompt = (unlocked: boolean) => {
   done?.(unlocked);
 };
 
-const ask = (next: Omit<UnlockPrompt, "id">) => {
+const ask = (next: Omit<UnlockPrompt, "id">, attempt?: () => Promise<ProtectionTokenView | null>) => {
   if (answer) return answer;
   promptCount += 1;
-  prompt = { ...next, id: promptCount };
+  const asked = { ...next, id: promptCount };
   answer = new Promise((resolve) => {
     settle = resolve;
   });
-  publish();
+  const show = () => {
+    prompt = asked;
+    publish();
+  };
+  if (!attempt) show();
+  else
+    void attempt().then((unlocked) => {
+      if (!unlocked) return show();
+      holdUnlock(unlocked, "full");
+      answerPrompt(true);
+    }, show);
   return answer;
 };
 
 export const askSetup = () => ask({ kind: "setup", recoverable: false, subject: null, freshCode: false });
 
 const askUnlock = (path: string) =>
-  ask({
-    kind: "unlock",
-    recoverable: METHOD_PATHS.some((method) => path.startsWith(method)),
-    subject: subjects.get(path) ?? null,
-    freshCode: Date.now() - codeUsedAt < CODE_MS,
-  });
+  ask(
+    {
+      kind: "unlock",
+      recoverable: METHOD_PATHS.some((method) => path.startsWith(method)),
+      subject: subjects.get(path) ?? null,
+      freshCode: Date.now() - codeUsedAt < CODE_MS,
+    },
+    unlockHere,
+  );
 
 export const nameUnlockSubject = (path: string, subject: string) => subjects.set(path, subject);
 
@@ -129,7 +143,7 @@ export const unlockTokenFor = async (path: string) => {
 registerUnlockGate({
   token: takeToken,
   open: async (reason, path) => {
-    if (prompt && path.startsWith(PROTECTION_PATH)) return false;
+    if (answer && path.startsWith(PROTECTION_PATH)) return false;
     if (reason === "setup") return askSetup();
     forgetUnlock();
     return askUnlock(path);
@@ -139,5 +153,7 @@ registerUnlockGate({
 export const subscribeUnlock = subscribe;
 
 export const isUnlocked = () => state.open;
+
+export const currentPrompt = () => state.prompt;
 
 export const useUnlock = () => useSyncExternalStore(subscribe, () => state);

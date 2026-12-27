@@ -1,5 +1,5 @@
 /// <reference types="bun" />
-import { afterAll, afterEach, expect, spyOn, test } from "bun:test";
+import { afterAll, afterEach, expect, mock, spyOn, test } from "bun:test";
 import { UNLOCK_HEADER } from "@runelay/shared";
 import { api } from "../api-client";
 import { registerUnlockGate } from "../unlock-gate";
@@ -64,4 +64,33 @@ test("a full token is sent once and enrollment only continues at the confirmatio
   expect(unlockHeaders("POST", "/api-keys")).toEqual({});
   expect(unlockHeaders("POST", "/protection/totp/confirm")[UNLOCK_HEADER]).toBe(TOKEN);
   expect(unlockHeaders("POST", "/protection/totp/confirm")).toEqual({});
+});
+
+test("tries Touch ID first and only asks in the dialog when it is refused", async () => {
+  const { answerPrompt, currentPrompt, unlockTokenFor } = await import("@/modules/protection/stores/unlock.store");
+  const expiresAt = new Date(Date.now() + 60_000).toISOString();
+  const unlockWithDevice = mock(async () => ({ error: null, code: null, token: TOKEN, expiresAt }) as object);
+  const before = Object.getOwnPropertyDescriptor(globalThis, "window");
+  const runelayDesktop = {
+    getDeviceStatus: async () => ({ supported: true, state: "enrolled", deviceId: "mac" }),
+    unlockWithDevice,
+  };
+  Object.defineProperty(globalThis, "window", { configurable: true, value: { runelayDesktop } });
+  network.mockImplementation((async () =>
+    Response.json({ data: { devices: [{ id: "mac" }], methods: ["totp"] }, error: null })) as unknown as typeof fetch);
+  try {
+    expect(await unlockTokenFor("/secrets/1/reveal")).toBe(TOKEN);
+    expect(currentPrompt()).toBeNull();
+
+    unlockWithDevice.mockImplementation(async () => ({ error: "cancelled", code: "cancelled" }));
+    const refused = unlockTokenFor("/secrets/1/reveal");
+    await Bun.sleep(10);
+    expect(unlockWithDevice).toHaveBeenCalledTimes(2);
+    expect(currentPrompt()?.kind).toBe("unlock");
+    answerPrompt(false);
+    expect(await refused).toBeNull();
+  } finally {
+    if (before) Object.defineProperty(globalThis, "window", before);
+    else Reflect.deleteProperty(globalThis, "window");
+  }
 });
