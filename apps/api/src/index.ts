@@ -3,6 +3,7 @@ import { appError } from "@runelay/shared";
 import { app } from "@/app";
 import { env } from "@/config/env";
 import { backfillApiKeyNames } from "@/modules/activity/repositories/activity.repository";
+import { startHistoryRetention } from "@/modules/activity/services/retention.service";
 import { backfillApiKeyOwners } from "@/modules/api-keys/repositories/api-key.repository";
 import { migrateAuth } from "@/modules/auth/lib/migrate-auth";
 import { setupUrl } from "@/modules/auth/lib/setup-token";
@@ -12,6 +13,7 @@ import { SECRET_SOCKET_MAX_PAYLOAD_BYTES } from "@/modules/secrets/constants/sec
 import { startShareSweep } from "@/modules/shares/services/share.service";
 import { rehashSourceUrls } from "@/modules/sources/repositories/source.repository";
 import { startTelemetry } from "@/modules/system/services/telemetry.service";
+import { hasRecentRequest } from "@/shared/middlewares/access-log";
 import { describeError } from "@/shared/utils/safe-error";
 
 const logError = (error: unknown) => console.error(describeError(error));
@@ -29,7 +31,7 @@ backfillApiKeyOwners();
 backfillApiKeyNames();
 rehashSourceUrls();
 
-Bun.serve<BunWebSocketData>({
+const server = Bun.serve<BunWebSocketData>({
   hostname: env.HOST,
   port: env.PORT,
   idleTimeout: env.RUNELAY_IDLE_TIMEOUT_SECONDS,
@@ -45,6 +47,7 @@ Bun.serve<BunWebSocketData>({
 
 startPublicCatalog();
 startShareSweep();
+startHistoryRetention(() => server.pendingRequests > 0 || hasRecentRequest());
 startTelemetry();
 
 console.log(`runelay em ${env.PUBLIC_URL} · API em /v1 · MCP em /v1/mcp`);
