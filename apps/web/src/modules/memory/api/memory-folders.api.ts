@@ -15,6 +15,13 @@ export const memoryFoldersQuery = queryOptions({
   queryFn: () => api.get<MemoryFolderView[]>("/memory-folders"),
 });
 
+export const memoryFolderSearchQuery = (query: string) =>
+  queryOptions({
+    queryKey: [...memoryFoldersQuery.queryKey, "search", query],
+    queryFn: () => api.get<MemoryFolderView[]>(`/memory-folders?${new URLSearchParams({ query })}`),
+    enabled: query !== "",
+  });
+
 export const createMemoryFolder = (input: CreateMemoryFolderInput) =>
   api.post<MemoryFolderView>("/memory-folders", input);
 

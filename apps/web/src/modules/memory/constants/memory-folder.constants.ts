@@ -30,3 +30,7 @@ export const FOLDER_COLOR_LABEL: Record<MemoryFolderColor, MessageKey> = {
 };
 
 export const FOLDER_COLOR_TOKEN = (color: MemoryFolderColor) => `--folder-${color}`;
+
+export const FOLDER_SEARCH_DELAY_MS = 280;
+
+export const NO_FOLDER = "none";

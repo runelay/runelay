@@ -39,8 +39,16 @@ import {
 import type { MemoryFolderRow } from "@/modules/memory-folders/types/memory-folder.types";
 import { ensurePermission } from "@/modules/organizations/services/permission.service";
 import { ensureAssignableRoles } from "@/modules/organizations/services/role-access.service";
+import { foldText } from "@/shared/utils/fold-text";
 
 export { listFolders as listMemoryFolders } from "@/modules/memory-folders/repositories/memory-folder.repository";
+
+export const searchMemoryFolders = (organizationId: string, viewerId: string | null, query = "") => {
+  const folders = listFolders(organizationId, viewerId);
+  if (folders.error || !query) return folders;
+  const wanted = foldText(query);
+  return ok(folders.data.filter(({ name }) => foldText(name).includes(wanted)));
+};
 
 const folderNotFound = (id: string) => fail("MEMORY_FOLDER_NOT_FOUND", `Pasta "${id}" não encontrada.`);
 

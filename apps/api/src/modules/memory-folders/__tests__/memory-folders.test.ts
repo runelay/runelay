@@ -64,6 +64,23 @@ describe("memory folder routes", () => {
     expect((await call("/v1/memory-folders")).status).toBe(401);
   });
 
+  test("searches folders by name without accents", async () => {
+    const account = await signUp("Folder search");
+    const root = await folder(account, { name: "Clientes", color: "blue" });
+    await folder(account, { name: "Ação 100%", color: "blue", parentId: root.data.id });
+    await folder(account, { name: "Reação", color: "blue" });
+    const found = async (query: string) =>
+      (
+        await body<MemoryFolderView[]>(
+          await call(`/v1/memory-folders?${new URLSearchParams({ query })}`, { cookie: account.cookie }),
+        )
+      ).data.map(({ name }) => name);
+    expect(await found("ACAO")).toHaveLength(2);
+    expect(await found("100%")).toEqual(["Ação 100%"]);
+    expect(await found("")).toHaveLength(3);
+    expect(await found("nada")).toEqual([]);
+  });
+
   test("create, nest one level, place and validate names", async () => {
     const work = await folder(owner, { name: "Work", color: "blue" });
     expect(work.status).toBe(201);

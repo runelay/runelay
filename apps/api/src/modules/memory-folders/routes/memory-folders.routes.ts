@@ -1,6 +1,7 @@
 import {
   createMemoryFolderSchema,
   createRestrictedMemoryFolderSchema,
+  listMemoryFoldersSchema,
   updateMemoryFolderAccessSchema,
   updateMemoryFolderSchema,
 } from "@runelay/shared";
@@ -11,7 +12,7 @@ import {
   createMemoryFolder,
   createRestrictedMemoryFolder,
   deleteMemoryFolder,
-  listMemoryFolders,
+  searchMemoryFolders,
   updateMemoryFolder,
   updateMemoryFolderAccess,
 } from "@/modules/memory-folders/services/memory-folder.service";
@@ -22,7 +23,9 @@ import { validate } from "@/shared/validator";
 
 export const memoryFoldersRoutes = new Hono<AppEnv>()
   .use(requireOrganization)
-  .get("/", (c) => respond(c, listMemoryFolders(c.var.organizationId, c.var.viewerId)))
+  .get("/", validate("query", listMemoryFoldersSchema), (c) =>
+    respond(c, searchMemoryFolders(c.var.organizationId, c.var.viewerId, c.req.valid("query").query)),
+  )
   .get("/:id/image", (c) => {
     const image = readFolderImage(c.var.organizationId, c.req.param("id"), c.var.viewerId);
     if (image.error) return respond(c, image);
