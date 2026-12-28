@@ -49,7 +49,7 @@ export function MemoryFolderPicker({
       onClick={() => choose(folderId)}
       className={cn("min-h-10 w-full justify-start sm:min-h-8", folder?.parentId && "pl-7")}
     >
-      <MemoryFolderIcon color={folder?.color} />
+      <MemoryFolderIcon color={folder?.color} image={folder?.image} />
       <span className="min-w-0 flex-1 truncate text-left">{label}</span>
       {value === folderId && <HugeiconsIcon icon={Tick02Icon} strokeWidth={1.6} aria-hidden />}
     </Button>
@@ -66,7 +66,7 @@ export function MemoryFolderPicker({
       trigger={
         trigger ?? (
           <Button type="button" variant="glass" size="sm" className={cn("max-w-full justify-start", className)}>
-            <MemoryFolderIcon color={current?.color} />
+            <MemoryFolderIcon color={current?.color} image={current?.image} />
             <span className="min-w-0 truncate">{current?.name ?? none}</span>
             <HugeiconsIcon icon={ArrowDown01Icon} strokeWidth={1.6} className="text-muted-foreground" aria-hidden />
           </Button>

@@ -14,6 +14,7 @@ export type * from "./context/context.types";
 export * from "./env/parse-env";
 export * from "./memories/memory.schema";
 export type * from "./memories/memory.types";
+export * from "./memories/memory-agent";
 export * from "./memories/memory-folder.schema";
 export type * from "./memories/memory-folder.types";
 export type * from "./onboarding/onboarding.types";

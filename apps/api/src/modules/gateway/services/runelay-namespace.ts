@@ -1,6 +1,7 @@
 import {
   addConnectionToolSchema,
   agentMemoryShareSchema,
+  agentMemorySlug,
   agentSecretShareSchema,
   agentSkillShareSchema,
   type BulkUpdateView,
@@ -17,6 +18,7 @@ import {
   type MemoryListToolInput,
   type MemoryUpdateToolInput,
   memoryFolderToolSchema,
+  memoryFolderUpdateToolSchema,
   memoryImportToolSchema,
   memoryListToolSchema,
   memorySlugSchema,
@@ -68,10 +70,12 @@ import {
   updateMemory,
   writeMemory,
 } from "@/modules/memories/services/memory.service";
+import { withStoredImage } from "@/modules/memory-folders/services/folder-image.service";
 import {
   createMemoryFolder,
   listMemoryFolders,
   resolveMemoryFolder,
+  updateMemoryFolder,
 } from "@/modules/memory-folders/services/memory-folder.service";
 import { ensurePermission } from "@/modules/organizations/services/permission.service";
 import { POLICY_WRITE_ACCESS } from "@/modules/policies/constants/policy.constants";
@@ -270,11 +274,13 @@ export const runelayNamespace = (
     write_memory: trackedMethod(
       caller,
       memoryWriteSchema,
-      ({ slug }) => [memories, slug],
+      (input) => [memories, agentMemorySlug(input)],
       (input) =>
         writeOnly(allowWrites, "write_memory", () =>
           permittedWrite(caller, "memories.write", input.visibility, () =>
-            writeItem(caller, "memories", input, (item) => writeMemory(organizationId, item, undefined, viewerId)),
+            writeItem(caller, "memories", { ...input, slug: agentMemorySlug(input) }, (item) =>
+              writeMemory(organizationId, item, undefined, viewerId),
+            ),
           ),
         ),
     ),
@@ -331,9 +337,26 @@ export const runelayNamespace = (
       memoryFolderToolSchema,
       () => [memories, "create_folder"],
       (input) =>
-        writeOnly(allowWrites, "create_folder", () =>
-          permitted(caller, "folders.manage", () => createMemoryFolder(organizationId, input, viewerId)),
-        ),
+        writeOnly(allowWrites, "create_folder", () => {
+          const allowed = ensurePermission(organizationId, viewerId, "folders.manage");
+          if (allowed.error) return allowed;
+          return withStoredImage(input, (folder) => createMemoryFolder(organizationId, folder, viewerId));
+        }),
+    ),
+    update_folder: trackedMethod(
+      caller,
+      memoryFolderUpdateToolSchema,
+      () => [memories, "update_folder"],
+      ({ folder, ...input }) =>
+        writeOnly(allowWrites, "update_folder", () => {
+          const allowed = ensurePermission(organizationId, viewerId, "folders.manage");
+          if (allowed.error) return allowed;
+          const target = resolveMemoryFolder(organizationId, folder, viewerId);
+          if (target.error) return target;
+          return withStoredImage(input, (fields) =>
+            updateMemoryFolder(organizationId, target.data.id, fields, viewerId),
+          );
+        }),
     ),
     read_skill: trackedMethod(
       caller,

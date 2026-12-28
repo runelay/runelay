@@ -12,7 +12,11 @@ import {
   FOLDER_ROW_COLUMNS,
   FOLDER_VIEW_SELECT,
 } from "@/modules/memory-folders/constants/memory-folder.constants";
-import type { MemoryFolderRow, MemoryFolderViewRow } from "@/modules/memory-folders/types/memory-folder.types";
+import type {
+  AgentFolderRow,
+  MemoryFolderRow,
+  MemoryFolderViewRow,
+} from "@/modules/memory-folders/types/memory-folder.types";
 import { effectiveRoleIds, folderVisibleTo } from "@/modules/memory-folders/utils/folder-access";
 import { deleteDeadShares } from "@/modules/shares/repositories/share.repository";
 import { SQL_NOW } from "@/shared/constants/sql.constants";
@@ -104,29 +108,39 @@ export const describeFolderSlot = (
 export const insertFolder = (
   organizationId: string,
   id: string,
-  { name, color, parentId, position }: CreateMemoryFolderInput,
+  { name, color, image, parentId, position }: CreateMemoryFolderInput,
   roleIds: string[] | null = null,
 ): Result<null> =>
   attemptSync(() => {
     db.query(
-      `INSERT INTO memory_folders (organization_id, id, name, color, parent_id, role_ids, position)
-       VALUES (?1, ?2, ?3, ?4, ?5, ?7, COALESCE(?6, (SELECT COALESCE(MAX(position) + 1, 0) FROM memory_folders
+      `INSERT INTO memory_folders (organization_id, id, name, color, parent_id, role_ids, image, position)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?7, ?8, COALESCE(?6, (SELECT COALESCE(MAX(position) + 1, 0) FROM memory_folders
          WHERE organization_id = ?1 AND COALESCE(parent_id, '') = COALESCE(?5, ''))))`,
-    ).run(organizationId, id, name, color, parentId ?? null, position ?? null, roleIds && JSON.stringify(roleIds));
+    ).run(
+      organizationId,
+      id,
+      name,
+      color,
+      parentId ?? null,
+      position ?? null,
+      roleIds && JSON.stringify(roleIds),
+      image ?? null,
+    );
     return null;
   }, "STORAGE_FAILED");
 
 export const updateFolderRow = (
   organizationId: string,
   id: string,
-  { name, color, parentId, position }: UpdateMemoryFolderInput,
+  { name, color, image, parentId, position }: UpdateMemoryFolderInput,
 ): Result<null> =>
   attemptSync(() => {
     db.query<null, SQLQueryBindings[]>(
       `UPDATE memory_folders SET name = COALESCE(?1, name), color = COALESCE(?2, color),
          role_ids = CASE WHEN ?4 IS NOT NULL THEN NULL WHEN ?3 THEN ${effectiveRoleIds("memory_folders")}
            ELSE role_ids END,
-         parent_id = CASE WHEN ?3 THEN ?4 ELSE parent_id END, position = COALESCE(?5, position), updated_at = ${SQL_NOW}
+         parent_id = CASE WHEN ?3 THEN ?4 ELSE parent_id END, position = COALESCE(?5, position),
+         image = CASE WHEN ?8 THEN ?9 ELSE image END, updated_at = ${SQL_NOW}
        WHERE organization_id = ?6 AND id = ?7`,
     ).run(
       name ?? null,
@@ -136,8 +150,39 @@ export const updateFolderRow = (
       position ?? null,
       organizationId,
       id,
+      image === undefined ? 0 : 1,
+      image ?? null,
     );
     if (parentId !== undefined) deleteDeadShares(organizationId);
+    return null;
+  }, "STORAGE_FAILED");
+
+export const findFolderImage = (organizationId: string, id: string): Result<string | null> =>
+  attemptSync(
+    () =>
+      db
+        .query<{ image: string | null }, string[]>(
+          "SELECT image FROM memory_folders WHERE organization_id = ? AND id = ?",
+        )
+        .get(organizationId, id)?.image ?? null,
+    "STORAGE_FAILED",
+  );
+
+export const listAgentFolders = (organizationId: string): Result<AgentFolderRow[]> =>
+  attemptSync(
+    () =>
+      db
+        .query<AgentFolderRow, string[]>(
+          `SELECT id, name, parent_id AS parentId, agent FROM memory_folders
+           WHERE organization_id = ? ORDER BY position, id`,
+        )
+        .all(organizationId),
+    "STORAGE_FAILED",
+  );
+
+export const claimAgentFolder = (organizationId: string, id: string): Result<null> =>
+  attemptSync(() => {
+    db.query("UPDATE memory_folders SET agent = 1 WHERE organization_id = ? AND id = ?").run(organizationId, id);
     return null;
   }, "STORAGE_FAILED");
 

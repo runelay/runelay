@@ -6,6 +6,7 @@ import {
 } from "@runelay/shared";
 import { Hono } from "hono";
 import { refuseApiKeys, requireOrganization } from "@/modules/auth/middlewares/authenticate";
+import { readFolderImage, withStoredImage } from "@/modules/memory-folders/services/folder-image.service";
 import {
   createMemoryFolder,
   createRestrictedMemoryFolder,
@@ -22,8 +23,21 @@ import { validate } from "@/shared/validator";
 export const memoryFoldersRoutes = new Hono<AppEnv>()
   .use(requireOrganization)
   .get("/", (c) => respond(c, listMemoryFolders(c.var.organizationId, c.var.viewerId)))
-  .post("/", requirePermission("folders.manage"), validate("json", createMemoryFolderSchema), (c) =>
-    respond(c, createMemoryFolder(c.var.organizationId, c.req.valid("json"), c.var.viewerId), 201),
+  .get("/:id/image", (c) => {
+    const image = readFolderImage(c.var.organizationId, c.req.param("id"), c.var.viewerId);
+    if (image.error) return respond(c, image);
+    c.header("content-type", image.data.type);
+    c.header("cache-control", "private, max-age=31536000, immutable");
+    return c.body(new Uint8Array(image.data.bytes));
+  })
+  .post("/", requirePermission("folders.manage"), validate("json", createMemoryFolderSchema), async (c) =>
+    respond(
+      c,
+      await withStoredImage(c.req.valid("json"), (input) =>
+        createMemoryFolder(c.var.organizationId, input, c.var.viewerId),
+      ),
+      201,
+    ),
   )
   .post(
     "/restricted",
@@ -31,17 +45,20 @@ export const memoryFoldersRoutes = new Hono<AppEnv>()
     requirePermission("folders.manage"),
     requirePermission("roles.manage"),
     validate("json", createRestrictedMemoryFolderSchema),
-    (c) => respond(c, createRestrictedMemoryFolder(c.var.organizationId, c.var.viewerId, c.req.valid("json")), 201),
+    async (c) =>
+      respond(
+        c,
+        await withStoredImage(c.req.valid("json"), (input) =>
+          createRestrictedMemoryFolder(c.var.organizationId, c.var.viewerId, input),
+        ),
+        201,
+      ),
   )
-  .patch("/:id", requirePermission("folders.manage"), validate("json", updateMemoryFolderSchema), (c) =>
+  .patch("/:id", requirePermission("folders.manage"), validate("json", updateMemoryFolderSchema), async (c) =>
     respond(
       c,
-      updateMemoryFolder(
-        c.var.organizationId,
-        c.req.param("id"),
-        c.req.valid("json"),
-        c.var.viewerId,
-        c.var.authMethod,
+      await withStoredImage(c.req.valid("json"), (input) =>
+        updateMemoryFolder(c.var.organizationId, c.req.param("id"), input, c.var.viewerId, c.var.authMethod),
       ),
     ),
   )

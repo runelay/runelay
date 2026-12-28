@@ -1,4 +1,5 @@
 import {
+  agentMemorySlug,
   type BulkDeleteView,
   type BulkMemoryDeleteInput,
   type BulkMemoryFolderInput,
@@ -10,6 +11,7 @@ import {
   type MemoryView,
   type MemoryWriteInput,
   memoryImportItemSchema,
+  memorySlugSchema,
   ok,
   type Result,
   type UpdateMemoryInput,
@@ -55,6 +57,12 @@ import type {
   RawMemoryImportItem,
   SimilarMemoryView,
 } from "@/modules/memories/types/memory.types";
+import {
+  AGENT_FOLDER_MESSAGE,
+  AGENT_SLUG_MESSAGE,
+  agentMemoryTakenMessage,
+} from "@/modules/memory-folders/constants/memory-folder.constants";
+import { ensureAgentFolder, loadAgentFolders } from "@/modules/memory-folders/services/agent-folder.service";
 import { ensureMemoryFolder, resolveMemoryFolder } from "@/modules/memory-folders/services/memory-folder.service";
 import { can, ensurePermission } from "@/modules/organizations/services/permission.service";
 import { importSizeQuota } from "@/shared/quota";
@@ -221,16 +229,36 @@ export const findSimilarMemories = (
   organizationId: string,
   { slug, name, description, body }: Pick<MemoryWriteInput, "slug" | "name" | "description" | "body">,
   viewerId: string | null = null,
+  agent?: string,
 ): SimilarMemoryView[] => {
   const head = `${name ?? slug.replaceAll("-", " ")} ${description ?? ""}`.match(SIMILAR_TOKEN) ?? [];
   const bodyTerms = [...new Set(body.match(SIMILAR_TOKEN))].slice(0, SIMILAR_BODY_TERMS);
   const query = [...head, ...bodyTerms].join(" ");
   if (!query) return [];
-  const hits = relatedMemories(organizationId, query, viewerId, SIMILAR_LIMIT + 1);
+  const hits = relatedMemories(organizationId, query, viewerId, SIMILAR_LIMIT + 1, agent);
   return (hits.data ?? [])
     .filter((hit) => hit.slug !== slug)
     .slice(0, SIMILAR_LIMIT)
     .map((hit) => ({ slug: hit.slug, name: hit.name }));
+};
+
+const agentFolderIdOf = (
+  organizationId: string,
+  { agent, folder, folderId }: MemoryWriteInput & { agent: string },
+  viewerId: string | null,
+  existingSlug: string | null,
+): Result<string> => {
+  if (folder !== undefined || folderId !== undefined) return fail("INVALID_INPUT", AGENT_FOLDER_MESSAGE);
+  const folders = loadAgentFolders(organizationId, agent);
+  if (folders.error) return folders;
+  if (existingSlug) {
+    const current = findMemory(organizationId, existingSlug, viewerId);
+    if (current.error) return current;
+    if (!folders.data.own || current.data.folderId !== folders.data.own.id) {
+      return fail("ALREADY_EXISTS", agentMemoryTakenMessage(existingSlug));
+    }
+  }
+  return ensureAgentFolder(organizationId, viewerId, agent, folders.data);
 };
 
 export const writeMemory = (
@@ -240,19 +268,24 @@ export const writeMemory = (
   viewerId: string | null = null,
   knownExists?: boolean,
 ): Result<MemoryWriteView> => {
-  const { slug, folder: _folder, ...rest } = input;
-  const folderId = folderIdOf(organizationId, input, viewerId);
-  if (folderId.error) return folderId;
-  const fields = { ...rest, folderId: folderId.data };
+  const { slug: _slug, folder: _folder, agent, ...rest } = input;
+  const slug = agentMemorySlug(input);
+  if (!memorySlugSchema.safeParse(slug).success) return fail("INVALID_INPUT", AGENT_SLUG_MESSAGE);
   const exists = knownExists === undefined ? memoryExists(organizationId, slug, viewerId) : ok(knownExists);
   if (exists.error) return exists;
+  const folderId =
+    agent === undefined
+      ? folderIdOf(organizationId, input, viewerId)
+      : agentFolderIdOf(organizationId, { ...input, agent }, viewerId, exists.data ? slug : null);
+  if (folderId.error) return folderId;
+  const fields = { ...rest, folderId: folderId.data };
   if (exists.data) {
     const updated = updateMemory(organizationId, slug, fields, viewerId);
     if (updated.error) return updated;
-    const similar = findSimilarMemories(organizationId, updated.data, viewerId);
+    const similar = findSimilarMemories(organizationId, updated.data, viewerId, agent);
     return similar.length === 0 ? updated : ok({ ...updated.data, similar, hint: SIMILAR_HINT });
   }
-  const similar = findSimilarMemories(organizationId, input, viewerId);
+  const similar = findSimilarMemories(organizationId, { ...input, slug }, viewerId, agent);
   const created = createMemory(
     organizationId,
     {
@@ -284,7 +317,8 @@ const importMemoryItem = (
   if (!parsed.success) {
     return { slug: item.slug, status: "failed", error: parsed.error.issues.map((issue) => issue.message).join("; ") };
   }
-  const { createdAt, ...input } = parsed.data;
+  const { createdAt, ...fields } = parsed.data;
+  const input = { ...fields, slug: agentMemorySlug(fields) };
   const stored = readMemoryBody(organizationId, input.slug, viewerId);
   if (stored.error) return { slug: input.slug, status: "failed", error: stored.error.message };
   if (stored.data === input.body) return { slug: input.slug, status: "skipped" };

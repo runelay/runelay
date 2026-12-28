@@ -1,7 +1,8 @@
 import { effectiveRoleIds, folderVisibleTo } from "@/modules/memory-folders/utils/folder-access";
 import { visibleTo } from "@/shared/utils/visibility";
 
-export const FOLDER_COLUMNS = "f.id, f.name, f.color, f.parent_id AS parentId, f.position";
+export const FOLDER_COLUMNS = `f.id, f.name, f.color, f.parent_id AS parentId, f.position,
+  CASE WHEN f.image IS NOT NULL THEN '/v1/memory-folders/' || f.id || '/image?v=' || f.updated_at END AS image`;
 
 export const FOLDER_ROW_COLUMNS = `${FOLDER_COLUMNS}, ${effectiveRoleIds("f")} IS NOT NULL AS restricted`;
 
@@ -38,6 +39,24 @@ export const FOLDER_MOVE_OUT_FORBIDDEN_MESSAGE =
 
 export const FOLDER_MOVE_IN_FORBIDDEN_MESSAGE =
   "Só quem gerencia cargos, pelo painel, pode colocar uma pasta dentro de uma pasta restrita.";
+
+export const FOLDER_IMAGE_MAX_BYTES = 512 * 1024;
+
+export const FOLDER_IMAGE_TIMEOUT_MS = 10_000;
+
+export const FOLDER_IMAGE_MESSAGE =
+  "Use uma imagem PNG, JPG ou WebP de até 512 KB: um link https ou uma data URL em base64.";
+
+export const FOLDER_IMAGE_MISSING_MESSAGE = "Esta pasta não tem foto.";
+
+export const AGENT_SLUG_MESSAGE = "O slug fica longo demais com o nome do agente. Use um slug menor.";
+
+export const AGENT_FOLDER_MESSAGE = "Com agent, a pasta é a do agente: não informe folder nem folderId.";
+
+export const AGENT_OR_FOLDER_MESSAGE = "Informe agent ou folder, não os dois.";
+
+export const agentMemoryTakenMessage = (slug: string) =>
+  `A memória "${slug}" já existe fora da pasta deste agente. Use outro slug.`;
 
 export const folderTakenMessage = (name: string) => `Já existe uma pasta "${name}" neste nível.`;
 

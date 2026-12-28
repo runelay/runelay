@@ -1,8 +1,10 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import {
+  agentMemorySlug,
   contextSearchSchema,
   fail,
   memoryFolderToolSchema,
+  memoryFolderUpdateToolSchema,
   memoryImportToolSchema,
   memoryListToolSchema,
   memorySlugSchema,
@@ -207,9 +209,11 @@ export const createGatewayServer = (caller: GatewayCaller, signal?: AbortSignal)
       annotations: WRITE,
     },
     (input) =>
-      track(RESERVED_SOURCES.memories, input.slug, () =>
+      track(RESERVED_SOURCES.memories, agentMemorySlug(input), () =>
         permittedWrite(caller, "memories.write", input.visibility, () =>
-          writeItem(caller, "memories", input, (item) => writeMemory(organizationId, item, undefined, viewerId)),
+          writeItem(caller, "memories", { ...input, slug: agentMemorySlug(input) }, (item) =>
+            writeMemory(organizationId, item, undefined, viewerId),
+          ),
         ),
       ),
   );
@@ -304,6 +308,16 @@ export const createGatewayServer = (caller: GatewayCaller, signal?: AbortSignal)
     "create_folder",
     { description: TOOL_DESCRIPTIONS.createFolder, inputSchema: memoryFolderToolSchema.shape, annotations: WRITE },
     async (input) => toToolResponse(await methods.create_folder(input)),
+  );
+
+  server.registerTool(
+    "update_folder",
+    {
+      description: TOOL_DESCRIPTIONS.updateFolder,
+      inputSchema: memoryFolderUpdateToolSchema.shape,
+      annotations: WRITE,
+    },
+    async (input) => toToolResponse(await methods.update_folder(input)),
   );
 
   server.registerTool(

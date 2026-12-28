@@ -20,6 +20,7 @@ interface GlassTileProps {
   icon: IconSvgElement;
   color: MemoryFolderColor;
   size: GlassTileSize;
+  image?: string | null;
 }
 
 const SIZE: Record<GlassTileSize, { className: string; icon: number }> = {
@@ -34,12 +35,16 @@ const SIZE: Record<GlassTileSize, { className: string; icon: number }> = {
 
 const isSolid = (icon: IconSvgElement) => icon.every(([, { stroke }]) => stroke === undefined);
 
-export function GlassTile({ icon, color, size }: GlassTileProps) {
+export function GlassTile({ icon, color, size, image }: GlassTileProps) {
   const { className, icon: iconSize } = SIZE[size];
 
   return (
     <span aria-hidden className={cn("flex shrink-0 items-center justify-center", TILE_CLASS[color], className)}>
-      <HugeiconsIcon icon={icon} size={iconSize} strokeWidth={isSolid(icon) ? undefined : 2} />
+      {image ? (
+        <img src={image} alt="" draggable={false} className="size-full rounded-[inherit] object-cover" />
+      ) : (
+        <HugeiconsIcon icon={icon} size={iconSize} strokeWidth={isSolid(icon) ? undefined : 2} />
+      )}
     </span>
   );
 }

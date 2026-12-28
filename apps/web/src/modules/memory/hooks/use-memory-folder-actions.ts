@@ -87,6 +87,7 @@ export const useMemoryFolderActions = () => {
           id: `${DRAFT_PREFIX}${crypto.randomUUID()}`,
           name: input.name,
           color: input.color,
+          image: input.image ?? null,
           parentId: input.parentId ?? null,
           position: folders.length,
           memoryCount: 0,

@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Memories
+
+- Several bots on one connection can keep separate memories. With `agent` set to the platform and the bot, such as `Grok/QA`, `write_memory` and `import_memory` save to that subfolder and prefix the slug with it, and `search_context` returns its memories plus the general ones, without those of the other bots. This organizes memories and does not restrict access.
+- The sidebar always shows subfolders, with lines linking them to their folder.
+- Folders can have a photo as their icon. Click the icon when you edit the folder, or let an agent set it with `image` in `create_folder` and `update_folder`: an https link to a PNG, JPG or WebP of up to 512 KB, or a base64 data URL.
+- Agents can rename, recolor and move folders with the new `update_folder`.
+
 ## v1.5.8
 
 ### Account protection

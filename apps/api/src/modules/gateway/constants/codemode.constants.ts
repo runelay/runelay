@@ -19,9 +19,9 @@ export const RESULT_TYPE = [
 export const RUNELAY_METHODS: Record<string, { description: string; signature: string }> = {
   search_context: {
     description:
-      'Full-text search over memories and skills, best match first. folder (name or id) limits it to one memory folder; query "*" lists that whole folder.',
+      'Full-text search over memories and skills, best match first. folder (name or id) limits it to one memory folder; query "*" lists that whole folder. When several bots share this key, agent ("Grok/QA", always the same) searches your memories plus the general ones, never those of the other bots.',
     signature:
-      '(args: { query: string; kind?: "memory" | "skill"; folder?: string; limit?: number }): Result<{ kind: "memory" | "skill"; slug: string; name: string; description: string; snippet: string; type: string | null; folderId: string | null; folder: string | null; updatedAt: string }[]>',
+      '(args: { query: string; kind?: "memory" | "skill"; folder?: string; agent?: string; limit?: number }): Result<{ kind: "memory" | "skill"; slug: string; name: string; description: string; snippet: string; type: string | null; folderId: string | null; folder: string | null; updatedAt: string }[]>',
   },
   read_memory: {
     description:
@@ -30,15 +30,15 @@ export const RUNELAY_METHODS: Record<string, { description: string; signature: s
   },
   write_memory: {
     description:
-      "Create or update a memory; the old content stays as a version. Link others with [[slug]] in body. New items start private to the user, unless they changed that in the panel. Only inside execute_write.",
+      "Create or update a memory; the old content stays as a version. Link others with [[slug]] in body. When several bots share this key, agent (Grok/QA, always the same) files it in that subfolder and prefixes the slug: use the returned one. New items start private to the user, unless they changed that in the panel. Only inside execute_write.",
     signature:
-      '(args: { slug: string; body: string; name?: string; description?: string; type?: "user" | "feedback" | "project" | "reference"; visibility?: "shared" | "private"; folder?: string; folderId?: string | null }): Result',
+      '(args: { slug: string; body: string; name?: string; description?: string; type?: "user" | "feedback" | "project" | "reference"; visibility?: "shared" | "private"; folder?: string; folderId?: string | null; agent?: string }): Result',
   },
   import_memory: {
     description:
       "Up to 200 write_memory items at once; unchanged bodies are skipped (change folder or visibility with update_memory), failures do not stop the rest. New items start private to the user, unless they changed that in the panel. Only inside execute_write.",
     signature:
-      '(args: { items: { slug: string; body: string; name?: string; description?: string; type?: string; createdAt?: string; visibility?: "shared" | "private"; folder?: string; folderId?: string | null }[] }): Result<{ created: number; updated: number; skipped: number; failed: number }>',
+      '(args: { items: { slug: string; body: string; name?: string; description?: string; type?: string; createdAt?: string; visibility?: "shared" | "private"; folder?: string; folderId?: string | null; agent?: string }[] }): Result<{ created: number; updated: number; skipped: number; failed: number }>',
   },
   list_memories: {
     description:
@@ -64,13 +64,19 @@ export const RUNELAY_METHODS: Record<string, { description: string; signature: s
   list_folders: {
     description: "Every memory folder with its id, parentId (subfolders) and how many memories it holds.",
     signature:
-      "(): Result<{ id: string; name: string; color: string; parentId: string | null; position: number; memoryCount: number }[]>",
+      "(): Result<{ id: string; name: string; color: string; image: string | null; parentId: string | null; position: number; memoryCount: number }[]>",
   },
   create_folder: {
     description:
-      "Create a memory folder; parentId (a root folder) makes it a subfolder. color defaults to blue. Only inside execute_write.",
+      "Create a memory folder; parentId (a root folder) makes it a subfolder. color defaults to blue. image sets a picture as the icon: https link (PNG, JPG or WebP up to 512 KB) or base64 data URL. Only inside execute_write.",
     signature:
-      '(args: { name: string; color?: "yellow" | "blue" | "green" | "pink" | "purple" | "orange" | "teal" | "red" | "gray"; parentId?: string | null }): Result<{ id: string; name: string; color: string; parentId: string | null; position: number; memoryCount: number }>',
+      '(args: { name: string; color?: "yellow" | "blue" | "green" | "pink" | "purple" | "orange" | "teal" | "red" | "gray"; image?: string | null; parentId?: string | null }): Result<{ id: string; name: string; color: string; image: string | null; parentId: string | null; position: number; memoryCount: number }>',
+  },
+  update_folder: {
+    description:
+      "Rename, recolor, move or change the picture of a folder found by name or id. image works as in create_folder; null brings the color icon back. Only inside execute_write.",
+    signature:
+      '(args: { folder: string; name?: string; color?: "yellow" | "blue" | "green" | "pink" | "purple" | "orange" | "teal" | "red" | "gray"; image?: string | null; parentId?: string | null; position?: number }): Result<{ id: string; name: string; color: string; image: string | null; parentId: string | null; position: number; memoryCount: number }>',
   },
   read_skill: {
     description: "One skill: full instructions and its extra files.",
@@ -271,4 +277,4 @@ export const CODEMODE_MESSAGES = {
 };
 
 export const EXECUTE_WRITE_INTRO =
-  "Same as execute, but connector methods that send, create, change or delete data are allowed, and so are runelay.read_secret, create_secret, write_memory, import_memory, write_skill, write_skill_file, update_memory, delete_memory, delete_skill, create_folder, create_policy, update_policy and delete_policy. It is also how you add connections for the user: runelay.detect_auth, install_catalog, add_connection and remove_connection. Use it only for the step that changes something or needs a secret, after the user asked for it, so the client can ask for approval.";
+  "Same as execute, but connector methods that send, create, change or delete data are allowed, and so are runelay.read_secret, create_secret, write_memory, import_memory, write_skill, write_skill_file, update_memory, delete_memory, delete_skill, create_folder, update_folder, create_policy, update_policy and delete_policy. It is also how you add connections for the user: runelay.detect_auth, install_catalog, add_connection and remove_connection. Use it only for the step that changes something or needs a secret, after the user asked for it, so the client can ask for approval.";
