@@ -325,6 +325,8 @@ describe("direct tools without execute", () => {
   test("runs the operations directly", async () => {
     const folder = await callTool("create_folder", { name: "Direct" });
     expect(folder.json()).toMatchObject({ name: "Direct", color: "blue" });
+    const recolored = await callTool("update_folder", { folder: "Direct", color: "green" });
+    expect(recolored.json()).toMatchObject({ name: "Direct", color: "green" });
     const updated = await callTool("update_memory", { slug: "parity-two", folder: "Direct" });
     expect(updated.isError).toBe(false);
     const page = await callTool("list_memories", { folder: "Direct" });

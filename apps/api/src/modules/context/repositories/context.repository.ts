@@ -1,5 +1,5 @@
 import type { SQLQueryBindings } from "bun:sqlite";
-import { attemptSync, type ContextHitView, type ContextSearchInput, ok, type Result } from "@runelay/shared";
+import { attemptSync, type ContextHitView, type ContextSearchInput, fail, ok, type Result } from "@runelay/shared";
 import { db } from "@/db/connection";
 import { SNIPPET_TOKENS } from "@/modules/context/constants/context.constants";
 import type {
@@ -8,8 +8,9 @@ import type {
   PinnedMemoryRow,
   SkillIndexRow,
 } from "@/modules/context/types/context.types";
-import { folderScope } from "@/modules/memory-folders/constants/memory-folder.constants";
+import { AGENT_OR_FOLDER_MESSAGE, folderScope } from "@/modules/memory-folders/constants/memory-folder.constants";
 import { readFolders } from "@/modules/memory-folders/repositories/memory-folder.repository";
+import { loadAgentFolders } from "@/modules/memory-folders/services/agent-folder.service";
 import { resolveMemoryFolder } from "@/modules/memory-folders/services/memory-folder.service";
 import { folderVisibleTo, memoryVisibleTo } from "@/modules/memory-folders/utils/folder-access";
 import { contextFallbacks, contextQuery, toFtsQuery } from "@/shared/utils/fts-query";
@@ -40,6 +41,8 @@ const SKILL_HITS = `SELECT 'skill' AS kind, skills_fts.slug, skills_fts.name, sk
   FROM skills_fts CROSS JOIN skills s ON s.organization_id = skills_fts.organization_id AND s.slug = skills_fts.slug
   WHERE skills_fts MATCH ? AND skills_fts.rank MATCH '${FTS_RANK}' AND skills_fts.organization_id = ? AND s.enabled = 1 AND ${visibleTo("s")}`;
 
+const OUTSIDE_FOLDERS = "AND (m.folder_id IS NULL OR m.folder_id NOT IN (SELECT value FROM json_each(?)))";
+
 const listFolderMemories = (
   organizationId: string,
   folderId: string,
@@ -64,32 +67,49 @@ export const relatedMemories = (
   query: string,
   viewerId: string | null,
   limit: number,
-): Result<ContextHitView[]> =>
-  attemptSync(
+  agent?: string,
+): Result<ContextHitView[]> => {
+  const agents = agent === undefined ? null : loadAgentFolders(organizationId, agent);
+  if (agents?.error) return agents;
+  return attemptSync(
     () =>
       db
-        .query<ContextHitView, SQLQueryBindings[]>(`SELECT ${HIT_COLUMNS} FROM (${MEMORY_HITS} ORDER BY rank LIMIT ?)`)
-        .all(-1, viewerId, toFtsQuery(query, "OR"), organizationId, viewerId, limit),
+        .query<ContextHitView, SQLQueryBindings[]>(
+          `SELECT ${HIT_COLUMNS} FROM (${MEMORY_HITS} ${OUTSIDE_FOLDERS} ORDER BY rank LIMIT ?)`,
+        )
+        .all(
+          -1,
+          viewerId,
+          toFtsQuery(query, "OR"),
+          organizationId,
+          viewerId,
+          JSON.stringify(agents?.data?.others ?? []),
+          limit,
+        ),
     "STORAGE_FAILED",
   );
+};
 
 const MIN_RANK_CANDIDATES = 8;
 
 export const searchContext = (
   organizationId: string,
-  { query, kind, limit, folder }: ContextSearchInput,
+  { query, kind, limit, folder, agent }: ContextSearchInput,
   viewerId: string | null = null,
   perKind = limit,
 ): Result<ContextHitView[]> => {
+  if (folder && agent) return fail("INVALID_INPUT", AGENT_OR_FOLDER_MESSAGE);
+  const agents = agent ? loadAgentFolders(organizationId, agent) : null;
+  if (agents?.error) return agents;
   const scope = folder ? resolveMemoryFolder(organizationId, folder, viewerId) : null;
   if (scope?.error) return scope;
-  const folderId = scope?.data?.id;
   const match = contextQuery(query);
+  const folderId = scope?.data?.id ?? (match ? undefined : agents?.data?.own?.id);
   if (folderId && kind === "skill") return ok([]);
   if (folderId && !match) return listFolderMemories(organizationId, folderId, limit, viewerId);
   if (!match) return ok([]);
-  const memoryHits = folderId ? `${MEMORY_HITS} AND ${folderScope("m")}` : MEMORY_HITS;
-  const memoryParams = folderId ? [folderId, organizationId, folderId] : [];
+  const memoryHits = folderId ? `${MEMORY_HITS} AND ${folderScope("m")}` : `${MEMORY_HITS} ${OUTSIDE_FOLDERS}`;
+  const memoryParams = folderId ? [folderId, organizationId, folderId] : [JSON.stringify(agents?.data?.others ?? [])];
   const parts = [...(kind !== "skill" ? [memoryHits] : []), ...(kind !== "memory" && !folderId ? [SKILL_HITS] : [])];
   const params = (terms: string, count: number, column: number): SQLQueryBindings[] =>
     parts.flatMap((part) => [

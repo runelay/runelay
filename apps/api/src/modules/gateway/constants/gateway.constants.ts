@@ -45,10 +45,10 @@ export const TOOL_DESCRIPTIONS = {
     "Search tools across all connected sources. Returns full input schemas when 10 or fewer match. An empty query lists every tool. The first tool of a source with linked memories or skills carries a context entry: read them before calling that source's tools.",
   callTool: "Call one tool by its full name (source.tool) with arguments.",
   searchContext:
-    "Full-text search across the user's memories and skills. Returns slug, name, description and a snippet, best match first. Pass folder (a memory folder name or id) to search only that folder's memories, subfolders included; with query \"*\" it lists the whole folder, which loads one subject without the full index.",
+    'Full-text search across the user\'s memories and skills. Returns slug, name, description and a snippet, best match first. Pass folder (a memory folder name or id) to search only that folder\'s memories, subfolders included; with query "*" it lists the whole folder, which loads one subject without the full index. If several bots share this connection, pass agent as platform/name, always the same, such as Grok/QA: it searches your memories plus the general ones, never those of the other bots, and query "*" lists only yours.',
   readMemory: "Read one memory by slug, or up to 10 at once with slugs, with body, links and backlinks.",
   writeMemory:
-    "Create or update a memory by slug. Call it right away whenever the user asks to remember, note or save something, or states a lasting preference, rule or decision; do not just acknowledge it. Updating keeps the previous content as a version. Link other memories with [[slug]] in the body. Pass folder with an existing folder name to file it there (folderId: null unfiles it). New memories start private to the user, unless they changed that in Configurações > Preferências; only a person shares them, in the panel.",
+    "Create or update a memory by slug. Call it right away whenever the user asks to remember, note or save something, or states a lasting preference, rule or decision; do not just acknowledge it. Updating keeps the previous content as a version. Link other memories with [[slug]] in the body. Pass folder with an existing folder name to file it there (folderId: null unfiles it). If several bots share this connection, pass agent as platform/name, always the same, such as Grok/QA: the memory goes to that subfolder, created when missing, and the slug gets the agent as a prefix (a name alone goes under Agentes). Use the returned slug to read it. New memories start private to the user, unless they changed that in Configurações > Preferências; only a person shares them, in the panel.",
   readSkill: "Read one skill by slug: its full instructions and the list of extra files.",
   readSkillFile: "Read one extra file of a skill by its path.",
   importMemory:
@@ -63,6 +63,9 @@ export const TOOL_DESCRIPTIONS = {
   deleteMemory: "Delete a memory for good, with its versions and links. Only when the user asked for it.",
   listMemoryVersions: "List the earlier contents of a memory, newest first. Restore one by passing it to write_memory.",
   listFolders: "List every memory folder with its id, parentId (subfolders) and memory count.",
-  createFolder: "Create a memory folder. parentId (a root folder id) makes it a subfolder; color defaults to blue.",
+  createFolder:
+    "Create a memory folder. parentId (a root folder id) makes it a subfolder; color defaults to blue. image sets a picture as the icon: an https link to a PNG, JPG or WebP up to 512 KB, copied into runelay, or a base64 data URL.",
+  updateFolder:
+    "Rename, recolor, move or change the picture of a memory folder found by folder (name or id). parentId nests it under a root folder; null makes it a root. image sets a picture as the icon: an https link to a PNG, JPG or WebP up to 512 KB, copied into runelay, or a base64 data URL. null brings the color icon back.",
   deleteSkill: "Delete a skill for good, with its extra files. Only when the user asked for it.",
 };

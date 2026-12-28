@@ -66,7 +66,7 @@ export function MemoryFolderNavItem({
   };
 
   return (
-    <div className="group relative">
+    <div className={cn("group relative", nested && "ml-8")}>
       <Link
         to="/memory"
         search={(prev) => ({ ...(onMemory ? prev : {}), folder: next })}
@@ -75,7 +75,6 @@ export function MemoryFolderNavItem({
         aria-current={active ? "page" : undefined}
         className={cn(
           "relative flex min-h-11 items-center gap-2.5 rounded-md px-2.5 text-[13px] transition-colors duration-200 lg:min-h-8",
-          nested && "pl-8",
           active ? "text-foreground" : "text-panel-item hover:bg-sidebar-active hover:text-foreground",
         )}
       >
@@ -87,7 +86,7 @@ export function MemoryFolderNavItem({
           />
         )}
         <span className="relative flex shrink-0">
-          <MemoryFolderIcon color={folder?.color} />
+          <MemoryFolderIcon color={folder?.color} image={folder?.image} />
         </span>
         <span className="relative min-w-0 flex-1 truncate">{name}</span>
         <AnimatePresence initial={false}>{folder?.roleIds && <MemoryFolderLock key="lock" />}</AnimatePresence>

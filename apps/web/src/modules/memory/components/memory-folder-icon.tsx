@@ -4,9 +4,10 @@ import { GlassTile, type GlassTileSize } from "@/components/ui/display/glass-til
 
 interface MemoryFolderIconProps {
   color?: MemoryFolderColor;
+  image?: string | null;
   size?: GlassTileSize;
 }
 
-export function MemoryFolderIcon({ color = "gray", size = "sm" }: MemoryFolderIconProps) {
-  return <GlassTile icon={Folder01Icon} color={color} size={size} />;
+export function MemoryFolderIcon({ color = "gray", image, size = "sm" }: MemoryFolderIconProps) {
+  return <GlassTile icon={Folder01Icon} color={color} image={image} size={size} />;
 }

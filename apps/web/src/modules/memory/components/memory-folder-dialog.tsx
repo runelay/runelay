@@ -25,6 +25,7 @@ interface MemoryFolderDialogProps {
 interface FolderDraft {
   name: string;
   color: MemoryFolderColor;
+  image: string | null;
   parentId: string | null;
   roleIds: string[] | null;
 }
@@ -32,6 +33,7 @@ interface FolderDraft {
 const draftOf = (folder?: MemoryFolderView): FolderDraft => ({
   name: folder?.name ?? "",
   color: folder?.color ?? "blue",
+  image: folder?.image ?? null,
   parentId: folder?.parentId ?? null,
   roleIds: folder?.roleIds ?? null,
 });
@@ -93,11 +95,12 @@ export function MemoryFolderDialog({ open, onOpenChange, folders, folder }: Memo
       create.mutate({ input: parsed.data, roleIds });
       return;
     }
-    const { parentId, ...look } = parsed.data;
+    const { parentId, image, ...look } = parsed.data;
+    const repainted = image !== folder.image;
     const moved = parentId !== folder.parentId;
-    const fieldsChanged = moved || look.name !== folder.name || look.color !== folder.color;
+    const fieldsChanged = moved || repainted || look.name !== folder.name || look.color !== folder.color;
     if (!fieldsChanged && !accessChanged) return;
-    const input = fieldsChanged ? { ...look, ...(moved && { parentId }) } : undefined;
+    const input = fieldsChanged ? { ...look, ...(moved && { parentId }), ...(repainted && { image }) } : undefined;
     update.mutate({ id: folder.id, input, roleIds });
   };
 
@@ -127,7 +130,12 @@ export function MemoryFolderDialog({ open, onOpenChange, folders, folder }: Memo
               {t("memory.folders.name")}
             </label>
             <div className="flex gap-2">
-              <MemoryFolderColorPicker value={draft.color} onChange={(color) => edit({ color })} />
+              <MemoryFolderColorPicker
+                value={draft.color}
+                onChange={(color) => edit({ color })}
+                image={draft.image}
+                onImageChange={(image) => edit({ image })}
+              />
               <Input
                 ref={nameRef}
                 id={`${id}-name`}

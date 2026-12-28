@@ -1,10 +1,9 @@
 import type { ChangeEvent, ReactNode } from "react";
 import { buttonVariants } from "@/components/ui/action/button";
-import { translate, useT } from "@/lib/i18n";
-import { toast } from "@/lib/toast";
+import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { AVATAR_ACCEPTED_TYPES, AVATAR_MAX_UPLOAD_BYTES } from "@/modules/settings/constants/settings.constants";
-import { resizeAvatar } from "@/modules/settings/utils/resize-avatar";
+import { AVATAR_ACCEPTED_TYPES } from "@/modules/settings/constants/settings.constants";
+import { readImageFile } from "@/modules/settings/utils/read-image-file";
 import { SettingsConfirm } from "./settings-confirm";
 import { SettingsRow } from "./settings-row";
 
@@ -39,17 +38,8 @@ export function SettingsImageRow({
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
-    if (!AVATAR_ACCEPTED_TYPES.includes(file.type)) {
-      toast(translate("settings.profile.invalidImageType"), "error");
-      return;
-    }
-    if (file.size > AVATAR_MAX_UPLOAD_BYTES) {
-      toast(translate("settings.profile.imageTooLarge"), "error");
-      return;
-    }
-    const image = await resizeAvatar(file).catch(() => null);
+    const image = await readImageFile(file);
     if (image) onPick(image);
-    else toast(translate("settings.profile.unreadableImage"), "error");
   };
 
   return (

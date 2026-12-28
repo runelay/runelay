@@ -467,4 +467,6 @@ export const MIGRATIONS = [
     organization_id TEXT NOT NULL PRIMARY KEY,
     last_removed_day TEXT NOT NULL
   ) WITHOUT ROWID`,
+  "ALTER TABLE memory_folders ADD COLUMN agent INTEGER NOT NULL DEFAULT 0",
+  "ALTER TABLE memory_folders ADD COLUMN image TEXT",
 ];

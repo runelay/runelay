@@ -17,6 +17,7 @@ export interface MemoryFolderView {
   id: string;
   name: string;
   color: MemoryFolderColor;
+  image: string | null;
   parentId: string | null;
   position: number;
   roleIds: string[] | null;

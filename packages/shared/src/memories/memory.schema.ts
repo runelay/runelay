@@ -2,7 +2,12 @@ import { z } from "zod";
 import { receivedFromSchema } from "../origin/received-from.schema";
 import { paginationSchema } from "../pagination/pagination.schema";
 import { visibilitySchema } from "../visibility/visibility.schema";
-import { MEMORY_BULK_LIMIT, memoryFolderIdSchema, memoryFolderNameSchema } from "./memory-folder.schema";
+import {
+  MEMORY_BULK_LIMIT,
+  memoryAgentSchema,
+  memoryFolderIdSchema,
+  memoryFolderNameSchema,
+} from "./memory-folder.schema";
 
 export const memoryTypeSchema = z.enum(["user", "feedback", "project", "reference"]);
 
@@ -83,6 +88,7 @@ export const memoryWriteSchema = z.object({
   visibility: visibilitySchema.optional(),
   folderId: memoryFields.folderId.optional(),
   folder: memoryFolderNameSchema.optional(),
+  agent: memoryAgentSchema.optional(),
 });
 
 export const MEMORY_IMPORT_TOOL_LIMIT = 200;
@@ -100,6 +106,7 @@ export const memoryImportToolSchema = z.object({
         visibility: visibilitySchema.optional(),
         folderId: memoryFields.folderId.optional(),
         folder: memoryFolderNameSchema.optional(),
+        agent: memoryAgentSchema.optional(),
       }),
     )
     .min(1)

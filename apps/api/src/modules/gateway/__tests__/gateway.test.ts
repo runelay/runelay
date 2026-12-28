@@ -146,6 +146,7 @@ describe("gateway route", () => {
       "list_memory_versions",
       "list_folders",
       "create_folder",
+      "update_folder",
       "delete_skill",
     ]);
     expect(client.getInstructions()).toContain("runelay aggregates every account");
