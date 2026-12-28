@@ -73,6 +73,17 @@ test("bots on one connection keep their memories apart", async () => {
   expect(await search({ query: "zebrafonte" })).toHaveLength(5);
 });
 
+test("a bot adopts a folder that already has its name", async () => {
+  const root = await run<Folder>("create_folder", { name: "Grok" });
+  const own = await run<Folder>("create_folder", { name: "QA", parentId: root.data.id });
+  await run("write_memory", { slug: "by-hand", body: "zebrafonte by hand", folder: "QA" });
+  expect(await search({ query: "zebrafonte", agent: "Grok/Boss" })).toEqual(["by-hand"]);
+  expect((await write("Grok/QA", "tone", "zebrafonte of QA")).data.slug).toBe("grok-qa-tone");
+  expect((await folders()).map(({ id }) => id).sort()).toEqual([root.data.id, own.data.id].sort());
+  expect(await search({ query: "zebrafonte", agent: "Grok/Boss" })).toEqual([]);
+  expect(await search({ query: "zebrafonte", agent: "Grok/QA" })).toEqual(["by-hand", "grok-qa-tone"]);
+});
+
 test("a bot never takes over a memory outside its folder", async () => {
   await run("write_memory", { slug: "davi-rule", body: "of the team" });
   expect((await write("Davi", "rule", "x")).error?.code).toBe("ALREADY_EXISTS");
