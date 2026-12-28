@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Memories
+
+- The folder picker now has search, keeps subfolders collapsed until you open them and scrolls when the list is long. `GET /v1/memory-folders` accepts `query`.
+
 ## v1.5.9
 
 ### Memories

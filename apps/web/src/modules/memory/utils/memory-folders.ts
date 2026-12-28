@@ -6,6 +6,9 @@ export const orderFolders = (folders: MemoryFolderView[]) =>
     .filter((folder) => folder.parentId === null)
     .flatMap((root) => [root, ...folders.filter((folder) => folder.parentId === root.id)]);
 
+export const visibleFolders = (folders: MemoryFolderView[], expanded: string | null) =>
+  orderFolders(folders).filter(({ parentId }) => parentId === null || parentId === expanded);
+
 export const findFolder = (folders: MemoryFolderView[] | undefined, id: string | null | undefined) =>
   id ? folders?.find((folder) => folder.id === id) : undefined;
 

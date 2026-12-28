@@ -1,4 +1,4 @@
-import { ArrowDown01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
+import { ArrowDown01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { MemoryFolderView } from "@runelay/shared";
 import { type ReactNode, useState } from "react";
@@ -6,8 +6,9 @@ import { Button } from "@/components/ui/action/button";
 import { Popover } from "@/components/ui/overlay/popover";
 import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { findFolder, orderFolders } from "@/modules/memory/utils/memory-folders";
+import { findFolder } from "@/modules/memory/utils/memory-folders";
 import { MemoryFolderIcon } from "./memory-folder-icon";
+import { MemoryFolderPanel } from "./memory-folder-panel";
 
 interface MemoryFolderPickerProps {
   folders: MemoryFolderView[];
@@ -34,26 +35,12 @@ export function MemoryFolderPicker({
   const [open, setOpen] = useState(false);
   const current = findFolder(folders, value);
   const none = noneLabel ?? t("memory.folders.none");
+  const selected = value === undefined ? undefined : (current?.id ?? null);
 
   const choose = (folderId: string | null) => {
     setOpen(false);
     if (folderId !== value) onChange(folderId);
   };
-
-  const option = (folderId: string | null, label: string, folder?: MemoryFolderView) => (
-    <Button
-      key={folderId ?? "none"}
-      variant="ghost"
-      size="sm"
-      aria-pressed={value === folderId}
-      onClick={() => choose(folderId)}
-      className={cn("min-h-10 w-full justify-start sm:min-h-8", folder?.parentId && "pl-7")}
-    >
-      <MemoryFolderIcon color={folder?.color} image={folder?.image} />
-      <span className="min-w-0 flex-1 truncate text-left">{label}</span>
-      {value === folderId && <HugeiconsIcon icon={Tick02Icon} strokeWidth={1.6} aria-hidden />}
-    </Button>
-  );
 
   return (
     <Popover
@@ -61,8 +48,8 @@ export function MemoryFolderPicker({
       onOpenChange={setOpen}
       align={align}
       side={side}
-      fitViewport
-      className="w-60"
+      modal
+      className="w-72"
       trigger={
         trigger ?? (
           <Button type="button" variant="glass" size="sm" className={cn("max-w-full justify-start", className)}>
@@ -73,10 +60,7 @@ export function MemoryFolderPicker({
         )
       }
     >
-      <div role="listbox" aria-label={t("memory.folders.field")} className="flex flex-col gap-0.5">
-        {option(null, none)}
-        {orderFolders(folders).map((folder) => option(folder.id, folder.name, folder))}
-      </div>
+      <MemoryFolderPanel folders={folders} selected={selected} noneLabel={none} onPick={choose} />
     </Popover>
   );
 }
