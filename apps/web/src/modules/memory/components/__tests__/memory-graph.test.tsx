@@ -97,20 +97,22 @@ afterAll(() => {
   mock.restore();
 });
 
+function GraphPage({ query, initialFolder }: { query: string; initialFolder: string }) {
+  const [selected, setSelected] = useState<string | undefined>(initialFolder);
+  return (
+    <MemoryGraph
+      title="Memory"
+      filter={{ query, folder: selected }}
+      onQueryChange={() => undefined}
+      onClearFolder={() => setSelected(undefined)}
+      actions={<span>actions</span>}
+    />
+  );
+}
+
 const show = async (query: string, slugs: string[], total = slugs.length, initialFolder = "f1") => {
   panel = await openPanel(
-    function GraphPage() {
-      const [selected, setSelected] = useState<string | undefined>(initialFolder);
-      return (
-        <MemoryGraph
-          title="Memory"
-          filter={{ query, folder: selected }}
-          onQueryChange={() => undefined}
-          onClearFolder={() => setSelected(undefined)}
-          actions={<span>actions</span>}
-        />
-      );
-    },
+    () => <GraphPage query={query} initialFolder={initialFolder} />,
     () => undefined,
     (path) =>
       path === "/memories/graph"
