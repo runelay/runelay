@@ -4,23 +4,24 @@ import { UI_SPRING } from "@/components/ui/display/spring";
 import { useT } from "@/lib/i18n";
 import { CellInput } from "./cell-input";
 import { CellMessage } from "./cell-message";
-import { SecretTypeTile } from "./secret-type-tile";
+import { SecretTile } from "./secret-tile";
 
 interface SecretNameHeroProps {
   type: SecretType;
+  site: string | null;
   value: string;
   error?: string;
   autoFocus: boolean;
   onChange: (value: string) => void;
 }
 
-export function SecretNameHero({ type, value, error, autoFocus, onChange }: SecretNameHeroProps) {
+export function SecretNameHero({ type, site, value, error, autoFocus, onChange }: SecretNameHeroProps) {
   const t = useT();
 
   return (
     <div className="flex flex-col items-center pb-1 text-center">
       <m.span layoutId={`secret-type-${type}`} transition={UI_SPRING} className="flex">
-        <SecretTypeTile type={type} size="hero" />
+        <SecretTile type={type} site={site} size="hero" />
       </m.span>
       <CellInput
         value={value}

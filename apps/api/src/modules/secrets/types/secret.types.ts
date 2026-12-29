@@ -91,6 +91,7 @@ export interface NewSecretRow {
   name: string;
   type: SecretView["type"];
   fieldNames: string[] | null;
+  site: string | null;
   vaultId: string | null;
   ownerId: string;
   apiKeyIds: string[];
@@ -103,6 +104,7 @@ export interface SecretRowPatch {
   sealed?: string;
   contentChanged?: boolean;
   fieldNames?: string[] | null;
+  site?: string | null;
   approval?: SecretApproval;
   apiKeyIds?: string[];
   move?: { vaultId: string | null; ownerId: string };

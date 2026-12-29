@@ -3,6 +3,7 @@ import { useCallback } from "react";
 import { useT } from "@/lib/i18n";
 import { useRevealedValues, WHOLE_VALUE, watchRevealedSecret } from "@/modules/protection/stores/reveal.store";
 import { fieldLabelKey } from "@/modules/secrets/utils/secret-fields";
+import { isSiteField } from "@/modules/secrets/utils/secret-site";
 import { SecretBox } from "./secret-box";
 import { SecretContentRow } from "./secret-content-row";
 import { SecretRevealBar } from "./secret-reveal-bar";
@@ -29,7 +30,8 @@ export function SecretContent({ secret }: { secret: SecretView }) {
             secret={secret}
             field={name || undefined}
             label={label}
-            value={shown.get(name)}
+            value={isSiteField(type, name) ? (secret.site ?? undefined) : shown.get(name)}
+            site={isSiteField(type, name)}
             revealable={revealable}
           />
         ))}

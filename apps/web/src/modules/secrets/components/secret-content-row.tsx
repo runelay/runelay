@@ -1,9 +1,10 @@
-import { Copy01Icon, ViewIcon, ViewOffIcon } from "@hugeicons/core-free-icons";
+import { ArrowUpRight01Icon, Copy01Icon, ViewIcon, ViewOffIcon } from "@hugeicons/core-free-icons";
 import type { SecretView } from "@runelay/shared";
 import { IconAction } from "@/components/ui/action/icon-action";
 import { useT } from "@/lib/i18n";
 import { hideValue, WHOLE_VALUE } from "@/modules/protection/stores/reveal.store";
 import { useRevealActions } from "@/modules/secrets/hooks/use-reveal-actions";
+import { siteLink } from "@/modules/secrets/utils/secret-site";
 import { MaskedValue } from "./masked-value";
 
 const ACTION = "size-11 text-muted-foreground sm:size-8";
@@ -14,12 +15,14 @@ interface SecretContentRowProps {
   label: string;
   value?: string;
   revealable: boolean;
+  site?: boolean;
 }
 
-export function SecretContentRow({ secret, field, label, value, revealable }: SecretContentRowProps) {
+export function SecretContentRow({ secret, field, label, value, revealable, site = false }: SecretContentRowProps) {
   const t = useT();
   const { reveal, copy } = useRevealActions(secret);
   const visible = value !== undefined;
+  const link = site ? siteLink(value) : null;
 
   return (
     <div className="flex min-h-12 items-center gap-1 py-2 pr-1.5 pl-3.5">
@@ -31,13 +34,23 @@ export function SecretContentRow({ secret, field, label, value, revealable }: Se
       </dl>
       {revealable && (
         <div className="flex shrink-0 self-start sm:self-center">
-          <IconAction
-            icon={visible ? ViewOffIcon : ViewIcon}
-            label={`${t(visible ? "secrets.detail.hide" : "secrets.detail.show")}: ${label}`}
-            loading={reveal.isPending && reveal.variables === field}
-            onClick={() => (visible ? hideValue(field ?? WHOLE_VALUE) : reveal.mutate(field))}
-            className={ACTION}
-          />
+          {link && (
+            <IconAction
+              icon={ArrowUpRight01Icon}
+              label={t("secrets.detail.openSite")}
+              onClick={() => window.open(link, "_blank", "noopener,noreferrer")}
+              className={ACTION}
+            />
+          )}
+          {!site && (
+            <IconAction
+              icon={visible ? ViewOffIcon : ViewIcon}
+              label={`${t(visible ? "secrets.detail.hide" : "secrets.detail.show")}: ${label}`}
+              loading={reveal.isPending && reveal.variables === field}
+              onClick={() => (visible ? hideValue(field ?? WHOLE_VALUE) : reveal.mutate(field))}
+              className={ACTION}
+            />
+          )}
           <IconAction
             icon={Copy01Icon}
             label={`${t("secrets.detail.copy")}: ${label}`}

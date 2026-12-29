@@ -27,6 +27,11 @@ export function SecretFieldsEditor({ type, value, lead, errorFor, onChange }: Se
   const t = useT();
   const [added, setAdded] = useState<string | null>(null);
 
+  const placeholderOf = ({ name }: FieldDraft, labelKey?: string) => {
+    if (!labelKey) return t("secrets.form.fieldValuePlaceholder");
+    return type === "login" && name === "url" ? t("secrets.form.urlExample") : undefined;
+  };
+
   const edit = (key: string, change: Partial<FieldDraft>) =>
     onChange((fields) => fields.map((field) => (field.key === key ? { ...field, ...change } : field)));
 
@@ -84,7 +89,7 @@ export function SecretFieldsEditor({ type, value, lead, errorFor, onChange }: Se
                       value={field.value}
                       stored={field.stored}
                       plain={isPlainSecretField(type, field.name)}
-                      placeholder={labelKey ? undefined : t("secrets.form.fieldValuePlaceholder")}
+                      placeholder={placeholderOf(field, labelKey)}
                       error={errorFor(field.key)}
                       onChange={(next) => edit(field.key, { value: next })}
                       onRemove={removable ? () => remove(field) : undefined}

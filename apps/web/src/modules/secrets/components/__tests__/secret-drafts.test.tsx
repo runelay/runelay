@@ -21,6 +21,7 @@ const SECRET: SecretView = {
   name: "stock",
   type: "note",
   fieldNames: null,
+  site: null,
   vaultId: null,
   vaultName: null,
   level: "edit",

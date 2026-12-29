@@ -18,7 +18,7 @@ describe("secret fields", () => {
     expect(fieldLabelKey("env", "password")).toBeUndefined();
     expect(fieldLabelKey("login", "constructor")).toBeUndefined();
     const fields = initialFields("login").map((field) => ({ ...field, value: "x" }));
-    expect(fieldPayload(fields, "login").map(({ name }) => name)).toEqual(["username", "password"]);
+    expect(fieldPayload(fields, "login").map(({ name }) => name)).toEqual(["username", "password", "url"]);
   });
 
   test("editing offers the preset fields that were never saved and keeps the extra ones", () => {
@@ -26,6 +26,7 @@ describe("secret fields", () => {
     expect(initialFields("login", secret).map(({ name, stored, preset }) => [name, stored, preset])).toEqual([
       ["username", true, true],
       ["password", false, true],
+      ["url", false, true],
       ["pin", true, undefined],
     ]);
     expect(fieldPayload(initialFields("login", secret), "login")).toEqual([{ name: "username" }, { name: "pin" }]);

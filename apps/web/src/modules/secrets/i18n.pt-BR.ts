@@ -15,6 +15,7 @@ export const secretsMessages = {
     card: "Cartão",
   },
   fieldLabels: {
+    url: "Site",
     username: "Usuário",
     password: "Senha",
     host: "Endereço",
@@ -63,6 +64,7 @@ export const secretsMessages = {
     show: "Mostrar",
     hide: "Esconder",
     copy: "Copiar",
+    openSite: "Abrir site",
     showAll: "Mostrar tudo",
     hideAll: "Esconder tudo",
     copied: "Copiado. Vamos tentar apagar a cópia em 1 minuto.",
@@ -252,6 +254,7 @@ export const secretsMessages = {
     back: "Voltar",
   },
   form: {
+    urlExample: "exemplo.com.br",
     newCard: "Novo cartão",
     editCard: "Editar cartão",
     itemName: "Nome do item",

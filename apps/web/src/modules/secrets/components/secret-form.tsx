@@ -13,6 +13,7 @@ import { ownApiKeysQuery } from "@/modules/api-keys/api/api-keys.api";
 import type { SecretDraft } from "@/modules/secrets/utils/secret-draft";
 import { type FieldDraft, fieldIssue, fieldPayload, issueField } from "@/modules/secrets/utils/secret-fields";
 import { finalSecretName, typedSecretName } from "@/modules/secrets/utils/secret-name";
+import { isSiteField } from "@/modules/secrets/utils/secret-site";
 import { CardCells } from "./card-cells";
 import { CardPreview } from "./card-preview";
 import { CellInput } from "./cell-input";
@@ -67,6 +68,7 @@ export function SecretForm({
   const nameId = useId();
   const { data: ownKeys } = useQuery(ownApiKeysQuery());
   const { name, value, fields, vaultId, approval, apiKeys } = draft;
+  const [site, setSite] = useState(() => secret?.site ?? null);
   const [submitted, setSubmitted] = useState(false);
   const multiple = isMultiFieldSecretType(type);
   const card = type === "card";
@@ -109,12 +111,17 @@ export function SecretForm({
     });
   };
 
+  const showSite = () => {
+    const field = fields.find(({ name: key }) => isSiteField(type, key));
+    setSite(field?.value || (field?.stored ? (secret?.site ?? null) : null));
+  };
+
   const changeName = (next: string) => patch({ name: typedSecretName(next) });
   const editField = (key: string, next: string) =>
     changeFields((current) => current.map((field) => (field.key === key ? { ...field, value: next } : field)));
 
   return (
-    <form id={id} onSubmit={submit} noValidate autoComplete="off">
+    <form id={id} onSubmit={submit} onBlur={showSite} noValidate autoComplete="off">
       <fieldset disabled={pending} className="flex min-w-0 flex-col gap-3">
         {card ? (
           <div className="contents">
@@ -140,7 +147,14 @@ export function SecretForm({
             </div>
           </div>
         ) : (
-          <SecretNameHero type={type} value={name} error={nameError()} autoFocus={!secret} onChange={changeName} />
+          <SecretNameHero
+            type={type}
+            site={site}
+            value={name}
+            error={nameError()}
+            autoFocus={!secret}
+            onChange={changeName}
+          />
         )}
         {multiple ? (
           <SecretFieldsEditor

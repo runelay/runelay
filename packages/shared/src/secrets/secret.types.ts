@@ -54,6 +54,7 @@ export interface SecretView {
   name: string;
   type: SecretType;
   fieldNames: string[] | null;
+  site: string | null;
   vaultId: string | null;
   vaultName: string | null;
   level: SecretVaultLevel;

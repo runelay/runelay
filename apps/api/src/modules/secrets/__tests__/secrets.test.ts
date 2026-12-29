@@ -88,6 +88,49 @@ describe("secrets with a session", () => {
     expect((await body(missing)).error?.code).toBe("SECRET_NOT_FOUND");
   });
 
+  test("a login shows its site, never its password, and finds it by site", async () => {
+    const created = await call("/v1/secrets", {
+      method: "POST",
+      cookie: account.cookie,
+      json: {
+        name: "site-login",
+        type: "login",
+        apiKeyIds: [],
+        fields: [
+          { name: "username", value: "ana" },
+          { name: "password", value: VALUE },
+          { name: "url", value: " https://app.example.com/login " },
+        ],
+      },
+    });
+    const { data } = await body<SecretView>(created);
+    expect(created.status).toBe(201);
+    expect(data.site).toBe("https://app.example.com/login");
+    const search = await call("/v1/secrets?q=app.example", { cookie: account.cookie });
+    const text = await search.text();
+    expect(text).not.toContain(VALUE);
+    expect((JSON.parse(text) as { data: Page<SecretView> }).data.items.map(({ id }) => id)).toEqual([data.id]);
+    const patch = (fields: { name: string; value?: string }[]) =>
+      call(`/v1/secrets/${data.id}`, { method: "PATCH", cookie: account.cookie, json: { fields } });
+    const kept = await body<SecretView>(
+      await patch([{ name: "username", value: "bia" }, { name: "password" }, { name: "url" }]),
+    );
+    expect(kept.data.site).toBe("https://app.example.com/login");
+    const dropped = await body<SecretView>(await patch([{ name: "username" }, { name: "password" }]));
+    expect(dropped.data.site).toBeNull();
+    const note = await call("/v1/secrets", {
+      method: "POST",
+      cookie: account.cookie,
+      json: {
+        name: "site-env",
+        type: "env",
+        apiKeyIds: [],
+        fields: [{ name: "url", value: "https://env.example.com" }],
+      },
+    });
+    expect((await body<SecretView>(note)).data.site).toBeNull();
+  });
+
   test("renames a secret without re-sealing and keeps the value readable", async () => {
     const { data } = await createSecret("old-name", [key.id]);
     await createSecret("taken-name");

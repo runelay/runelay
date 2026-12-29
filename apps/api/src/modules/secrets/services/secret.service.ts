@@ -12,6 +12,7 @@ import {
   type RevealSecretInput,
   SECRET_FIELDS_TOTAL_MAX,
   type SecretApproval,
+  type SecretType,
   type SecretValueView,
   type SecretView,
   type UpdateSecretInput,
@@ -129,11 +130,16 @@ const mergeFields = (
   return ok({ fields, changed });
 };
 
+const SITE_FIELD = "url";
+
+const siteOf = (type: SecretType, pairs: SecretFieldPair[] | undefined) =>
+  type === "login" ? pairs?.find(([name]) => name === SITE_FIELD)?.[1].trim() || null : null;
+
 const contentPatch = (
   organizationId: string,
   current: SecretView,
   { value, fields }: UpdateSecretInput,
-): Result<Pick<SecretRowPatch, "sealed" | "fieldNames" | "contentChanged">> => {
+): Result<Pick<SecretRowPatch, "sealed" | "fieldNames" | "site" | "contentChanged">> => {
   const context = contextOf(organizationId, current.id);
   if (value !== undefined) {
     if (current.fieldNames) return fail("INVALID_INPUT", SECRET_VALUE_TYPE_MESSAGE);
@@ -145,7 +151,12 @@ const contentPatch = (
   const merged = mergeFields(organizationId, current.id, fields);
   if (merged.error) return merged;
   const { fields: pairs, changed } = merged.data;
-  return ok({ sealed: seal(pairs, context), fieldNames: pairs.map(([name]) => name), contentChanged: changed });
+  return ok({
+    sealed: seal(pairs, context),
+    fieldNames: pairs.map(([name]) => name),
+    site: siteOf(current.type, pairs),
+    contentChanged: changed,
+  });
 };
 
 export const createSecret = (
@@ -160,13 +171,15 @@ export const createSecret = (
   const keys = ensureOwnKeys(organizationId, ownerId, apiKeyIds);
   if (keys.error) return keys;
   const id = crypto.randomUUID();
-  const content = fields ? fields.map((field): SecretFieldPair => [field.name, field.value]) : value;
+  const pairs = fields?.map((field): SecretFieldPair => [field.name, field.value]);
+  const content = pairs ?? value;
   const inserted = insertSecret(organizationId, {
     id,
     name,
     type,
     sealed: seal(content, contextOf(organizationId, id)),
     fieldNames: fields?.map((field) => field.name) ?? null,
+    site: siteOf(type, pairs),
     vaultId,
     ownerId,
     apiKeyIds,

@@ -3,7 +3,7 @@ import { linkOptions } from "@tanstack/react-router";
 import { useT } from "@/lib/i18n";
 import { secretKind } from "@/modules/secrets/utils/secret-kind";
 import { SecretRow } from "./secret-row";
-import { SecretTypeTile } from "./secret-type-tile";
+import { SecretTile } from "./secret-tile";
 
 interface SecretListItemProps {
   secret: SecretView;
@@ -21,7 +21,7 @@ export function SecretListItem({ secret, active, opened }: SecretListItemProps) 
         search: (prev: Record<string, unknown>) => ({ ...prev, item: secret.id }),
         replace: opened,
       })}
-      icon={<SecretTypeTile type={secret.type} />}
+      icon={<SecretTile type={secret.type} site={secret.site} />}
       title={secret.name}
       detail={secretKind(secret, t)}
       active={active}
