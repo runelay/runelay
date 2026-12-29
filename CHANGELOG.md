@@ -6,6 +6,11 @@
 
 - The folder picker now has search, keeps subfolders collapsed until you open them and scrolls when the list is long. `GET /v1/memory-folders` accepts `query`.
 
+### Overview
+
+- When a list in a card reaches its end, the page keeps scrolling without moving the pointer away.
+- The usage by type gauge and its legend are centered in the card.
+
 ## v1.5.9
 
 ### Memories

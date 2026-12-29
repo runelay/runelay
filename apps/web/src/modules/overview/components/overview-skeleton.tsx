@@ -82,14 +82,16 @@ export function OverviewSkeleton() {
           </div>
         </WidgetCard>
         <WidgetCard icon={PieChartIcon} title={t("overview.usageByKind.title")}>
-          <div className="mx-auto aspect-[200/108] w-full max-w-64 overflow-hidden">
-            <Skeleton className="aspect-square rounded-full" />
-          </div>
-          <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-[12px]">
-            <TextBone className="w-24" />
-            <TextBone className="w-20" />
-            <TextBone className="w-20" />
-            <TextBone className="w-24" />
+          <div className="my-auto flex flex-col gap-4">
+            <div className="mx-auto aspect-[200/108] w-full max-w-64 overflow-hidden">
+              <Skeleton className="aspect-square rounded-full" />
+            </div>
+            <div className="mx-auto grid w-fit grid-cols-[auto_auto] gap-x-6 gap-y-2 text-[12px]">
+              <TextBone className="w-24" />
+              <TextBone className="w-20" />
+              <TextBone className="w-20" />
+              <TextBone className="w-24" />
+            </div>
           </div>
         </WidgetCard>
         <WidgetCard icon={PlugSocketIcon} title={t("overview.topConnectors.title")}>
