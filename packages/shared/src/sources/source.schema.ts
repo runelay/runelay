@@ -143,7 +143,10 @@ export const sourceAuthKindSchema = z.enum(["oauth", "header", "none", "unknown"
 
 export const detectSourceAuthSchema = z.object({ url: z.url() });
 
-export const listSourcesSchema = z.object({ status: sourceStatusSchema.optional() });
+export const listSourcesSchema = z.object({
+  status: sourceStatusSchema.optional(),
+  exceptStatus: sourceStatusSchema.optional(),
+});
 
 export const toolAccessSchema = z.enum(["read", "write"]);
 

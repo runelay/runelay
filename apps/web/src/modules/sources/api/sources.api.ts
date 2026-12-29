@@ -32,6 +32,11 @@ export const sourcesByStatusQuery = (status: SourceStatus) =>
 
 export const needsAuthQuery = sourcesByStatusQuery("needs_auth");
 
+export const signedInSourcesQuery = queryOptions({
+  queryKey: ["sources", { exceptStatus: "needs_auth" }],
+  queryFn: () => api.get<SourceView[]>("/sources?exceptStatus=needs_auth"),
+});
+
 export const sourcesSummaryQuery = queryOptions({
   queryKey: ["sources", "summary"],
   queryFn: () => api.get<SourcesSummaryView>("/sources/summary"),

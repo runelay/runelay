@@ -66,7 +66,8 @@ const shown = (variables: AppEnv["Variables"], view: Result<SourceView>): Result
 export const sourcesRoutes = new Hono<AppEnv>()
   .use(requireOrganization)
   .get("/", validate("query", listSourcesSchema), (c) => {
-    const views = listSourceViews(c.var.organizationId, c.req.valid("query").status, c.var.viewerId);
+    const { status, exceptStatus } = c.req.valid("query");
+    const views = listSourceViews(c.var.organizationId, status, c.var.viewerId, exceptStatus);
     return respond(c, shownAll(c.var, views));
   })
   .post("/", requirePermission("connections.create"), validate("json", createSourceSchema), async (c) =>
