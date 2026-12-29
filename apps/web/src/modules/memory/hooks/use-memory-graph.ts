@@ -37,12 +37,16 @@ const idleControls: GraphControls = {
 const folderColors = (from: (color: MemoryFolderColor) => string) =>
   Object.fromEntries(MEMORY_FOLDER_COLORS.map((color) => [color, from(color)])) as Record<MemoryFolderColor, string>;
 
-export const useMemoryGraph = (data: MemoryGraphView | undefined, foundSlugs: string[] | null) => {
+export const useMemoryGraph = (
+  data: MemoryGraphView | undefined,
+  foundSlugs: string[] | null,
+  folderId: string | null,
+) => {
   const router = useRouter();
   const foundRef = useRef<Set<string> | null>(null);
   const foundKey = foundSlugs?.join("\n") ?? null;
   const controlsRef = useRef<GraphControls>(idleControls);
-  const spotRef = useRef<string | null>(null);
+  const spotRef = useRef(folderId);
 
   const attach = useCallback(
     (container: HTMLDivElement | null) => {
@@ -55,7 +59,11 @@ export const useMemoryGraph = (data: MemoryGraphView | undefined, foundSlugs: st
       let hovered: string | null = null;
       let lit: string | null = null;
       let fade = 0;
-      let fitted = false;
+      let initialFrame = true;
+      let followViewport = true;
+      let gesture = false;
+      let fitEndsAt = 0;
+      let resizeFrame = 0;
       let spot = spotlightFolders(data, spotRef.current);
       let colors = {
         node: "",
@@ -76,7 +84,7 @@ export const useMemoryGraph = (data: MemoryGraphView | undefined, foundSlugs: st
         lit !== null && (endSlug(link.source) === lit || endSlug(link.target) === lit);
       const dimmed = () => 1 - fade * GRAPH.dim;
       const isFound = ({ slug }: GraphNode) => foundRef.current?.has(slug) ?? false;
-      const inFolder = ({ folderId }: GraphNode) => spot === null || (folderId !== null && spot.has(folderId));
+      const inFolder = (node: GraphNode) => spot === null || spot.has(node.folderId);
       const inSpot = (node: GraphNode) => inFolder(node) && (foundRef.current === null || isFound(node));
       const spotAlpha = (node: GraphNode) => (inSpot(node) ? 1 : 1 - GRAPH.dim);
       const spotted = (link: GraphLink) =>
@@ -171,10 +179,34 @@ export const useMemoryGraph = (data: MemoryGraphView | undefined, foundSlugs: st
       };
 
       const inset = () => Math.min(graph.width(), graph.height()) * GRAPH.fitInset;
-      const fit = () => graph.zoomToFit(GRAPH.fitMs, inset());
+      const takeControl = () => {
+        initialFrame = false;
+        followViewport = false;
+      };
+      const beginGesture = () => {
+        gesture = true;
+        return true;
+      };
+      const fit = () => {
+        gesture = false;
+        if (followViewport && performance.now() < fitEndsAt) return;
+        initialFrame = false;
+        followViewport = true;
+        graph.zoomToFit(GRAPH.fitMs, inset());
+        fitEndsAt = performance.now() + GRAPH.fitMs;
+      };
+      const fitAfterResize = () => {
+        if (!followViewport || initialFrame) return;
+        if (performance.now() < fitEndsAt) {
+          resizeFrame = requestAnimationFrame(fitAfterResize);
+          return;
+        }
+        graph.zoomToFit(0, inset());
+      };
       const frameFound = () => {
         const [node, ...others] = nodes.filter(isFound);
         if (!node) return false;
+        followViewport = false;
         if (others.length > 0) {
           graph.zoomToFit(GRAPH.focusMs, inset(), isFound);
           return true;
@@ -189,7 +221,10 @@ export const useMemoryGraph = (data: MemoryGraphView | undefined, foundSlugs: st
           redraw();
         },
         fit,
-        zoomBy: (factor) => graph.zoom(graph.zoom() * factor, GRAPH.zoomMs),
+        zoomBy: (factor) => {
+          takeControl();
+          graph.zoom(graph.zoom() * factor, GRAPH.zoomMs);
+        },
         spotlight: (folderId) => {
           spot = spotlightFolders(data, folderId);
           redraw();
@@ -211,6 +246,15 @@ export const useMemoryGraph = (data: MemoryGraphView | undefined, foundSlugs: st
         .linkColor((link) => (touches(link) ? colors.linkLit : spotted(link) ? colors.link : colors.linkDim))
         .linkWidth((link) => (touches(link) ? GRAPH.linkLitWidth : GRAPH.linkWidth))
         .autoPauseRedraw(true)
+        .enableZoomInteraction(beginGesture)
+        .enablePanInteraction(beginGesture)
+        .onZoom(() => {
+          if (gesture) takeControl();
+        })
+        .onZoomEnd(() => {
+          gesture = false;
+        })
+        .onNodeDrag(takeControl)
         .minZoom(GRAPH.minZoom)
         .maxZoom(GRAPH.maxZoom)
         .cooldownTime(GRAPH.cooldownMs)
@@ -224,8 +268,8 @@ export const useMemoryGraph = (data: MemoryGraphView | undefined, foundSlugs: st
         })
         .onNodeClick((node) => router.navigate({ to: "/memory/$slug", params: { slug: node.slug } }))
         .onEngineStop(() => {
-          if (fitted) return;
-          fitted = true;
+          if (!initialFrame) return;
+          initialFrame = false;
           if (!frameFound()) fit();
         })
         .graphData({ nodes, links });
@@ -234,7 +278,12 @@ export const useMemoryGraph = (data: MemoryGraphView | undefined, foundSlugs: st
       graph.d3Force("gravity", gravityForce(GRAPH.gravity));
 
       const resize = new ResizeObserver(([entry]) => {
-        if (entry) graph.width(entry.contentRect.width).height(entry.contentRect.height);
+        if (!entry) return;
+        const { width, height } = entry.contentRect;
+        if (!width || !height || (width === graph.width() && height === graph.height())) return;
+        graph.width(width).height(height);
+        cancelAnimationFrame(resizeFrame);
+        fitAfterResize();
       });
       resize.observe(container);
       const theme = new MutationObserver(() => {
@@ -249,6 +298,7 @@ export const useMemoryGraph = (data: MemoryGraphView | undefined, foundSlugs: st
 
       return () => {
         resize.disconnect();
+        cancelAnimationFrame(resizeFrame);
         theme.disconnect();
         unsubscribe();
         controlsRef.current = idleControls;
@@ -268,14 +318,20 @@ export const useMemoryGraph = (data: MemoryGraphView | undefined, foundSlugs: st
     [foundKey],
   );
 
+  const spotlight = useCallback(
+    (node: HTMLElement | null) => {
+      if (!node || spotRef.current === folderId) return;
+      spotRef.current = folderId;
+      controlsRef.current.spotlight(folderId);
+    },
+    [folderId],
+  );
+
   return {
     attach,
     highlight,
     fit: () => controlsRef.current.fit(),
-    spotlight: (folderId: string | null) => {
-      spotRef.current = folderId;
-      controlsRef.current.spotlight(folderId);
-    },
+    spotlight,
     zoomIn: () => controlsRef.current.zoomBy(GRAPH.zoomStep),
     zoomOut: () => controlsRef.current.zoomBy(1 / GRAPH.zoomStep),
   };

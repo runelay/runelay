@@ -27,7 +27,10 @@ export function MemoryGraphSkeleton({ title }: { title: string }) {
             active={1}
             className={MEMORY_VIEW_BONE}
           />
-          <ButtonBone label={t("memory.page.create")} className="pr-3 pl-9" />
+          <ButtonBone
+            label={t("memory.page.create")}
+            className="pr-3 pl-9 max-sm:size-11 max-sm:overflow-hidden max-sm:p-0"
+          />
         </div>
       </div>
     </SkeletonScreen>

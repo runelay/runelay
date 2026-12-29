@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Memories
+
+- Sidebar folders start collapsed. Use the arrow next to a folder to open its subfolders without changing the selection.
+- The graph fits the space below the window toolbar. Select a folder in the sidebar to highlight its memories and subfolders, and clear the selection on the graph.
+
 ## v1.5.12
 
 ### Secrets

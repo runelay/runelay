@@ -1,8 +1,8 @@
 /// <reference types="bun" />
 import { afterAll, afterEach, expect, mock, test } from "bun:test";
-import type { MemoryGraphNodeView, MemoryGraphView } from "@runelay/shared";
-import { act } from "react";
-import { openPanel, restoreGlobals, text, wait } from "@/modules/drafts/__tests__/panel-dom";
+import type { MemoryFolderView, MemoryGraphNodeView, MemoryGraphView } from "@runelay/shared";
+import { act, useState } from "react";
+import { click, openPanel, restoreGlobals, text, wait } from "@/modules/drafts/__tests__/panel-dom";
 
 type NodeFilter = (node: MemoryGraphNodeView) => boolean;
 
@@ -16,7 +16,39 @@ const node = (slug: string, x: number): MemoryGraphNodeView & { x: number; y: nu
   x,
   y: 0,
 });
-const GRAPH: MemoryGraphView = { nodes: [node("returns", 10), node("shifts", 20)], edges: [], folders: [] };
+const folder = (id: string, name: string, parentId: string | null = null): MemoryFolderView => ({
+  id,
+  name,
+  parentId,
+  color: "blue",
+  image: null,
+  memoryCount: 1,
+  roleIds: null,
+  position: 0,
+});
+const GRAPH: MemoryGraphView = {
+  nodes: [
+    { ...node("returns", 10), folderId: "f1" },
+    { ...node("shifts", 20), folderId: "f2" },
+  ],
+  edges: [],
+  folders: [folder("f1", "Logistics"), folder("f2", "Dispatch", "f1")],
+};
+
+let draw: (node: MemoryGraphNodeView, context: Partial<CanvasRenderingContext2D>) => void;
+const opacityOf = (folderId: string | null) => {
+  let alpha = 0;
+  const context = {
+    globalAlpha: 1,
+    beginPath: () => undefined,
+    arc: () => undefined,
+    fill: () => {
+      alpha = context.globalAlpha;
+    },
+  };
+  draw({ ...node("sample", 0), folderId }, context);
+  return alpha;
+};
 
 const centered: number[] = [];
 const fitted: string[][] = [];
@@ -28,6 +60,11 @@ function FakeGraph() {
     {
       get: (_target, name) => {
         if (name === "d3Force") return () => force;
+        if (name === "nodeCanvasObject")
+          return (handler: typeof draw) => {
+            draw = handler;
+            return chain;
+          };
         if (name === "width" || name === "height" || name === "zoom")
           return (...values: number[]) => (values.length > 0 ? chain : 1);
         if (name === "centerAt") return (x: number) => centered.push(x);
@@ -60,16 +97,22 @@ afterAll(() => {
   mock.restore();
 });
 
-const show = async (query: string, slugs: string[], total = slugs.length) => {
+function GraphPage({ query, initialFolder }: { query: string; initialFolder: string }) {
+  const [selected, setSelected] = useState<string | undefined>(initialFolder);
+  return (
+    <MemoryGraph
+      title="Memory"
+      filter={{ query, folder: selected }}
+      onQueryChange={() => undefined}
+      onClearFolder={() => setSelected(undefined)}
+      actions={<span>actions</span>}
+    />
+  );
+}
+
+const show = async (query: string, slugs: string[], total = slugs.length, initialFolder = "f1") => {
   panel = await openPanel(
-    () => (
-      <MemoryGraph
-        title="Memory"
-        filter={{ query, folder: "f1" }}
-        onQueryChange={() => undefined}
-        actions={<span>actions</span>}
-      />
-    ),
+    () => <GraphPage query={query} initialFolder={initialFolder} />,
     () => undefined,
     (path) =>
       path === "/memories/graph"
@@ -104,4 +147,32 @@ test("does not search without a term", async () => {
   await show("", []);
   expect(panel.requests.filter((request) => request.includes("cursor"))).toEqual([]);
   expect(text()).not.toContain("No results");
+});
+
+test("highlights the sidebar folder and its children without drawing a second folder list", async () => {
+  await show("", []);
+  const engine = stop;
+  expect(text()).toContain("Logistics");
+  expect(text()).not.toContain("Dispatch");
+  expect(opacityOf("f1")).toBe(1);
+  expect(opacityOf("f2")).toBe(1);
+  expect(opacityOf(null)).toBeLessThan(1);
+  await click("Clear highlight for Logistics");
+  expect(text()).not.toContain("Logistics");
+  expect(opacityOf(null)).toBe(1);
+  expect(stop).toBe(engine);
+  expect(fitted).toHaveLength(1);
+});
+
+test("highlights only unfiled memories when the sidebar requests them", async () => {
+  await show("", [], 0, "none");
+  expect(text()).toContain("Unfiled");
+  expect(opacityOf("f1")).toBeLessThan(1);
+  expect(opacityOf(null)).toBe(1);
+});
+
+test("ignores a stale folder instead of dimming every memory", async () => {
+  await show("", [], 0, "removed");
+  expect(opacityOf("f1")).toBe(1);
+  expect(opacityOf(null)).toBe(1);
 });

@@ -155,6 +155,7 @@ export const memoryMessages = {
     search: "Buscar pasta",
     noMatch: "Nenhuma pasta encontrada.",
     showChildren: "Mostrar subpastas de {name}",
+    hideChildren: "Recolher subpastas de {name}",
     root: "Na raiz",
     parent: "Dentro de",
     create: "Nova pasta",
@@ -182,8 +183,7 @@ export const memoryMessages = {
     count: { one: "{count} memória", other: "{count} memórias" },
     selectMemory: "Selecionar {name}",
     rowDescription: "Agrupa a memória e pinta o nó dela no grafo.",
-    legend: "Pastas no grafo",
-    highlight: "Destacar {name}",
+    clearHighlight: "Remover destaque de {name}",
     access: {
       label: "Quem pode ver",
       team: "Time todo",

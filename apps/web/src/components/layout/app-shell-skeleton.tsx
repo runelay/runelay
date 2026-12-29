@@ -36,11 +36,11 @@ export function AppShellSkeleton() {
       </div>
       <main
         className={cn(
-          "min-w-0 flex-1 bg-background shadow-sm max-lg:rounded-t-xl lg:my-2 lg:mr-2 lg:rounded-xl mac-window:lg:mt-9 mac-window:lg:shadow-none",
+          "min-w-0 flex-1 bg-background shadow-sm has-[[data-full-bleed=graph]]:flex has-[[data-full-bleed=graph]]:flex-col max-lg:rounded-t-xl lg:my-2 lg:mr-2 lg:rounded-xl mac-window:lg:mt-9 mac-window:lg:shadow-none",
           !collapsed && "mac-window:lg:rounded-l-none",
         )}
       >
-        <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8 has-[[data-full-bleed]]:max-w-none has-[[data-full-bleed]]:p-0!">
+        <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8 has-[[data-full-bleed=graph]]:flex has-[[data-full-bleed=graph]]:flex-1 has-[[data-full-bleed=graph]]:flex-col has-[[data-full-bleed]]:max-w-none has-[[data-full-bleed]]:p-0!">
           <LeafSkeleton within="/_app" />
         </div>
       </main>

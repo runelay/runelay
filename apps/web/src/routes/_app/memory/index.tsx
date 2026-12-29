@@ -27,6 +27,7 @@ import {
   MEMORY_VIEW_SWITCH,
   MEMORY_VIEWS,
 } from "@/modules/memory/constants/memory.constants";
+import { findFolder } from "@/modules/memory/utils/memory-folders";
 import { ImportLinkButton } from "@/modules/shares/components/import-link-button";
 import { VISIBILITY_VALUES } from "@/modules/teams/constants/teams.constants";
 import { useCan } from "@/modules/teams/hooks/use-can";
@@ -73,6 +74,7 @@ function MemoryPage() {
   const { data: folders = [] } = useQuery(memoryFoldersQuery);
   const createFolderId = folder && folder !== MEMORY_FOLDER_NONE ? folder : null;
   const [creating, setCreating] = useState(false);
+  const [graphFolderId, setGraphFolderId] = useState<string | null>(null);
   const [selecting, setSelecting] = useState(false);
   const canWrite = useCan("memories.write");
   const search = (value: string) =>
@@ -99,9 +101,16 @@ function MemoryPage() {
       />
       {canWrite && <ImportLinkButton kind="memory" />}
       {canWrite && (
-        <Button onClick={() => setCreating(true)} size={view === "graph" ? "default" : "sm"}>
-          <HugeiconsIcon icon={Add01Icon} strokeWidth={1.8} />
-          {t("memory.page.create")}
+        <Button
+          onClick={() => {
+            if (view === "graph") setGraphFolderId(findFolder(folders, createFolderId)?.id ?? null);
+            setCreating(true);
+          }}
+          size={view === "graph" ? "default" : "sm"}
+          className={view === "graph" ? "max-sm:size-11" : undefined}
+        >
+          <HugeiconsIcon icon={Add01Icon} strokeWidth={1.8} aria-hidden />
+          <span className={view === "graph" ? "max-sm:sr-only" : undefined}>{t("memory.page.create")}</span>
         </Button>
       )}
     </>
@@ -109,11 +118,23 @@ function MemoryPage() {
 
   if (view === "graph") {
     return (
-      <section data-full-bleed className={MEMORY_GRAPH_FRAME}>
+      <section data-full-bleed="graph" className={MEMORY_GRAPH_FRAME}>
         <Suspense fallback={<MemoryGraphSkeleton title={title} />}>
-          <MemoryGraph title={title} filter={listFilter} onQueryChange={search} actions={actions} />
+          <MemoryGraph
+            title={title}
+            filter={listFilter}
+            onQueryChange={search}
+            onClearFolder={() => navigate({ search: (prev) => ({ ...prev, folder: undefined }), replace: true })}
+            actions={actions}
+          />
         </Suspense>
-        <CreateMemoryDialog open={creating} onOpenChange={setCreating} folders={folders} />
+        <CreateMemoryDialog
+          key={graphFolderId ?? "unfiled"}
+          open={creating}
+          onOpenChange={setCreating}
+          folders={folders}
+          defaultFolderId={graphFolderId}
+        />
       </section>
     );
   }

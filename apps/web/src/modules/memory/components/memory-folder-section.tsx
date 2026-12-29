@@ -10,7 +10,7 @@ import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { memoryFoldersQuery } from "@/modules/memory/api/memory-folders.api";
 import { useActiveMemoryFolder } from "@/modules/memory/hooks/use-active-memory-folder";
-import { folderTotal, orderFolders } from "@/modules/memory/utils/memory-folders";
+import { folderTotal, visibleFolders } from "@/modules/memory/utils/memory-folders";
 import { useCan } from "@/modules/teams/hooks/use-can";
 import { MemoryFolderBranch } from "./memory-folder-branch";
 import { MemoryFolderDialog } from "./memory-folder-dialog";
@@ -25,11 +25,13 @@ export function MemoryFolderSection({ scope, onNavigate }: MemoryFolderSectionPr
   const t = useT();
   const canManage = useCan("folders.manage");
   const [creating, setCreating] = useState(false);
+  const [expanded, setExpanded] = useState<string | null>(null);
   const { data } = useQuery(memoryFoldersQuery);
   const folders = data ?? [];
   const empty = data?.length === 0;
   const { onMemory, folder: activeFolder } = useActiveMemoryFolder();
-  const visible = orderFolders(folders);
+  const visible = visibleFolders(folders, expanded);
+  const parents = new Set(folders.map(({ parentId }) => parentId));
   const shared = { scope, activeFolder, onMemory, folders, manageable: canManage, onNavigate };
 
   if (empty && !canManage) return null;
@@ -71,6 +73,8 @@ export function MemoryFolderSection({ scope, onNavigate }: MemoryFolderSectionPr
                 name={folder.name}
                 folder={folder}
                 nested={Boolean(folder.parentId)}
+                expanded={parents.has(folder.id) ? expanded === folder.id : undefined}
+                onToggle={() => setExpanded((current) => (current === folder.id ? null : folder.id))}
                 count={folder.parentId ? folder.memoryCount : folderTotal(folder, folders)}
               />
             </m.li>
