@@ -26,6 +26,7 @@ import { SecretDetailBody } from "./secret-detail-body";
 import { SecretEditDialog } from "./secret-edit-dialog";
 import { SecretMoveDialog } from "./secret-move-dialog";
 import { SecretReaders } from "./secret-readers";
+import { SecretTile } from "./secret-tile";
 import { SecretTypeTile } from "./secret-type-tile";
 
 interface SecretDetailProps {
@@ -128,7 +129,7 @@ export function SecretDetail({ secret, vaults, onBack, onClose }: SecretDetailPr
             </span>
           )
         }
-        tile={<SecretTypeTile type={secret.type} size="lg" />}
+        tile={<SecretTile type={secret.type} site={secret.site} size="lg" />}
         title={secret.name}
         subtitle={secretKind(secret, t)}
       >

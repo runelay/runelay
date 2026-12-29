@@ -18,6 +18,7 @@ export const secretsMessages: MessagesShape<typeof ptBR> = {
     card: "银行卡",
   },
   fieldLabels: {
+    url: "网站",
     username: "用户名",
     password: "密码",
     host: "地址",
@@ -66,6 +67,7 @@ export const secretsMessages: MessagesShape<typeof ptBR> = {
     show: "显示",
     hide: "隐藏",
     copy: "复制",
+    openSite: "打开网站",
     showAll: "全部显示",
     hideAll: "全部隐藏",
     copied: "已复制。我们会尝试在 1 分钟后清除副本。",
@@ -255,6 +257,7 @@ export const secretsMessages: MessagesShape<typeof ptBR> = {
     back: "返回",
   },
   form: {
+    urlExample: "example.com",
     newCard: "新建银行卡",
     editCard: "编辑银行卡",
     itemName: "项目名称",

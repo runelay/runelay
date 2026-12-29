@@ -18,6 +18,7 @@ export const secretsMessages: MessagesShape<typeof ptBR> = {
     card: "Card",
   },
   fieldLabels: {
+    url: "Website",
     username: "Username",
     password: "Password",
     host: "Address",
@@ -66,6 +67,7 @@ export const secretsMessages: MessagesShape<typeof ptBR> = {
     show: "Show",
     hide: "Hide",
     copy: "Copy",
+    openSite: "Open site",
     showAll: "Show all",
     hideAll: "Hide all",
     copied: "Copied. We'll try to clear the copy in 1 minute.",
@@ -256,6 +258,7 @@ export const secretsMessages: MessagesShape<typeof ptBR> = {
     back: "Back",
   },
   form: {
+    urlExample: "example.com",
     newCard: "New card",
     editCard: "Edit card",
     itemName: "Item name",

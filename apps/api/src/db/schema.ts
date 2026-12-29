@@ -469,4 +469,5 @@ export const MIGRATIONS = [
   ) WITHOUT ROWID`,
   "ALTER TABLE memory_folders ADD COLUMN agent INTEGER NOT NULL DEFAULT 0",
   "ALTER TABLE memory_folders ADD COLUMN image TEXT",
+  "ALTER TABLE user_secrets ADD COLUMN site TEXT",
 ];

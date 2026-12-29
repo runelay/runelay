@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Secrets
+
+- A login has a Website field. Its icon becomes the site's favicon, a button next to it opens the site, and searching the address finds the login. The address is not a secret: `SecretView` carries it as `site`, while the username and password stay sealed. Only the domain of a public site goes to the icon service.
+
 ## v1.5.11
 
 ### Policies

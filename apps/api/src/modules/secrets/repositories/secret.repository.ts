@@ -60,6 +60,7 @@ const LIST_FILTER = `WHERE ${SECRET_VISIBLE}
   AND (?3 IS NULL OR (?3 = '${PERSONAL_VAULT}' AND s.vault_id IS NULL) OR s.vault_id = ?3)
   AND (?4 IS NULL OR s.type = ?4)
   AND (?5 IS NULL OR s.name LIKE ?5 ESCAPE '\\'
+    OR s.site LIKE ?5 ESCAPE '\\'
     OR EXISTS (SELECT 1 FROM json_each(s.field_names) WHERE value LIKE ?5 ESCAPE '\\'))`;
 
 export const listSecretViews = (
@@ -155,14 +156,14 @@ export const countOrganizationKeys = (organizationId: string, apiKeyIds: string[
 
 export const insertSecret = (
   organizationId: string,
-  { id, name, type, sealed, fieldNames, vaultId, ownerId, apiKeyIds, approval, receivedFrom }: NewSecretRow,
+  { id, name, type, sealed, fieldNames, site, vaultId, ownerId, apiKeyIds, approval, receivedFrom }: NewSecretRow,
 ): Result<null> =>
   attemptSync(
     db.transaction(() => {
       db.query(
-        `INSERT INTO user_secrets (organization_id, id, name, type, sealed, field_names, vault_id, owner_id, approval,
-           received_from)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO user_secrets (organization_id, id, name, type, sealed, field_names, site, vault_id, owner_id,
+           approval, received_from)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       ).run(
         organizationId,
         id,
@@ -170,6 +171,7 @@ export const insertSecret = (
         type,
         sealed,
         fieldNames && JSON.stringify(fieldNames),
+        site,
         vaultId,
         ownerId,
         approval,
@@ -185,7 +187,7 @@ export const updateSecretRow = (
   organizationId: string,
   viewerId: string,
   id: string,
-  { name, sealed, contentChanged, fieldNames, approval, apiKeyIds, move, touch, drop }: SecretRowPatch,
+  { name, sealed, contentChanged, fieldNames, site, approval, apiKeyIds, move, touch, drop }: SecretRowPatch,
 ): Result<string[]> =>
   attemptSync(
     db.transaction(() => {
@@ -202,6 +204,8 @@ export const updateSecretRow = (
           organizationId,
           id,
         );
+      if (site !== undefined)
+        db.query("UPDATE user_secrets SET site = ? WHERE organization_id = ? AND id = ?").run(site, organizationId, id);
       if (move)
         db.query("UPDATE user_secrets SET vault_id = ?, owner_id = ? WHERE organization_id = ? AND id = ?").run(
           move.vaultId,

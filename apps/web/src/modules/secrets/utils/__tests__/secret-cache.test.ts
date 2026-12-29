@@ -8,6 +8,7 @@ const secret = (id: string): SecretView => ({
   name: id,
   type: "key",
   fieldNames: null,
+  site: null,
   vaultId: null,
   vaultName: null,
   level: "edit",
