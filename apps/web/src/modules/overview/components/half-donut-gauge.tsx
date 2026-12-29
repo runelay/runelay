@@ -24,9 +24,9 @@ const pointOnArc = (fraction: number) => {
 
 export function HalfDonutGauge({ segments, label, children }: HalfDonutGaugeProps) {
   let offset = 0;
-  const placed = segments.map((segment) => {
+  const placed = segments.map((segment, index) => {
     const start = offset;
-    const length = Math.max(segment.share - GAP, 0);
+    const length = Math.max(segment.share - (index < segments.length - 1 ? GAP : 0), 0);
     offset = start + length + GAP;
     return { ...segment, start, length };
   });
