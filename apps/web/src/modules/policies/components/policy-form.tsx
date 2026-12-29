@@ -18,7 +18,7 @@ import { Switch } from "@/components/ui/form/switch";
 import { translate, translateError, useT } from "@/lib/i18n";
 import { toast } from "@/lib/toast";
 import { createPolicy, policiesQuery, sourceToolsQuery, updatePolicy } from "@/modules/policies/api/policies.api";
-import { sourcesQuery } from "@/modules/sources/api/sources.api";
+import { signedInSourcesQuery } from "@/modules/sources/api/sources.api";
 import { type ConditionDraft, ConditionRow } from "./condition-row";
 import { formatConditionValue, parseConditionValue } from "./condition-value";
 
@@ -45,7 +45,7 @@ export function PolicyForm({ policy, onDone }: PolicyFormProps) {
   const [action, setAction] = useState<PolicyAction>(policy?.action ?? "approve");
   const [enabled, setEnabled] = useState(policy?.enabled ?? true);
   const [conditions, setConditions] = useState(() => draftsOf(policy));
-  const { data: sources = [] } = useQuery(sourcesQuery);
+  const { data: sources = [] } = useQuery(signedInSourcesQuery);
   const { data: tools = [] } = useQuery(sourceToolsQuery(source));
 
   const input = {

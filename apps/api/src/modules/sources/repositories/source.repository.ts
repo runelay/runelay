@@ -136,14 +136,24 @@ export const listSourceViews = (
   organizationId: string,
   status?: SourceStatus,
   viewerId: string | null = null,
+  exceptStatus?: SourceStatus,
 ): Result<SourceView[]> => {
   const rows = attemptSync(
     () =>
       db
         .query<SourceViewRow, (string | null)[]>(
-          `${VIEW_SELECT} WHERE s.organization_id = ? AND ${visibleTo("s")} AND (? IS NULL OR s.status = ?) ORDER BY s.name`,
+          `${VIEW_SELECT} WHERE s.organization_id = ? AND ${visibleTo("s")} AND (? IS NULL OR s.status = ?) AND (? IS NULL OR s.status <> ?) ORDER BY s.name`,
         )
-        .all(viewerId, viewerId, organizationId, viewerId, status ?? null, status ?? null),
+        .all(
+          viewerId,
+          viewerId,
+          organizationId,
+          viewerId,
+          status ?? null,
+          status ?? null,
+          exceptStatus ?? null,
+          exceptStatus ?? null,
+        ),
     "STORAGE_FAILED",
   );
   if (rows.error) return rows;

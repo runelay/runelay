@@ -98,6 +98,15 @@ describe("create and read", () => {
     expect(data.map((view) => view.name)).toEqual(["locked_mcp"]);
   });
 
+  test("leaves one status out of the list", async () => {
+    const { data } = await body<SourceView[]>(
+      await call("/v1/sources?exceptStatus=needs_auth", { cookie: account.cookie }),
+    );
+    const names = data.map((view) => view.name);
+    expect(names).toContain("open_mcp");
+    expect(names).not.toContain("locked_mcp");
+  });
+
   test("reads one source redacted for sessions and api keys", async () => {
     const raw = await body<SourceView>(await call("/v1/sources/open_mcp", { cookie: account.cookie }));
     expect(raw.data.config).toMatchObject({ headers: { "x-token": "••••••" } });
