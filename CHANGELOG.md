@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.5.11
+
+### Policies
+
+- The connection field of the policy form no longer lists connections that need a login, whose tools could not be loaded. A policy that already uses one keeps it. `GET /v1/sources` accepts `exceptStatus`.
+
 ## v1.5.10
 
 ### Memories
