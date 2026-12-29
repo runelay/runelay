@@ -19,7 +19,7 @@ export function MemoryPageSkeleton() {
 
   if (view === "graph")
     return (
-      <SkeletonScreen data-full-bleed="" className={MEMORY_GRAPH_FRAME}>
+      <SkeletonScreen data-full-bleed="graph" className={MEMORY_GRAPH_FRAME}>
         <MemoryGraphSkeleton title={title} />
       </SkeletonScreen>
     );

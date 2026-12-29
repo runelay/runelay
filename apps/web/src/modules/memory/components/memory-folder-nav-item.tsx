@@ -1,4 +1,4 @@
-import { Delete02Icon, MoreHorizontalIcon, PencilEdit02Icon } from "@hugeicons/core-free-icons";
+import { ArrowDown01Icon, Delete02Icon, MoreHorizontalIcon, PencilEdit02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { MemoryFolderView } from "@runelay/shared";
 import { Link, useNavigate } from "@tanstack/react-router";
@@ -27,6 +27,8 @@ interface MemoryFolderNavItemProps {
   folder?: MemoryFolderView;
   folders: MemoryFolderView[];
   nested?: boolean;
+  expanded?: boolean;
+  onToggle: () => void;
   manageable?: boolean;
   onNavigate?: () => void;
 }
@@ -41,6 +43,8 @@ export function MemoryFolderNavItem({
   folder,
   folders,
   nested = false,
+  expanded,
+  onToggle,
   manageable = false,
   onNavigate,
 }: MemoryFolderNavItemProps) {
@@ -66,17 +70,20 @@ export function MemoryFolderNavItem({
   };
 
   return (
-    <div className={cn("group relative", nested && "ml-8")}>
+    <div
+      className={cn(
+        "group relative flex items-center rounded-md pr-2.5 text-[13px] transition-colors duration-200",
+        nested && "ml-8",
+        active ? "text-foreground" : "text-panel-item hover:bg-sidebar-active hover:text-foreground",
+      )}
+    >
       <Link
         to="/memory"
         search={(prev) => ({ ...(onMemory ? prev : {}), folder: next })}
         onClick={onNavigate}
         onContextMenu={openMenu}
         aria-current={active ? "page" : undefined}
-        className={cn(
-          "relative flex min-h-11 items-center gap-2.5 rounded-md px-2.5 text-[13px] transition-colors duration-200 lg:min-h-8",
-          active ? "text-foreground" : "text-panel-item hover:bg-sidebar-active hover:text-foreground",
-        )}
+        className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 pl-2.5 outline-none before:absolute before:inset-0 before:rounded-md focus-visible:before:ring-2 focus-visible:before:ring-ring/25 focus-visible:before:ring-inset lg:min-h-8"
       >
         {active && (
           <m.span
@@ -90,16 +97,33 @@ export function MemoryFolderNavItem({
         </span>
         <span className="relative min-w-0 flex-1 truncate">{name}</span>
         <AnimatePresence initial={false}>{folder?.roleIds && <MemoryFolderLock key="lock" />}</AnimatePresence>
-        <span
-          className={cn(
-            "relative text-[11px] text-muted-foreground tabular-nums transition-opacity duration-200",
-            withMenu &&
-              "group-hover:opacity-0 group-has-[:focus-visible]:opacity-0 group-has-[[data-state=open]]:opacity-0 [@media(hover:none)]:mr-7",
-          )}
-        >
-          {count}
-        </span>
       </Link>
+      {expanded !== undefined && (
+        <button
+          type="button"
+          aria-label={t(expanded ? "memory.folders.hideChildren" : "memory.folders.showChildren", { name })}
+          aria-expanded={expanded}
+          onClick={onToggle}
+          className="pressable relative flex size-11 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors duration-200 hover:bg-foreground/[0.06] hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/25 lg:size-6"
+        >
+          <HugeiconsIcon
+            icon={ArrowDown01Icon}
+            size={14}
+            strokeWidth={1.8}
+            aria-hidden
+            className={cn("transition-transform duration-200 motion-reduce:transition-none", !expanded && "-rotate-90")}
+          />
+        </button>
+      )}
+      <span
+        className={cn(
+          "pointer-events-none relative ml-auto min-w-6 shrink-0 pl-1 text-right text-[11px] text-muted-foreground tabular-nums transition-opacity duration-200",
+          withMenu &&
+            "group-hover:opacity-0 group-has-[:focus-visible]:opacity-0 group-has-[[data-state=open]]:opacity-0 [@media(hover:none)]:mr-7",
+        )}
+      >
+        {count}
+      </span>
       {withMenu && folder && (
         <DropdownMenu
           open={menuOpen}

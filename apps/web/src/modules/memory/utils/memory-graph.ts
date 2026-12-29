@@ -1,5 +1,6 @@
 import {
   MEMORY_FOLDER_COLORS,
+  MEMORY_FOLDER_NONE,
   type MemoryFolderColor,
   type MemoryGraphNodeView,
   type MemoryGraphView,
@@ -97,10 +98,11 @@ export const gravityForce = (strength: number) => {
   return force;
 };
 
-export const spotlightFolders = ({ folders }: MemoryGraphView, folderId: string | null) =>
-  folderId
-    ? new Set([folderId, ...folders.filter((folder) => folder.parentId === folderId).map((folder) => folder.id)])
-    : null;
+export const spotlightFolders = ({ folders }: MemoryGraphView, folderId: string | null): Set<string | null> | null => {
+  if (!folderId) return null;
+  if (folderId === MEMORY_FOLDER_NONE) return new Set([null]);
+  return new Set([folderId, ...folders.filter((folder) => folder.parentId === folderId).map((folder) => folder.id)]);
+};
 
 export const endSlug = (end: GraphLink["source"]) => (typeof end === "object" ? end.slug : String(end));
 

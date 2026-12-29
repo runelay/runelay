@@ -158,6 +158,7 @@ export const memoryMessages: MessagesShape<typeof ptBR> = {
     search: "Search folders",
     noMatch: "No folders found.",
     showChildren: "Show subfolders of {name}",
+    hideChildren: "Collapse subfolders of {name}",
     root: "At the root",
     parent: "Inside",
     create: "New folder",
@@ -185,8 +186,7 @@ export const memoryMessages: MessagesShape<typeof ptBR> = {
     count: { one: "{count} memory", other: "{count} memories" },
     selectMemory: "Select {name}",
     rowDescription: "Groups the memory and colors its node in the graph.",
-    legend: "Folders in the graph",
-    highlight: "Highlight {name}",
+    clearHighlight: "Clear highlight for {name}",
     access: {
       label: "Who can see it",
       team: "Whole team",

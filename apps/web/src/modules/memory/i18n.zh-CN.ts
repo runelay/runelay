@@ -158,6 +158,7 @@ export const memoryMessages: MessagesShape<typeof ptBR> = {
     search: "搜索文件夹",
     noMatch: "未找到文件夹。",
     showChildren: "显示 {name} 的子文件夹",
+    hideChildren: "收起 {name} 的子文件夹",
     root: "根目录",
     parent: "位于",
     create: "新建文件夹",
@@ -185,8 +186,7 @@ export const memoryMessages: MessagesShape<typeof ptBR> = {
     count: { one: "{count} 条记忆", other: "{count} 条记忆" },
     selectMemory: "选择 {name}",
     rowDescription: "为记忆分组，并为其在图谱中的节点着色。",
-    legend: "图谱中的文件夹",
-    highlight: "高亮 {name}",
+    clearHighlight: "取消高亮 {name}",
     access: {
       label: "谁可以查看",
       team: "整个团队",
