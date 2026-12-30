@@ -33,6 +33,11 @@ export const policiesMessages: MessagesShape<typeof ptBR> = {
   },
   anySource: "Any connection",
   anyTool: "any tool",
+  restrictedMembers: "Specific members",
+  memberCount: {
+    one: "Only {count} member",
+    other: "Only {count} members",
+  },
   conditionCount: {
     one: "{count} condition",
     other: "{count} conditions",
@@ -58,7 +63,10 @@ export const policiesMessages: MessagesShape<typeof ptBR> = {
   },
   form: {
     createTitle: "New policy",
-    createDescription: "Applies to every connector call in the organization, from any agent.",
+    createDescription: "Choose which calls this rule applies to.",
+    allMembers: "Leave everyone unchecked to apply the rule to all members.",
+    lockedMembers: "This rule applies to specific members. The selection will stay unchanged.",
+    removedMembers: "Some selected members have left the team.",
     editTitle: "Edit {name}",
     editDescription: "The change applies from the next call.",
     name: "Name",

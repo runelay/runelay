@@ -42,6 +42,10 @@ const policyTargetSchema = z.string().trim().min(1).max(POLICY_TARGET_MAX);
 
 const policyConditionsSchema = z.array(policyConditionSchema).max(POLICY_CONDITIONS_MAX);
 
+const policyMembersSchema = z
+  .array(z.string().trim().min(1).max(POLICY_TARGET_MAX))
+  .refine((ids) => new Set(ids).size === ids.length);
+
 const policyPositionSchema = z.number().int().min(0).max(100_000);
 
 export const createPolicySchema = z.object({
@@ -50,6 +54,7 @@ export const createPolicySchema = z.object({
   tool: policyTargetSchema,
   action: z.enum(POLICY_ACTIONS),
   conditions: policyConditionsSchema.default([]),
+  memberIds: policyMembersSchema.optional(),
   position: policyPositionSchema.optional(),
   enabled: z.boolean().default(true),
 });
@@ -61,6 +66,7 @@ const policyFieldsSchema = z
     tool: policyTargetSchema,
     action: z.enum(POLICY_ACTIONS),
     conditions: policyConditionsSchema,
+    memberIds: policyMembersSchema,
     position: policyPositionSchema,
     enabled: z.boolean(),
   })

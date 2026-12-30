@@ -33,6 +33,11 @@ export const policiesMessages: MessagesShape<typeof ptBR> = {
   },
   anySource: "任意连接",
   anyTool: "任意工具",
+  restrictedMembers: "指定成员",
+  memberCount: {
+    one: "仅 {count} 位成员",
+    other: "仅 {count} 位成员",
+  },
   conditionCount: {
     one: "{count} 个条件",
     other: "{count} 个条件",
@@ -58,7 +63,10 @@ export const policiesMessages: MessagesShape<typeof ptBR> = {
   },
   form: {
     createTitle: "新建策略",
-    createDescription: "适用于组织内任意智能体发起的所有连接器调用。",
+    createDescription: "选择哪些调用适用此规则。",
+    allMembers: "不选择成员时，规则适用于所有人。",
+    lockedMembers: "此规则仅适用于指定成员。现有选择将保留。",
+    removedMembers: "部分已选成员已离开团队。",
     editTitle: "编辑 {name}",
     editDescription: "更改将从下一次调用起生效。",
     name: "名称",

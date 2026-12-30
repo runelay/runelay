@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Policies
+
+- Choose specific team members when creating or editing a tool policy in Settings. Leave the selection empty to cover everyone. Managing targets requires permission to manage both members and policies. Agent access can stay off.
+- Rules and Requests now share the same width. The tab group and New policy button match in size and stack on narrow screens.
+
 ## v1.5.14
 
 ### Desktop

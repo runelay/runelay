@@ -13,12 +13,12 @@ const canManage = requireGovernance(POLICY_WRITE_ACCESS);
 
 export const policiesRoutes = new Hono<AppEnv>()
   .use(requireOrganization)
-  .get("/", (c) => respond(c, listPolicies(c.var.organizationId)))
+  .get("/", (c) => respond(c, listPolicies(c.var.organizationId, c.var.viewerId)))
   .post("/", auditSessionWrite, canManage, validate("json", createPolicySchema), (c) =>
     respond(c, createPolicy(c.var.organizationId, c.req.valid("json"), c.var.viewerId), 201),
   )
   .patch("/:id", auditSessionWrite, canManage, validate("json", updatePolicySchema), (c) =>
-    respond(c, updatePolicy(c.var.organizationId, c.req.param("id"), c.req.valid("json"))),
+    respond(c, updatePolicy(c.var.organizationId, c.req.param("id"), c.req.valid("json"), c.var.viewerId)),
   )
   .delete("/:id", auditSessionWrite, canManage, (c) =>
     respond(c, deletePolicy(c.var.organizationId, c.req.param("id"))),

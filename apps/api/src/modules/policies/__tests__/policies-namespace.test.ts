@@ -9,7 +9,7 @@ import { POLICY_AGENT_FORBIDDEN_MESSAGE } from "@/modules/policies/constants/pol
 import { setAgentSettings } from "../../../../test/agent-helpers";
 import { createApiKey, signUp, type TestAccount } from "../../../../test/helpers";
 import { withEnv } from "../../../../test/sources-helpers";
-import { joinTeam } from "../../../../test/team-helpers";
+import { joinTeam, memberIdOf } from "../../../../test/team-helpers";
 
 type MethodResult<T> = { data: T; error: { code: string; message: string } | null };
 type ApprovalPage = { items: { id: string; apiKeyName: string | null }[]; total: number };
@@ -69,12 +69,16 @@ describe("runelay policy methods", () => {
   test("create, update and delete inside execute_write with the same validation as REST", async () => {
     const invalid = await run(ownerCaller, createCode({ name: "x", source: "*", tool: "*", action: "maybe" }), true);
     expect(invalid).toMatchObject({ data: null, error: { code: "INVALID_INPUT" } });
+    const memberIds = [await memberIdOf(owner, owner)];
     const created = await run<PolicyView>(
       ownerCaller,
-      createCode({ name: "Agent refunds", source: "stripe", tool: "create_refund", action: "approve" }),
+      createCode({ name: "Agent refunds", memberIds, source: "stripe", tool: "create_refund", action: "approve" }),
       true,
     );
     expect(created).toMatchObject({ error: null, data: { name: "Agent refunds", enabled: true, position: 0 } });
+    expect(created.data.memberIds).toEqual(memberIds);
+    const hidden = await run<PolicyView[]>(memberCaller, "return await runelay.list_policies();");
+    expect(hidden.data[0]?.memberIds).toBeNull();
     const id = JSON.stringify(created.data.id);
     const empty = await run(ownerCaller, `return await runelay.update_policy({ id: ${id} });`, true);
     expect(empty).toMatchObject({ data: null, error: { code: "INVALID_INPUT" } });
@@ -83,7 +87,7 @@ describe("runelay policy methods", () => {
       `return await runelay.update_policy({ id: ${id}, enabled: false });`,
       true,
     );
-    expect(updated).toMatchObject({ error: null, data: { enabled: false } });
+    expect(updated).toMatchObject({ error: null, data: { enabled: false, memberIds } });
     const listed = await run<PolicyView[]>(ownerCaller, "return await runelay.list_policies();");
     expect(listed.data.map((policy) => policy.name)).toEqual(["Agent refunds"]);
     const deleted = await run(ownerCaller, `return await runelay.delete_policy({ id: ${id} });`, true);

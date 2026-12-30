@@ -470,4 +470,5 @@ export const MIGRATIONS = [
   "ALTER TABLE memory_folders ADD COLUMN agent INTEGER NOT NULL DEFAULT 0",
   "ALTER TABLE memory_folders ADD COLUMN image TEXT",
   "ALTER TABLE user_secrets ADD COLUMN site TEXT",
+  "ALTER TABLE tool_policies ADD COLUMN member_ids TEXT NOT NULL DEFAULT '[]' CHECK (json_type(member_ids) = 'array')",
 ];

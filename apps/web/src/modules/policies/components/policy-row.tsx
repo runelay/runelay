@@ -71,6 +71,9 @@ export function PolicyRow({ policy, editable, first, last, onToggle, onMove, onD
         detail={[
           t(`policies.actions.${policy.action}`),
           target,
+          policy.memberIds === null
+            ? t("policies.restrictedMembers")
+            : policy.memberIds.length > 0 && t.plural("policies.memberCount", policy.memberIds.length),
           count > 0 && t.plural("policies.conditionCount", count),
           !policy.enabled && t("policies.disabled"),
         ]
