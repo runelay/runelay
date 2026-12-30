@@ -1,10 +1,11 @@
 # Changelog
 
-## Unreleased
+## v1.5.16
 
 ### Secrets
 
-- Unlocking a secret now hides the panel and shows the secret name, available confirmation methods and a link to Security.
+- A compact unlock screen hides the panel and shows the name of the secret. When both methods are available, you can switch between Touch ID and an authenticator code.
+- Closing the prompt or choosing "I need help" to open Security settings cancels the request. runelay ignores any confirmation that arrives after cancellation.
 
 ## v1.5.15
 
