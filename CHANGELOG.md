@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Desktop
+
+- A secret request that arrives without a name can no longer be approved from the desktop window. Use "See which secret it is" to open the request in runelay and check the name first, or deny it right there.
+- Long secret requests scroll, so the buttons stay visible.
+
 ## v1.5.13
 
 ### Memories
