@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { existsSync, readFileSync } from "node:fs";
+import { NATIVE_TEXT } from "../native-text.js";
 
 const source = readFileSync(new URL("../approval/approval.js", import.meta.url), "utf8");
 
@@ -63,8 +64,11 @@ const openPage = (...statuses) => {
     addEventListener() {},
   };
   const opened = [];
+  const rendered = [];
   const runelayApproval = {
-    rendered: async () => {},
+    rendered: async (...call) => {
+      rendered.push(call);
+    },
     decide: async (id, decision) => {
       decisions.push([id, decision]);
       return statuses.length > 1 ? statuses.shift() : statuses[0];
@@ -93,7 +97,7 @@ const openPage = (...statuses) => {
   };
   const locked = () => [byId("deny").disabled, byId("authorize").disabled];
   const label = () => byId("authorize-text").children[0].textContent;
-  return { byId, timers, decisions, opened, elapse, locked, label, state: document.documentElement.dataset, show: (request) => show(request) };
+  return { byId, rendered, timers, decisions, opened, elapse, locked, label, state: document.documentElement.dataset, show: (request) => show(request) };
 };
 
 test("both buttons stay disabled for the guard time of each request", async () => {
@@ -208,4 +212,73 @@ test("a known agent shows its logo and an unknown one a neutral mark", async () 
   for (const [, file] of source.matchAll(/(?:light|dark): "([^"]+)"/g)) {
     expect(existsSync(new URL(`../approval/logos/${file}`, import.meta.url))).toBe(true);
   }
+});
+
+test.each(Object.entries(NATIVE_TEXT))("in %s a request without a name only leads to its own page or to a denial", async (_locale, { approval }) => {
+  const unnamed = (id) => {
+    const base = payload(id, "panel");
+    return {
+      ...base,
+      secret: approval.unnamedSecret,
+      labels: { ...base.labels, authorize: { ...approval.authorize, panel: approval.authorize.identify } },
+      hints: { ...approval.hints, panel: approval.hints.unnamed },
+    };
+  };
+  const page = openPage("done");
+  for (const id of ["first", "second"]) {
+    await page.show(unnamed(id));
+    page.elapse();
+    expect([page.label(), page.byId("message").textContent]).toEqual([approval.authorize.identify[0].text, approval.hints.unnamed]);
+    expect([page.locked(), page.byId("open-panel").hidden]).toEqual([[false, false], true]);
+    await page.byId("authorize").listeners.click();
+  }
+  expect([page.opened, page.decisions]).toEqual([["first", "second"], []]);
+  await page.byId("deny").listeners.click();
+  expect(page.decisions).toEqual([["second", "deny"]]);
+});
+
+test("the page reports its whole height, keeps the scroll and starts each request at the top", async () => {
+  const page = openPage("cancelled");
+  const content = page.byId("content");
+  Object.assign(content, { scrollHeight: 800, clientHeight: 500, scrollTop: 120 });
+  Object.defineProperty(page.byId("approval"), "offsetHeight", { get: () => ("measuring" in page.state ? 940 : 640) });
+  Object.defineProperty(page.byId("mark"), "offsetTop", { get: () => ("measuring" in page.state ? 880 : 580) });
+  Object.assign(page.byId("mark"), { offsetLeft: 340, offsetWidth: 36 });
+  await page.show(payload("first"));
+  expect(page.rendered).toEqual([["first", 940, { x: 340, y: 880, size: 36 }]]);
+  expect([content.scrollTop, content["data-scrolls"], "measuring" in page.state]).toEqual([0, true, false]);
+  page.elapse();
+  content.scrollTop = 90;
+  await page.byId("authorize").listeners.click();
+  expect(content.scrollTop).toBe(90);
+  content.scrollHeight = 500;
+  await page.show(payload("second"));
+  expect(content["data-scrolls"]).toBe(false);
+});
+
+test("only the request text scrolls, the message and both actions stay outside it", async () => {
+  const read = (file) => readFileSync(new URL(`../approval/${file}`, import.meta.url), "utf8");
+  const parents = {};
+  const open = [];
+  const track = (element) => {
+    const id = element.getAttribute("id");
+    if (id) parents[id] = [...open];
+    if (!element.canHaveContent || element.selfClosing) return;
+    open.push(id);
+    element.onEndTag(() => {
+      open.pop();
+    });
+  };
+  await new HTMLRewriter().on("main, main *", { element: track }).transform(new Response(read("index.html"))).text();
+  for (const id of ["title", "sentence", "card", "secret", "rows"]) expect(parents[id]).toContain("content");
+  for (const id of ["status", "open-panel", "deny", "authorize"]) {
+    expect(parents[id]).toContain("approval");
+    expect(parents[id]).not.toContain("content");
+  }
+  const css = read("approval.css");
+  const rule = (selector) => css.split(`\n${selector} {`)[1].split("}")[0];
+  expect(rule(".approval")).toContain("max-height: 100vh");
+  expect(rule("[data-measuring] .approval")).toContain("max-height: none");
+  expect(rule(".content")).toMatch(/flex: 0 1 auto;\s+min-height: 0;\s+overflow-y: auto/);
+  for (const selector of [".status", ".actions"]) expect(rule(selector)).toContain("flex: none");
 });

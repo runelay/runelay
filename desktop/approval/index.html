@@ -30,30 +30,32 @@
       </symbol>
     </svg>
     <main id="approval" class="approval" role="alertdialog" aria-labelledby="title" aria-describedby="sentence card" tabindex="-1">
-      <h1 id="title" class="title"></h1>
-      <div class="marks" aria-hidden="true">
-        <span class="tile agent">
-          <img id="logo-light" class="logo light" alt="" hidden />
-          <img id="logo-dark" class="logo dark" alt="" hidden />
-          <svg id="robot-mark" class="robot"><use href="#robot" /></svg>
-        </span>
-        <span class="link">
-          <span class="badge">
-            <svg class="waiting"><use href="#key" /></svg>
-            <svg class="approved"><use href="#check" /></svg>
+      <div id="content" class="content">
+        <h1 id="title" class="title"></h1>
+        <div class="marks" aria-hidden="true">
+          <span class="tile agent">
+            <img id="logo-light" class="logo light" alt="" hidden />
+            <img id="logo-dark" class="logo dark" alt="" hidden />
+            <svg id="robot-mark" class="robot"><use href="#robot" /></svg>
           </span>
-        </span>
-        <span class="tile"><img class="app" src="../build/icon.png" alt="" /></span>
-      </div>
-      <p id="sentence" class="sentence"></p>
-      <section id="card" class="card">
-        <span id="card-key" class="card-icon" aria-hidden="true"><svg><use href="#key" /></svg></span>
-        <div class="card-text">
-          <bdi id="secret" class="secret"></bdi>
-          <span id="detail" class="detail"></span>
-          <dl id="rows" class="rows"></dl>
+          <span class="link">
+            <span class="badge">
+              <svg class="waiting"><use href="#key" /></svg>
+              <svg class="approved"><use href="#check" /></svg>
+            </span>
+          </span>
+          <span class="tile"><img class="app" src="../build/icon.png" alt="" /></span>
         </div>
-      </section>
+        <p id="sentence" class="sentence"></p>
+        <section id="card" class="card">
+          <span id="card-key" class="card-icon" aria-hidden="true"><svg><use href="#key" /></svg></span>
+          <div class="card-text">
+            <bdi id="secret" class="secret"></bdi>
+            <span id="detail" class="detail"></span>
+            <dl id="rows" class="rows"></dl>
+          </div>
+        </section>
+      </div>
       <p id="status" class="status" role="status" hidden>
         <span id="message"></span>
         <button id="open-panel" class="open-panel" type="button" hidden></button>

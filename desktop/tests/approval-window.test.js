@@ -4,7 +4,7 @@ import { APPROVAL_MAX_HEIGHT, APPROVAL_MIN_HEIGHT, approvalBounds, approvalHeigh
 
 const ID = "11111111-1111-4111-8111-111111111111";
 
-const setup = ({ platform = "darwin" } = {}) => {
+const setup = ({ platform = "darwin", workArea = { x: 100, y: 50, width: 1000, height: 800 } } = {}) => {
   const windows = [];
   class FakeWindow extends EventEmitter {
     constructor(options) {
@@ -46,7 +46,7 @@ const setup = ({ platform = "darwin" } = {}) => {
     BrowserWindow: FakeWindow,
     screen: {
       getCursorScreenPoint: () => ({ x: 0, y: 0 }),
-      getDisplayNearestPoint: () => ({ workArea: { x: 100, y: 50, width: 1000, height: 800 } }),
+      getDisplayNearestPoint: () => ({ workArea }),
     },
     platform,
     webPreferences: { sandbox: true },
@@ -150,5 +150,34 @@ test("the window steps aside for the system prompt outside macOS", async () => {
     view.yieldTop(false);
     expect(windows[0].log).toEqual(log);
     view.close();
+  }
+});
+
+test("a page taller than the window keeps the finger over the pinned actions", async () => {
+  const { view, windows } = setup();
+  const shown = view.show({ id: ID }, { focus: false });
+  await Bun.sleep(0);
+  view.rendered(ID, 900, { x: 340, y: 840, size: 36 });
+  await shown;
+  expect(windows[0].bounds.height).toBe(APPROVAL_MAX_HEIGHT);
+  expect(view.touchSpot()).toMatchObject({ x: 340, y: 840 - (900 - APPROVAL_MAX_HEIGHT), size: 36 });
+  view.rendered(ID, 400, { x: 340, y: 340, size: 36 });
+  expect(view.touchSpot().y).toBe(340);
+});
+
+test("a page that grows never leaves a short display", async () => {
+  const workArea = { x: 0, y: 30, width: 1000, height: 500 };
+  const { view, windows } = setup({ workArea });
+  const shown = view.show({ id: ID }, { focus: false });
+  await Bun.sleep(0);
+  view.rendered(ID, 300, { x: 340, y: 240, size: 36 });
+  await shown;
+  for (const height of [450, 900]) {
+    view.rendered(ID, height, { x: 340, y: height - 60, size: 36 });
+    const { bounds } = windows[0];
+    expect(bounds.height).toBe(Math.min(height, workArea.height));
+    expect(bounds.y).toBeGreaterThanOrEqual(workArea.y);
+    expect(bounds.y + bounds.height).toBeLessThanOrEqual(workArea.y + workArea.height);
+    expect(view.touchSpot().y).toBe(bounds.height - 60);
   }
 });

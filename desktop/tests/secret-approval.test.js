@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { NATIVE_TEXT } from "../native-text.js";
-import { cleanName, createSecretApproval, GUARD_MS, MAX_NAME_LENGTH, MAX_RENDER_ATTEMPTS, readRequest } from "../secret-approval.js";
+import { cleanName, createSecretApproval, GUARD_MS, MAX_NAME_LENGTH, MAX_RENDER_ATTEMPTS, readRequest, secretNameOf } from "../secret-approval.js";
 
 const FIRST = "11111111-1111-4111-8111-111111111111";
 const SECOND = "22222222-2222-4222-8222-222222222222";
@@ -521,4 +521,64 @@ test("every language has the same approval text", () => {
   const reference = keys(NATIVE_TEXT.en.approval);
   expect(reference).not.toContain("waiting:false");
   for (const { approval } of Object.values(NATIVE_TEXT)) expect(keys(approval)).toEqual(reference);
+});
+
+const HIDDEN_NAMES = [undefined, null, "", "  ", "\u200B\u202E", "\u3164", "\u2800", "\u0301", "\u2800".repeat(65), "\u2800".repeat(3_000), `${"\u2800".repeat(50)}a${"\u2800".repeat(50)}`];
+const signedName = (value) => ({ fields: [{ name: "secret", value }, { name: "mode", value: "hour" }] });
+
+test.each(["button", "touchView", "touchId", "windowsHello", "systemPassword"])("a request without a visible name is never approved here with %s", async (method) => {
+  for (const secretName of HIDDEN_NAMES) {
+    const { world, approval, ready } = setup({ method });
+    await ready(request(FIRST, { secretName, destination: "api.stripe.com" }));
+    expect(world.shown).toEqual([{ id: FIRST, method: "panel", focus: false }]);
+    expect(await approval.decide(FIRST, "approve")).toBe("invalid");
+    expect(await approval.decide(FIRST, "password")).toBe("invalid");
+    expect([world.sent, world.signals]).toEqual([[], []]);
+    expect(approval.waiting()[0]).toMatchObject({ secret: null, destination: "api.stripe.com" });
+    expect(await approval.decide(FIRST, "deny")).toBe("done");
+    expect(world.sent).toEqual([[FIRST, "deny"]]);
+  }
+});
+
+test("the signed name wins over the one in the list, even when it is empty", async () => {
+  const listed = readRequest(request(FIRST));
+  expect(secretNameOf(listed, undefined)).toBe("stripe-live");
+  expect(secretNameOf(listed, signedName("signed"))).toBe("signed");
+  for (const challenge of [signedName(""), signedName("\u2800"), signedName("\u2800".repeat(65)), { fields: [{ name: "mode", value: "hour" }] }]) {
+    expect(secretNameOf(listed, challenge)).toBe(null);
+    const { world, approval, ready } = setup({ method: { method: "device", challenge } });
+    await ready(request(FIRST));
+    expect(world.shown[0].method).toBe("panel");
+    expect(await approval.decide(FIRST, "approve")).toBe("invalid");
+    expect([world.sent, world.signals]).toEqual([[], []]);
+  }
+});
+
+test("a signed name keeps the trusted device flow when the list has none", async () => {
+  const proof = { challengeId: "challenge", signature: "signature" };
+  const { world, approval, ready } = setup({ method: { method: "device", challenge: signedName("signed") }, outcome: { outcome: "confirmed", proof } });
+  await ready(request(FIRST, { secretName: null }));
+  expect(world.shown[0].method).toBe("device");
+  expect(await approval.decide(FIRST, "approve")).toBe("done");
+  expect(world.sent).toEqual([[FIRST, "approve", proof]]);
+});
+
+test("requests without a name are never taken for one another", async () => {
+  const { world, approval, ready, ids } = setup({
+    method: { method: "device", challenge: signedName("signed") },
+    outcome: () => new Promise(() => {}),
+  });
+  await ready(request(FIRST, { ...at(1), secretName: null }));
+  approval.decide(FIRST, "approve");
+  await Bun.sleep(0);
+  await approval.update([request(SECOND, { ...at(2), secretName: null })]);
+  expect([ids(), world.signals[0].aborted, world.sent]).toEqual([[FIRST, SECOND], true, []]);
+  expect(await approval.decide(FIRST, "deny")).toBe("stale");
+});
+
+test("a long name that was shortened still counts as a name", () => {
+  const { secret } = readRequest(request(FIRST, { secretName: `${"a".repeat(80)}-production` }));
+  expect(secret).toMatch(/^a+…a+-production$/);
+  const long = `${"a".repeat(80)}-production`;
+  expect(secretNameOf(readRequest(request(FIRST)), signedName(long))).toBe(long);
 });
