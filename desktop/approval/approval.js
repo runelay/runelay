@@ -74,9 +74,21 @@ const lock = (locked) => {
   byId("authorize").disabled = locked || isFinger();
 };
 
-const layout = (request) => {
+const markScroll = () => {
+  const content = byId("content");
+  content.toggleAttribute("data-scrolls", content.scrollHeight > content.clientHeight);
+};
+
+const layout = async (request) => {
+  const content = byId("content");
+  const { scrollTop } = content;
+  page.measuring = "";
   const { offsetLeft, offsetTop, offsetWidth } = byId("mark");
-  return bridge.rendered(request.id, byId("approval").offsetHeight, { x: offsetLeft, y: offsetTop, size: offsetWidth });
+  const height = byId("approval").offsetHeight;
+  delete page.measuring;
+  content.scrollTop = scrollTop;
+  await bridge.rendered(request.id, height, { x: offsetLeft, y: offsetTop, size: offsetWidth });
+  markScroll();
 };
 
 const clear = () => {
@@ -143,6 +155,7 @@ const show = async (request) => {
   byId("open-panel").textContent = request.labels.openPanel;
   setMethod(request.method);
   setMessage(request.method === "panel" ? (request.hints.panel ?? "") : "");
+  byId("content").scrollTop = 0;
   byId("approval").focus();
   await layout(request);
   if (current !== request) return;
@@ -199,5 +212,6 @@ document.addEventListener("keydown", (event) => {
   event.preventDefault();
   if (current) bridge.later(current.id);
 });
+window.onresize = markScroll;
 bridge.onShow(show);
 bridge.onHide(clear);

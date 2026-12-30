@@ -30,6 +30,7 @@ export const createApprovalWindow = ({ BrowserWindow, screen, platform, webPrefe
   let turn = 0;
   let shownId = null;
   let mark = null;
+  let contentHeight = 0;
 
   const resize = (target, bounds) => {
     target.setBounds(bounds);
@@ -38,6 +39,17 @@ export const createApprovalWindow = ({ BrowserWindow, screen, platform, webPrefe
     target.setBounds(bounds);
     target.setResizable(false);
   };
+
+  const grow = (target, wanted) => {
+    const bounds = target.getBounds();
+    const { workArea } = screen.getDisplayNearestPoint({ x: bounds.x, y: bounds.y });
+    const height = Math.min(wanted, workArea.height);
+    if (bounds.height === height) return;
+    resize(target, { ...bounds, y: Math.min(bounds.y, workArea.y + workArea.height - height), height });
+  };
+
+  const shownMark = () =>
+    mark && readMark({ ...mark, y: mark.y - Math.max(contentHeight - window.getBounds().height, 0) });
 
   const place = (target, height) =>
     resize(target, approvalBounds(screen.getDisplayNearestPoint(screen.getCursorScreenPoint()), height));
@@ -124,13 +136,15 @@ export const createApprovalWindow = ({ BrowserWindow, screen, platform, webPrefe
     },
     rendered: (id, height, spot) => {
       if (rendering?.id !== id && shownId !== id) return;
-      mark = readMark(spot);
+      mark = spot ?? null;
+      contentHeight = height;
       if (rendering?.id === id) return settleRender(approvalHeight(height));
-      const bounds = window.getBounds();
-      const next = approvalHeight(height);
-      if (bounds.height !== next) resize(window, { ...bounds, height: next });
+      grow(window, approvalHeight(height));
     },
-    touchSpot: () => (alive() && shownId && mark ? { handle: window.getNativeWindowHandle(), ...mark } : null),
+    touchSpot: () => {
+      const spot = alive() && shownId ? shownMark() : null;
+      return spot && { handle: window.getNativeWindowHandle(), ...spot };
+    },
     hide: () => {
       shownId = null;
       turn += 1;

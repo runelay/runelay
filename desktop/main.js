@@ -49,7 +49,7 @@ import { CATALOG_PATH, catalogSummary } from "./catalog-summary.js";
 import { createApprovalWindow } from "./approval-window.js";
 import { createDeviceKey, createDeviceStore } from "./device-key.js";
 import { createDeviceGate, createDevicePrompt } from "./device-prompt.js";
-import { cleanName, createSecretApproval } from "./secret-approval.js";
+import { cleanName, createSecretApproval, secretNameOf } from "./secret-approval.js";
 import { createSecretWatcher, sessionCookie, streamUrl } from "./secret-watcher.js";
 import { loadTouchView } from "./touch-view.js";
 import { createPersonVerifier } from "./verify-person.js";
@@ -158,6 +158,7 @@ let chooserContext = { mode: "setup", focus: null };
 let handoff = null;
 let tray = null;
 let pendingEntry = null;
+let setupLoading = false;
 let updateBusy = false;
 let autoUpdatePromise = null;
 let autoUpdate = null;
@@ -1459,6 +1460,17 @@ const promptRemoteFailure = async (_event, code, _description, failedUrl, isMain
   app.quit();
 };
 
+const loadLocalPage = async (url) => {
+  setupLoading = new URL(url).pathname === "/login";
+  try {
+    await window.loadURL(url);
+  } catch (error) {
+    if (error?.code !== "ERR_ABORTED") throw error;
+  } finally {
+    setupLoading = false;
+  }
+};
+
 const createWindow = async (url) => {
   window = new BrowserWindow({
     width: 1280,
@@ -1505,6 +1517,7 @@ const createWindow = async (url) => {
   window.on("hide", applyDock);
   window.on("closed", () => {
     window = null;
+    setupLoading = false;
     clearTimeout(revealTimer);
     clearTimeout(loadTimer);
     cancelReconnect();
@@ -1515,7 +1528,7 @@ const createWindow = async (url) => {
     );
     if (background.length > 0 && others.length === 0) notifyBackground();
   });
-  if (activeServer().kind !== "remote") return window.loadURL(url);
+  if (activeServer().kind !== "remote") return loadLocalPage(url);
   window.webContents.on("did-fail-load", promptRemoteFailure);
   window.webContents.on("did-navigate", (_event, _url, httpResponseCode) => {
     clearTimeout(loadTimer);
@@ -1954,15 +1967,22 @@ const panelSnapshot = async () => {
   };
 };
 
-const openPage = async (path) => {
+const openPage = async (path, { replaceLoading = false } = {}) => {
   const page = new URL(path, activeOrigin).href;
   if (!window || window.isDestroyed()) {
     pendingEntry ??= page;
     return showWindow();
   }
   await showWindow();
+  if (setupLoading) return;
   const current = window.webContents.getURL();
-  if (current && new URL(current).pathname !== path) await window.loadURL(page).catch(() => null);
+  const replaces = replaceLoading && (!current || window.webContents.isLoadingMainFrame());
+  if (!replaces && (!current || new URL(current).pathname === path)) return;
+  if (replaceLoading && activeServer().kind === "remote") {
+    cancelReconnect();
+    return loadRemotePage(page);
+  }
+  await window.loadURL(page).catch(() => null);
 };
 
 const panelGuard = (handler) => (event, ...args) => {
@@ -2048,7 +2068,6 @@ const signedDetails = ({ fields }, copy) => {
   const valueOf = (name) => fields.find((field) => field.name === name)?.value || null;
   return {
     agent: valueOf("key"),
-    secret: valueOf("secret"),
     destination: valueOf("destination"),
     rows: [
       ...fields
@@ -2071,7 +2090,9 @@ const describeApproval = async (item, method, plan) => {
   const single = Array.isArray(organizations.data) && organizations.data.length === 1;
   const signed = plan.challenge ? signedDetails(plan.challenge, copy) : null;
   const agent = signed ? signed.agent : item.agent;
-  const secret = (signed ? signed.secret : item.secret) ?? copy.unnamedSecret;
+  const name = secretNameOf(item, plan.challenge);
+  const secret = name ?? copy.unnamedSecret;
+  const panelHint = name ? copy.hints.panel : copy.hints.unnamed;
   const destination = signed?.destination ?? item.destination;
   return {
     id: item.id,
@@ -2087,11 +2108,11 @@ const describeApproval = async (item, method, plan) => {
     labels: {
       deny: copy.deny,
       openPanel: copy.openPanel,
-      authorize: copy.authorize,
+      authorize: name ? copy.authorize : { ...copy.authorize, panel: copy.authorize.identify },
       waiting: copy.waiting,
       authorized: copy.authorized,
     },
-    hints: plan.reason ? { ...copy.hints, panel: copy.errors[plan.reason] } : copy.hints,
+    hints: { ...copy.hints, panel: plan.reason ? copy.errors[plan.reason] : panelHint },
     errors: copy.errors,
   };
 };
@@ -2272,7 +2293,7 @@ const registerApprovalBridge = () => {
     approvalGuard(async (id) => {
       if (!secretApproval.isShown(id)) return;
       secretApproval.dismiss(id);
-      await openPage(`/secrets/requests/${id}`);
+      await openPage(`/secrets/requests/${id}`, { replaceLoading: true });
     }),
   );
 };

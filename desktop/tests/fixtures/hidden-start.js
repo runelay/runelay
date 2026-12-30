@@ -3,7 +3,7 @@ import { EventEmitter } from "node:events";
 import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-const { TEST_USER_DATA: userData, TEST_NEEDS_SETUP: needsSetup, TEST_SERVER: server } = process.env;
+const { TEST_USER_DATA: userData, TEST_NEEDS_SETUP: needsSetup, TEST_SERVER: server, TEST_UNNAMED: unnamed } = process.env;
 const REQUEST = {
   id: "11111111-1111-4111-8111-111111111111",
   status: "pending",
@@ -13,6 +13,16 @@ const REQUEST = {
   destination: "api.stripe.com.evil.example:8443",
   organizationName: "Acme",
   expiresAt: "2099-01-01T00:00:00.000Z",
+};
+const UNNAMED = [
+  { ...REQUEST, secretName: null, createdAt: "2026-12-25T12:01:00.000Z" },
+  { ...REQUEST, id: "22222222-2222-4222-8222-222222222222", secretName: "\u2800", createdAt: "2026-12-25T12:02:00.000Z" },
+];
+const REQUESTS = unnamed === "true" ? UNNAMED : [REQUEST];
+const decisions = [];
+const answer = (url) => {
+  if (url.endsWith("/v1/secrets/requests")) return { items: REQUESTS };
+  return unnamed === "true" && url.endsWith("/v1/protection") ? { enabledAt: null, devices: [] } : null;
 };
 
 Object.defineProperty(process, "platform", { value: "linux" });
@@ -32,6 +42,7 @@ writeFileSync(
 const windows = [];
 const handlers = new Map();
 const menus = [];
+const trays = [];
 const dialogs = [];
 
 class BrowserWindow extends EventEmitter {
@@ -43,6 +54,8 @@ class BrowserWindow extends EventEmitter {
     setWindowOpenHandler: () => {},
     isDestroyed: () => false,
     send: (...message) => this.sent.push(message),
+    getURL: () => "",
+    isLoadingMainFrame: () => Boolean(this.abort),
   });
   constructor() {
     super();
@@ -50,6 +63,7 @@ class BrowserWindow extends EventEmitter {
   }
   isDestroyed = () => false;
   isVisible = () => true;
+  isMinimized = () => false;
   getBounds = () => this.bounds;
   setBounds = (bounds) => {
     this.bounds = bounds;
@@ -65,10 +79,21 @@ class BrowserWindow extends EventEmitter {
   };
   loadURL = async (url) => {
     this.loads.push(url);
+    if (unnamed !== "true") return;
+    this.abort?.(Object.assign(new Error("ERR_ABORTED"), { code: "ERR_ABORTED" }));
+    await new Promise((resolve, reject) => {
+      this.finish = resolve;
+      this.abort = reject;
+    });
   };
 }
 
 class Tray extends EventEmitter {
+  constructor() {
+    super();
+    trays.push(this);
+  }
+  getBounds = () => ({ x: 0, y: 0, width: 22, height: 22 });
   setToolTip = () => {};
   setContextMenu = () => {};
 }
@@ -126,7 +151,10 @@ mock.module("electron", () => ({
   session: {
     defaultSession: {
       cookies: Object.assign(new EventEmitter(), { get: async () => [{ name: "session_token", value: "test" }] }),
-      fetch: async (url) => Response.json({ data: url.endsWith("/v1/secrets/requests") ? { items: [REQUEST] } : null }),
+      fetch: async (url, { method } = {}) => {
+        if (method === "POST") decisions.push(url);
+        return Response.json({ data: answer(url) });
+      },
       setPermissionRequestHandler: () => {},
       setPermissionCheckHandler: () => {},
       setDevicePermissionHandler: () => {},
@@ -146,7 +174,7 @@ const until = async (ready) => {
   expect(Boolean(ready())).toBe(true);
 };
 
-test("opening a request after a hidden start", async () => {
+test.skipIf(unnamed === "true")("opening a request after a hidden start", async () => {
   await import("../../main.js");
   await until(() => windows[0]?.sent.length);
   await Bun.sleep(50);
@@ -211,4 +239,71 @@ test("opening a request after a hidden start", async () => {
   expect(await unlock(main)).toMatchObject({ code: "unsupported", retryAfterMs: null });
   expect((await enroll(main, "token")).code).toBe("unsupported");
   expect((await enroll(main, { token: "x" })).code).toBe("needsUnlock");
+});
+
+const openFromTray = async (target) => {
+  if (!windows[2]) trays[0].emit("click", {});
+  await until(() => windows[2]);
+  return handlers.get("tray:open")({ sender: windows[2].webContents, senderFrame: { url: "file:///tray", parent: null } }, target);
+};
+
+test.skipIf(unnamed !== "true" || needsSetup !== "true")("nothing replaces the first-run setup while it loads", async () => {
+  await import("../../main.js");
+  await until(() => windows[0]?.sent.length);
+  const [approval] = windows;
+  const event = { sender: approval.webContents, senderFrame: { url: "file:///approval", parent: null } };
+  const shown = () => approval.sent.filter(([channel]) => channel === "approval:show").length;
+  await handlers.get("approval:rendered")(event, UNNAMED[0].id, 331, null);
+  const opening = handlers.get("approval:open-panel")(event, UNNAMED[0].id);
+  await until(() => shown() === 2);
+  const { loads, webContents } = windows[1];
+  const [setup] = loads;
+  expect(setup).toMatch(/\/login\?mode=signup&token=.+/);
+  for (const url of ["", setup]) {
+    webContents.getURL = () => url;
+    for (const target of ["settings", "connectors", "activity"]) expect(await openFromTray(target)).toEqual({ error: null });
+    expect(loads).toEqual([setup]);
+  }
+  await handlers.get("approval:rendered")(event, UNNAMED[1].id, 331, null);
+  await handlers.get("approval:open-panel")(event, UNNAMED[1].id);
+  expect(loads).toEqual([setup]);
+  windows[1].finish();
+  await opening;
+  openFromTray("settings");
+  await until(() => loads.length === 2);
+  expect(new URL(loads[1]).pathname).toBe("/settings");
+});
+
+test.skipIf(unnamed !== "true" || needsSetup === "true")("each request without a name opens its own page on the active server", async () => {
+  await import("../../main.js");
+  await until(() => windows[0]?.sent.length);
+  const [approval] = windows;
+  const event = { sender: approval.webContents, senderFrame: { url: "file:///approval", parent: null } };
+  const opening = [];
+  const shown = () => approval.sent.filter(([channel]) => channel === "approval:show").map(([, payload]) => payload);
+  for (const [index, { id }] of UNNAMED.entries()) {
+    await until(() => shown().length > index);
+    const payload = shown()[index];
+    expect(payload).toMatchObject({ id, method: "panel", secret: "Unnamed secret" });
+    expect(payload.labels.authorize.panel).toEqual([{ text: "See which secret it is" }]);
+    expect(payload.hints.panel).toStartWith("The secret's name isn't available here.");
+    expect(payload.sentence.at(-1)).toEqual({ name: REQUEST.destination });
+    await handlers.get("approval:rendered")(event, id, 331, null);
+    await Bun.sleep(650);
+    expect(await handlers.get("approval:decide")(event, id, "approve")).toBe("invalid");
+    opening.push(handlers.get("approval:open-panel")(event, id));
+    await until(() => windows[1]?.loads.length > index);
+    const { origin, pathname } = new URL(windows[1].loads.at(-1));
+    expect(pathname).toBe(`/secrets/requests/${id}`);
+    if (server === "remote") expect(origin).toBe("https://remote.example");
+    else expect(new URL(origin).hostname).toMatch(/^(localhost|127\.0\.0\.1)$/);
+    if (index === 0) {
+      await openFromTray("settings");
+      expect(windows[1].loads).toHaveLength(1);
+    }
+    if (server === "remote") windows[1].webContents.getURL = () => `https://remote.example/secrets/requests/${UNNAMED[1].id}`;
+  }
+  expect(windows[1].loads).toHaveLength(2);
+  await opening[0];
+  expect(decisions).toEqual([]);
 });
