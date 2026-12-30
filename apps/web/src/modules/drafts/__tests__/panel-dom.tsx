@@ -29,6 +29,7 @@ const values: Record<string, unknown> = {
   Node: dom.Node,
   Element: dom.Element,
   HTMLElement: dom.HTMLElement,
+  HTMLFormElement: dom.HTMLFormElement,
   HTMLInputElement: dom.HTMLInputElement,
   NodeFilter: dom.NodeFilter,
   MutationObserver: dom.MutationObserver,

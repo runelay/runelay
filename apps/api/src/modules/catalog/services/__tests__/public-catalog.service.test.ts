@@ -25,7 +25,7 @@ import { body, call, signUp, type TestAccount } from "../../../../../test/helper
 import { withEnv } from "../../../../../test/sources-helpers";
 import { createRole, joinTeam } from "../../../../../test/team-helpers";
 
-const NOW = new Date("2026-12-23T12:00:00Z").getTime();
+const NOW = Date.now();
 const PAGE = { cursor: 0, limit: 50 };
 const SPEC = "https://specs.example.org/api.json";
 
