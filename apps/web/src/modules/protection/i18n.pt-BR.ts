@@ -82,6 +82,11 @@ export const protectionMessages = {
     done: "Proteção desligada.",
   },
   unlock: {
+    locked: "Segredo trancado",
+    unlockDevice: "Desbloquear com Touch ID",
+    useCode: "Usar código",
+    help: "Preciso de ajuda",
+    unavailable: "Nenhum método de desbloqueio disponível neste aparelho.",
     title: "Confirme que é você",
     revealTitle: "Mostrar {name}",
     device: "Use o Touch ID ou digite o código do autenticador.",
