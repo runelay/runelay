@@ -1,6 +1,6 @@
 import type { HttpVerb } from "@/modules/connectors/types/connector.types";
 
-export const CLIENT_INFO = { name: "runelay", version: "1.5.14" };
+export const CLIENT_INFO = { name: "runelay", version: "1.5.15" };
 
 export const OPENAPI_VERBS: HttpVerb[] = ["get", "post", "put", "patch", "delete"];
 
