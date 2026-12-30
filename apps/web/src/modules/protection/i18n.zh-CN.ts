@@ -84,6 +84,11 @@ export const protectionMessages: MessagesShape<typeof ptBR> = {
     done: "保护已关闭。",
   },
   unlock: {
+    locked: "机密已锁定",
+    unlockDevice: "使用触控 ID 解锁",
+    useCode: "使用验证码",
+    help: "我需要帮助",
+    unavailable: "此设备上没有可用的解锁方式。",
     title: "确认是你本人",
     revealTitle: "显示 {name}",
     device: "使用触控 ID，或输入验证器中的代码。",

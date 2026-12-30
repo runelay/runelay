@@ -111,7 +111,7 @@ export const openPanel = async (page: () => ReactNode, seed: (client: QueryClien
   const host = document.createElement("div");
   document.body.replaceChildren(host);
   const rootRoute = createRootRoute();
-  const paths = ["/", "/away", "/login", "/overview", "/memory", "/memory/$slug"] as const;
+  const paths = ["/", "/away", "/login", "/overview", "/memory", "/memory/$slug", "/settings/security"] as const;
   const routeTree = rootRoute.addChildren(
     paths.map((path) =>
       createRoute({ getParentRoute: () => rootRoute, path, component: path === "/" ? page : () => <p>at {path}</p> }),

@@ -84,6 +84,11 @@ export const protectionMessages: MessagesShape<typeof ptBR> = {
     done: "Protection is off.",
   },
   unlock: {
+    locked: "Secret locked",
+    unlockDevice: "Unlock with Touch ID",
+    useCode: "Use code",
+    help: "I need help",
+    unavailable: "No unlock method is available on this device.",
     title: "Confirm it's you",
     revealTitle: "Show {name}",
     device: "Use Touch ID or type the code from your authenticator.",

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Secrets
+
+- Unlocking a secret now hides the panel and shows the secret name, available confirmation methods and a link to Security.
+
 ## v1.5.15
 
 ### Desktop
