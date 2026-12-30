@@ -4,6 +4,10 @@ import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const { TEST_USER_DATA: userData, TEST_NEEDS_SETUP: needsSetup, TEST_SERVER: server, TEST_UNNAMED: unnamed } = process.env;
+const trusted = process.env.TEST_TRUSTED === "true";
+const origin = "https://remote.example";
+const touches = [];
+const calls = [];
 const REQUEST = {
   id: "11111111-1111-4111-8111-111111111111",
   status: "pending",
@@ -21,6 +25,20 @@ const UNNAMED = [
 const REQUESTS = unnamed === "true" ? UNNAMED : [REQUEST];
 const decisions = [];
 const answer = (url) => {
+  if (trusted) {
+    if (url.endsWith("/v1/secrets/requests")) return { items: [{ ...REQUEST, vaultName: "Web", secretName: "stripe-live", destination: null }] };
+    if (url.endsWith("/v1/protection")) return { enabledAt: "now", devices: [{ id: "mac" }] };
+    if (url.endsWith("/v1/protection/challenges")) return {
+      id: "challenge", action: "approve", origin, userId: "owner", nonce: "nonce",
+      fields: [
+        { name: "secret", value: "stripe-live" },
+        { name: "vault", value: "Web" },
+        { name: "key", value: REQUEST.apiKeyName },
+        { name: "keyPrefix", value: "rnl_test" },
+        { name: "mode", value: REQUEST.approval },
+      ],
+    };
+  }
   if (url.endsWith("/v1/secrets/requests")) return { items: REQUESTS };
   return unnamed === "true" && url.endsWith("/v1/protection") ? { enabledAt: null, devices: [] } : null;
 };
@@ -65,6 +83,7 @@ class BrowserWindow extends EventEmitter {
   isVisible = () => true;
   isMinimized = () => false;
   getBounds = () => this.bounds;
+  getNativeWindowHandle = () => Buffer.alloc(8);
   setBounds = (bounds) => {
     this.bounds = bounds;
   };
@@ -125,6 +144,20 @@ const spawn = (command) => {
 };
 
 const childProcess = await import("node:child_process");
+if (trusted) {
+  writeFileSync(join(userData, "device-keys.json"), JSON.stringify({ keys: [{ origin, userId: "owner", deviceId: "mac", key: "dGVzdA==" }] }));
+  mock.module("../../touch-view.js", () => ({
+    loadTouchView: () => ({
+      canSign: () => true,
+      attach() {},
+      detach() {},
+      sign: async (_reason, _key, message) => {
+        touches.push(message);
+        return { outcome: "confirmed", signature: Buffer.from("proof") };
+      },
+    }),
+  }));
+}
 mock.module("node:child_process", () => ({ ...childProcess, spawn }));
 mock.module("electron-updater", () => ({ default: {} }));
 mock.module("electron", () => ({
@@ -151,7 +184,8 @@ mock.module("electron", () => ({
   session: {
     defaultSession: {
       cookies: Object.assign(new EventEmitter(), { get: async () => [{ name: "session_token", value: "test" }] }),
-      fetch: async (url, { method } = {}) => {
+      fetch: async (url, { method, body, cache } = {}) => {
+        calls.push({ url, method, body: body && JSON.parse(body), cache });
         if (method === "POST") decisions.push(url);
         return Response.json({ data: answer(url) });
       },
@@ -174,7 +208,30 @@ const until = async (ready) => {
   expect(Boolean(ready())).toBe(true);
 };
 
-test.skipIf(unnamed === "true")("opening a request after a hidden start", async () => {
+test.skipIf(!trusted)("the name, agent and duration are visible before signing just this request", async () => {
+  await import("../../main.js");
+  await until(() => windows[0]?.sent.length);
+  const [approval] = windows;
+  const [, payload] = approval.sent[0];
+  expect(payload).toMatchObject({ id: REQUEST.id, method: "device", agent: "Claude Code", secret: "stripe-live" });
+  expect(payload.rows).toContainEqual({ label: "Duration", value: "Lasts 1 hour" });
+  expect(payload.rows).toContainEqual({ label: "Vault", value: "Web" });
+  expect(calls.find(({ url }) => url.endsWith("/v1/secrets/requests")).cache).toBe("no-store");
+  expect(touches).toHaveLength(0);
+  const event = { sender: approval.webContents, senderFrame: { url: "file:///approval", parent: null } };
+  await handlers.get("approval:rendered")(event, REQUEST.id, 331, { x: 20, y: 250, size: 32 });
+  await Bun.sleep(650);
+  expect(await handlers.get("approval:decide")(event, REQUEST.id, "approve")).toBe("done");
+  expect(touches).toHaveLength(1);
+  expect(touches[0].includes(Buffer.from("stripe-live"))).toBe(true);
+  expect(calls.filter(({ method }) => method === "POST").map(({ url, body }) => [url, body])).toEqual([
+    [`${origin}/v1/protection/challenges`, { action: "approve", requestId: REQUEST.id }],
+    [`${origin}/v1/secrets/requests/${REQUEST.id}/approve`, { challengeId: "challenge", signature: Buffer.from("proof").toString("base64") }],
+  ]);
+  expect(windows).toHaveLength(1);
+});
+
+test.skipIf(unnamed === "true" || trusted)("opening a request after a hidden start", async () => {
   await import("../../main.js");
   await until(() => windows[0]?.sent.length);
   await Bun.sleep(50);

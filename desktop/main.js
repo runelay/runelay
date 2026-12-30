@@ -1799,10 +1799,11 @@ const togglePanel = () => {
   showPanel();
 };
 
-const panelRequest = async (path, { method = "GET", body, signal, headers } = {}) => {
+const panelRequest = async (path, { method = "GET", body, signal, headers, cache } = {}) => {
   try {
     const response = await session.defaultSession.fetch(`${activeOrigin}${path}`, {
       method,
+      cache,
       credentials: "include",
       headers: { ...headers, ...(body === undefined ? {} : { "content-type": "application/json" }) },
       body: body === undefined ? undefined : JSON.stringify(body),
@@ -2092,7 +2093,7 @@ const describeApproval = async (item, method, plan) => {
   const agent = signed ? signed.agent : item.agent;
   const name = secretNameOf(item, plan.challenge);
   const secret = name ?? copy.unnamedSecret;
-  const panelHint = name ? copy.hints.panel : copy.hints.unnamed;
+  const panelHint = name ? copy.hints.panel : signed && item.secret ? copy.hints.mismatch : copy.hints.unnamed;
   const destination = signed?.destination ?? item.destination;
   return {
     id: item.id,
@@ -2238,6 +2239,7 @@ const startSecretApprovals = () => {
       },
     },
     describe: describeApproval,
+    loadRequest: (id) => panelRequest(`/v1/secrets/requests/${encodeURIComponent(id)}`, { cache: "no-store" }),
     sendDecision: async (id, decision, proof) =>
       (await panelRequest(`/v1/secrets/requests/${encodeURIComponent(id)}/${decision}`, { method: "POST", body: proof })).status,
     onCount: refreshTrayMenu,
@@ -2247,7 +2249,7 @@ const startSecretApprovals = () => {
   secretWatcher = createSecretWatcher({
     origin: () => activeOrigin,
     readCookie: readSessionCookie,
-    loadRequests: () => panelRequest("/v1/secrets/requests"),
+    loadRequests: () => panelRequest("/v1/secrets/requests", { cache: "no-store" }),
     onRequests: (items) => secretApproval.update(items),
   });
   session.defaultSession.cookies.on("changed", secretSessionChanged);

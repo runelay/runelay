@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Desktop
+
+- A trusted Mac checks the secret name, agent and duration before you approve with one Touch ID scan. If the details disagree, you can still deny the request without Touch ID.
+
 ### Policies
 
 - Choose specific team members when creating or editing a tool policy in Settings. Leave the selection empty to cover everyone. Managing targets requires permission to manage both members and policies. Agent access can stay off.

@@ -98,7 +98,13 @@ describe("approving a read", () => {
     const { device } = await enroll(owner, await unlocked(owner));
     const secret = await item({ apiKeyIds: [keyId] });
     const id = await requestRead(secret.name);
+    const list = await ask<{ items: SecretRequestView[] }>(owner, "GET", "/v1/secrets/requests");
+    const detail = await ask<SecretRequestView>(owner, "GET", `/v1/secrets/requests/${id}`);
+    expect(detail.data).toMatchObject({ id, secretName: secret.name, apiKeyName: "gate-agent", approval: "always" });
+    expect(list.data.items.find((item) => item.id === id)).toEqual(detail.data);
     const { data } = await challengeFor(owner, { action: "approve", requestId: id });
+    expect(JSON.stringify([list.data, detail.data, data])).not.toContain("gate-value");
+    expect(requestStatus(id)).toBe("pending");
     expect(data.fields).toEqual([
       { name: "secret", value: secret.name },
       { name: "vault", value: "personal" },
