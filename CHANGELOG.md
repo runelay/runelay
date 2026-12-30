@@ -1,10 +1,11 @@
 # Changelog
 
-## Unreleased
+## v1.5.15
 
 ### Desktop
 
-- A trusted Mac checks the secret name, agent and duration before you approve with one Touch ID scan. If the details disagree, you can still deny the request without Touch ID.
+- When the server provides a verifiable secret name, a trusted Mac shows it alongside the agent and access duration before you approve with one Touch ID scan.
+- If the server omits the name or the request details disagree, the desktop window blocks approval. You can still deny the request without Touch ID.
 
 ### Policies
 
