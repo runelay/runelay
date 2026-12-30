@@ -5,6 +5,7 @@ export const MAX_ORGANIZATION_LENGTH = 80;
 export const MAX_DESTINATION_LENGTH = 300;
 export const MAX_RENDER_ATTEMPTS = 2;
 const MAX_RAW_LENGTH = 2_000;
+const MAX_SECRET_LENGTH = 300;
 const HIDDEN_CHARACTERS = /[\p{C}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}]/gu;
 const VISIBLE_CHARACTER = /(?![…\u2800\u{1D159}])[\p{L}\p{N}\p{P}\p{S}]/u;
 const REQUEST_ID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
@@ -24,10 +25,21 @@ export const cleanName = (value, limit = MAX_NAME_LENGTH) => {
   return `${characters.slice(0, limit - 1 - tail).join("")}…${characters.slice(-tail).join("")}`;
 };
 
-const visibleName = (name) => (name && VISIBLE_CHARACTER.test(name) ? name : null);
+const visibleName = (name) => {
+  if (typeof name !== "string" || cleanName(name, MAX_SECRET_LENGTH) !== name) return null;
+  return VISIBLE_CHARACTER.test(cleanName(name)) ? name : null;
+};
 
-export const secretNameOf = (item, challenge) =>
-  challenge ? visibleName(challenge.fields.find(({ name }) => name === "secret")?.value) : item.secret;
+export const secretNameOf = (item, challenge) => {
+  if (!challenge) return visibleName(item.listedName);
+  const fields = new Map(challenge.fields.map(({ name, value }) => [name, value]));
+  if (fields.size !== challenge.fields.length || fields.get("mode") !== item.approval) return null;
+  if ((fields.get("key") || null) !== item.agentName || (fields.get("destination") || null) !== item.destination) return null;
+  if (item.vault !== undefined && (fields.get("vault") || "personal") !== (item.vault ?? "personal")) return null;
+  if (item.keyPrefix && fields.get("keyPrefix") !== item.keyPrefix) return null;
+  const signed = visibleName(fields.get("secret"));
+  return item.listedName === null || item.listedName === signed ? signed : null;
+};
 
 const readDestination = ({ destination }) =>
   typeof destination === "string" ? cleanName(destination, MAX_DESTINATION_LENGTH) : null;
@@ -37,21 +49,35 @@ export const readRequest = (raw) => {
   if (raw.status !== "pending" || !APPROVALS.has(raw.approval)) return null;
   const destination = readDestination(raw);
   if (raw.destination && !destination) return null;
-  const secret = visibleName(cleanName(raw.secretName));
+  const secret = cleanName(visibleName(raw.secretName));
   return {
     id: raw.id,
     agent: cleanName(raw.apiKeyName),
+    agentName: raw.apiKeyName || null,
+    keyPrefix: raw.apiKeyStart ?? null,
+    vault: raw.vaultName,
     secret,
+    listedName: raw.secretName === "" ? null : raw.secretName ?? null,
+    purpose: raw.purpose ?? "read",
     organization: cleanName(raw.organizationName, MAX_ORGANIZATION_LENGTH),
     destination,
     approval: raw.approval,
-    subject: JSON.stringify([raw.organizationId, raw.apiKeyId, raw.vaultName ?? null, raw.secretName, raw.destination || null, secret ? null : raw.id]),
+    subject: JSON.stringify([raw.organizationId, raw.apiKeyId, raw.vaultName ?? null, raw.secretName || null, raw.destination || null, secret ? null : raw.id]),
     createdAt: Date.parse(raw.createdAt) || 0,
     expiresAt: typeof raw.expiresAt === "string" ? raw.expiresAt : null,
   };
 };
 
 const signature = (item) => (item ? JSON.stringify(item) : null);
+
+const identifyRequest = async (item, plan, loadRequest) => {
+  if (item.listedName !== null || item.purpose !== "read" || !loadRequest) return item;
+  if (plan.challenge || plan.method === "device" || plan.method === "panel") return item;
+  const { status, data } = await loadRequest(item.id);
+  if (status !== 200 || !data) return item;
+  const listed = readRequest({ ...data, secretName: item.listedName });
+  return signature(listed) === signature(item) ? readRequest(data) : item;
+};
 
 export const createApprovalQueue = () => {
   let items = [];
@@ -108,6 +134,7 @@ export const createSecretApproval = ({
   view,
   person,
   describe,
+  loadRequest,
   sendDecision,
   onCount = () => {},
   now = Date.now,
@@ -157,8 +184,11 @@ export const createSecretApproval = ({
       const chosen = await person.method(next);
       if (run !== ticket) return;
       const plan = typeof chosen === "string" ? { method: chosen } : chosen;
-      const method = secretNameOf(next, plan.challenge) ? plan.method : "panel";
-      const payload = await describe(next, method, plan);
+      const identified = await identifyRequest(next, plan, loadRequest);
+      if (run !== ticket) return;
+      const named = secretNameOf(identified, plan.challenge);
+      const method = named && (plan.method !== "device" || plan.challenge) ? plan.method : "panel";
+      const payload = await describe(identified, method, plan);
       if (run !== ticket) return;
       const entry = { item: next, method, plan, shownAt: null, sending: false };
       current = entry;

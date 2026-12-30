@@ -185,6 +185,7 @@ export const NATIVE_TEXT = {
       authorized: [{ name: "Autorizado" }],
       hints: {
         panel: "Este pedido precisa do código do autenticador. Confirme no runelay.",
+        mismatch: "Os dados do pedido não coincidem. Confira o pedido no runelay ou negue aqui.",
         unnamed: "O nome do segredo não está disponível aqui. Abra o pedido no runelay para ver qual é antes de decidir. Talvez seja preciso desbloquear o cofre.",
         systemPassword: "O sistema vai pedir a senha de administrador num aviso genérico.",
       },
@@ -418,6 +419,7 @@ export const NATIVE_TEXT = {
       authorized: [{ name: "Authorized" }],
       hints: {
         panel: "This request needs your authenticator code. Confirm it in runelay.",
+        mismatch: "The request details don't match. Review the request in runelay or deny it here.",
         unnamed: "The secret's name isn't available here. Open the request in runelay to see which one it is before you decide. You may need to unlock the vault.",
         systemPassword: "The system will ask for the administrator password in a generic prompt.",
       },
@@ -644,6 +646,7 @@ export const NATIVE_TEXT = {
       authorized: [{ name: "已授权" }],
       hints: {
         panel: "此请求需要身份验证器的验证码，请在 runelay 中确认。",
+        mismatch: "请求信息不一致。请在 runelay 中核对请求，或在此拒绝。",
         unnamed: "此处无法显示密钥名称。请先在 runelay 中打开请求，确认是哪个密钥后再决定。可能需要解锁保险库。",
         systemPassword: "系统会弹出通用提示，要求输入管理员密码。",
       },

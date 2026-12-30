@@ -21,7 +21,9 @@ const request = (id, patch = {}) => ({
   ...patch,
 });
 
-const setup = ({ method = "touchId", outcome = "confirmed", status = 200 } = {}) => {
+const signedName = (value) => ({ fields: [{ name: "secret", value }, { name: "key", value: "Claude Code" }, { name: "mode", value: "hour" }] });
+
+const setup = ({ method = "touchId", outcome = "confirmed", status = 200, loadRequest } = {}) => {
   const world = { clock: 0, method, outcome, status, shown: [], hidden: 0, focused: 0, sent: [], signals: [], asked: [], counts: [], broken: new Set() };
   const approval = createSecretApproval({
     view: {
@@ -44,7 +46,11 @@ const setup = ({ method = "touchId", outcome = "confirmed", status = 200 } = {})
         return typeof world.outcome === "function" ? world.outcome() : world.outcome;
       },
     },
-    describe: async (item, chosen) => ({ id: item.id, method: chosen }),
+    loadRequest,
+    describe: async (item, chosen, plan) => {
+      world.name = secretNameOf(item, plan.challenge);
+      return { id: item.id, method: chosen };
+    },
     sendDecision: async (id, decision, proof) => {
       world.sent.push(proof ? [id, decision, proof] : [id, decision]);
       return world.status;
@@ -311,7 +317,7 @@ test("a protected account without a key for this device can only deny here", asy
 
 test("a trusted device approves only with its signature", async () => {
   const proof = { challengeId: "challenge", signature: "signature" };
-  const { world, approval, ready } = setup({ method: { method: "device" }, outcome: "confirmed" });
+  const { world, approval, ready } = setup({ method: { method: "device", challenge: signedName("stripe-live") }, outcome: "confirmed" });
   await ready(request(FIRST));
   expect(await approval.decide(FIRST, "approve")).toBe("unavailable");
   expect(await approval.decide(FIRST, "password")).toBe("invalid");
@@ -324,7 +330,7 @@ test("a trusted device approves only with its signature", async () => {
 });
 
 test("a request whose signed fields changed is shown again", async () => {
-  const { world, approval, ready, ids } = setup({ method: { method: "device" }, outcome: { outcome: "changed" } });
+  const { world, approval, ready, ids } = setup({ method: { method: "device", challenge: signedName("stripe-live") }, outcome: { outcome: "changed" } });
   await ready(request(FIRST));
   expect(await approval.decide(FIRST, "approve")).toBe("stale");
   await Bun.sleep(0);
@@ -524,7 +530,6 @@ test("every language has the same approval text", () => {
 });
 
 const HIDDEN_NAMES = [undefined, null, "", "  ", "\u200B\u202E", "\u3164", "\u2800", "\u0301", "\u2800".repeat(65), "\u2800".repeat(3_000), `${"\u2800".repeat(50)}a${"\u2800".repeat(50)}`];
-const signedName = (value) => ({ fields: [{ name: "secret", value }, { name: "mode", value: "hour" }] });
 
 test.each(["button", "touchView", "touchId", "windowsHello", "systemPassword"])("a request without a visible name is never approved here with %s", async (method) => {
   for (const secretName of HIDDEN_NAMES) {
@@ -540,18 +545,75 @@ test.each(["button", "touchView", "touchId", "windowsHello", "systemPassword"])(
   }
 });
 
-test("the signed name wins over the one in the list, even when it is empty", async () => {
+test("missing, conflicting or ambiguous signed details only allow denial here", async () => {
   const listed = readRequest(request(FIRST));
   expect(secretNameOf(listed, undefined)).toBe("stripe-live");
-  expect(secretNameOf(listed, signedName("signed"))).toBe("signed");
-  for (const challenge of [signedName(""), signedName("\u2800"), signedName("\u2800".repeat(65)), { fields: [{ name: "mode", value: "hour" }] }]) {
+  expect(secretNameOf(listed, signedName("stripe-live"))).toBe("stripe-live");
+  const { fields } = signedName("stripe-live");
+  const vault = readRequest(request(FIRST, { vaultName: "Web" }));
+  expect(secretNameOf(vault, { fields: [...fields, { name: "vault", value: "Other" }] })).toBeNull();
+  for (const challenge of [
+    signedName("other"),
+    signedName(""),
+    signedName("\u2800"),
+    signedName("\u2800".repeat(65)),
+    { fields: fields.slice(1) },
+    { fields: [...fields, { name: "secret", value: "other" }] },
+    { fields: [fields[0], fields[1], { name: "mode", value: "always" }] },
+    { fields: [fields[0], { name: "key", value: "other" }, fields[2]] },
+  ]) {
     expect(secretNameOf(listed, challenge)).toBe(null);
     const { world, approval, ready } = setup({ method: { method: "device", challenge } });
     await ready(request(FIRST));
     expect(world.shown[0].method).toBe("panel");
     expect(await approval.decide(FIRST, "approve")).toBe("invalid");
     expect([world.sent, world.signals]).toEqual([[], []]);
+    expect(await approval.decide(FIRST, "deny")).toBe("done");
+    expect(world.sent).toEqual([[FIRST, "deny"]]);
   }
+});
+
+test("only a matching pending detail can fill an absent name without a device challenge", async () => {
+  for (const patch of [{ id: SECOND }, { status: "expired" }, { apiKeyId: "other" }, { approval: "always" }, { vaultName: "other" }, { secretName: null }, { secretName: "a\u202eb" }]) {
+    const { world, approval, ready } = setup({ loadRequest: async (id) => ({ status: 200, data: request(id, patch) }) });
+    await ready(request(FIRST, { secretName: null, name: "untrusted" }));
+    expect(world.name).toBeNull();
+    expect(await approval.decide(FIRST, "approve")).toBe("invalid");
+    expect(await approval.decide(FIRST, "deny")).toBe("done");
+    expect(world.signals).toEqual([]);
+  }
+  const loaded = [];
+  const { world, approval, ready } = setup({
+    loadRequest: async (id) => {
+      loaded.push(id);
+      return { status: 200, data: request(id) };
+    },
+  });
+  await ready(request(FIRST, { secretName: null }));
+  expect([loaded, world.name]).toEqual([[FIRST], "stripe-live"]);
+  expect(await approval.decide(FIRST, "approve")).toBe("done");
+  expect([world.asked, world.sent]).toEqual([["touchId"], [[FIRST, "approve"]]]);
+});
+
+test("a late detail cannot name a different request and reopening fetches the name again", async () => {
+  const loaded = [];
+  let finish;
+  const { approval, world, ids } = setup({
+    loadRequest: async (id) => {
+      loaded.push(id);
+      if (loaded.length === 1) await new Promise((resolve) => { finish = resolve; });
+      return { status: 200, data: request(id, { secretName: id === FIRST ? "first" : "second" }) };
+    },
+  });
+  const first = approval.update([request(FIRST, { secretName: null })]);
+  await Bun.sleep(0);
+  await approval.update([request(SECOND, { secretName: null })]);
+  finish();
+  await first;
+  expect([ids(), world.name]).toEqual([[SECOND], "second"]);
+  await approval.dismiss(SECOND);
+  await approval.open();
+  expect(loaded).toEqual([FIRST, SECOND, SECOND]);
 });
 
 test("a signed name keeps the trusted device flow when the list has none", async () => {
@@ -580,5 +642,9 @@ test("a long name that was shortened still counts as a name", () => {
   const { secret } = readRequest(request(FIRST, { secretName: `${"a".repeat(80)}-production` }));
   expect(secret).toMatch(/^a+…a+-production$/);
   const long = `${"a".repeat(80)}-production`;
-  expect(secretNameOf(readRequest(request(FIRST)), signedName(long))).toBe(long);
+  const listed = readRequest(request(FIRST, { secretName: long }));
+  expect(secretNameOf(listed, signedName(long))).toBe(long);
+  const different = long.replace(/^a{40}/, `${"a".repeat(39)}b`);
+  expect(cleanName(different)).toBe(secret);
+  expect(secretNameOf(listed, signedName(different))).toBeNull();
 });
