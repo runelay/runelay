@@ -10,7 +10,7 @@ export const RESULT_TYPE = [
   "type Result<T = unknown> = Promise<{ data: T; error: null } | { data: null; error: { code: string; message: string } }>;",
   'type MemoryType = "user" | "feedback" | "project" | "reference";',
   'type PolicyCondition = { path: string; op: "eq" | "neq" | "gt" | "gte" | "lt" | "lte" | "contains" | "exists"; value?: string | number | boolean | null };',
-  'type PolicyView = { id: string; name: string; source: string; tool: string; action: "allow" | "deny" | "approve"; conditions: PolicyCondition[]; position: number; enabled: boolean; createdBy: string | null; createdAt: string; updatedAt: string };',
+  'type PolicyView = { id: string; name: string; source: string; tool: string; action: "allow" | "deny" | "approve"; conditions: PolicyCondition[]; memberIds: string[] | null; position: number; enabled: boolean; createdBy: string | null; createdAt: string; updatedAt: string };',
   'type ApprovalView = { id: string; policyId: string; policyName: string | null; source: string; sourceOrigin?: string; tool: string; args: unknown; argsHash: string; requestedBy: string | null; requesterName: string | null; requesterEmail: string | null; apiKeyId: string | null; apiKeyName: string | null; status: "pending" | "approved" | "denied" | "used" | "expired"; decidedBy: string | null; deciderName: string | null; deciderApiKeyId: string | null; deciderApiKeyName: string | null; decidedAt: string | null; reason: string | null; expiresAt: string; createdAt: string; previousDeniedAt?: string | null };',
   'type AgentConnectionView = { status: "connected"; name: string; tools: string[] } | { status: "needs_auth"; name: string; authorizeUrl: string } | { status: "error"; name: string; error: string | null };',
   'type MemoryView = { slug: string; name: string; description: string; type: MemoryType; body: string; pinned: boolean; visibility: "shared" | "private"; folderId: string | null; links: string[]; backlinks: string[]; brokenLinks: string[]; linkCount: number; backlinkCount: number; receivedFrom: string | null; createdAt: string; updatedAt: string };',
@@ -139,19 +139,20 @@ export const RUNELAY_METHODS: Record<string, { description: string; signature: s
   },
   list_policies: {
     description:
-      'Tool policies checked before every connector call, in order: the first enabled one that matches source and tool (exact, prefix ending in *, or "*") and all its conditions decides allow, deny or approve.',
+      'Tool policies checked before every connector call, in order: the first enabled one that matches the caller, source and tool (exact, prefix ending in *, or "*") and all its conditions decides allow, deny or approve. Empty memberIds means everyone, null means restricted targets are hidden.',
     signature: "(): Result<PolicyView[]>",
   },
   create_policy: {
     description:
-      "Create a tool policy; position defaults to the end. Needs the role permissions to manage policies and to configure them through agents. Only inside execute_write.",
+      "Create a tool policy; position defaults to the end. Optional memberIds are organization membership IDs and require members.manage. Needs the role permissions to manage policies and to configure them through agents. Only inside execute_write.",
     signature:
-      '(args: { name: string; source: string; tool: string; action: "allow" | "deny" | "approve"; conditions?: PolicyCondition[]; position?: number; enabled?: boolean }): Result<PolicyView>',
+      '(args: { name: string; source: string; tool: string; action: "allow" | "deny" | "approve"; conditions?: PolicyCondition[]; memberIds?: string[]; position?: number; enabled?: boolean }): Result<PolicyView>',
   },
   update_policy: {
-    description: "Change some fields of a tool policy. Same permissions as create_policy. Only inside execute_write.",
+    description:
+      "Change some fields of a tool policy. Omit memberIds to preserve targets or send [] for everyone. Same permissions as create_policy. Only inside execute_write.",
     signature:
-      '(args: { id: string; name?: string; source?: string; tool?: string; action?: "allow" | "deny" | "approve"; conditions?: PolicyCondition[]; position?: number; enabled?: boolean }): Result<PolicyView>',
+      '(args: { id: string; name?: string; source?: string; tool?: string; action?: "allow" | "deny" | "approve"; conditions?: PolicyCondition[]; memberIds?: string[]; position?: number; enabled?: boolean }): Result<PolicyView>',
   },
   delete_policy: {
     description: "Delete a tool policy. Same permissions as create_policy. Only inside execute_write.",

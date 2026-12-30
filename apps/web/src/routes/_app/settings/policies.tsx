@@ -75,9 +75,11 @@ function PoliciesPage() {
         <AgentGovernanceSetting />
         <ShareLinksSetting />
       </SecretBox>
-      <div className="flex min-h-11 items-center justify-between gap-3 sm:min-h-9">
+      <div className="@container flex flex-wrap items-center justify-between gap-3">
         {showsRules && (
           <SegmentedControl
+            fullWidth
+            className="h-11 @sm:w-44 sm:h-9"
             label={t("policies.tabs.label")}
             value={onRequests ? "requests" : "rules"}
             onChange={selectTab}
@@ -85,7 +87,7 @@ function PoliciesPage() {
           />
         )}
         {canManage && !onRequests && (
-          <Button className="h-11 sm:h-9" onClick={() => setCreating(true)}>
+          <Button className="h-11 w-full @sm:w-44 sm:h-9" onClick={() => setCreating(true)}>
             <HugeiconsIcon icon={Add01Icon} strokeWidth={1.8} />
             {t("policies.newPolicy")}
           </Button>
@@ -96,7 +98,7 @@ function PoliciesPage() {
             value={status}
             onChange={selectStatus}
             options={STATUSES.map((value) => ({ value, label: t(`approvals.tabs.${value}`) }))}
-            className="h-11 w-36 sm:h-9"
+            className="h-11 w-full @sm:w-44 sm:h-9"
           />
         )}
       </div>

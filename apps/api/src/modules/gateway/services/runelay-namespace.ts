@@ -447,7 +447,7 @@ export const runelayNamespace = (
       caller,
       z.object({}),
       () => [runelay, "list_policies"],
-      () => listPolicies(organizationId),
+      () => listPolicies(organizationId, viewerId),
     ),
     create_policy: trackedMethod(
       caller,
@@ -460,7 +460,7 @@ export const runelayNamespace = (
       updatePolicyToolSchema,
       () => [runelay, "update_policy"],
       ({ id, ...fields }) =>
-        policyWrite(caller, allowWrites, "update_policy", () => updatePolicy(organizationId, id, fields)),
+        policyWrite(caller, allowWrites, "update_policy", () => updatePolicy(organizationId, id, fields, viewerId)),
     ),
     delete_policy: trackedMethod(
       caller,

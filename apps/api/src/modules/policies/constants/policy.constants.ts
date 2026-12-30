@@ -4,7 +4,7 @@ export const APPROVAL_PENDING_TTL_MS = 24 * 60 * 60 * 1000;
 
 export const APPROVAL_USE_TTL_MS = 60 * 60 * 1000;
 
-export const POLICY_COLUMNS = `id, name, source, tool, action, conditions, position, enabled,
+export const POLICY_COLUMNS = `id, name, source, tool, action, conditions, member_ids AS memberIds, position, enabled,
   created_by AS createdBy, created_at AS createdAt, updated_at AS updatedAt`;
 
 export const APPROVAL_SELECT = `SELECT a.id, a.policy_id AS policyId, p.name AS policyName, a.source, a.tool, a.args,

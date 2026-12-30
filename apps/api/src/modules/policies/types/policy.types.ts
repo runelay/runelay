@@ -7,6 +7,7 @@ export interface PolicyRow {
   tool: string;
   action: PolicyAction;
   conditions: string;
+  memberIds: string;
   position: number;
   enabled: number;
   createdBy: string | null;

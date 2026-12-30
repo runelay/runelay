@@ -19,8 +19,10 @@ import { translate, translateError, useT } from "@/lib/i18n";
 import { toast } from "@/lib/toast";
 import { createPolicy, policiesQuery, sourceToolsQuery, updatePolicy } from "@/modules/policies/api/policies.api";
 import { signedInSourcesQuery } from "@/modules/sources/api/sources.api";
+import { usePermissions } from "@/modules/teams/hooks/use-can";
 import { type ConditionDraft, ConditionRow } from "./condition-row";
 import { formatConditionValue, parseConditionValue } from "./condition-value";
+import { PolicyMembers } from "./policy-members";
 
 interface PolicyFormProps {
   policy?: PolicyView;
@@ -44,11 +46,16 @@ export function PolicyForm({ policy, onDone }: PolicyFormProps) {
   const [tool, setTool] = useState(policy?.tool ?? POLICY_WILDCARD);
   const [action, setAction] = useState<PolicyAction>(policy?.action ?? "approve");
   const [enabled, setEnabled] = useState(policy?.enabled ?? true);
+  const permissions = usePermissions();
+  const editableMembers =
+    permissions.includes("policies.manage") && permissions.includes("members.manage") && policy?.memberIds !== null;
+  const [memberIds, setMemberIds] = useState<string[]>();
   const [conditions, setConditions] = useState(() => draftsOf(policy));
   const { data: sources = [] } = useQuery(signedInSourcesQuery);
   const { data: tools = [] } = useQuery(sourceToolsQuery(source));
 
   const input = {
+    ...(memberIds !== undefined && { memberIds }),
     name: name.trim(),
     source: source.trim(),
     tool: tool.trim(),
@@ -60,7 +67,7 @@ export function PolicyForm({ policy, onDone }: PolicyFormProps) {
       ...(op === "exists" ? {} : { value: parseConditionValue(value) }),
     })),
   };
-  const valid = createPolicySchema.safeParse(input).success;
+  const valid = (editableMembers || memberIds === undefined) && createPolicySchema.safeParse(input).success;
 
   const sourceOptions = [
     { value: POLICY_WILDCARD, label: t("policies.form.anySource") },
@@ -104,6 +111,13 @@ export function PolicyForm({ policy, onDone }: PolicyFormProps) {
           autoFocus={!policy}
         />
       </Field>
+      {editableMembers ? (
+        <PolicyMembers selected={memberIds ?? policy?.memberIds ?? []} onChange={setMemberIds} />
+      ) : (
+        <span className="text-xs text-muted-foreground">
+          {policy && policy.memberIds?.length !== 0 ? t("policies.form.lockedMembers") : t("policies.form.allMembers")}
+        </span>
+      )}
       <div className="grid gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <div className="flex flex-col gap-1.5">
           <span className="text-[13px] font-medium">{t("policies.form.source")}</span>

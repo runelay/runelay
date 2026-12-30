@@ -178,6 +178,89 @@ describe("policies api", () => {
   });
 });
 
+describe("member policies", () => {
+  const rule = { name: "Review transfers", source: "bank", tool: "transfer*", action: "approve" };
+  const patch = async (account: TestAccount, id: string, json: unknown) =>
+    body<PolicyView>(await call(`/v1/policies/${id}`, { method: "PATCH", cookie: account.cookie, json }));
+  const list = async (account: TestAccount) =>
+    (await body<PolicyView[]>(await call("/v1/policies", { cookie: account.cookie }))).data;
+
+  test("targets members with agent governance off, keeping order and argument conditions", async () => {
+    const team = await signUp("Policy team");
+    const selected = await joinTeam(team, "Selected");
+    const selectedId = await memberIdOf(team, selected);
+    const teamId = await memberIdOf(team, team);
+    const agent = await createApiKey(selected, "bank agent");
+    const { data, response } = await createPolicy(team, {
+      ...rule,
+      memberIds: [selectedId],
+      conditions: [{ path: "amount", op: "gt", value: 5 }],
+    });
+    expect(response.status).toBe(201);
+    expect(data.memberIds).toEqual([selectedId]);
+    const fallback = await createPolicy(team, { ...rule, name: "Block transfers", action: "deny" });
+    expect(fallback.data.memberIds).toEqual([]);
+    const { tool, received } = fakeTool("bank", "transfer_now");
+    const transfer = async (actor: GatewayCaller, amount = 10) =>
+      (await callTrackedTool(actor, tool, { amount })).error?.code;
+    expect(await transfer(callerOf(selected, agent.id))).toBe("APPROVAL_REQUIRED");
+    expect(await transfer(callerOf(team))).toBe("FORBIDDEN");
+    expect(await transfer(callerOf(selected), 2)).toBe("FORBIDDEN");
+    expect(received).toHaveLength(0);
+    const updated = await patch(team, data.id, { action: "allow", memberIds: [teamId, selectedId] });
+    expect(updated.data.memberIds).toEqual([teamId, selectedId]);
+    expect(await transfer(callerOf(team))).toBeUndefined();
+    expect(await transfer(callerOf(selected))).toBeUndefined();
+    expect(await transfer(callerOf(team), 2)).toBe("FORBIDDEN");
+    expect(received).toHaveLength(2);
+    await patch(team, data.id, { memberIds: [teamId] });
+    expect(await transfer(callerOf(selected))).toBe("FORBIDDEN");
+    await patch(team, data.id, { memberIds: [] });
+    expect(await transfer(callerOf(selected))).toBeUndefined();
+  });
+
+  test("redacts targets and preserves them on partial edits without members.manage", async () => {
+    const { data: role } = await createRole(owner, "Policy editor", ["policies.manage"]);
+    const editor = await joinTeam(owner, "Editor");
+    await changeRole(owner, await memberIdOf(owner, editor), role.id);
+    const memberIds = [await memberIdOf(owner, member)];
+    const { data } = await createPolicy(owner, { ...rule, memberIds });
+    expect((await list(editor))[0]?.memberIds).toBeNull();
+    expect((await list(member))[0]?.memberIds).toBeNull();
+    expect((await createPolicy(editor, { ...rule, memberIds })).response.status).toBe(403);
+    expect((await patch(editor, data.id, { memberIds: [] })).error?.code).toBe("FORBIDDEN");
+    expect((await patch(member, data.id, { memberIds })).error?.code).toBe("FORBIDDEN");
+    const edited = await patch(editor, data.id, { name: "Renamed", enabled: false });
+    expect(edited.data).toMatchObject({ name: "Renamed", memberIds: null });
+    expect((await list(owner))[0]).toMatchObject({ memberIds, enabled: false });
+    deletePolicies(owner);
+  });
+
+  test("rejects mixed organizations and never widens a rule when its last member leaves", async () => {
+    const other = await signUp("Other tenant");
+    const foreign = await memberIdOf(other, other);
+    const leaving = await joinTeam(owner, "Leaving");
+    const id = await memberIdOf(owner, leaving);
+    expect((await createPolicy(owner, { ...rule, memberIds: [id, foreign] })).error?.code).toBe("MEMBER_NOT_FOUND");
+    expect((await createPolicy(owner, { ...rule, memberIds: [id, id] })).response.status).toBe(400);
+    expect(await list(owner)).toEqual([]);
+    const { data } = await createPolicy(owner, { ...rule, memberIds: [id] });
+    expect((await patch(other, data.id, { memberIds: [] })).error?.code).toBe("POLICY_NOT_FOUND");
+    expect((await patch(owner, data.id, { memberIds: [foreign] })).error?.code).toBe("MEMBER_NOT_FOUND");
+    const { tool } = fakeTool("bank", "transfer");
+    tool.readOnly = true;
+    const run = (viewerId: string | null) => callTrackedTool({ ...callerOf(owner), viewerId }, tool, {});
+    expect((await run(leaving.userId)).error?.code).toBe("APPROVAL_REQUIRED");
+    const removed = await call(`/v1/organizations/members/${id}`, { method: "DELETE", cookie: owner.cookie });
+    expect(removed.status).toBe(200);
+    expect((await patch(owner, data.id, { position: 1 })).data.memberIds).toEqual([id]);
+    expect((await run(owner.userId)).error).toBeNull();
+    expect((await run(leaving.userId)).error).toBeNull();
+    expect((await run(null)).error).toBeNull();
+    deletePolicies(owner);
+  });
+});
+
 describe("policy evaluation on connector calls", () => {
   test("calls go through untouched without a matching policy or with allow", async () => {
     const { tool, received } = fakeTool("stripe", "list_charges");

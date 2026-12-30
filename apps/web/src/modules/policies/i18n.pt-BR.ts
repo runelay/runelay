@@ -30,6 +30,11 @@ export const policiesMessages = {
   },
   anySource: "Qualquer conexão",
   anyTool: "qualquer tool",
+  restrictedMembers: "Membros específicos",
+  memberCount: {
+    one: "Só {count} membro",
+    other: "Só {count} membros",
+  },
   conditionCount: {
     one: "{count} condição",
     other: "{count} condições",
@@ -55,7 +60,10 @@ export const policiesMessages = {
   },
   form: {
     createTitle: "Nova política",
-    createDescription: "Vale para toda chamada de conector da organização, de qualquer agente.",
+    createDescription: "Escolha quais chamadas seguem esta regra.",
+    allMembers: "Sem seleção, a regra vale para todos.",
+    lockedMembers: "A regra vale para membros específicos. A seleção será mantida.",
+    removedMembers: "Há membros selecionados que saíram da equipe.",
     editTitle: "Editar {name}",
     editDescription: "A mudança vale a partir da próxima chamada.",
     name: "Nome",

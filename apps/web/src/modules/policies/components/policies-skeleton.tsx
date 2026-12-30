@@ -37,12 +37,20 @@ export function PoliciesSkeleton() {
           <Skeleton className="h-6 w-10 rounded-full" />
         </SettingsRow>
       </SecretBox>
-      <div className="flex min-h-11 items-center justify-between gap-3 sm:min-h-9">
-        <SegmentedBone labels={[t("policies.tabs.rules"), t("policies.tabs.requests")]} active={onRequests ? 1 : 0} />
+      <div className="@container flex flex-wrap items-center justify-between gap-3">
+        <SegmentedBone
+          fullWidth
+          className="h-11 @sm:w-44 sm:h-9"
+          labels={[t("policies.tabs.rules"), t("policies.tabs.requests")]}
+          active={onRequests ? 1 : 0}
+        />
         {onRequests ? (
-          <Skeleton className="h-11 w-36 rounded-lg sm:h-9" />
+          <Skeleton className="h-11 w-full @sm:w-44 rounded-lg sm:h-9" />
         ) : (
-          <ButtonBone label={t("policies.newPolicy")} className="h-11 pr-3 pl-9 sm:h-9" />
+          <ButtonBone
+            label={t("policies.newPolicy")}
+            className="h-11 w-full justify-center pr-3 pl-9 @sm:w-44 sm:h-9"
+          />
         )}
       </div>
       {onRequests ? (

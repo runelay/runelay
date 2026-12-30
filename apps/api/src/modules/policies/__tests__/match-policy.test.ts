@@ -19,6 +19,7 @@ const policy = (overrides: Partial<PolicyView>): PolicyView => ({
   tool: "*",
   action: "deny",
   conditions: [],
+  memberIds: [],
   position: 0,
   enabled: true,
   createdBy: null,

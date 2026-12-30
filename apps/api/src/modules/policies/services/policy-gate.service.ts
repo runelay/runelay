@@ -25,7 +25,7 @@ export const checkToolPolicy = (
   args: unknown,
   shown: unknown = args,
 ): Result<null> => {
-  const policies = listActivePolicies(caller.organizationId);
+  const policies = listActivePolicies(caller.organizationId, caller.viewerId);
   if (policies.error) return policies;
   const policy = firstMatchingPolicy(policies.data, source, tool, args);
   if (!policy || policy.action === "allow") return ok(null);

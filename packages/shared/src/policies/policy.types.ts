@@ -30,6 +30,7 @@ export interface PolicyView {
   tool: string;
   action: PolicyAction;
   conditions: PolicyCondition[];
+  memberIds: string[] | null;
   position: number;
   enabled: boolean;
   createdBy: string | null;
