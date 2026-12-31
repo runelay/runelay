@@ -571,6 +571,18 @@
   }
 }
 
+@media not (display-mode: fullscreen) {
+  :root[data-mac-window] {
+    --compact-titlebar-height: --spacing(9);
+  }
+}
+
+@utility compact-titlebar {
+  height: var(--compact-titlebar-height, 0px);
+  flex-shrink: 0;
+  -webkit-app-region: drag;
+}
+
 :root[data-mobile-navigation] {
   --nav-height: 3.5rem;
   --mobile-control: 2.5rem;

@@ -31,6 +31,7 @@ export function AppShellSkeleton() {
           </div>
         )}
       </div>
+      <div aria-hidden className="mac-window:compact-titlebar lg:hidden" />
       <div className="flex items-center px-3 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 lg:hidden">
         <Skeleton className="my-0.5 h-7 w-28 bg-sidebar-active" />
       </div>

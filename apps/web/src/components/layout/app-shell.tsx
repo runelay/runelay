@@ -89,6 +89,7 @@ export function AppShell() {
       </AppContent>
 
       <Sheet open={drawerOpen} onOpenChange={setDrawerOpen} title={t("layout.shell.menu")} side="left" hideHeader>
+        <div aria-hidden className="mac-window:compact-titlebar" />
         <SidePanel scope="drawer" onNavigate={() => setDrawerOpen(false)} />
       </Sheet>
 
