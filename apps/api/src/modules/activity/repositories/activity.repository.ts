@@ -9,6 +9,7 @@ import {
   type RankedCountView,
   type RecentUsageView,
   type Result,
+  type SavedMemoriesView,
 } from "@runelay/shared";
 import { db } from "@/db/connection";
 import {
@@ -19,6 +20,7 @@ import {
   PRIVATE_CALL_PREFIXES,
   RANKING_LIMIT,
   RESERVED_SOURCES,
+  SAVED_MEMORIES_DAYS,
 } from "@/modules/activity/constants/activity.constants";
 import type {
   ActivityBucketRow,
@@ -215,6 +217,24 @@ export const activityWindow = (organizationId: string, now: number, days: number
   return { start, previousStart: incomplete ? start : previousStart };
 };
 
+const savedMemories = (organizationId: string, viewerId: string | null, now: number): SavedMemoriesView => {
+  const start = dayBefore(now, SAVED_MEMORIES_DAYS - 1);
+  const rows = db
+    .query<{ day: string; count: number }, [string, string | null, string]>(
+      `SELECT CASE WHEN m.created_at >= ?3 THEN substr(m.created_at, 1, 10) ELSE '' END AS day, COUNT(*) AS count
+       FROM memories m WHERE m.organization_id = ?1 AND ${memoryVisibleTo("m", "?2")} GROUP BY day`,
+    )
+    .all(organizationId, viewerId, start);
+  const byDay = new Map(rows.map(({ day, count }) => [day, count]));
+  return {
+    total: rows.reduce((total, { count }) => total + count, 0),
+    daily: Array.from({ length: SAVED_MEMORIES_DAYS }, (_, index) => {
+      const day = dayBefore(now, SAVED_MEMORIES_DAYS - 1 - index);
+      return { day, count: byDay.get(day) ?? 0 };
+    }),
+  };
+};
+
 export const summarizeActivity = (
   organizationId: string,
   days: number,
@@ -263,6 +283,7 @@ export const summarizeActivity = (
       byKind: rank(current, ({ source }) => KIND_OF[source] ?? "connectors"),
       recentSkills: recentUsage(current, RESERVED_SOURCES.skills),
       recentMemories: recentUsage(current, RESERVED_SOURCES.memories),
+      savedMemories: savedMemories(organizationId, viewerId, now),
     };
   }, "STORAGE_FAILED");
 

@@ -158,6 +158,12 @@ export const teamsMessages = {
         description: "Rodar pelo agente ferramentas que criam, mudam ou apagam dados nas contas conectadas.",
       },
     },
+    knowledge: {
+      review: {
+        label: "Revisar conhecimento",
+        description: "Aprovar ou recusar propostas de memórias e habilidades de outras pessoas.",
+      },
+    },
     memories: {
       write: { label: "Escrever memórias", description: "Criar e editar memórias." },
       delete: { label: "Excluir memórias", description: "Apagar memórias e tirar do time as compartilhadas." },
@@ -191,7 +197,7 @@ export const teamsMessages = {
       agent: {
         label: "Aprovar no cliente do agente (Claude Code, Cursor, Codex)",
         description:
-          "Aprovar ou recusar também por chave de API ou MCP, não só no painel. Precisa de Decidir aprovações.",
+          "Decidir chamadas e propostas também por chave de API ou MCP, não só no painel. Precisa da permissão de decidir cada uma.",
       },
     },
   },

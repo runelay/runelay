@@ -1,50 +1,51 @@
-import { CheckmarkSquare02Icon } from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
+import type { MemoryListItemView } from "@runelay/shared";
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { AnimatePresence, m } from "motion/react";
 import { useState } from "react";
 import { RailBookIcon } from "@/components/layout/rail-icons";
 import { Button } from "@/components/ui/action/button";
-import { LoadMoreSentinel } from "@/components/ui/data/load-more-sentinel";
 import { EmptyState } from "@/components/ui/display/empty-state";
 import { FadeIn } from "@/components/ui/display/fade-in";
-import { UI_SPRING } from "@/components/ui/display/spring";
-import { Checkbox } from "@/components/ui/form/checkbox";
 import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { KnowledgePageEnd } from "@/modules/knowledge/knowledge-pages";
 import { memoriesQuery, type MemoryListFilter } from "@/modules/memory/api/memories.api";
 import { memoryFoldersQuery } from "@/modules/memory/api/memory-folders.api";
 import { findFolder } from "@/modules/memory/utils/memory-folders";
+import { groupMemories } from "@/modules/memory/utils/memory-groups";
+import { ContextItems } from "./context-items";
+import { ContextLoadError } from "./context-load-error";
+import { ContextRowsSkeleton } from "./context-rows-skeleton";
 import { MemoryBulkBar } from "./memory-bulk-bar";
 import { MemoryRow } from "./memory-row";
-import { MemoryRowsSkeleton } from "./memory-rows-skeleton";
 
 interface MemoryListProps {
   filter: MemoryListFilter;
-  selecting?: boolean;
-  onSelectingChange?: (selecting: boolean) => void;
+  selecting: boolean;
+  onStopSelecting: () => void;
+  onClearFilters: () => void;
 }
 
-export function MemoryList({ filter, selecting: selectingProp, onSelectingChange }: MemoryListProps) {
+export function MemoryList({ filter, selecting, onStopSelecting, onClearFilters }: MemoryListProps) {
   const t = useT();
   const { data: folders = [] } = useQuery(memoryFoldersQuery);
-  const [ownSelecting, setOwnSelecting] = useState(false);
-  const selecting = selectingProp ?? ownSelecting;
-  const setSelecting = onSelectingChange ?? setOwnSelecting;
   const [selected, setSelected] = useState<string[]>([]);
-  const { data, isPending, isPlaceholderData, hasNextPage, isFetchingNextPage, fetchNextPage } = useInfiniteQuery({
-    ...memoriesQuery(filter),
-    placeholderData: keepPreviousData,
-  });
+  const query = useInfiniteQuery({ ...memoriesQuery(filter), placeholderData: keepPreviousData });
+  const { isPlaceholderData } = query;
+  const [shownQuery, setShownQuery] = useState(filter.query);
+  if (!isPlaceholderData && shownQuery !== filter.query) setShownQuery(filter.query);
 
-  if (isPending) return <MemoryRowsSkeleton />;
+  if (query.isPending) return <ContextRowsSkeleton heading={filter.query ? undefined : t("memory.groups.week")} />;
+  if (!query.data)
+    return (
+      <ContextLoadError title={t("memory.page.loadFailed")} error={query.error} onRetry={() => void query.refetch()} />
+    );
 
-  const memories = data?.pages.flatMap((page) => page.items) ?? [];
+  const { data } = query;
+  const memories = data.pages.flatMap((page) => page.items);
   const chosen = selected.filter((slug) => memories.some((memory) => memory.slug === slug));
-  const allChosen = chosen.length === memories.length;
 
   const stop = () => {
-    setSelecting(false);
+    onStopSelecting();
     setSelected([]);
   };
 
@@ -52,69 +53,67 @@ export function MemoryList({ filter, selecting: selectingProp, onSelectingChange
     setSelected((current) => (next ? [...current, slug] : current.filter((item) => item !== slug)));
 
   if (memories.length === 0) {
+    const filtered = Boolean(filter.type || filter.pinned || filter.visibility || filter.folder);
+    const reason = filter.query ? "emptyQuery" : filtered ? "emptyFilter" : "empty";
     return (
       <EmptyState
         icon={RailBookIcon}
-        title={filter.query ? t("memory.list.emptyQueryTitle", { query: filter.query }) : t("memory.list.emptyTitle")}
-        description={filter.query ? t("memory.list.emptyQueryDescription") : t("memory.list.emptyDescription")}
+        title={t(`memory.list.${reason}Title`, { query: filter.query })}
+        description={t(`memory.list.${reason}Description`)}
+        action={
+          filtered && (
+            <Button size="sm" variant="glass" className="pointer-coarse:h-11" onClick={onClearFilters}>
+              {t("activity.filters.clear")}
+            </Button>
+          )
+        }
       />
     );
   }
 
+  const row = (memory: MemoryListItemView) => (
+    <MemoryRow
+      memory={memory}
+      folder={findFolder(folders, memory.folderId)}
+      selected={selecting && chosen.includes(memory.slug)}
+      onSelectedChange={selecting ? (next) => toggle(memory.slug, next) : undefined}
+    />
+  );
+
   return (
-    <FadeIn className={cn("-mx-3 flex flex-col transition-opacity duration-200", isPlaceholderData && "opacity-60")}>
-      {(selecting || !onSelectingChange) && (
-        <div className="flex min-h-9 items-center gap-3 px-3">
-          {selecting ? (
-            <>
-              <div className="flex min-w-0 flex-1 items-center gap-3">
-                <Checkbox
-                  checked={allChosen ? true : chosen.length > 0 ? "indeterminate" : false}
-                  onCheckedChange={(next) => setSelected(next ? memories.map((memory) => memory.slug) : [])}
-                  label={t("teams.bulk.selectAll")}
-                />
-                <span className="truncate text-[13px] text-muted-foreground tabular-nums">
-                  {chosen.length > 0 ? t.plural("teams.bulk.selected", chosen.length) : t("teams.bulk.selectAll")}
-                </span>
-              </div>
-              <Button variant="ghost" size="sm" onClick={stop}>
-                {t("common.actions.cancel")}
-              </Button>
-            </>
-          ) : (
-            <Button variant="ghost" size="sm" className="ml-auto" onClick={() => setSelecting(true)}>
-              <HugeiconsIcon icon={CheckmarkSquare02Icon} strokeWidth={1.6} />
-              {t("teams.bulk.select")}
-            </Button>
-          )}
-        </div>
+    <FadeIn
+      className={cn(
+        "-mx-3 flex min-w-0 flex-col transition-opacity duration-200 [--list-top:0px] max-lg:[--list-top:var(--mobile-top)]",
+        isPlaceholderData && "opacity-60",
       )}
-      <ul className="flex flex-col">
-        <AnimatePresence initial={false}>
-          {memories.map((memory) => (
-            <m.li
-              key={memory.slug}
-              layout
-              initial={{ opacity: 0, y: -6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, height: 0 }}
-              transition={{ ...UI_SPRING, mass: 0.7 }}
-              className="list-row-lazy overflow-hidden"
+    >
+      {selecting && (
+        <MemoryBulkBar
+          all={memories.map(({ slug }) => slug)}
+          chosen={chosen}
+          folders={folders}
+          onChange={setSelected}
+          onDone={stop}
+        />
+      )}
+      {shownQuery ? (
+        <ContextItems items={memories}>{row}</ContextItems>
+      ) : (
+        groupMemories(memories).map(({ id, items }) => (
+          <section key={id} className="not-first:mt-3">
+            <h2
+              className={cn(
+                "sticky z-5 bg-background px-3 py-2 text-[12px] font-medium text-muted-foreground",
+                selecting ? "top-[calc(var(--list-top)+3rem)]" : "top-(--list-top)",
+              )}
             >
-              <MemoryRow
-                memory={memory}
-                folder={findFolder(folders, memory.folderId)}
-                selected={chosen.includes(memory.slug)}
-                onSelectedChange={selecting ? (next) => toggle(memory.slug, next) : undefined}
-              />
-            </m.li>
-          ))}
-        </AnimatePresence>
-      </ul>
-      <LoadMoreSentinel active={Boolean(hasNextPage)} busy={isFetchingNextPage} onReach={() => fetchNextPage()} />
-      <AnimatePresence>
-        {selecting && chosen.length > 0 && <MemoryBulkBar key="bulk" slugs={chosen} folders={folders} onDone={stop} />}
-      </AnimatePresence>
+              {t(`memory.groups.${id}`)}
+            </h2>
+            <ContextItems items={items}>{row}</ContextItems>
+          </section>
+        ))
+      )}
+      <KnowledgePageEnd key={data.pages.length} query={query} />
     </FadeIn>
   );
 }

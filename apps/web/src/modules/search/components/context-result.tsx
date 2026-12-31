@@ -7,21 +7,23 @@ import { AnimatePresence, m } from "motion/react";
 import { useId, useState } from "react";
 import { PanelSkillsIcon } from "@/components/layout/panel-icons";
 import { RailBookIcon } from "@/components/layout/rail-icons";
-import { Button } from "@/components/ui/action/button";
 import { UI_SPRING } from "@/components/ui/display/spring";
 import { maskName, useNamesHidden } from "@/lib/hidden-names";
 import { useT } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
 import { excerptsQuery, type SearchKind } from "../api/search.api";
 import { MatchText } from "./match-text";
+import { SearchPageEnd } from "./search-page-end";
 
 interface ContextResultProps {
+  paginate: boolean;
   term: string;
   kind: SearchKind;
   hit: ContextMatchGroup;
   onNavigate: () => void;
 }
 
-export function ContextResult({ term, kind, hit, onNavigate }: ContextResultProps) {
+export function ContextResult({ paginate, term, kind, hit, onNavigate }: ContextResultProps) {
   const t = useT();
   const [expanded, setExpanded] = useState(true);
   const id = useId();
@@ -38,7 +40,7 @@ export function ContextResult({ term, kind, hit, onNavigate }: ContextResultProp
   const pages = extra.data?.pages;
   const excerpts = [...hit.excerpts, ...(pages?.flatMap((page) => page?.excerpts ?? []) ?? [])];
   const count = hit.count;
-  const more = pages ? extra.hasNextPage : hit.nextOffset !== null;
+
   return (
     <div className="min-w-0">
       <div className="flex items-center gap-1 rounded-lg pr-2.5 transition-colors hover:bg-muted/60 focus-within:bg-muted/60">
@@ -87,7 +89,12 @@ export function ContextResult({ term, kind, hit, onNavigate }: ContextResultProp
             transition={UI_SPRING}
             className="overflow-hidden"
           >
-            <div className="mr-1 mb-1.5 ml-9 flex flex-col gap-px overflow-hidden rounded-lg bg-muted/50">
+            <div
+              className={cn(
+                "mr-1 mb-1.5 ml-9 flex flex-col gap-px overflow-hidden rounded-lg bg-muted/50 [&>*]:shrink-0",
+                hit.nextOffset != null && "max-h-44 scroll-pb-12 overflow-y-auto",
+              )}
+            >
               {excerpts.map((excerpt) => (
                 <Link
                   {...link}
@@ -97,16 +104,8 @@ export function ContextResult({ term, kind, hit, onNavigate }: ContextResultProp
                   <MatchText text={excerpt.text} />
                 </Link>
               ))}
-              {more && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  disabled={extra.isFetching}
-                  className="justify-start px-3 text-xs text-muted-foreground"
-                  onClick={() => void extra.fetchNextPage()}
-                >
-                  {extra.isError ? t("search.retry") : t("search.moreExcerpts")}
-                </Button>
+              {paginate && hit.nextOffset != null && (
+                <SearchPageEnd sources={[{ label: title, cursor: hit.nextOffset, query: extra }]} />
               )}
             </div>
           </m.div>

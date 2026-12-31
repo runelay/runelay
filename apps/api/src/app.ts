@@ -13,6 +13,7 @@ import { cliRoutes } from "@/modules/cli/routes/cli.routes";
 import { contextRoutes } from "@/modules/context/routes/context.routes";
 import { gatewayRoutes } from "@/modules/gateway/routes/gateway.routes";
 import { googleFilesRoutes } from "@/modules/google/routes/google-files.routes";
+import { knowledgeRoutes, memoryDecisionRoutes, skillVersionRoutes } from "@/modules/knowledge/routes/knowledge.routes";
 import { memoriesRoutes } from "@/modules/memories/routes/memories.routes";
 import { memoryFoldersRoutes } from "@/modules/memory-folders/routes/memory-folders.routes";
 import { oauthRoutes } from "@/modules/oauth/routes/oauth.routes";
@@ -56,9 +57,11 @@ const v1 = new Hono()
   .route("/oauth", oauthRoutes)
   .route("/google", googleFilesRoutes)
   .route("/memories", itemSharesRoutes("memory"))
+  .route("/memories", memoryDecisionRoutes)
   .route("/memories", memoriesRoutes)
   .route("/memory-folders", memoryFoldersRoutes)
   .route("/skills", itemSharesRoutes("skill"))
+  .route("/skills", skillVersionRoutes)
   .route("/skills", skillsRoutes)
   .route("/secrets/requests", secretRequestsRoutes)
   .route("/secrets/vaults", secretVaultsRoutes)
@@ -71,6 +74,7 @@ const v1 = new Hono()
   .route("/settings/agents", agentSettingsRoutes)
   .route("/settings/sharing", shareSettingsRoutes)
   .route("/context", contextRoutes)
+  .route("/knowledge", knowledgeRoutes)
   .route("/activity", activityRoutes)
   .route("/onboarding", onboardingRoutes)
   .route("/tools", toolsRoutes)

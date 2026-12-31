@@ -2,6 +2,7 @@ import type { BulkMemoryVisibilityInput, MemoryListItemView, MemoryView, Page } 
 import { type InfiniteData, type QueryKey, useMutation, useQueryClient } from "@tanstack/react-query";
 import { translateError, translatePlural } from "@/lib/i18n";
 import { toast } from "@/lib/toast";
+import { conflictsKey } from "@/modules/knowledge/api";
 import { memoryQuery, updateMemoriesVisibility } from "@/modules/memory/api/memories.api";
 
 type ListData = InfiniteData<Page<MemoryListItemView>>;
@@ -51,6 +52,7 @@ export const useSetMemoriesVisibility = () => {
       queryClient.invalidateQueries({ queryKey: ["memories", "detail"] });
       queryClient.invalidateQueries({ queryKey: ["memories", "folders"] });
       queryClient.invalidateQueries({ queryKey: ["memories", "graph"] });
+      queryClient.invalidateQueries({ queryKey: conflictsKey });
     },
   });
 };

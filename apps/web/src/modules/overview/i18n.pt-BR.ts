@@ -1,7 +1,11 @@
 export const overviewMessages = {
   header: {
-    welcome: "Bem-vindo de volta, {name}",
-    welcomeNew: "Bem-vindo, {name}",
+    question: "Bem-vindo às suas memórias",
+    searchSource: "Buscar conexão",
+    noSources: "Nenhuma conexão encontrada.",
+    loadingSources: "Buscando conexões…",
+    viewMemories: "Ver nas memórias",
+    ask: "Pergunte às suas memórias",
     range: "Últimos {days} dias em {organization}.",
   },
   kinds: {
@@ -29,14 +33,13 @@ export const overviewMessages = {
   delta: {
     tooltip: "Em relação aos 30 dias anteriores",
   },
-  errorRate: {
-    title: "Taxa de erro",
-    average: "{duration} em média",
-    failed: {
-      one: "{count} chamada falhou",
-      other: "{count} chamadas falharam",
+  savedMemories: {
+    total: "Total atual",
+    trend: "Salvas por dia nos últimos {days} dias",
+    saved: {
+      one: "{count} memória salva",
+      other: "{count} memórias salvas",
     },
-    strip: "Erros por dia",
   },
   connections: {
     title: "Conexões",

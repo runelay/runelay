@@ -16,6 +16,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as AppActivityRouteImport } from './routes/_app/activity'
 import { Route as AppApiKeysRouteImport } from './routes/_app/api-keys'
 import { Route as AppOverviewRouteImport } from './routes/_app/overview'
+import { Route as AppReviewsRouteImport } from './routes/_app/reviews'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AppSetupRouteImport } from './routes/_app/setup'
 import { Route as AppUsageRouteImport } from './routes/_app/usage'
@@ -46,6 +47,7 @@ import { Route as AppSkillsIndexRouteImport } from './routes/_app/skills/index'
 import { Route as AppSkillsSlugRouteImport } from './routes/_app/skills/$slug'
 import { Route as AppSecretsRequestsIndexRouteImport } from './routes/_app/secrets/requests/index'
 import { Route as AppSecretsRequestsIdRouteImport } from './routes/_app/secrets/requests/$id'
+import { Route as AppMemoryConflictsItemIdOtherIdRouteImport } from './routes/_app/memory/conflicts.$itemId.$otherId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -79,6 +81,11 @@ const AppApiKeysRoute = AppApiKeysRouteImport.update({
 const AppOverviewRoute = AppOverviewRouteImport.update({
   id: '/overview',
   path: '/overview',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppReviewsRoute = AppReviewsRouteImport.update({
+  id: '/reviews',
+  path: '/reviews',
   getParentRoute: () => AppRoute,
 } as any)
 const AppSettingsRoute = AppSettingsRouteImport.update({
@@ -231,6 +238,12 @@ const AppSecretsRequestsIdRoute = AppSecretsRequestsIdRouteImport.update({
   path: '/$id',
   getParentRoute: () => AppSecretsRequestsRouteRoute,
 } as any)
+const AppMemoryConflictsItemIdOtherIdRoute =
+  AppMemoryConflictsItemIdOtherIdRouteImport.update({
+    id: '/memory/conflicts/$itemId/$otherId',
+    path: '/memory/conflicts/$itemId/$otherId',
+    getParentRoute: () => AppRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -239,6 +252,7 @@ export interface FileRoutesByFullPath {
   '/activity': typeof AppActivityRoute
   '/api-keys': typeof AppApiKeysRoute
   '/overview': typeof AppOverviewRoute
+  '/reviews': typeof AppReviewsRoute
   '/settings': typeof AppSettingsRouteWithChildren
   '/setup': typeof AppSetupRoute
   '/usage': typeof AppUsageRoute
@@ -269,6 +283,7 @@ export interface FileRoutesByFullPath {
   '/skills/': typeof AppSkillsIndexRoute
   '/secrets/requests/$id': typeof AppSecretsRequestsIdRoute
   '/secrets/requests/': typeof AppSecretsRequestsIndexRoute
+  '/memory/conflicts/$itemId/$otherId': typeof AppMemoryConflictsItemIdOtherIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -277,6 +292,7 @@ export interface FileRoutesByTo {
   '/activity': typeof AppActivityRoute
   '/api-keys': typeof AppApiKeysRoute
   '/overview': typeof AppOverviewRoute
+  '/reviews': typeof AppReviewsRoute
   '/setup': typeof AppSetupRoute
   '/usage': typeof AppUsageRoute
   '/cli/authorize': typeof CliAuthorizeRoute
@@ -305,6 +321,7 @@ export interface FileRoutesByTo {
   '/skills': typeof AppSkillsIndexRoute
   '/secrets/requests/$id': typeof AppSecretsRequestsIdRoute
   '/secrets/requests': typeof AppSecretsRequestsIndexRoute
+  '/memory/conflicts/$itemId/$otherId': typeof AppMemoryConflictsItemIdOtherIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -315,6 +332,7 @@ export interface FileRoutesById {
   '/_app/activity': typeof AppActivityRoute
   '/_app/api-keys': typeof AppApiKeysRoute
   '/_app/overview': typeof AppOverviewRoute
+  '/_app/reviews': typeof AppReviewsRoute
   '/_app/settings': typeof AppSettingsRouteWithChildren
   '/_app/setup': typeof AppSetupRoute
   '/_app/usage': typeof AppUsageRoute
@@ -345,6 +363,7 @@ export interface FileRoutesById {
   '/_app/skills/': typeof AppSkillsIndexRoute
   '/_app/secrets/requests/$id': typeof AppSecretsRequestsIdRoute
   '/_app/secrets/requests/': typeof AppSecretsRequestsIndexRoute
+  '/_app/memory/conflicts/$itemId/$otherId': typeof AppMemoryConflictsItemIdOtherIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -355,6 +374,7 @@ export interface FileRouteTypes {
     | '/activity'
     | '/api-keys'
     | '/overview'
+    | '/reviews'
     | '/settings'
     | '/setup'
     | '/usage'
@@ -385,6 +405,7 @@ export interface FileRouteTypes {
     | '/skills/'
     | '/secrets/requests/$id'
     | '/secrets/requests/'
+    | '/memory/conflicts/$itemId/$otherId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -393,6 +414,7 @@ export interface FileRouteTypes {
     | '/activity'
     | '/api-keys'
     | '/overview'
+    | '/reviews'
     | '/setup'
     | '/usage'
     | '/cli/authorize'
@@ -421,6 +443,7 @@ export interface FileRouteTypes {
     | '/skills'
     | '/secrets/requests/$id'
     | '/secrets/requests'
+    | '/memory/conflicts/$itemId/$otherId'
   id:
     | '__root__'
     | '/'
@@ -430,6 +453,7 @@ export interface FileRouteTypes {
     | '/_app/activity'
     | '/_app/api-keys'
     | '/_app/overview'
+    | '/_app/reviews'
     | '/_app/settings'
     | '/_app/setup'
     | '/_app/usage'
@@ -460,6 +484,7 @@ export interface FileRouteTypes {
     | '/_app/skills/'
     | '/_app/secrets/requests/$id'
     | '/_app/secrets/requests/'
+    | '/_app/memory/conflicts/$itemId/$otherId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -522,6 +547,13 @@ declare module '@tanstack/react-router' {
       path: '/overview'
       fullPath: '/overview'
       preLoaderRoute: typeof AppOverviewRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/reviews': {
+      id: '/_app/reviews'
+      path: '/reviews'
+      fullPath: '/reviews'
+      preLoaderRoute: typeof AppReviewsRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/settings': {
@@ -734,6 +766,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSecretsRequestsIdRouteImport
       parentRoute: typeof AppSecretsRequestsRouteRoute
     }
+    '/_app/memory/conflicts/$itemId/$otherId': {
+      id: '/_app/memory/conflicts/$itemId/$otherId'
+      path: '/memory/conflicts/$itemId/$otherId'
+      fullPath: '/memory/conflicts/$itemId/$otherId'
+      preLoaderRoute: typeof AppMemoryConflictsItemIdOtherIdRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
@@ -783,6 +822,7 @@ interface AppRouteChildren {
   AppActivityRoute: typeof AppActivityRoute
   AppApiKeysRoute: typeof AppApiKeysRoute
   AppOverviewRoute: typeof AppOverviewRoute
+  AppReviewsRoute: typeof AppReviewsRoute
   AppSettingsRoute: typeof AppSettingsRouteWithChildren
   AppSetupRoute: typeof AppSetupRoute
   AppUsageRoute: typeof AppUsageRoute
@@ -799,12 +839,14 @@ interface AppRouteChildren {
   AppMemoryIndexRoute: typeof AppMemoryIndexRoute
   AppSecretsIndexRoute: typeof AppSecretsIndexRoute
   AppSkillsIndexRoute: typeof AppSkillsIndexRoute
+  AppMemoryConflictsItemIdOtherIdRoute: typeof AppMemoryConflictsItemIdOtherIdRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
   AppActivityRoute: AppActivityRoute,
   AppApiKeysRoute: AppApiKeysRoute,
   AppOverviewRoute: AppOverviewRoute,
+  AppReviewsRoute: AppReviewsRoute,
   AppSettingsRoute: AppSettingsRouteWithChildren,
   AppSetupRoute: AppSetupRoute,
   AppUsageRoute: AppUsageRoute,
@@ -821,6 +863,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppMemoryIndexRoute: AppMemoryIndexRoute,
   AppSecretsIndexRoute: AppSecretsIndexRoute,
   AppSkillsIndexRoute: AppSkillsIndexRoute,
+  AppMemoryConflictsItemIdOtherIdRoute: AppMemoryConflictsItemIdOtherIdRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

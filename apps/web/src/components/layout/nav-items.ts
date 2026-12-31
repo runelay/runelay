@@ -1,3 +1,4 @@
+import { FileValidationIcon } from "@hugeicons/core-free-icons";
 import { linkOptions } from "@tanstack/react-router";
 import type { NavCategory } from "./nav.types";
 import {
@@ -133,7 +134,7 @@ export const NAV_CATEGORIES: NavCategory[] = [
     icon: RailBookIcon,
     activeIcon: RailBookSolidIcon,
     link: linkOptions({ to: "/memory" }),
-    paths: ["/memory", "/skills"],
+    paths: ["/memory", "/skills", "/reviews"],
     showMemoryFolders: true,
     sections: [
       {
@@ -144,12 +145,21 @@ export const NAV_CATEGORIES: NavCategory[] = [
             icon: RailBookIcon,
             activeIcon: RailBookSolidIcon,
             link: linkOptions({ to: "/memory" }),
+            total: "memories",
           },
           {
             label: "layout.nav.skills",
             icon: PanelSkillsIcon,
             activeIcon: PanelSkillsSolidIcon,
             link: linkOptions({ to: "/skills" }),
+            total: "skills",
+          },
+          {
+            label: "knowledge.proposals",
+            icon: FileValidationIcon,
+            activeIcon: FileValidationIcon,
+            link: linkOptions({ to: "/reviews" }),
+            total: "pendingProposals",
           },
         ],
       },

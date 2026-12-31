@@ -2,6 +2,23 @@
 
 ## v1.5.18
 
+### Knowledge and continuity
+
+- Ask a question on the overview and get the current guidance with its source. When sources disagree, runelay shows them side by side. When nothing fits, it says so. Agents use the same search with `runelay.assist` or `POST /v1/context/assist`.
+- Mark a memory as current, under review, archived or replaced by another one. An exception applies to one folder until a date, then the general rule applies again. Agents stop receiving replaced and expired decisions.
+- Compare memories that repeat or contradict each other. Keep one, merge both into one text, or dismiss the suggestion for everyone until one of them changes. The pairs open from the Health card in Memories.
+- Skills keep up to ten versions, with their files. Compare and restore a version, check which connections a skill needs and say who maintains it.
+- Teams can require a review for changes to shared memories and skills. It is off by default. When it is on, a change starts as a private proposal and someone else with the new `knowledge.review` permission approves or rejects it in Reviews. This also covers imports, restored versions and agents.
+- Agents can propose a change at any time with `runelay.propose_change`. An agent decides a proposal only when approvals by agents are on and the role of the key's owner allows it. Nobody decides their own proposal.
+- The overview shows how many memories you can see and how many were saved each day over the last 30 days, in place of the error rate. The error rate is still in Usage.
+- Usage has a Memories view with what was created, edited and decided, by folder and person, and a Metrics tab with 7 or 30 days.
+
+### Memories and skills
+
+- The Memories and Skills pages have a new layout. Details, content and versions are on the same page, and the menu shows how many memories, skills and pending proposals you can see.
+- If someone else changes a memory while you edit it, runelay keeps your draft and shows the latest version instead of overwriting it.
+- Long lists in the Health card scroll inside the card, and their dates are shorter.
+
 ### Agents
 
 - Agents read far fewer tokens when they connect: about 2,600 instead of 10,900 with 11 apps connected. The `execute` tool describes the everyday memory and skill methods in full and lists the others by name, and agents read the details of one with `codemode.describe`. `execute_write` no longer repeats the whole description.

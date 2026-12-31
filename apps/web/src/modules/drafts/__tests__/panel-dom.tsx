@@ -14,7 +14,8 @@ const fakeFetch = async (url: string, init?: RequestInit) => {
   const method = init?.method ?? "GET";
   state.requests.push(`${method} ${path}`);
   const body: unknown = typeof init?.body === "string" ? JSON.parse(init.body) : null;
-  return Response.json({ data: await state.answer(path, method, body), error: null });
+  const data = await state.answer(path, method, body);
+  return data instanceof Response ? data : Response.json({ data, error: null });
 };
 
 const values: Record<string, unknown> = {
@@ -77,6 +78,21 @@ export const button = (label: string) => {
 export const click = async (label: string) => {
   await act(() => button(label).click());
   await wait();
+};
+
+export const pickOption = async (menu: string, option: string) => {
+  await act(() => {
+    button(menu).dispatchEvent(
+      new window.KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true }),
+    );
+  });
+  await wait(20);
+  const item = [...document.querySelectorAll<HTMLElement>('[role^="menuitem"]')].find(
+    (node) => node.textContent?.trim() === option,
+  );
+  if (!item) throw new Error(`option not rendered: ${option}`);
+  await act(() => item.click());
+  await wait(400);
 };
 
 export const type = (field: HTMLInputElement | HTMLTextAreaElement | null, value: string) =>

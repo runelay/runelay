@@ -150,3 +150,41 @@ test("secrets keep every column, index and rule when the card type arrives", asy
   expect(() => add.run("six", "other", null, "unknown")).toThrow("CHECK");
   db.close();
 });
+
+test("the knowledge history starts from the library that was already there, without changing it", async () => {
+  const dir = freshDir();
+  const version = MIGRATIONS.findIndex((sql) => sql.startsWith("CREATE TABLE knowledge_items"));
+  const old = new Database(join(dir, DATABASE_FILE), { create: true });
+  for (const sql of MIGRATIONS.slice(0, version)) old.run(sql);
+  old.run(`PRAGMA user_version = ${version}`);
+  old.run(`INSERT INTO memories (organization_id, slug, name, type, body, pinned, owner_user_id) VALUES
+    ('org', 'pinned', 'Pinned', 'project', 'see [[own]]', 1, NULL), ('org', 'own', 'Own', 'user', 'text', 0, 'ana'),
+    ('other', 'pinned', 'Same slug', 'project', 'text', 0, NULL)`);
+  old.run(
+    "INSERT INTO memory_versions (organization_id, slug, name, description, body) VALUES ('org', 'own', 'O', '', 'was')",
+  );
+  old.run("INSERT INTO skills (organization_id, slug, name, body) VALUES ('org', 'steps', 'Steps', 'do')");
+  old.run(
+    "INSERT INTO skill_files (organization_id, skill_slug, path, content, size) VALUES ('org', 'steps', 'a.md', 'hi', 2)",
+  );
+  const tables = ["memories", "memory_versions", "skills", "skill_files"];
+  const before = tables.map((table) => old.query(`SELECT * FROM ${table}`).all());
+  old.close();
+  env.RUNELAY_DATA = dir;
+  const { db } = await loadConnection("knowledge");
+  expect(tables.map((table) => db.query(`SELECT * FROM ${table}`).all())).toEqual(before);
+  expect(
+    db.query("SELECT organization_id, kind, slug, revision, status FROM knowledge_items ORDER BY rowid").all(),
+  ).toHaveLength(4);
+  expect(db.query("SELECT COUNT(DISTINCT id) AS total FROM knowledge_items WHERE status = 'current'").get()).toEqual({
+    total: 4,
+  });
+  expect(db.query("SELECT COUNT(*) AS total FROM knowledge_events").get()).toEqual({ total: 0 });
+  db.run("UPDATE skills SET body = 'do more' WHERE slug = 'steps'");
+  expect(db.query("SELECT body, revision FROM knowledge_skill_versions").all()).toEqual([{ body: "do", revision: 1 }]);
+  expect(db.query("SELECT content FROM knowledge_skill_files").all()).toEqual([{ content: "hi" }]);
+  db.close();
+  const again = await loadConnection("knowledge-restart");
+  expect(again.db.query("SELECT COUNT(*) AS total FROM knowledge_items").get()).toEqual({ total: 4 });
+  again.db.close();
+});

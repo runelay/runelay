@@ -81,4 +81,12 @@ export const ORGANIZATION_DATA_TABLES = [
   "organization_agent_settings",
   "item_shares",
   "organization_share_settings",
+  "knowledge_items",
+  "knowledge_skill_versions",
+  "knowledge_skill_files",
+  "knowledge_events",
+  "knowledge_proposals",
+  "knowledge_settings",
+  "knowledge_responsibilities",
+  "knowledge_dismissals",
 ] as const;

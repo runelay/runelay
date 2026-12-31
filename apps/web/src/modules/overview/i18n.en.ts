@@ -3,8 +3,12 @@ import type { overviewMessages as ptBR } from "./i18n.pt-BR";
 
 export const overviewMessages: MessagesShape<typeof ptBR> = {
   header: {
-    welcome: "Welcome back, {name}",
-    welcomeNew: "Welcome, {name}",
+    question: "Welcome to your memories",
+    searchSource: "Search connections",
+    noSources: "No connections found.",
+    loadingSources: "Searching connections…",
+    viewMemories: "View in memories",
+    ask: "Ask your memories",
     range: "Last {days} days in {organization}.",
   },
   kinds: {
@@ -32,14 +36,13 @@ export const overviewMessages: MessagesShape<typeof ptBR> = {
   delta: {
     tooltip: "Compared with the previous 30 days",
   },
-  errorRate: {
-    title: "Error rate",
-    average: "{duration} on average",
-    failed: {
-      one: "{count} call failed",
-      other: "{count} calls failed",
+  savedMemories: {
+    total: "Current total",
+    trend: "Saved per day over the last {days} days",
+    saved: {
+      one: "{count} memory saved",
+      other: "{count} memories saved",
     },
-    strip: "Errors per day",
   },
   connections: {
     title: "Connections",

@@ -43,7 +43,7 @@ export const settingsMessages = {
       private: "Só para mim",
       shared: "Para o time",
       privateDescription: "Novos itens ficam privados.",
-      sharedDescription: "Novos itens aparecem para o time.",
+      sharedDescription: "Novos itens aparecem para o time. Agentes também podem enviar propostas para revisão.",
     },
     languageAndSound: "Idioma e sons",
     languageDescription: "Idioma do painel.",

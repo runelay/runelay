@@ -471,4 +471,225 @@ export const MIGRATIONS = [
   "ALTER TABLE memory_folders ADD COLUMN image TEXT",
   "ALTER TABLE user_secrets ADD COLUMN site TEXT",
   "ALTER TABLE tool_policies ADD COLUMN member_ids TEXT NOT NULL DEFAULT '[]' CHECK (json_type(member_ids) = 'array')",
+  `CREATE TABLE knowledge_items (
+    organization_id TEXT NOT NULL,
+    kind TEXT NOT NULL CHECK (kind IN ('memory', 'skill')),
+    slug TEXT NOT NULL,
+    id TEXT NOT NULL DEFAULT (lower(hex(randomblob(16)))),
+    revision INTEGER NOT NULL DEFAULT 1,
+    audience INTEGER NOT NULL DEFAULT 1,
+    body_stamp TEXT,
+    title_stamp TEXT,
+    topic TEXT,
+    signal INTEGER,
+    history_floor INTEGER NOT NULL DEFAULT 0,
+    status TEXT NOT NULL DEFAULT 'current' CHECK (status IN ('current', 'review', 'superseded', 'archived')),
+    successor TEXT,
+    exception_for TEXT,
+    valid_until TEXT,
+    confirmed_by TEXT,
+    confirmed_at TEXT,
+    rationale TEXT,
+    PRIMARY KEY (organization_id, kind, slug),
+    UNIQUE (organization_id, id)
+  );
+  CREATE INDEX knowledge_items_exception ON knowledge_items (organization_id, exception_for)
+    WHERE exception_for IS NOT NULL;
+  CREATE INDEX knowledge_items_successor ON knowledge_items (organization_id, successor) WHERE successor IS NOT NULL;
+  CREATE INDEX knowledge_items_unread ON knowledge_items (organization_id, slug)
+    WHERE kind = 'memory' AND body_stamp IS NULL;
+  CREATE TABLE knowledge_skill_versions (
+    organization_id TEXT NOT NULL,
+    item_id TEXT NOT NULL,
+    revision INTEGER NOT NULL,
+    audience INTEGER NOT NULL,
+    name TEXT NOT NULL,
+    description TEXT NOT NULL,
+    body TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY (organization_id, item_id, revision)
+  );
+  CREATE TABLE knowledge_skill_files (
+    organization_id TEXT NOT NULL,
+    item_id TEXT NOT NULL,
+    revision INTEGER NOT NULL,
+    path TEXT NOT NULL,
+    content TEXT NOT NULL,
+    PRIMARY KEY (organization_id, item_id, revision, path)
+  );
+  CREATE TABLE knowledge_events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    organization_id TEXT NOT NULL,
+    actor_id TEXT,
+    agent_id TEXT,
+    event TEXT NOT NULL,
+    item_id TEXT,
+    revision INTEGER,
+    audience INTEGER,
+    outcome TEXT,
+    origin TEXT NOT NULL DEFAULT 'server',
+    subject TEXT,
+    compact INTEGER NOT NULL DEFAULT 0,
+    at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+  );
+  CREATE INDEX knowledge_events_time ON knowledge_events (organization_id, at DESC, id DESC);
+  CREATE INDEX knowledge_events_item ON knowledge_events (organization_id, item_id, audience, at)
+    WHERE item_id IS NOT NULL;
+  CREATE INDEX knowledge_events_retention ON knowledge_events (at);
+  CREATE INDEX knowledge_events_detail ON knowledge_events (at, event) WHERE compact = 0;
+  CREATE TABLE knowledge_proposals (
+    organization_id TEXT NOT NULL,
+    id TEXT NOT NULL,
+    author_id TEXT NOT NULL,
+    origin TEXT NOT NULL CHECK (origin IN ('human', 'agent')),
+    agent_id TEXT,
+    kind TEXT NOT NULL CHECK (kind IN ('memory', 'skill')),
+    slug TEXT NOT NULL,
+    item_id TEXT,
+    base_revision INTEGER,
+    audience INTEGER,
+    folder_id TEXT,
+    title TEXT NOT NULL,
+    body TEXT NOT NULL,
+    reason TEXT NOT NULL,
+    state TEXT NOT NULL CHECK (state IN ('draft', 'pending', 'approved', 'rejected', 'withdrawn')),
+    reviewer_id TEXT,
+    reviewer_origin TEXT CHECK (reviewer_origin IN ('human', 'agent')),
+    reviewer_agent_id TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY (organization_id, id)
+  );
+  CREATE INDEX knowledge_proposals_state ON knowledge_proposals (organization_id, state, updated_at DESC);
+  CREATE INDEX knowledge_proposals_inbox
+    ON knowledge_proposals (organization_id, (state = 'pending') DESC, updated_at DESC, id DESC);
+  CREATE INDEX knowledge_proposals_retention ON knowledge_proposals (updated_at) WHERE state = 'draft';
+  CREATE TABLE knowledge_settings (
+    organization_id TEXT NOT NULL PRIMARY KEY,
+    require_review INTEGER NOT NULL DEFAULT 0 CHECK (require_review IN (0, 1)),
+    updated_by TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+  CREATE TABLE knowledge_responsibilities (
+    organization_id TEXT NOT NULL,
+    item_id TEXT NOT NULL,
+    audience INTEGER NOT NULL,
+    user_id TEXT NOT NULL,
+    declared_at TEXT NOT NULL,
+    PRIMARY KEY (organization_id, item_id, user_id)
+  );
+  CREATE TABLE knowledge_dismissals (
+    organization_id TEXT NOT NULL,
+    item_id TEXT NOT NULL,
+    other_id TEXT NOT NULL,
+    item_revision INTEGER NOT NULL,
+    other_revision INTEGER NOT NULL,
+    PRIMARY KEY (organization_id, item_id, other_id)
+  ) WITHOUT ROWID;
+  CREATE INDEX knowledge_dismissals_other ON knowledge_dismissals (organization_id, other_id)`,
+  `INSERT INTO knowledge_items (organization_id, kind, slug)
+   SELECT organization_id, 'memory', slug FROM memories
+   UNION ALL SELECT organization_id, 'skill', slug FROM skills`,
+  `CREATE TRIGGER knowledge_memory_created AFTER INSERT ON memories
+  BEGIN
+    INSERT INTO knowledge_items (organization_id, kind, slug) VALUES (NEW.organization_id, 'memory', NEW.slug);
+    INSERT INTO knowledge_events (organization_id, event, item_id, revision, audience)
+      SELECT organization_id, 'created', id, revision, audience FROM knowledge_items
+      WHERE organization_id = NEW.organization_id AND kind = 'memory' AND slug = NEW.slug;
+  END;
+  CREATE TRIGGER knowledge_memory_edited AFTER UPDATE ON memories
+  BEGIN
+    UPDATE knowledge_items SET revision = revision + 1, confirmed_by = NULL, confirmed_at = NULL, rationale = NULL,
+      status = CASE WHEN NEW.pinned = 1 THEN 'current' ELSE status END,
+      successor = CASE WHEN NEW.pinned = 1 THEN NULL ELSE successor END,
+      exception_for = CASE WHEN NEW.pinned = 1 THEN NULL ELSE exception_for END,
+      valid_until = CASE WHEN NEW.pinned = 1 THEN NULL ELSE valid_until END
+      WHERE organization_id = NEW.organization_id AND kind = 'memory' AND slug = NEW.slug;
+    UPDATE knowledge_items SET audience = audience + 1,
+      history_floor = CASE
+        WHEN OLD.owner_user_id IS NEW.owner_user_id AND (OLD.folder_id IS NULL OR EXISTS (
+          SELECT 1 FROM memory_folders f
+          LEFT JOIN memory_folders root ON root.organization_id = f.organization_id AND root.id = f.parent_id
+          WHERE f.organization_id = OLD.organization_id AND f.id = OLD.folder_id
+            AND COALESCE(root.role_ids, f.role_ids) IS NULL)) THEN history_floor
+        ELSE MAX(history_floor, COALESCE((SELECT MAX(id) FROM memory_versions
+          WHERE organization_id = NEW.organization_id AND slug = NEW.slug), 0)) END,
+      status = CASE WHEN exception_for IS NOT NULL THEN 'review' ELSE status END,
+      successor = NULL, exception_for = NULL, valid_until = NULL
+      WHERE organization_id = NEW.organization_id AND kind = 'memory' AND slug = NEW.slug
+        AND (OLD.owner_user_id IS NOT NEW.owner_user_id OR OLD.folder_id IS NOT NEW.folder_id);
+    INSERT INTO knowledge_events (organization_id, event, item_id, revision, audience)
+      SELECT organization_id, 'edited', id, revision, audience FROM knowledge_items
+      WHERE organization_id = NEW.organization_id AND kind = 'memory' AND slug = NEW.slug;
+  END;
+  CREATE TRIGGER knowledge_memory_deleted AFTER DELETE ON memories
+  BEGIN
+    DELETE FROM knowledge_items WHERE organization_id = OLD.organization_id AND kind = 'memory' AND slug = OLD.slug;
+  END;
+  CREATE TRIGGER knowledge_skill_previous BEFORE UPDATE ON skills WHEN OLD.owner_user_id IS NEW.owner_user_id
+  BEGIN
+    INSERT INTO knowledge_skill_versions
+      (organization_id, item_id, revision, audience, name, description, body, updated_at)
+      SELECT organization_id, id, revision, audience, OLD.name, OLD.description, OLD.body, OLD.updated_at
+      FROM knowledge_items WHERE organization_id = OLD.organization_id AND kind = 'skill' AND slug = OLD.slug;
+    INSERT INTO knowledge_skill_files (organization_id, item_id, revision, path, content)
+      SELECT k.organization_id, k.id, k.revision, f.path, f.content FROM knowledge_items k
+      JOIN skill_files f ON f.organization_id = k.organization_id AND f.skill_slug = k.slug
+      WHERE k.organization_id = OLD.organization_id AND k.kind = 'skill' AND k.slug = OLD.slug;
+  END;
+  CREATE TRIGGER knowledge_skill_created AFTER INSERT ON skills
+  BEGIN
+    INSERT INTO knowledge_items (organization_id, kind, slug) VALUES (NEW.organization_id, 'skill', NEW.slug);
+    INSERT INTO knowledge_events (organization_id, event, item_id, revision, audience)
+      SELECT organization_id, 'created', id, revision, audience FROM knowledge_items
+      WHERE organization_id = NEW.organization_id AND kind = 'skill' AND slug = NEW.slug;
+  END;
+  CREATE TRIGGER knowledge_skill_edited AFTER UPDATE ON skills
+  BEGIN
+    UPDATE knowledge_items SET revision = revision + 1,
+      audience = audience + (OLD.owner_user_id IS NOT NEW.owner_user_id)
+      WHERE organization_id = NEW.organization_id AND kind = 'skill' AND slug = NEW.slug;
+    DELETE FROM knowledge_skill_versions WHERE organization_id = NEW.organization_id
+      AND item_id = (SELECT id FROM knowledge_items WHERE organization_id = NEW.organization_id AND kind = 'skill' AND slug = NEW.slug)
+      AND (OLD.owner_user_id IS NOT NEW.owner_user_id OR revision < (SELECT revision - 10 FROM knowledge_items
+        WHERE organization_id = NEW.organization_id AND kind = 'skill' AND slug = NEW.slug));
+    INSERT INTO knowledge_events (organization_id, event, item_id, revision, audience)
+      SELECT organization_id, 'edited', id, revision, audience FROM knowledge_items
+      WHERE organization_id = NEW.organization_id AND kind = 'skill' AND slug = NEW.slug;
+  END;
+  CREATE TRIGGER knowledge_skill_deleted AFTER DELETE ON skills
+  BEGIN
+    DELETE FROM knowledge_items WHERE organization_id = OLD.organization_id AND kind = 'skill' AND slug = OLD.slug;
+  END;
+  CREATE TRIGGER knowledge_version_pruned AFTER DELETE ON knowledge_skill_versions
+  BEGIN
+    DELETE FROM knowledge_skill_files
+      WHERE organization_id = OLD.organization_id AND item_id = OLD.item_id AND revision = OLD.revision;
+  END;
+  CREATE TRIGGER knowledge_audience_changed AFTER UPDATE OF audience ON knowledge_items
+  WHEN NEW.audience <> OLD.audience
+  BEGIN
+    DELETE FROM knowledge_proposals WHERE organization_id = OLD.organization_id AND item_id = OLD.id;
+    DELETE FROM knowledge_responsibilities WHERE organization_id = OLD.organization_id AND item_id = OLD.id;
+    UPDATE knowledge_items SET successor = NULL, revision = revision + 1,
+      confirmed_at = NULL, confirmed_by = NULL, rationale = NULL
+      WHERE organization_id = OLD.organization_id AND successor = OLD.id;
+    UPDATE knowledge_items SET status = 'review', exception_for = NULL, valid_until = NULL, revision = revision + 1,
+      confirmed_at = NULL, confirmed_by = NULL, rationale = NULL
+      WHERE organization_id = OLD.organization_id AND exception_for = OLD.id;
+  END;
+  CREATE TRIGGER knowledge_item_deleted AFTER DELETE ON knowledge_items
+  BEGIN
+    DELETE FROM knowledge_proposals WHERE organization_id = OLD.organization_id AND item_id = OLD.id;
+    DELETE FROM knowledge_responsibilities WHERE organization_id = OLD.organization_id AND item_id = OLD.id;
+    DELETE FROM knowledge_skill_versions WHERE organization_id = OLD.organization_id AND item_id = OLD.id;
+    DELETE FROM knowledge_dismissals WHERE organization_id = OLD.organization_id AND item_id = OLD.id;
+    DELETE FROM knowledge_dismissals WHERE organization_id = OLD.organization_id AND other_id = OLD.id;
+    UPDATE knowledge_items SET successor = NULL, revision = revision + 1,
+      confirmed_at = NULL, confirmed_by = NULL, rationale = NULL
+      WHERE organization_id = OLD.organization_id AND successor = OLD.id;
+    UPDATE knowledge_items SET status = 'review', exception_for = NULL, valid_until = NULL, revision = revision + 1,
+      confirmed_at = NULL, confirmed_by = NULL, rationale = NULL
+      WHERE organization_id = OLD.organization_id AND exception_for = OLD.id;
+  END`,
 ];

@@ -6,34 +6,31 @@ export const memoryMessages = {
     reference: "Referência",
   },
   filters: {
-    label: "Filtrar memórias",
-    active: "Filtrar memórias (filtros ativos)",
     all: "Todos os tipos",
     pinned: "Só fixadas",
-  },
-  titles: {
-    all: "Memória",
-    user: "Memórias de usuário",
-    feedback: "Feedback",
-    project: "Projetos",
-    reference: "Referências",
-    pinned: "Fixadas",
   },
   page: {
     clearSearch: "Limpar busca",
     create: "Nova memória",
     search: "Buscar memórias",
-    totalLoading: "O que os agentes da organização sabem e lembram.",
-    total: {
-      one: "{count} memória. Os agentes da organização leem e escrevem aqui.",
-      other: "{count} memórias. Os agentes da organização leem e escrevem aqui.",
-    },
+    loadFailed: "Não foi possível carregar as memórias.",
+    title: "Memórias",
+    total: { one: "{count} memória", other: "{count} memórias" },
   },
   list: {
     emptyQueryTitle: "Nenhuma memória com “{query}”",
+    emptyFilterTitle: "Nenhuma memória com estes filtros",
+    emptyFilterDescription: "Tire um filtro ou limpe todos.",
     emptyTitle: "Nenhuma memória aqui",
     emptyQueryDescription: "Tente outro termo. A busca olha nome, descrição e conteúdo.",
     emptyDescription: "Crie uma memória ou importe o vault com a CLI: runelay migrate.",
+  },
+  groups: {
+    pinned: "Fixadas",
+    today: "Hoje",
+    week: "Esta semana",
+    month: "Este mês",
+    earlier: "Antes",
   },
   fields: {
     name: "Nome",
@@ -83,10 +80,11 @@ export const memoryMessages = {
   },
   detail: {
     back: "Memória",
-    updatedAt: "atualizada em {date}",
-    versions: "Versões",
   },
   editor: {
+    conflict: "Outra pessoa alterou a memória. Compare a versão atual abaixo com seu rascunho.",
+    useLatest: "Usar versão atual",
+    keepDraft: "Manter meu rascunho",
     saved: "Memória salva.",
     discard: "Descartar",
     save: "Salvar",
@@ -94,10 +92,11 @@ export const memoryMessages = {
   },
   health: {
     title: "Saúde",
-    total: "{count} no total",
     stale: "Sem mexer há {days} dias",
     brokenLinks: "Links quebrados",
     isolated: "Isoladas",
+    allClear: "Tudo em ordem",
+    uncounted: "Não foi possível contar",
   },
   links: {
     title: "Ligações",
@@ -112,6 +111,8 @@ export const memoryMessages = {
     label: "Visualização",
     list: "Lista",
     graph: "Grafo",
+    conflicts: "Conflitos",
+    conflictsHint: "Memórias que se repetem ou se contradizem.",
   },
   graph: {
     label: "Grafo de memórias ligadas por [[links]]",
@@ -137,8 +138,7 @@ export const memoryMessages = {
     emptyDescription: "Crie memórias e ligue umas às outras com [[identificador]].",
   },
   row: {
-    outgoing: "Links para outras memórias",
-    incoming: "Memórias que apontam para esta",
+    updatedAt: "Atualizada em",
   },
   pin: {
     label: "Fixada",
@@ -225,11 +225,7 @@ export const memoryMessages = {
   },
   versions: {
     title: "Versões",
-    description: "Restaurar troca nome, descrição e conteúdo pelos da versão escolhida. A atual vira uma versão.",
     empty: "Nenhuma versão anterior. Cada edição salva cria uma.",
-    noBody: "Sem conteúdo.",
-    restore: "Restaurar esta versão",
-    restoring: "Restaurando",
     restored: "Versão restaurada.",
   },
 };

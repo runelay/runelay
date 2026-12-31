@@ -9,34 +9,31 @@ export const memoryMessages: MessagesShape<typeof ptBR> = {
     reference: "参考",
   },
   filters: {
-    label: "筛选记忆",
-    active: "筛选记忆（已启用筛选）",
     all: "全部类型",
     pinned: "仅显示已置顶",
-  },
-  titles: {
-    all: "记忆",
-    user: "用户记忆",
-    feedback: "反馈",
-    project: "项目",
-    reference: "参考",
-    pinned: "已置顶",
   },
   page: {
     clearSearch: "清除搜索",
     create: "新建记忆",
     search: "搜索记忆",
-    totalLoading: "你所在组织的智能体所知道和记住的内容。",
-    total: {
-      one: "{count} 条记忆。你所在组织的智能体在这里读写。",
-      other: "{count} 条记忆。你所在组织的智能体在这里读写。",
-    },
+    loadFailed: "无法加载记忆。",
+    title: "记忆",
+    total: { one: "{count} 条记忆", other: "{count} 条记忆" },
   },
   list: {
     emptyQueryTitle: "没有与“{query}”匹配的记忆",
+    emptyFilterTitle: "没有符合这些筛选条件的记忆",
+    emptyFilterDescription: "移除某个筛选条件或全部清除。",
     emptyTitle: "这里还没有记忆",
     emptyQueryDescription: "换个关键词试试。搜索范围包括名称、描述和内容。",
     emptyDescription: "新建一条记忆，或使用 CLI 导入你的知识库：runelay migrate。",
+  },
+  groups: {
+    pinned: "已置顶",
+    today: "今天",
+    week: "本周",
+    month: "本月",
+    earlier: "更早",
   },
   fields: {
     name: "名称",
@@ -86,10 +83,11 @@ export const memoryMessages: MessagesShape<typeof ptBR> = {
   },
   detail: {
     back: "记忆",
-    updatedAt: "更新于 {date}",
-    versions: "版本",
   },
   editor: {
+    conflict: "其他人修改了此记忆。请将以下最新版本与你的草稿进行比较。",
+    useLatest: "使用最新版本",
+    keepDraft: "保留我的草稿",
     saved: "记忆已保存。",
     discard: "放弃",
     save: "保存",
@@ -97,10 +95,11 @@ export const memoryMessages: MessagesShape<typeof ptBR> = {
   },
   health: {
     title: "健康状况",
-    total: "共 {count} 条",
     stale: "{days} 天未更新",
     brokenLinks: "失效链接",
     isolated: "孤立",
+    allClear: "一切正常",
+    uncounted: "无法统计",
   },
   links: {
     title: "链接",
@@ -115,6 +114,8 @@ export const memoryMessages: MessagesShape<typeof ptBR> = {
     label: "视图",
     list: "列表",
     graph: "图谱",
+    conflicts: "冲突",
+    conflictsHint: "重复或相互矛盾的记忆。",
   },
   graph: {
     label: "通过 [[链接]] 相互连接的记忆图谱",
@@ -140,8 +141,7 @@ export const memoryMessages: MessagesShape<typeof ptBR> = {
     emptyDescription: "创建记忆并用 [[identifier]] 将它们连接起来。",
   },
   row: {
-    outgoing: "链接到其他记忆",
-    incoming: "链接到此处的记忆",
+    updatedAt: "更新时间",
   },
   pin: {
     label: "已置顶",
@@ -230,11 +230,7 @@ export const memoryMessages: MessagesShape<typeof ptBR> = {
   },
   versions: {
     title: "版本",
-    description: "恢复后，名称、描述和内容将替换为所选版本，当前内容会保存为一个版本。",
     empty: "没有历史版本。每次保存编辑都会创建一个版本。",
-    noBody: "暂无内容。",
-    restore: "恢复此版本",
-    restoring: "正在恢复",
     restored: "版本已恢复。",
   },
 };

@@ -53,13 +53,17 @@ export const semanticQuery = (text: string) => {
   return { vector, expansion: best >= 0.8 && best - second >= 0.1 ? topic.split(" ") : [] };
 };
 
+export const similarityTo = ({ name, description, snippet }: ContextHitView, vector: number[]) => {
+  const text = [name, description, snippet].join(" ").slice(0, 1024);
+  const candidate = embed(text.match(/[\p{L}\p{N}_]+/gu) ?? [], 1);
+  return candidate ? cosine(vector, candidate) : 0;
+};
+
 export const rerank = (hits: ContextHitView[], vector: number[], perKind: number, limit: number) => {
   const groups = new Map<string, { hit: ContextHitView; score: number }[]>();
   for (const hit of hits) {
     const group = groups.get(hit.kind) ?? [];
-    const text = [hit.name, hit.description, hit.snippet].join(" ").slice(0, 1024);
-    const candidate = embed(text.match(/[\p{L}\p{N}_]+/gu) ?? [], 1);
-    const score = (candidate ? cosine(vector, candidate) : 0) + 0.06 / (1 + group.length);
+    const score = similarityTo(hit, vector) + 0.06 / (1 + group.length);
     group.push({ hit, score });
     groups.set(hit.kind, group);
   }

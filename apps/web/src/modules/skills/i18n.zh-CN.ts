@@ -5,18 +5,19 @@ export const skillsMessages: MessagesShape<typeof ptBR> = {
   page: {
     title: "技能",
     search: "搜索技能",
-    totalLoading: "智能体在需要时加载的指令。",
-    total: {
-      one: "{count} 个技能。智能体会在需要时加载。",
-      other: "{count} 个技能。智能体会在需要时加载。",
-    },
+    loadFailed: "无法加载技能。",
+    total: { one: "{count} 个技能", other: "{count} 个技能" },
   },
   add: {
     action: "添加技能",
-    description: "使用公开链接或上传文件。",
+    description: "使用公开链接、上传文件或在此编写。",
     method: "导入方式",
     fileTab: "文件",
     linkTab: "链接",
+    writeTab: "编写",
+    fallbackSlug: "skill",
+    descriptionHint: "智能体根据此内容决定何时加载该技能。",
+    bodyPlaceholder: "用 Markdown 描述智能体应该做什么",
     source: "GitHub、skills.sh 或 runelay",
     sourcePlaceholder: "github.com/… 或 …/s/…",
     dropNow: "松开以选择",
@@ -49,6 +50,8 @@ export const skillsMessages: MessagesShape<typeof ptBR> = {
   },
   list: {
     emptyQueryTitle: "没有与“{query}”匹配的技能",
+    emptyFilterTitle: "没有符合这些筛选条件的技能",
+    emptyFilterDescription: "移除某个筛选条件或全部清除。",
     emptyTitle: "还没有技能",
     emptyQueryDescription: "换个关键词试试。搜索范围包括名称、描述和内容。",
     emptyDescription:
@@ -56,7 +59,6 @@ export const skillsMessages: MessagesShape<typeof ptBR> = {
   },
   detail: {
     back: "技能",
-    updatedAt: "更新于 {date}",
     enable: "启用 {name}",
     disable: "停用 {name}",
   },
@@ -65,7 +67,7 @@ export const skillsMessages: MessagesShape<typeof ptBR> = {
     disabled: "已停用 {name}。",
   },
   body: {
-    edit: "编辑",
+    conflict: "编辑期间该技能已发生变化。保存前请先查看差异。",
     cancel: "取消",
     save: "保存",
     saved: "技能已保存。",

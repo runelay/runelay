@@ -100,6 +100,14 @@ export const deleteMemberRow = (organizationId: string, memberId: string, userId
         organizationId,
         userId,
       );
+      db.query("DELETE FROM knowledge_responsibilities WHERE organization_id = ? AND user_id = ?").run(
+        organizationId,
+        userId,
+      );
+      db.query(
+        `DELETE FROM knowledge_proposals
+         WHERE organization_id = ? AND author_id = ? AND state IN ('draft', 'pending')`,
+      ).run(organizationId, userId);
       db.query("DELETE FROM member WHERE organizationId = ? AND id = ?").run(organizationId, memberId);
       deleteDeadShares(organizationId);
       return null;

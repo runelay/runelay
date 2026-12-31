@@ -1,5 +1,5 @@
 import type { IconSvgElement } from "@hugeicons/react";
-import type { TeamPermission } from "@runelay/shared";
+import type { KnowledgeCounts, TeamPermission } from "@runelay/shared";
 import type { LinkOptions } from "@tanstack/react-router";
 import type { MessageKey } from "@/lib/i18n";
 
@@ -11,6 +11,8 @@ export interface MaskedIcon {
 
 export type NavGlyph = IconSvgElement | MaskedIcon;
 
+export type NavTotalKind = keyof KnowledgeCounts;
+
 export interface NavLinkItem {
   label: MessageKey;
   icon: IconSvgElement;
@@ -19,6 +21,7 @@ export interface NavLinkItem {
   exact?: boolean;
   alsoActiveOn?: string;
   showPendingApprovals?: boolean;
+  total?: NavTotalKind;
   permission?: TeamPermission;
 }
 

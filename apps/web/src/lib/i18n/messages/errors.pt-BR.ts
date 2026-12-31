@@ -62,6 +62,7 @@ export const errorMessages = {
     PROTECTION_PROOF_INVALID: "Não confere. Tente de novo.",
     PROTECTION_LOCKED: "Muitas tentativas erradas. Espere 15 minutos e tente de novo.",
     PROTECTION_DEVICE_NOT_FOUND: "Este aparelho não está mais na sua lista.",
+    VERSION_CONFLICT: "Este item mudou desde que você abriu. Recarregue e tente de novo.",
   },
   known: {
     memoryPinnedForbidden: "Esta memória está fixada: só quem pode fixar memórias muda ou apaga.",
@@ -102,6 +103,19 @@ export const errorMessages = {
     devicesFull: "Você chegou ao limite de aparelhos. Remova um antes de adicionar outro.",
     passwordMissing: "Esta conta não entra com senha neste servidor.",
     passwordKeys: "A senha só muda no painel, com login. Chaves de API não têm acesso.",
+    itemUnavailable: "Item indisponível.",
+    proposalSenderForbidden:
+      "Quem enviou esta proposta não pode mais alterar este conteúdo. Recuse a proposta ou peça uma nova.",
+    removeSensitiveData: "Remova credenciais e dados pessoais antes de salvar.",
+    decisionNeedsReview:
+      "Com a revisão obrigatória, a situação de uma memória compartilhada não muda direto. Proponha um texto novo em Revisões ou peça a quem gerencia a organização para desligar a revisão.",
+    publicationNeedsReview:
+      "Uma pessoa da equipe precisa revisar a publicação. Crie uma proposta em Revisões, no painel, ou use runelay.propose_change.",
+    memoriesOfDifferentAudience:
+      "As duas memórias precisam ter a mesma visibilidade e estar na mesma pasta. Juntar agora mostraria o texto de uma para quem só pode ver a outra.",
+    removeCredentials: "Remova as credenciais antes de salvar.",
+    removeInvisibleCharacters:
+      "O texto tem caracteres invisíveis. Remova-os antes de salvar. Alguns emojis de bandeira, como o da Escócia, também usam esses caracteres.",
   },
   validation: {
     slug: "Use letras minúsculas, números e hífen",

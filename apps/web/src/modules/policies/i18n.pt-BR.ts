@@ -14,8 +14,8 @@ export const policiesMessages = {
   readOnly: "Só quem tem permissão para gerenciar políticas muda estas regras.",
   agents: {
     title: "Agentes podem mudar políticas e decidir aprovações",
-    off: "Só pessoas fazem isso.",
-    on: "Valem as permissões do dono da chave.",
+    off: "Só pessoas fazem isso, inclusive aprovar propostas.",
+    on: "Inclui propostas de outras pessoas. O cargo do dono da chave precisa permitir cada ação pelo agente.",
     readOnly: "Só quem gerencia políticas pode mudar isto.",
   },
   actions: {

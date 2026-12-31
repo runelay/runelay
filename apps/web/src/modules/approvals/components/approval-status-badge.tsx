@@ -16,7 +16,7 @@ export function ApprovalStatusBadge({ status }: { status: ApprovalStatus }) {
   return (
     <span
       className={cn(
-        "shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium transition-colors duration-200",
+        "shrink-0 rounded-sm px-2 py-0.5 text-[11px] font-medium transition-colors duration-200",
         TONES[status],
       )}
     >

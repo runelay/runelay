@@ -29,6 +29,9 @@ export const activityMessages = {
     },
   },
   filters: {
+    title: "Filtros",
+    applied: "Filtros aplicados",
+    remove: "Remover filtro {label}: {value}",
     agent: "Agente",
     allAgents: "Todos os agentes",
     connector: "Conector",
@@ -156,6 +159,7 @@ export const activityMessages = {
     groups: {
       agent: "Por agente",
       member: "Por membro",
+      memory: "Memórias",
     },
     period: "Período",
     days: "{count} dias",
@@ -169,6 +173,7 @@ export const activityMessages = {
     search: {
       agent: "Buscar agente",
       member: "Buscar membro",
+      memory: "Buscar memória",
     },
     columns: {
       agent: "Agente",
@@ -177,6 +182,10 @@ export const activityMessages = {
       errors: "Erros",
       tokens: "Tokens",
       lastUsed: "Último uso",
+      event: "O que aconteceu",
+      memory: "Memória",
+      author: "Quem",
+      when: "Quando",
     },
     tokensHint: "Estimativa do que o runelay devolveu ao agente. Não inclui a conversa com o modelo.",
     removed: {

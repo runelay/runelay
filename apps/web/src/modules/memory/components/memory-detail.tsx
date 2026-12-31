@@ -1,65 +1,83 @@
-import { ArrowLeft02Icon, HistoryIcon, Share08Icon } from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { Share08Icon } from "@hugeicons/core-free-icons";
 import type { MemoryView } from "@runelay/shared";
-import { Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { RailBookIcon } from "@/components/layout/rail-icons";
 import { IconAction } from "@/components/ui/action/icon-action";
-import { formatDate } from "@/lib/format";
+import { GlassTile } from "@/components/ui/display/glass-tile";
 import { useT } from "@/lib/i18n";
+import { DetailContent } from "@/modules/knowledge/detail-content";
+import { DetailEdit } from "@/modules/knowledge/detail-edit";
+import { DetailLayout } from "@/modules/knowledge/detail-layout";
+import type { DetailTab } from "@/modules/knowledge/detail-tab";
+import { SimilarMemories } from "@/modules/knowledge/similar-memories";
+import { useDetail } from "@/modules/knowledge/use-detail";
 import { ShareContentDialog } from "@/modules/shares/components/share-content-dialog";
 import { useCanShare } from "@/modules/shares/hooks/use-can-share";
 import { useCan } from "@/modules/teams/hooks/use-can";
-import { DeleteMemoryButton } from "./delete-memory-button";
 import { MemoryEditor } from "./memory-editor";
-import { MemoryLinks } from "./memory-links";
-import { MemoryTypePill } from "./memory-type-pill";
-import { MemoryVersionsDialog } from "./memory-versions-dialog";
+import { MemoryFacts } from "./memory-facts";
+import { MemoryMenu } from "./memory-menu";
+import { MemoryVersions } from "./memory-versions";
 
 interface MemoryDetailProps {
   memory: MemoryView;
+  tab: DetailTab;
+  onTab: (tab: DetailTab) => void;
 }
 
-export function MemoryDetail({ memory }: MemoryDetailProps) {
+export function MemoryDetail({ memory, tab, onTab }: MemoryDetailProps) {
   const t = useT();
-  const [showingVersions, setShowingVersions] = useState(false);
-  const [sharing, setSharing] = useState(false);
-  const canWrite = useCan("memories.write");
   const canPin = useCan("memories.pin");
-  const shareable = useCanShare(canWrite && (canPin || !memory.pinned));
-  const canDelete = useCan("memories.delete");
+  const detail = useDetail("memory", memory, memory.pinned && !canPin);
+  const { query } = detail;
+  const [writing, setWriting] = useState<boolean>();
+  const [sharing, setSharing] = useState(false);
+  const shareable = useCanShare(detail.canWrite);
+  const shown = tab === "versions" ? tab : "content";
 
   return (
-    <div className="flex flex-col gap-4">
-      <Link
-        to="/memory"
-        className="flex w-fit items-center gap-1.5 text-[13px] text-muted-foreground transition-colors duration-200 hover:text-foreground"
-      >
-        <HugeiconsIcon icon={ArrowLeft02Icon} size={16} strokeWidth={1.6} />
-        {t("memory.detail.back")}
-      </Link>
-
-      <header className="flex items-start gap-3">
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <div className="flex items-center gap-2">
-            <h1 className="truncate text-lg font-semibold">{memory.name}</h1>
-            <MemoryTypePill type={memory.type} />
-          </div>
-          <p className="text-[12px] text-muted-foreground">
-            <span className="font-mono">[[{memory.slug}]]</span> ·{" "}
-            {t("memory.detail.updatedAt", { date: formatDate(memory.updatedAt) })}
-            {memory.receivedFrom && ` · ${t("shares.receivedFrom", { host: memory.receivedFrom })}`}
-          </p>
+    <DetailLayout
+      back={{ to: "/memory", label: t("memory.detail.back") }}
+      tile={<GlassTile icon={RailBookIcon} color="gray" size="picker" />}
+      title={memory.name}
+      description={memory.description}
+      actions={
+        <div className="contents">
+          {shareable && (
+            <IconAction
+              icon={Share08Icon}
+              label={t("shares.action")}
+              className="max-sm:size-11"
+              onClick={() => setSharing(true)}
+            />
+          )}
+          <MemoryMenu memory={memory} />
         </div>
-        {shareable && <IconAction icon={Share08Icon} label={t("shares.action")} onClick={() => setSharing(true)} />}
-        <IconAction icon={HistoryIcon} label={t("memory.detail.versions")} onClick={() => setShowingVersions(true)} />
-        {canDelete && <DeleteMemoryButton memory={memory} />}
-      </header>
-
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_260px] lg:items-start">
-        <MemoryEditor key={memory.slug} memory={memory} />
-        <MemoryLinks memory={memory} />
+      }
+      tabs={[
+        { value: "content", label: t("knowledge.body") },
+        { value: "versions", label: t("memory.versions.title") },
+      ]}
+      tab={shown}
+      onTab={onTab}
+      action={shown === "content" && <DetailEdit detail={detail} open={!!writing} onOpen={setWriting} />}
+      aside={<MemoryFacts memory={memory} detail={detail} />}
+    >
+      <div role="tabpanel" aria-label={t("knowledge.body")} hidden={shown !== "content"}>
+        <DetailContent
+          detail={detail}
+          body={memory.body}
+          open={writing}
+          editor={<MemoryEditor memory={memory} onClose={() => setWriting(false)} />}
+        >
+          {detail.item && !query.isError && <SimilarMemories slug={memory.slug} />}
+        </DetailContent>
       </div>
-
+      {shown === "versions" && (
+        <div role="tabpanel" aria-label={t("memory.versions.title")}>
+          <MemoryVersions memory={memory} editor={query.isError ? undefined : query.data} canRestore={detail.canEdit} />
+        </div>
+      )}
       {shareable && (
         <ShareContentDialog
           key={memory.slug}
@@ -71,7 +89,6 @@ export function MemoryDetail({ memory }: MemoryDetailProps) {
           onOpenChange={setSharing}
         />
       )}
-      <MemoryVersionsDialog slug={memory.slug} open={showingVersions} onOpenChange={setShowingVersions} />
-    </div>
+    </DetailLayout>
   );
 }

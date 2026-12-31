@@ -17,6 +17,7 @@ import { Dialog } from "@/components/ui/overlay/dialog";
 import { translate, translateError, translateMessage, useT } from "@/lib/i18n";
 import { toast } from "@/lib/toast";
 import { useDraftGuard } from "@/modules/drafts/hooks/use-draft-guard";
+import { useCapabilities } from "@/modules/knowledge/api";
 import { createMemory } from "@/modules/memory/api/memories.api";
 import { MEMORY_TYPE_OPTIONS } from "@/modules/memory/constants/memory.constants";
 import { useMemoryCache } from "@/modules/memory/hooks/use-memory-cache";
@@ -53,6 +54,7 @@ export function CreateMemoryDialog({
   defaultFolderId = null,
 }: CreateMemoryDialogProps) {
   const t = useT();
+  const caps = useCapabilities();
   const navigate = useNavigate();
   const storeMemory = useMemoryCache();
   const initialDraft = { ...EMPTY_DRAFT, folderId: defaultFolderId };
@@ -60,6 +62,7 @@ export function CreateMemoryDialog({
   const [draft, setDraft] = useState(initialDraft);
   const [customSlug, setCustomSlug] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
+  const needsReview = !!caps?.requireReview && draft.visibility === "shared";
   const slug = customSlug ?? (memorySlug(draft.name) || t("memory.create.fallbackSlug"));
   const parsed = createMemorySchema.safeParse({ ...draft, slug });
   const issueFor = (field: keyof typeof EMPTY_DRAFT) => {
@@ -116,7 +119,7 @@ export function CreateMemoryDialog({
   const submit = (event: FormEvent) => {
     event.preventDefault();
     setSubmitted(true);
-    if (!parsed.success || create.isPending) return;
+    if (!parsed.success || needsReview || create.isPending) return;
     create.mutate(
       { input: parsed.data, custom: customSlug !== null },
       {
@@ -144,7 +147,7 @@ export function CreateMemoryDialog({
       onOpenChange={changeOpen}
       title={t("memory.create.title")}
       headerAction={allowImport && <ImportLinkButton disabled={create.isPending} onClick={() => setImporting(true)} />}
-      description={t(`memory.create.reach.${draft.visibility}`)}
+      description={t(needsReview ? "knowledge.privateOnly" : `memory.create.reach.${draft.visibility}`)}
       contentClassName="sm:max-w-xl"
     >
       <form onSubmit={submit}>
@@ -200,7 +203,12 @@ export function CreateMemoryDialog({
             />
           </Field>
           <div className="flex justify-end">
-            <Button type="submit" loading={create.isPending} loadingText={t("memory.create.submitting")}>
+            <Button
+              type="submit"
+              disabled={needsReview}
+              loading={create.isPending}
+              loadingText={t("memory.create.submitting")}
+            >
               {t("memory.create.submit")}
             </Button>
           </div>

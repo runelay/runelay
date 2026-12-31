@@ -161,6 +161,12 @@ export const teamsMessages: MessagesShape<typeof ptBR> = {
         description: "Let agents run tools that create, change or delete data in the connected accounts.",
       },
     },
+    knowledge: {
+      review: {
+        label: "Review knowledge",
+        description: "Approve or reject other people’s memory and skill proposals.",
+      },
+    },
     memories: {
       write: { label: "Write memories", description: "Create and edit memories." },
       delete: { label: "Delete memories", description: "Delete memories and take shared ones away from the team." },
@@ -187,7 +193,8 @@ export const teamsMessages: MessagesShape<typeof ptBR> = {
       decide: { label: "Decide approvals", description: "Approve or deny agent calls that a policy held." },
       agent: {
         label: "Approve from the agent client (Claude Code, Cursor, Codex)",
-        description: "Approve or deny with an API key or MCP too, not only in the panel. Also needs Decide approvals.",
+        description:
+          "Decide calls and proposals with an API key or MCP too, not only in the panel. Also needs the permission to decide each one.",
       },
     },
   },

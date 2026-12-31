@@ -9,6 +9,7 @@ import {
   type UpdateMemoryFolderInput,
 } from "@runelay/shared";
 import type { AuthMethod } from "@/modules/auth/types/auth.types";
+import { authored } from "@/modules/knowledge/repositories/event.repository";
 import { MEMORY_PINNED_CONTENT_MESSAGE } from "@/modules/memories/constants/memory.constants";
 import {
   FOLDER_ACCESS_OWN_ROLE_MESSAGE,
@@ -213,7 +214,7 @@ export const deleteMemoryFolder = (
   if (pinned.data) return fail("FORBIDDEN", MEMORY_PINNED_CONTENT_MESSAGE);
   const { restricted, parentId } = folder.data;
   if (restricted && !parentId) return fail("INVALID_INPUT", FOLDER_RESTRICTED_DELETE_MESSAGE);
-  const deleted = deleteFolderRow(organizationId, id, restricted ? parentId : null);
+  const deleted = authored(organizationId, () => deleteFolderRow(organizationId, id, restricted ? parentId : null));
   if (deleted.error) return deleted;
   return deleted.data ? ok(null) : folderNotFound(id);
 };

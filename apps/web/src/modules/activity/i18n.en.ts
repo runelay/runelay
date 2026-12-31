@@ -33,6 +33,9 @@ export const activityMessages: MessagesShape<typeof ptBR> = {
     },
   },
   filters: {
+    title: "Filters",
+    applied: "Applied filters",
+    remove: "Remove filter {label}: {value}",
     agent: "Agent",
     allAgents: "All agents",
     connector: "Connector",
@@ -160,6 +163,7 @@ export const activityMessages: MessagesShape<typeof ptBR> = {
     groups: {
       agent: "By agent",
       member: "By member",
+      memory: "Memories",
     },
     period: "Period",
     days: "{count} days",
@@ -173,6 +177,7 @@ export const activityMessages: MessagesShape<typeof ptBR> = {
     search: {
       agent: "Search agent",
       member: "Search member",
+      memory: "Search memory",
     },
     columns: {
       agent: "Agent",
@@ -181,6 +186,10 @@ export const activityMessages: MessagesShape<typeof ptBR> = {
       errors: "Errors",
       tokens: "Tokens",
       lastUsed: "Last used",
+      event: "What happened",
+      memory: "Memory",
+      author: "Who",
+      when: "When",
     },
     tokensHint: "Estimate of what runelay sent back to the agent. It does not include the conversation with the model.",
     removed: {

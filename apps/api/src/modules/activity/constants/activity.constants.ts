@@ -8,6 +8,7 @@ export const ONBOARDING_STEPS: Omit<OnboardingStepView, "done">[] = [
   { id: "agent", label: "Use o runelay no seu agente", to: "/setup" },
 ];
 
+export const SAVED_MEMORIES_DAYS = 30;
 export const DAY_MS = 86_400_000;
 
 export const CHARS_PER_TOKEN = 4;
