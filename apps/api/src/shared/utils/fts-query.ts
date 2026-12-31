@@ -182,8 +182,8 @@ export const contextFallbacks = (query: string, semantic = semanticQuery(query))
   if (tokens.length < 2) return [];
   const partial = prefixes(tokens).join(" OR ");
   if (tokens.length > LONGEST_QUESTION) {
-    const useful = new Set(prefixes(tokens.filter((word) => !functionWords.has(foldText(word)))));
-    if (useful.size) return [[...useful].join(" OR ")];
+    const useful = prefixes(tokens.filter((word) => !functionWords.has(foldText(word))));
+    if (useful.length) return [useful.join(" OR ")];
   }
   if (tokens.length > 16) return [partial];
   const folded = tokens.map(foldText);

@@ -206,6 +206,20 @@ describe("context search", () => {
     expect(await slugs(stranger, question)).toEqual([]);
   });
 
+  test("a word repeated across the rewordings weighs more", async () => {
+    const account = await createAccount("Repeated Words");
+    await post(account, "/v1/memories/import", {
+      memories: [
+        { slug: "refund", name: "Estorno", type: "project", body: "Nota curta um" },
+        { slug: "store", name: "Loja vitrine", type: "project", body: "Nota curta dois" },
+      ],
+    });
+    const question =
+      "como fica o estorno da loja, quando o estorno cai, prazo de estorno para vitrine, quem aprova o estorno, estorno refund";
+    const hits = await body<ContextHitView[]>(await search(account, `query=${encodeURIComponent(question)}`));
+    expect(hits.data.map(({ slug }) => slug)).toEqual(["refund", "store"]);
+  });
+
   test("expands a single supported intent only after a literal miss", async () => {
     const account = await createAccount("Intent Search");
     await post(account, "/v1/memories/import", {
