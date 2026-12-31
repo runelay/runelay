@@ -2,6 +2,10 @@
 
 ## v1.5.17
 
+### Desktop
+
+- Compact windows in the macOS desktop app now leave room for the native window controls above the menu. The browser layout is unchanged.
+
 ### Mobile navigation
 
 - Use the bottom bar to switch between Home, Connections, Secrets and Context. Tap More for your account, organization and settings.
