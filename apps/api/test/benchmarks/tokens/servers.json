@@ -1,0 +1,13 @@
+{
+  "github": { "command": "npx", "args": ["-y", "@modelcontextprotocol/server-github@2025.4.8"] },
+  "notion": { "command": "npx", "args": ["-y", "@notionhq/notion-mcp-server@2.7.0"] },
+  "playwright": { "command": "npx", "args": ["-y", "@playwright/mcp@0.0.88"] },
+  "chrome_devtools": { "command": "npx", "args": ["-y", "chrome-devtools-mcp@1.17.0"] },
+  "filesystem": { "command": "npx", "args": ["-y", "@modelcontextprotocol/server-filesystem@2.6.0", "."] },
+  "huggingface": { "url": "https://huggingface.co/mcp" },
+  "context7": { "url": "https://mcp.context7.com/mcp" },
+  "deepwiki": { "url": "https://mcp.deepwiki.com/mcp" },
+  "microsoft_learn": { "url": "https://learn.microsoft.com/api/mcp" },
+  "cloudflare_docs": { "url": "https://docs.mcp.cloudflare.com/mcp" },
+  "exa": { "url": "https://mcp.exa.ai/mcp" }
+}

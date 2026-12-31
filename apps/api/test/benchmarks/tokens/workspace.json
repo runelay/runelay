@@ -1,0 +1,536 @@
+{
+  "memories": [
+    {
+      "slug": "acme-report",
+      "name": "Acme weekly report",
+      "description": "How Acme wants its weekly report",
+      "body": "Acme gets its report every Monday before 10 am, on a single page. Start with the number of leads and the cost per lead, then list the three changes made during the week. Paula reads it on her phone, so skip tables with more than three columns. Never attach a spreadsheet unless she asks for one."
+    },
+    {
+      "slug": "writing-style",
+      "name": "Writing style",
+      "description": "Tone and wording for emails and posts",
+      "body": "Write in short sentences and plain words. No jargon, no exclamation marks and no emoji in client emails. Open with the answer, then give the reason. Sign with the first name only. In social posts one emoji is fine, but never in the first line."
+    },
+    {
+      "slug": "meeting-hours",
+      "name": "Meeting hours",
+      "description": "When meetings can be booked",
+      "body": "Meetings go from Tuesday to Thursday, between 10 am and 4 pm. Friday afternoon stays free for focused work. Default length is 25 minutes. Always send an agenda with the invite and decline anything without one. Calls with Lisbon happen before noon because of the time difference."
+    },
+    {
+      "slug": "marketing-budget",
+      "name": "Marketing budget",
+      "description": "Monthly marketing budget and its split",
+      "body": "The marketing budget is 5,000 dollars a month. Search ads take 60 percent, social ads 25 percent and content 15 percent. Spending above 500 dollars on anything new needs approval from Dana. Unused money does not roll over to the next month."
+    },
+    {
+      "slug": "brand-colors",
+      "name": "Brand colors",
+      "description": "Colors and fonts of the brand",
+      "body": "The main color is deep green, hex 1F4D3A, with cream FBF8F3 as the background. Orange is only for buttons. Titles use Inter in regular weight and never in bold. The logo needs free space around it equal to the height of its letter. Do not place it over photos."
+    },
+    {
+      "slug": "refund-policy",
+      "name": "Refund policy",
+      "description": "When a customer can get a refund",
+      "body": "Customers can ask for a refund within 30 days of the purchase, without giving a reason. After that, offer credit instead. Annual plans are refunded in proportion to the unused months. Refunds go back to the original card and take up to seven business days."
+    },
+    {
+      "slug": "support-hours",
+      "name": "Support hours",
+      "description": "Support channels and response times",
+      "body": "Support answers by email and chat from 8 am to 6 pm on business days. The first reply goes out within two hours. Billing problems skip the queue. On weekends only outages get an answer, handled by whoever is on call that week."
+    },
+    {
+      "slug": "onboarding-call",
+      "name": "Onboarding call",
+      "description": "Script of the first call with a new client",
+      "body": "The first call lasts 40 minutes. Ask about the goal for the next quarter, who approves the work and which tools they already use. Share the screen to show the workspace. End by booking the next call and send the summary on the same day."
+    },
+    {
+      "slug": "invoice-rules",
+      "name": "Invoice rules",
+      "description": "How and when invoices are sent",
+      "body": "Invoices go out on the first business day of the month with a 15 day term. Add the purchase order number for Northwind, or their finance team rejects the document. Late payments get a reminder on day 3 and a phone call on day 10."
+    },
+    {
+      "slug": "northwind-contacts",
+      "name": "Northwind contacts",
+      "description": "Who is who at Northwind",
+      "body": "Marta approves budgets and prefers a phone call. Leo handles the technical side and answers faster on chat. Finance is a shared inbox. Do not copy the director in everyday emails. The contract renews every April, so start talking about it in February."
+    },
+    {
+      "slug": "launch-plan",
+      "name": "Spring launch",
+      "description": "Dates and owners of the spring launch",
+      "body": "The spring launch is on April 14. The landing page must be ready by April 1 and the video by April 7. Bruno owns the page, Carla owns the video. The press list goes out one day earlier under embargo. There is no launch on a Friday."
+    },
+    {
+      "slug": "newsletter",
+      "name": "Newsletter",
+      "description": "Rules for the monthly newsletter",
+      "body": "The newsletter goes out on the second Wednesday of each month at 9 am. It has one story, two links and one question to the reader. The subject line has up to 45 characters. Remove people who have not opened the last six editions."
+    },
+    {
+      "slug": "travel-preferences",
+      "name": "Travel preferences",
+      "description": "Flights and hotels",
+      "body": "Book aisle seats and only carry-on luggage. Avoid flights before 7 am. Hotels must be within walking distance of the meeting and have a desk in the room. Keep the receipts, because the accountant needs them by the fifth day of the next month."
+    },
+    {
+      "slug": "hiring-process",
+      "name": "Hiring process",
+      "description": "Steps to hire someone",
+      "body": "There are three steps, a 20 minute call, a paid exercise and a talk with the team. Everyone gets an answer within five business days, even when it is a no. Do not ask for the current salary. The offer is sent in writing after a call."
+    },
+    {
+      "slug": "product-names",
+      "name": "Product names",
+      "description": "How to write product names",
+      "body": "The product is called Harbor, always with a capital letter and never in all caps. The plans are Harbor Solo and Harbor Team. Do not translate these names. The old name was Dockside and should not show up in new material."
+    },
+    {
+      "slug": "competitors",
+      "name": "Competitors",
+      "description": "What to say about competitors",
+      "body": "Never speak badly of competitors. When a client asks for a comparison, talk about setup time and support, which are our strong points. Do not quote prices from other companies because they change often. Send the comparison page instead."
+    },
+    {
+      "slug": "data-privacy",
+      "name": "Data privacy",
+      "description": "What can and cannot be shared",
+      "body": "Client names only show up in public material after written approval. Never paste personal data in a chat. Exports with emails are deleted after 30 days. Questions about privacy go to Helena before any answer is sent to the client."
+    },
+    {
+      "slug": "sales-discount",
+      "name": "Discounts",
+      "description": "How far a discount can go",
+      "body": "Discounts go up to 10 percent for annual payment. Anything above that needs approval from the head of sales. Nonprofits get 30 percent with proof. Never offer a discount in the first conversation, and never combine two of them."
+    },
+    {
+      "slug": "team-rituals",
+      "name": "Team rituals",
+      "description": "Recurring team meetings",
+      "body": "On Monday the team plans the week in 30 minutes. On Thursday there is a demo of what is ready. Status updates are written, not spoken. The last Friday of the month is for paying down old problems, with no new features."
+    },
+    {
+      "slug": "office-access",
+      "name": "Office access",
+      "description": "How visitors get into the office",
+      "body": "Visitors need to be registered one day before, with full name and document. The entrance is on the side street. The meeting room on the second floor fits eight people and has to be booked. Parking is free after 6 pm."
+    }
+  ],
+  "skills": [
+    {
+      "slug": "weekly-report",
+      "description": "Builds the weekly client report from ad and CRM data. Use when someone asks for the week's numbers, a client report or a performance summary."
+    },
+    {
+      "slug": "meeting-notes",
+      "description": "Turns a call transcript into decisions, owners and dates. Use after a meeting or when someone pastes a transcript."
+    },
+    {
+      "slug": "proposal-writer",
+      "description": "Writes a commercial proposal with scope, price and schedule. Use when a lead asks for a quote or a proposal."
+    },
+    {
+      "slug": "invoice-check",
+      "description": "Compares invoices with contracts and flags differences. Use when reviewing invoices or closing the month."
+    },
+    {
+      "slug": "social-post",
+      "description": "Writes posts for LinkedIn and Instagram in the brand voice. Use when asked for a caption, a post or a content idea."
+    },
+    {
+      "slug": "inbox-triage",
+      "description": "Sorts email into reply today, reply later and archive, and drafts the replies. Use when asked to clean up or sort the inbox."
+    },
+    {
+      "slug": "candidate-review",
+      "description": "Reviews a job application against the role and lists questions for the interview. Use when screening candidates or resumes."
+    },
+    {
+      "slug": "landing-copy",
+      "description": "Writes the text of a landing page, from the title to the call to action. Use when creating or rewriting a page."
+    },
+    {
+      "slug": "expense-report",
+      "description": "Groups receipts by category and builds the expense report. Use when someone sends receipts or asks to close travel costs."
+    },
+    {
+      "slug": "contract-summary",
+      "description": "Summarizes a contract with dates, obligations and risks. Use when someone sends a contract or asks about a clause."
+    },
+    {
+      "slug": "customer-reply",
+      "description": "Answers customer questions using the support policy. Use for complaints, refunds and questions about plans."
+    },
+    {
+      "slug": "launch-checklist",
+      "description": "Creates the checklist for a launch, with owners and deadlines. Use when planning a release, a campaign or an event."
+    },
+    {
+      "slug": "ad-copy",
+      "description": "Writes search and social ads with titles, descriptions and variations for testing. Use when asked for ads, ad text or new creatives for a paid campaign."
+    },
+    {
+      "slug": "ad-audit",
+      "description": "Reviews an ad account for wasted spend, weak keywords and broken tracking. Use when results drop or a new client hands over an account."
+    },
+    {
+      "slug": "seo-brief",
+      "description": "Prepares a brief for a blog article with search intent, outline, questions and internal links. Use before writing an article meant to rank on Google."
+    },
+    {
+      "slug": "blog-draft",
+      "description": "Writes a full blog article from a brief, with sources and examples. Use when the brief is approved and someone asks for the draft."
+    },
+    {
+      "slug": "keyword-research",
+      "description": "Finds and groups search terms by intent and difficulty. Use when planning content or a search campaign."
+    },
+    {
+      "slug": "newsletter-edition",
+      "description": "Builds the monthly newsletter with one story, two links and a question. Use when it is time to write or review the newsletter."
+    },
+    {
+      "slug": "video-script",
+      "description": "Writes scripts for short videos with hook, scenes and on-screen text. Use for Reels, TikTok, Shorts or a product video."
+    },
+    {
+      "slug": "podcast-notes",
+      "description": "Creates show notes, chapters and quotes from a podcast episode. Use when someone sends an episode or its transcript."
+    },
+    {
+      "slug": "case-study",
+      "description": "Turns project results into a customer story with context, work and numbers. Use after a project ends well and the client agrees to be named."
+    },
+    {
+      "slug": "press-release",
+      "description": "Writes a press release and a short pitch for journalists. Use when announcing a launch, a hire or an investment."
+    },
+    {
+      "slug": "brand-check",
+      "description": "Checks a text or image against the brand guide and lists what to fix. Use before publishing any public material."
+    },
+    {
+      "slug": "translation-review",
+      "description": "Reviews translations between English, Portuguese and Spanish for meaning and tone. Use when a translated text needs a second look."
+    },
+    {
+      "slug": "slide-deck",
+      "description": "Builds a presentation with one idea per slide and speaker notes. Use when asked for slides, a deck or a pitch."
+    },
+    {
+      "slug": "spreadsheet-cleanup",
+      "description": "Fixes dates, duplicates and column names in a spreadsheet and explains each change. Use when a sheet or CSV arrives messy."
+    },
+    {
+      "slug": "dashboard-summary",
+      "description": "Reads a dashboard and explains what changed, why it matters and what to check. Use when someone asks what the numbers mean."
+    },
+    {
+      "slug": "survey-analysis",
+      "description": "Groups open answers from a survey by theme with counts and quotes. Use after a survey closes or when reading feedback in bulk."
+    },
+    {
+      "slug": "customer-interview",
+      "description": "Prepares questions for customer interviews and organizes the findings. Use when planning research or after a round of interviews."
+    },
+    {
+      "slug": "competitor-scan",
+      "description": "Compares competitors by offer, positioning and recent changes, with links to sources. Use when someone asks about the market or a rival."
+    },
+    {
+      "slug": "pricing-review",
+      "description": "Compares plans, limits and discounts and points out confusing parts. Use when changing prices or reviewing the pricing page."
+    },
+    {
+      "slug": "cold-outreach",
+      "description": "Writes first contact messages and two follow-ups based on a real signal. Use when contacting people who do not know the company yet."
+    },
+    {
+      "slug": "follow-up",
+      "description": "Writes a short follow-up based on the last conversation. Use when a lead or a client has stopped answering."
+    },
+    {
+      "slug": "call-prep",
+      "description": "Prepares a one page brief before a sales call with company, people and open points. Use when a call with a lead is coming up."
+    },
+    {
+      "slug": "crm-update",
+      "description": "Updates deal stage, next step and notes in the CRM after a conversation. Use after a call or when the pipeline is out of date."
+    },
+    {
+      "slug": "sales-forecast",
+      "description": "Estimates revenue for the quarter from open deals and past conversion. Use when asked about the forecast or the target."
+    },
+    {
+      "slug": "renewal-plan",
+      "description": "Prepares a contract renewal with results, risks and the offer. Use two months before a client contract ends."
+    },
+    {
+      "slug": "churn-analysis",
+      "description": "Looks at cancelled accounts and finds common reasons and early signs. Use when cancellations go up or at the end of the quarter."
+    },
+    {
+      "slug": "help-article",
+      "description": "Writes a help center article with steps and expected results. Use when the same question shows up often in support."
+    },
+    {
+      "slug": "bug-report",
+      "description": "Turns a customer complaint into a bug report with steps, expected result and impact. Use when something in the product is broken."
+    },
+    {
+      "slug": "incident-update",
+      "description": "Writes status messages during an outage and the summary after it. Use when a service is down or slow."
+    },
+    {
+      "slug": "release-notes",
+      "description": "Writes release notes grouped by what changed for the user. Use when a new version is ready."
+    },
+    {
+      "slug": "product-spec",
+      "description": "Writes a short product spec with problem, users, scope and open questions. Use before building something new."
+    },
+    {
+      "slug": "user-stories",
+      "description": "Breaks a feature into small stories with acceptance criteria. Use when a spec is ready to be planned."
+    },
+    {
+      "slug": "roadmap-update",
+      "description": "Updates the roadmap and explains what moved and why. Use at the end of the month or when priorities change."
+    },
+    {
+      "slug": "test-plan",
+      "description": "Lists test cases for a feature, including errors and edge cases. Use before a feature is released."
+    },
+    {
+      "slug": "accessibility-check",
+      "description": "Reviews a page for contrast, labels, keyboard use and reading order. Use before publishing a page or a form."
+    },
+    {
+      "slug": "design-feedback",
+      "description": "Reviews a screen for hierarchy, spacing and clarity, with ordered fixes. Use when someone shares a layout or a screenshot."
+    },
+    {
+      "slug": "image-brief",
+      "description": "Writes a brief for photos or illustrations with subject, framing and mood. Use when ordering images for a campaign."
+    },
+    {
+      "slug": "event-plan",
+      "description": "Plans an event with venue, guests, suppliers and a timeline for the day. Use for meetups, workshops and client dinners."
+    },
+    {
+      "slug": "travel-plan",
+      "description": "Builds a trip plan with flights, hotel, transfers and meeting times. Use when someone needs to travel for work."
+    },
+    {
+      "slug": "calendar-cleanup",
+      "description": "Finds conflicts and meetings without an agenda and suggests changes. Use when the week is too full."
+    },
+    {
+      "slug": "weekly-plan",
+      "description": "Organizes the week by priority with time blocks for focused work. Use on Monday or when someone feels overloaded."
+    },
+    {
+      "slug": "job-description",
+      "description": "Writes a job post with the work, requirements and salary range. Use when opening a new position."
+    },
+    {
+      "slug": "onboarding-plan",
+      "description": "Creates a plan for the first 30 days of a new hire with people, tools and goals. Use when someone is about to join the team."
+    },
+    {
+      "slug": "performance-review",
+      "description": "Organizes feedback for a performance review with examples and next steps. Use during review season or before a difficult talk."
+    },
+    {
+      "slug": "budget-tracker",
+      "description": "Compares planned and actual spending and flags what is over the limit. Use when closing the month or before approving a new cost."
+    },
+    {
+      "slug": "cash-flow",
+      "description": "Projects money in and out for the next 90 days. Use when asked if there is enough cash or when to pay a supplier."
+    },
+    {
+      "slug": "tax-documents",
+      "description": "Collects and names the documents the accountant asks for. Use at the start of the month or during tax season."
+    },
+    {
+      "slug": "vendor-comparison",
+      "description": "Compares suppliers by price, term, support and risk in one table. Use when choosing a tool or a service provider."
+    }
+  ],
+  "tasks": [
+    {
+      "prompt": "Prepare this week's report for Acme.",
+      "memoryQuery": "acme weekly report",
+      "memory": "acme-report",
+      "skillQuery": "client report",
+      "skill": "weekly-report"
+    },
+    {
+      "prompt": "Answer this customer who wants the money back.",
+      "memoryQuery": "refund",
+      "memory": "refund-policy",
+      "skillQuery": "customer refund",
+      "skill": "customer-reply"
+    },
+    {
+      "prompt": "Book a call with the Lisbon team next week.",
+      "memoryQuery": "meetings lisbon",
+      "memory": "meeting-hours",
+      "skillQuery": "meeting",
+      "skill": "meeting-notes"
+    },
+    {
+      "prompt": "Plan what is left for the spring launch.",
+      "memoryQuery": "spring launch",
+      "memory": "launch-plan",
+      "skillQuery": "launch",
+      "skill": "launch-checklist"
+    },
+    {
+      "prompt": "Check Northwind's invoice before we send it.",
+      "memoryQuery": "northwind invoice",
+      "memory": "invoice-rules",
+      "skillQuery": "invoices",
+      "skill": "invoice-check"
+    },
+    {
+      "prompt": "Write a LinkedIn post about Harbor.",
+      "memoryQuery": "harbor product names",
+      "memory": "product-names",
+      "skillQuery": "linkedin post",
+      "skill": "social-post"
+    },
+    {
+      "prompt": "Can we give this client 15 percent off for the year?",
+      "memoryQuery": "discount annual",
+      "memory": "sales-discount",
+      "skillQuery": "proposal price",
+      "skill": "proposal-writer"
+    },
+    {
+      "prompt": "Look at this application and tell me the next step.",
+      "memoryQuery": "hiring",
+      "memory": "hiring-process",
+      "skillQuery": "candidates",
+      "skill": "candidate-review"
+    },
+    {
+      "prompt": "Is Meridian's report due today?",
+      "memoryQuery": "meridian weekly report",
+      "memory": "meridian-report",
+      "skillQuery": "client report",
+      "skill": "weekly-report"
+    },
+    {
+      "prompt": "Who approves the new ads at Bluepeak?",
+      "memoryQuery": "bluepeak approval",
+      "memory": "bluepeak-contacts",
+      "skillQuery": "ad copy",
+      "skill": "ad-copy"
+    },
+    {
+      "prompt": "How much can we still spend for Solstice this month?",
+      "memoryQuery": "solstice monthly budget",
+      "memory": "solstice-budget",
+      "skillQuery": "planned and actual spending",
+      "skill": "budget-tracker"
+    },
+    {
+      "prompt": "Write the renewal offer for Tidewater.",
+      "memoryQuery": "tidewater contract renewal",
+      "memory": "tidewater-contract",
+      "skillQuery": "contract renewal",
+      "skill": "renewal-plan"
+    },
+    {
+      "prompt": "Check this banner for Fernhill before it goes live.",
+      "memoryQuery": "fernhill brand",
+      "memory": "fernhill-brand",
+      "skillQuery": "brand guide",
+      "skill": "brand-check"
+    },
+    {
+      "prompt": "Draft a video script for Lumen's audience.",
+      "memoryQuery": "lumen audience",
+      "memory": "lumen-audience",
+      "skillQuery": "video script",
+      "skill": "video-script"
+    },
+    {
+      "prompt": "Send the invoice to Ironbridge.",
+      "memoryQuery": "ironbridge invoice",
+      "memory": "ironbridge-billing",
+      "skillQuery": "invoices",
+      "skill": "invoice-check"
+    },
+    {
+      "prompt": "Prepare my call with Oakline.",
+      "memoryQuery": "oakline meetings",
+      "memory": "oakline-meetings",
+      "skillQuery": "sales call brief",
+      "skill": "call-prep"
+    },
+    {
+      "prompt": "Why did we stop the display ads for Quarry?",
+      "memoryQuery": "quarry display ads decision",
+      "memory": "quarry-decisions",
+      "skillQuery": "ad account wasted spend",
+      "skill": "ad-audit"
+    },
+    {
+      "prompt": "Open Pinecrest's analytics and tell me what changed.",
+      "memoryQuery": "pinecrest analytics access",
+      "memory": "pinecrest-tools",
+      "skillQuery": "dashboard",
+      "skill": "dashboard-summary"
+    },
+    {
+      "prompt": "Write an article for Redwood.",
+      "memoryQuery": "redwood tone brand",
+      "memory": "redwood-brand",
+      "skillQuery": "blog article",
+      "skill": "blog-draft"
+    },
+    {
+      "prompt": "Harborview has stopped answering. Write to them.",
+      "memoryQuery": "harborview contacts",
+      "memory": "harborview-contacts",
+      "skillQuery": "follow-up",
+      "skill": "follow-up"
+    },
+    {
+      "prompt": "Plan my trip to the client next month.",
+      "memoryQuery": "flights hotels",
+      "memory": "travel-preferences",
+      "skillQuery": "trip flights",
+      "skill": "travel-plan"
+    },
+    {
+      "prompt": "Write this month's newsletter.",
+      "memoryQuery": "newsletter",
+      "memory": "newsletter",
+      "skillQuery": "newsletter",
+      "skill": "newsletter-edition"
+    },
+    {
+      "prompt": "Can we name this client in a case study?",
+      "memoryQuery": "client names public approval",
+      "memory": "data-privacy",
+      "skillQuery": "customer story",
+      "skill": "case-study"
+    },
+    {
+      "prompt": "A client asked how we compare with a rival.",
+      "memoryQuery": "competitors comparison",
+      "memory": "competitors",
+      "skillQuery": "competitors",
+      "skill": "competitor-scan"
+    }
+  ]
+}
