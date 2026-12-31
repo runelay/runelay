@@ -23,6 +23,7 @@ export const memoryMessages: MessagesShape<typeof ptBR> = {
     pinned: "Pinned",
   },
   page: {
+    clearSearch: "Clear search",
     create: "New memory",
     search: "Search memories",
     totalLoading: "What your organization's agents know and remember.",

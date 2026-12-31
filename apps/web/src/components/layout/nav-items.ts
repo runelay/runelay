@@ -276,3 +276,17 @@ export const SETTINGS_CATEGORY = {
     },
   ],
 } satisfies NavCategory;
+
+export const MOBILE_CATEGORIES = NAV_CATEGORIES.filter(({ id }) =>
+  ["home", "connections", "secrets", "context"].includes(id),
+);
+
+const ALL_CATEGORIES = [...NAV_CATEGORIES, SETTINGS_CATEGORY];
+
+export const MENU_CATEGORIES: NavCategory[] = ALL_CATEGORIES.filter(
+  (category) => !MOBILE_CATEGORIES.includes(category),
+);
+
+export const categoryForPath = (pathname: string) =>
+  ALL_CATEGORIES.find(({ paths }) => paths.some((path) => pathname === path || pathname.startsWith(`${path}/`))) ??
+  HOME_CATEGORY;

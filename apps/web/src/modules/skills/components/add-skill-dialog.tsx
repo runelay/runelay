@@ -12,6 +12,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { m, useReducedMotion } from "motion/react";
 import { type DragEvent, type FormEvent, useId, useRef, useState } from "react";
+import { MobileCreateButton } from "@/components/layout/mobile-create-button";
 import { PanelSkillsIcon } from "@/components/layout/panel-icons";
 import { Button } from "@/components/ui/action/button";
 import { IconAction } from "@/components/ui/action/icon-action";
@@ -26,6 +27,7 @@ import { translateError, useT } from "@/lib/i18n";
 import { SENSITIVE_CLASS } from "@/lib/sensitive";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import { ImportLinkButton } from "@/modules/shares/components/import-link-button";
 import { ImportLinkDialog } from "@/modules/shares/components/import-link-dialog";
 import { readShareLink } from "@/modules/shares/utils/read-share-link";
 import { discoverGithubSkills, installGithubSkills, skillQuery, uploadSkill } from "@/modules/skills/api/skills.api";
@@ -43,7 +45,8 @@ const PANEL_MOTION = {
   animate: { opacity: 1, y: 0 },
 };
 
-export function AddSkillDialog() {
+export function AddSkillDialog({ fromList = false }: { fromList?: boolean }) {
+  const Trigger = fromList ? MobileCreateButton : Button;
   const t = useT();
   const formId = useId();
   const linkRef = useRef<HTMLInputElement>(null);
@@ -154,7 +157,7 @@ export function AddSkillDialog() {
     installMany.reset();
   };
   const openShared = (link: string) => {
-    finish();
+    setDragging(false);
     setShareLink(link);
   };
   const search = () => {
@@ -201,6 +204,16 @@ export function AddSkillDialog() {
     }
   };
 
+  if (shareLink !== null)
+    return (
+      <ImportLinkDialog
+        kind="skill"
+        open
+        initialLink={shareLink}
+        onOpenChange={(next) => !next && setShareLink(null)}
+      />
+    );
+
   return (
     <section
       aria-label={t("skills.add.action")}
@@ -221,6 +234,7 @@ export function AddSkillDialog() {
           (linkRef.current ?? panel)?.focus();
         }}
         title={t("skills.add.action")}
+        headerAction={fromList && <ImportLinkButton disabled={busy} onClick={() => openShared("")} />}
         description={t("skills.add.description")}
         icon={PanelSkillsIcon}
         contentClassName="sm:max-w-[30rem] sm:p-6"
@@ -248,10 +262,10 @@ export function AddSkillDialog() {
         }
         overlayClassName="bg-background/65 backdrop-blur-[3px]"
         trigger={
-          <Button size="sm">
+          <Trigger size="sm" aria-label={t("skills.add.action")}>
             <HugeiconsIcon icon={Add01Icon} strokeWidth={1.8} />
             {t("skills.add.action")}
-          </Button>
+          </Trigger>
         }
       >
         <form id={formId} onSubmit={submit} className="flex flex-col gap-4">
@@ -399,14 +413,6 @@ export function AddSkillDialog() {
           )}
         </form>
       </Dialog>
-      {shareLink && (
-        <ImportLinkDialog
-          kind="skill"
-          open
-          initialLink={shareLink}
-          onOpenChange={(next) => !next && setShareLink(null)}
-        />
-      )}
     </section>
   );
 }

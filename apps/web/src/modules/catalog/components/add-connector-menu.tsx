@@ -2,20 +2,31 @@ import { Add01Icon, ArrowDown01Icon, FileImportIcon, PlugSocketIcon } from "@hug
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useState } from "react";
 import { Button } from "@/components/ui/action/button";
+import { PageActions } from "@/components/ui/display/page-header";
 import { DropdownMenu } from "@/components/ui/overlay/dropdown-menu";
 import { DropdownMenuItem } from "@/components/ui/overlay/dropdown-menu-item";
 import { useT } from "@/lib/i18n";
 import { AddSourceDialog } from "@/modules/sources/components/add-source-dialog";
 import { ImportDialog } from "@/modules/sources/components/import-dialog";
+import { RefreshSourcesButton } from "./refresh-sources-button";
 
-export function AddConnectorMenu() {
+export function CatalogActions() {
+  return (
+    <PageActions className="flex items-center gap-2">
+      <RefreshSourcesButton />
+      <AddConnectorMenu />
+    </PageActions>
+  );
+}
+
+function AddConnectorMenu() {
   const t = useT();
   const [open, setOpen] = useState(false);
   const [adding, setAdding] = useState(false);
   const [importing, setImporting] = useState(false);
 
   return (
-    <div>
+    <div data-mobile-create>
       <DropdownMenu
         open={open}
         onOpenChange={setOpen}

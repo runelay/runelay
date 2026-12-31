@@ -18,6 +18,9 @@ const focusPanel = (event: Event) => {
   event.currentTarget.focus({ preventScroll: true });
 };
 
+export const DIALOG_HEADER_BUTTON =
+  "-mt-1 flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/30 sm:size-8 sm:min-h-0 sm:min-w-0";
+
 interface DialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -25,6 +28,7 @@ interface DialogProps {
   description?: string;
   icon?: IconSvgElement;
   leading?: ReactNode;
+  headerAction?: ReactNode;
   children: ReactNode;
   footer?: ReactNode;
   trigger?: ReactNode;
@@ -44,6 +48,7 @@ export function Dialog({
   description,
   icon,
   leading,
+  headerAction,
   children,
   footer,
   trigger,
@@ -105,6 +110,7 @@ export function Dialog({
                 <div
                   className={cn(
                     "flex shrink-0 justify-between gap-4",
+                    headerAction && "gap-1",
                     description ? "items-start" : "items-center",
                     hideHeader && "justify-end",
                     hideHeader && !hideClose && "-mb-2",
@@ -115,6 +121,7 @@ export function Dialog({
                     <div
                       className={cn(
                         "flex min-w-0 gap-3",
+                        headerAction && "mr-1 flex-1 wrap-anywhere",
                         leading ? "items-center" : "items-start",
                         hideHeader && "sr-only",
                       )}
@@ -130,10 +137,11 @@ export function Dialog({
                     </div>
                   )}
 
+                  {headerAction}
                   <DialogPrimitive.Close
                     aria-label={t("common.actions.close")}
                     hidden={hideClose}
-                    className="-mt-1 -mr-1 flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/30 sm:size-8 sm:min-h-0 sm:min-w-0"
+                    className={cn(DIALOG_HEADER_BUTTON, "-mr-1")}
                   >
                     <HugeiconsIcon icon={Cancel01Icon} className="size-4" />
                   </DialogPrimitive.Close>

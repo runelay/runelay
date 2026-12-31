@@ -570,3 +570,205 @@
     display: none;
   }
 }
+
+:root[data-mobile-navigation] {
+  --nav-height: 3.5rem;
+  --mobile-control: 2.5rem;
+  --mobile-gap: 0.5rem;
+  --nav-margin: 0.75rem;
+  --nav-lift: calc(var(--nav-height) + var(--nav-margin));
+  --nav-space: calc(var(--nav-lift) + env(safe-area-inset-bottom));
+  --mobile-top: calc(3rem + env(safe-area-inset-top));
+  scroll-padding-block: var(--mobile-top) calc(var(--nav-space) + 1rem);
+}
+
+.mobile-navigation {
+  left: max(1rem, env(safe-area-inset-left));
+  right: max(1rem, env(safe-area-inset-right));
+  bottom: calc(var(--nav-margin) + env(safe-area-inset-bottom));
+  margin-inline: auto;
+  max-width: 23.5rem;
+  gap: var(--mobile-gap);
+}
+
+@media (width < 21rem) {
+  .mobile-navigation {
+    left: max(0.625rem, env(safe-area-inset-left));
+    right: max(0.625rem, env(safe-area-inset-right));
+  }
+}
+
+.mobile-glass {
+  background: color-mix(in oklab, var(--panel) 80%, transparent);
+  backdrop-filter: blur(24px) saturate(150%);
+  height: var(--nav-height);
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    inset 0 0 0 0.5px var(--glass-edge),
+    var(--elevation-lg);
+}
+
+.mobile-more-row {
+  @apply grid min-h-11 w-full min-w-0 grid-cols-[1.5rem_minmax(0,1fr)_1.5rem] items-center gap-2.5 rounded-xl px-2.5 text-left text-[13px] font-medium text-foreground outline-none hover:bg-foreground/5 focus-visible:bg-foreground/10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/25;
+}
+
+.mobile-more-row > svg {
+  justify-self: center;
+}
+
+.mobile-menu h2 > button {
+  padding-bottom: 0;
+}
+
+:root[data-mobile-navigation] [data-mobile-tools],
+:root[data-mobile-navigation] [data-mobile-tools] > header,
+:root[data-mobile-navigation] [data-mobile-tools] > .grid,
+:root[data-mobile-navigation] :is([data-mobile-actions], [data-mobile-filters]) {
+  gap: var(--mobile-gap);
+}
+
+:root[data-mobile-navigation] [data-mobile-tools] > header {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+:root[data-mobile-navigation] [data-mobile-actions] {
+  width: 100%;
+  flex-wrap: wrap;
+}
+
+:root[data-mobile-navigation] [data-mobile-actions] [role="tablist"] {
+  flex: 1 0 max-content;
+  min-height: 0;
+  height: var(--mobile-control);
+  padding-block: 0;
+  overflow: visible;
+}
+
+:root[data-mobile-navigation] [data-mobile-actions] [role="tab"] {
+  flex: 1;
+  justify-content: center;
+  padding-inline: 0.5rem;
+}
+
+:root[data-mobile-navigation] [data-mobile-actions] [data-mobile-create] {
+  flex: 1 0 auto;
+  margin-left: auto;
+}
+
+:root[data-mobile-navigation] [data-mobile-create] > button {
+  width: 100%;
+}
+
+:root[data-mobile-navigation] :is([data-mobile-actions], [data-mobile-filters]) :is(button, input) {
+  height: var(--mobile-control);
+  min-height: 0;
+  border-radius: var(--radius);
+}
+
+:root[data-mobile-navigation] :is([data-mobile-actions], [data-mobile-filters]) button {
+  position: relative;
+  min-width: 2.75rem;
+}
+
+:root[data-mobile-navigation] :is([data-mobile-actions], [data-mobile-filters]) button::before {
+  content: "";
+  position: absolute;
+  inset: -0.125rem 0;
+}
+
+:root[data-mobile-navigation] [data-mobile-filters] input {
+  font-size: 1rem;
+}
+
+:root[data-mobile-navigation] [data-mobile-actions] > :is(span, div[aria-hidden]),
+:root[data-mobile-navigation] [data-mobile-filters] > span {
+  height: var(--mobile-control);
+  min-height: 0;
+}
+
+:root[data-mobile-navigation] [data-mobile-actions] > span:first-child {
+  width: 2.75rem;
+}
+
+:root[data-mobile-navigation] [data-mobile-actions] > span:last-child {
+  flex: 1 0 auto;
+}
+
+:root[data-mobile-navigation] [data-full-bleed="graph"] [data-mobile-actions] {
+  display: flex;
+  align-items: center;
+}
+
+:root[data-mobile-navigation] [data-memory-health] :is(a, button) {
+  min-height: 2.75rem;
+}
+
+:root[data-mobile-navigation] [data-memory-health] > header {
+  padding-inline: 0.875rem;
+}
+
+:root[data-mobile-navigation] [data-memory-health] button > .tabular-nums {
+  order: 1;
+  min-width: 1.5rem;
+  text-align: right;
+}
+
+@media (width < 23rem) {
+  :root[data-mobile-navigation] header [data-mobile-actions] button[data-mobile-create],
+  :root[data-mobile-navigation] header [data-mobile-actions]:has(> div[aria-hidden]) > span:last-child {
+    flex-basis: 100%;
+  }
+}
+
+.mobile-menu :is(button, a),
+:root[data-mobile-navigation] [data-bottom-bar] button {
+  min-height: 2.75rem;
+  min-width: 2.75rem;
+}
+
+.mobile-menu .group:has(> button[aria-haspopup="menu"]) > .tabular-nums,
+.mobile-menu .group:has(> button[aria-haspopup="menu"]) > a > .tabular-nums {
+  margin-right: 2.75rem;
+  opacity: 1;
+}
+
+.mobile-menu button[aria-haspopup="menu"] {
+  opacity: 1;
+}
+
+:root[data-mobile-navigation]:has([data-bottom-bar]) [data-toaster],
+:root[data-mobile-navigation]:has([role="dialog"]) [data-toaster] {
+  top: env(safe-area-inset-top);
+  bottom: auto;
+  padding-bottom: 0;
+}
+
+:root[data-mobile-keyboard] {
+  --nav-lift: 0px;
+  --nav-space: 0px;
+}
+
+:root[data-mobile-keyboard] .mobile-navigation {
+  display: none;
+}
+
+:root[data-mobile-keyboard] :is(.vault-dialog, .command-dialog) {
+  top: auto;
+  bottom: calc(max(0px, var(--keyboard-height)) + 0.5rem);
+  max-height: calc(var(--visible-height) - 1rem);
+  translate: 0;
+  inset-inline: 0.5rem;
+  width: auto;
+  margin-inline: auto;
+  overflow-y: auto;
+}
+
+:root[data-mobile-keyboard] .vault-dialog {
+  padding-block: 0.75rem;
+  gap: 0.75rem;
+}
+
+:root[data-mobile-keyboard] .vault-dialog > div {
+  flex: none;
+}

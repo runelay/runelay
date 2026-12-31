@@ -109,6 +109,16 @@ describe("ping", () => {
     expect(spy).not.toHaveBeenCalled();
   });
 
+  test("keeps a failed ping preparation out of the server rejection handler", async () => {
+    const spy = mockFetch();
+    const uuid = spyOn(crypto, "randomUUID").mockImplementation(() => {
+      throw new Error("unavailable");
+    });
+    restores.push(() => uuid.mockRestore());
+    expect(await sendTelemetryPing()).toBe(false);
+    expect(spy).not.toHaveBeenCalled();
+  });
+
   test("swallows network errors", async () => {
     const spy = spyOn(globalThis, "fetch").mockImplementation(
       Object.assign(() => Promise.reject(new Error("offline")), { preconnect: globalThis.fetch.preconnect }),

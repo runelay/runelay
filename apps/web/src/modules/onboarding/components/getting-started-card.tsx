@@ -14,12 +14,13 @@ import { ProgressRing } from "./progress-ring";
 
 interface GettingStartedCardProps {
   organizationId: string;
+  mobile?: boolean;
   onNavigate?: () => void;
 }
 
 const EASE = [0.2, 0, 0, 1] as const;
 
-export function GettingStartedCard({ organizationId, onNavigate }: GettingStartedCardProps) {
+export function GettingStartedCard({ organizationId, onNavigate, mobile = false }: GettingStartedCardProps) {
   const t = useT();
   const { currentStep, completed, total, finished, loaded, scope } = useSetupProgress(organizationId);
   const storageKey = `runelay-onboarding-dismissed:${scope}`;
@@ -35,6 +36,38 @@ export function GettingStartedCard({ organizationId, onNavigate }: GettingStarte
   if (loaded && finished && cloud) {
     return <span className="mx-auto w-fit py-1 font-mono text-xs text-muted-foreground">v{CLOUD_VERSION}</span>;
   }
+
+  if (mobile)
+    return visible ? (
+      <div className="mobile-more-row focus-within:bg-foreground/5">
+        <Link
+          to="/setup"
+          onClick={onNavigate}
+          data-sound="tap"
+          className="col-span-2 -mx-2.5 flex min-h-11 min-w-0 items-center gap-2.5 rounded-xl px-2.5 py-1"
+          title={t("onboarding.continue")}
+        >
+          <span className="grid size-6 shrink-0 place-items-center">
+            <ProgressRing value={completed / Math.max(total, 1)} />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate">{t("onboarding.title")}</span>
+            <span className="block truncate text-[11px] font-normal text-muted-foreground">
+              {t("onboarding.nextStep", { step: currentStep ? t(currentStep.title).toLowerCase() : "" })}
+            </span>
+          </span>
+          <span className="shrink-0 text-[11px] text-muted-foreground tabular-nums">
+            {completed}/{total}
+          </span>
+        </Link>
+        <IconAction
+          icon={MinusSignIcon}
+          label={t("onboarding.dismiss")}
+          className="size-11 justify-self-center"
+          onClick={dismiss}
+        />
+      </div>
+    ) : null;
 
   return (
     <AnimatePresence initial={false}>

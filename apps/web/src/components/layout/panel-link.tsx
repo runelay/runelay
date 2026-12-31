@@ -24,7 +24,9 @@ export function PanelLink({ item, scope, onNavigate }: PanelLinkProps) {
       onClick={onNavigate}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "relative flex min-h-11 items-center gap-2.5 rounded-md px-2.5 text-[13px] transition-colors duration-200 lg:min-h-8",
+        scope === "mobile"
+          ? "mobile-more-row relative"
+          : "relative flex min-h-11 items-center gap-2.5 rounded-md px-2.5 text-[13px] transition-colors duration-200 lg:min-h-8",
         active ? "text-foreground" : "text-panel-item hover:text-foreground",
       )}
     >
@@ -38,12 +40,13 @@ export function PanelLink({ item, scope, onNavigate }: PanelLinkProps) {
       <span
         className={cn(
           "relative size-5 shrink-0 transition-colors duration-200",
+          scope === "mobile" && "size-6",
           active ? "text-foreground" : "text-muted-foreground",
         )}
       >
         <NavGlyphSwap icon={item.icon} activeIcon={item.activeIcon} active={active} size={18} />
       </span>
-      <span className="relative">{t(item.label)}</span>
+      <span className={scope === "mobile" ? "relative truncate" : "relative"}>{t(item.label)}</span>
       {item.showPendingApprovals && <PendingApprovalsCount />}
     </Link>
   );

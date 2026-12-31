@@ -14,7 +14,7 @@ export function MemoryHealthCard() {
   const { data: health } = useQuery(memoryHealthQuery(HEALTH_DAYS));
 
   return (
-    <section className="flex flex-col gap-2 rounded-xl bg-muted/60 p-1 dark:bg-card">
+    <section data-memory-health className="flex flex-col gap-2 rounded-xl bg-muted/60 p-1 dark:bg-card">
       <header className="flex min-h-9 items-center gap-2 px-2.5 text-[12px] font-medium text-muted-foreground">
         <HugeiconsIcon icon={Activity01Icon} size={14} strokeWidth={1.7} />
         <h2 className="flex-1">{t("memory.health.title")}</h2>

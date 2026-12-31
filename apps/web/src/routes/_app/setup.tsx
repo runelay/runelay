@@ -9,8 +9,10 @@ import { SETUP_CLIENTS } from "@/modules/setup/constants/setup.constants";
 
 export const Route = createFileRoute("/_app/setup")({
   validateSearch: searchValidator((search: RawSearch) => ({ agent: searchEnum(SETUP_CLIENTS, search.agent) })),
-  loader: ({ context: { queryClient } }) =>
-    Promise.all([queryClient.prefetchQuery(onboardingQuery), queryClient.prefetchQuery(ownApiKeysQuery())]),
+  loader: ({ context: { queryClient } }) => {
+    void queryClient.prefetchQuery(onboardingQuery);
+    void queryClient.prefetchQuery(ownApiKeysQuery());
+  },
   pendingComponent: SetupSkeleton,
   component: SetupPage,
 });

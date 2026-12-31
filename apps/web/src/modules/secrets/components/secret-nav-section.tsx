@@ -1,7 +1,7 @@
 import { Add01Icon } from "@hugeicons/core-free-icons";
-import { PERSONAL_VAULT } from "@runelay/shared";
+import { PERSONAL_VAULT, type SecretVaultsView } from "@runelay/shared";
 import { useQuery } from "@tanstack/react-query";
-import { linkOptions, useLocation } from "@tanstack/react-router";
+import { linkOptions } from "@tanstack/react-router";
 import { AnimatePresence, m } from "motion/react";
 import { useState } from "react";
 import { NavGlyphSwap } from "@/components/layout/nav-glyph-swap";
@@ -37,8 +37,7 @@ export function SecretNavSection({ scope, onNavigate }: SecretNavSectionProps) {
   const [creating, setCreating] = useState(false);
   const { data } = useQuery(secretVaultsQuery);
   const { data: requests } = useQuery(secretRequestsQuery);
-  const { onSecrets, vault: activeVault } = useActiveVault();
-  const onRequests = useLocation({ select: ({ pathname }) => pathname.startsWith(REQUESTS_PATH) });
+  const { onSecrets, onRequests, vault: activeVault } = useActiveVault();
   const onAll = onSecrets && !activeVault;
   const vaults = data?.vaults ?? [];
   const total = data && vaults.reduce((sum, { itemCount }) => sum + itemCount, data.personalCount);
@@ -83,33 +82,63 @@ export function SecretNavSection({ scope, onNavigate }: SecretNavSectionProps) {
           )
         }
       >
-        <SecretNavLink
-          {...shared}
-          link={linkOptions({ to: "/secrets", search: { vault: PERSONAL_VAULT } })}
-          icon={<SecretVaultTile />}
-          label={t("secrets.vaults.personal")}
-          count={data?.personalCount}
-          active={activeVault === PERSONAL_VAULT}
-        />
-        <ul className="flex flex-col gap-0.5">
-          <AnimatePresence initial={false}>
-            {vaults.map((vault) => (
-              <m.li
-                key={vault.id}
-                layout
-                initial={{ opacity: 0, y: -6 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, height: 0 }}
-                transition={{ ...UI_SPRING, mass: 0.7 }}
-                className="overflow-hidden"
-              >
-                <SecretVaultNavItem {...shared} vault={vault} active={activeVault === vault.id} />
-              </m.li>
-            ))}
-          </AnimatePresence>
-        </ul>
+        <SecretVaultList {...shared} data={data} activeVault={activeVault} />
         <SecretVaultDialog open={creating} onOpenChange={setCreating} />
       </PanelSection>
     </div>
+  );
+}
+
+interface SecretVaultListProps extends SecretNavSectionProps {
+  data?: SecretVaultsView;
+  activeVault?: string;
+  allowManagement?: boolean;
+}
+
+export function SecretVaultList({
+  scope,
+  onNavigate,
+  data,
+  activeVault,
+  allowManagement = true,
+}: SecretVaultListProps) {
+  const t = useT();
+  const vaults = data?.vaults ?? [];
+
+  return (
+    <>
+      <SecretNavLink
+        scope={scope}
+        onNavigate={onNavigate}
+        link={linkOptions({ to: "/secrets", search: { vault: PERSONAL_VAULT } })}
+        icon={<SecretVaultTile />}
+        label={t("secrets.vaults.personal")}
+        count={data?.personalCount}
+        active={activeVault === PERSONAL_VAULT}
+      />
+      <ul className="flex flex-col gap-0.5">
+        <AnimatePresence initial={false}>
+          {vaults.map((vault) => (
+            <m.li
+              key={vault.id}
+              layout
+              initial={{ opacity: 0, y: -6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ ...UI_SPRING, mass: 0.7 }}
+              className="overflow-hidden"
+            >
+              <SecretVaultNavItem
+                key={allowManagement && vault.canManage ? "manage" : "view"}
+                scope={scope}
+                onNavigate={onNavigate}
+                vault={allowManagement ? vault : { ...vault, canManage: false, access: null }}
+                active={activeVault === vault.id}
+              />
+            </m.li>
+          ))}
+        </AnimatePresence>
+      </ul>
+    </>
   );
 }

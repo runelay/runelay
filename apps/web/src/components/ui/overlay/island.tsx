@@ -24,7 +24,7 @@ interface IslandProps extends IslandCardProps {
 
 export function Island({ open, ...card }: IslandProps) {
   return (
-    <div className="pointer-events-none sticky bottom-0 z-40 mt-auto h-0 [:root:has([data-bottom-bar])_&]:hidden">
+    <div className="pointer-events-none sticky bottom-[var(--nav-lift,0px)] z-40 mt-auto h-0 [:root:has([data-bottom-bar])_&]:hidden">
       <p role="status" className="sr-only">
         {open && card.label}
       </p>

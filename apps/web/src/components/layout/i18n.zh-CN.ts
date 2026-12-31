@@ -3,6 +3,9 @@ import type { layoutMessages as ptBR } from "./i18n.pt-BR";
 
 export const layoutMessages: MessagesShape<typeof ptBR> = {
   nav: {
+    actions: "分区操作",
+    refresh: "刷新",
+    more: "更多",
     home: "首页",
     overview: "概览",
     activity: "活动",

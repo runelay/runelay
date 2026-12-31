@@ -3,11 +3,14 @@ import { canShare } from "@runelay/shared/share-crypto";
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
+import { MobileCreateButton, useMobileAction } from "@/components/layout/mobile-create-button";
 import { Button } from "@/components/ui/action/button";
 import { RouteError } from "@/components/ui/display/route-error";
 import { useT } from "@/lib/i18n";
 import { type RawSearch, searchEnum, searchString, searchValidator } from "@/lib/search-params";
+import { useVerifiedData } from "@/lib/use-verified-data";
 import { ownApiKeysQuery } from "@/modules/api-keys/api/api-keys.api";
+import { meQuery } from "@/modules/auth/api/session.api";
 import { protectionQuery } from "@/modules/protection/api/protection.api";
 import { secretVaultsQuery } from "@/modules/secrets/api/secret-vaults.api";
 import { secretsQuery } from "@/modules/secrets/api/secrets.api";
@@ -53,7 +56,11 @@ function SecretsPage() {
   const [creating, setCreating] = useState(false);
   const [importing, setImporting] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const { data: vaultsView } = useQuery(secretVaultsQuery);
+  const { mobile, dock } = useMobileAction();
+  const session = useVerifiedData(useQuery(meQuery));
+  const vaultQuery = useQuery(secretVaultsQuery);
+  const verifiedVaults = useVerifiedData(vaultQuery);
+  const vaultsView = mobile ? session && verifiedVaults : vaultQuery.data;
   const list = useInfiniteQuery({
     ...secretsQuery(filter),
     placeholderData: (previous, query) =>
@@ -67,12 +74,15 @@ function SecretsPage() {
   const secrets = list.data?.pages.flatMap((page) => page.items) ?? [];
   const selectedId = item ?? secrets[0]?.id;
   const filtered = Boolean(filter.q || filter.type);
-  const canCreate = !vault || vault.level === "edit";
+  const canCreate = mobile
+    ? Boolean(session && vaultsView && (!filter.vault || personal || vault?.level === "edit"))
+    : !vault || vault.level === "edit";
+  if (creating && mobile && !canCreate) setCreating(false);
   const openCreate = () => {
     setAttempt((count) => count + 1);
     setCreating(true);
   };
-  const create = canCreate ? openCreate : undefined;
+  const create = canCreate && dock === undefined ? openCreate : undefined;
 
   const select = (id?: string) => navigate({ search: (prev) => ({ ...prev, item: id }), replace: true });
 
@@ -113,6 +123,9 @@ function SecretsPage() {
 
   return (
     <div className="contents">
+      {canCreate && !item && dock !== undefined && (
+        <MobileCreateButton aria-label={t("secrets.newSecret")} onClick={openCreate} />
+      )}
       <SecretFrame
         listLabel={t("secrets.list.label")}
         detailLabel={t("secrets.detail.label")}

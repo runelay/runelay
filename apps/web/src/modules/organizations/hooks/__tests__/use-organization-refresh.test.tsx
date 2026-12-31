@@ -105,7 +105,9 @@ test("asks again at a moderate pace while mounted, and not in a hidden tab", asy
   await wait(ORGANIZATION_REFRESH_MS - 1);
   expect(get).toHaveBeenCalledTimes(0);
   await wait(1);
-  expect(get.mock.calls).toEqual([["/me"]]);
+  expect(get).toHaveBeenCalledTimes(1);
+  expect(get).toHaveBeenCalledWith("/me", expect.any(AbortSignal));
+  expect(get.mock.calls[0]?.[1]?.aborted).toBe(false);
   focusManager.setFocused(false);
   await wait(ORGANIZATION_REFRESH_MS * 3);
   expect(get).toHaveBeenCalledTimes(1);

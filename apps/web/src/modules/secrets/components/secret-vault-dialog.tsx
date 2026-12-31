@@ -104,7 +104,7 @@ export function SecretVaultDialog({ open, onOpenChange, vault }: SecretVaultDial
       onOpenChange={close}
       title={t(vault ? "secrets.vaults.edit" : "secrets.vaults.create")}
       description={t("secrets.vaults.dialogDescription")}
-      contentClassName="sm:max-w-md"
+      contentClassName="vault-dialog sm:max-w-md"
       footer={
         <div className="flex justify-end gap-2 pt-1">
           <Button type="button" variant="glass" onClick={() => close(false)} className="h-11 sm:h-8">

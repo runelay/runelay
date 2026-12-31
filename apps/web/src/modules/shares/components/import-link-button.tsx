@@ -1,26 +1,27 @@
 import { Link04Icon } from "@hugeicons/core-free-icons";
-import type { ShareKind } from "@runelay/shared";
+import { HugeiconsIcon } from "@hugeicons/react";
 import { canShare } from "@runelay/shared/share-crypto";
-import { useState } from "react";
-import { IconAction } from "@/components/ui/action/icon-action";
+import { DIALOG_HEADER_BUTTON } from "@/components/ui/overlay/dialog";
+import { Tooltip } from "@/components/ui/overlay/tooltip";
 import { useT } from "@/lib/i18n";
-import { ImportLinkDialog } from "./import-link-dialog";
+import { cn } from "@/lib/utils";
 
-export function ImportLinkButton({ kind }: { kind: ShareKind }) {
+export function ImportLinkButton({ onClick, disabled }: { onClick: () => void; disabled?: boolean }) {
   const t = useT();
-  const [open, setOpen] = useState(false);
-
   if (!canShare()) return null;
 
+  const label = t("shares.import.action");
   return (
-    <div className="contents">
-      <IconAction
-        icon={Link04Icon}
-        label={t("shares.import.action")}
-        onClick={() => setOpen(true)}
-        className="size-9 text-muted-foreground"
-      />
-      <ImportLinkDialog kind={kind} open={open} onOpenChange={setOpen} />
-    </div>
+    <Tooltip content={label} hideArrow>
+      <button
+        type="button"
+        className={cn(DIALOG_HEADER_BUTTON, "disabled:opacity-50")}
+        aria-label={label}
+        disabled={disabled}
+        onClick={onClick}
+      >
+        <HugeiconsIcon icon={Link04Icon} className="size-4" strokeWidth={1.6} aria-hidden />
+      </button>
+    </Tooltip>
   );
 }

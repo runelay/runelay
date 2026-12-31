@@ -101,7 +101,13 @@ export const blocksUnload = () => {
   return event.defaultPrevented;
 };
 
-export const openPanel = async (page: () => ReactNode, seed: (client: QueryClient) => void, answer: Answer) => {
+export const openPanel = async (
+  page: () => ReactNode,
+  seed: (client: QueryClient) => void,
+  answer: Answer,
+  additionalPages: string[] = [],
+  layout?: () => ReactNode,
+) => {
   const { createMemoryHistory, createRootRoute, createRoot, createRoute, createRouter, RouterProvider } =
     await loadPanel();
   state.answer = answer;
@@ -110,11 +116,15 @@ export const openPanel = async (page: () => ReactNode, seed: (client: QueryClien
   seed(client);
   const host = document.createElement("div");
   document.body.replaceChildren(host);
-  const rootRoute = createRootRoute();
+  const rootRoute = createRootRoute({ component: layout });
   const paths = ["/", "/away", "/login", "/overview", "/memory", "/memory/$slug", "/settings/security"] as const;
   const routeTree = rootRoute.addChildren(
-    paths.map((path) =>
-      createRoute({ getParentRoute: () => rootRoute, path, component: path === "/" ? page : () => <p>at {path}</p> }),
+    [...paths, ...additionalPages].map((path) =>
+      createRoute({
+        getParentRoute: () => rootRoute,
+        path,
+        component: path === "/" || additionalPages.includes(path) ? page : () => <p>at {path}</p>,
+      }),
     ),
   );
   const history = createMemoryHistory({ initialEntries: ["/"] });
@@ -133,7 +143,11 @@ export const openPanel = async (page: () => ReactNode, seed: (client: QueryClien
     requests: state.requests,
     path: () => router.state.location.pathname,
     go: async (path: string) => {
-      act(() => history.push(path));
+      await act(() => history.push(path));
+      await wait(20);
+    },
+    back: async () => {
+      await act(() => history.back());
       await wait(20);
     },
     close: async () => {

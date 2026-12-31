@@ -41,7 +41,7 @@ mock.module("../i18n/dictionary", () => ({
 
 const { runPageTransition } = await import("../page-transition");
 const { setTheme } = await import("../theme");
-const { getLocale, setLocale } = await import("../i18n/locale");
+const { getLocale, loadInitialLocale, setLocale } = await import("../i18n/locale");
 
 jest.useFakeTimers();
 
@@ -110,6 +110,18 @@ describe("page transition", () => {
     await setLocale("pt-BR");
     settle();
     expect([getLocale(), storage.get("runelay-locale")]).toEqual(["pt-BR", "pt-BR"]);
+  });
+
+  test("falls back during startup without overwriting the saved language", async () => {
+    await setLocale("en");
+    settle();
+    rejectEnglish = true;
+    await loadInitialLocale();
+    expect([getLocale(), root.lang, storage.get("runelay-locale")]).toEqual(["pt-BR", "pt-BR", "en"]);
+    rejectEnglish = false;
+    await setLocale("en");
+    settle();
+    expect(getLocale()).toBe("en");
   });
 
   test("allows another attempt after a dictionary fails to load", async () => {

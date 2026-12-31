@@ -12,7 +12,8 @@ interface SheetProps {
   title: string;
   description?: string;
   children: ReactNode;
-  side?: "left" | "right";
+  side?: "left" | "right" | "bottom";
+  trigger?: ReactNode;
   hideHeader?: boolean;
   contentClassName?: string;
 }
@@ -24,14 +25,17 @@ export function Sheet({
   description,
   children,
   side = "right",
+  trigger,
   hideHeader = false,
   contentClassName,
 }: SheetProps) {
   const t = useT();
-  const offscreen = side === "left" ? "-100%" : "100%";
+  const bottom = side === "bottom";
+  const offscreen = bottom ? { y: "100%" } : { x: side === "left" ? "-100%" : "100%" };
 
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
+      {trigger && <DialogPrimitive.Trigger asChild>{trigger}</DialogPrimitive.Trigger>}
       <AnimatePresence>
         {open && (
           <DialogPrimitive.Portal forceMount>
@@ -49,18 +53,27 @@ export function Sheet({
             <DialogPrimitive.Content asChild {...(description ? {} : { "aria-describedby": undefined })}>
               <m.div
                 onClick={(event) => event.stopPropagation()}
-                initial={{ x: offscreen }}
-                animate={{ x: 0 }}
-                exit={{ x: offscreen }}
+                initial={offscreen}
+                animate={bottom ? { y: 0 } : { x: 0 }}
+                exit={offscreen}
                 transition={{ type: "spring", stiffness: 420, damping: 38, mass: 0.8 }}
                 className={cn(
-                  "fixed inset-y-0 z-50 flex w-[min(20rem,calc(100vw-3rem))] flex-col bg-sidebar text-foreground shadow-xl outline-none",
-                  "pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]",
-                  side === "left" ? "left-0" : "right-0",
+                  "fixed z-50 flex flex-col pb-[env(safe-area-inset-bottom)] text-foreground shadow-xl outline-none",
+                  bottom
+                    ? "inset-x-0 bottom-0 mx-auto h-[min(88dvh,44rem)] max-w-lg rounded-t-3xl bg-panel"
+                    : "inset-y-0 w-[min(20rem,calc(100vw-3rem))] bg-sidebar pt-[env(safe-area-inset-top)]",
+                  side === "left" && "left-0",
+                  side === "right" && "right-0",
                   contentClassName,
                 )}
               >
-                <div className={cn("flex items-start gap-3 px-4 pt-4 pb-2", hideHeader && "sr-only")}>
+                <div
+                  className={cn(
+                    "flex items-start gap-3 px-4 pt-4 pb-2",
+                    bottom && "shrink-0 items-center pt-2 pb-0",
+                    hideHeader && "sr-only",
+                  )}
+                >
                   <div className="flex min-w-0 flex-1 flex-col gap-1">
                     <DialogPrimitive.Title className="truncate text-[15px] font-semibold">
                       {title}
@@ -71,7 +84,12 @@ export function Sheet({
                       </DialogPrimitive.Description>
                     )}
                   </div>
-                  <DialogPrimitive.Close className="-mr-1 flex size-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground pressable hover:bg-muted/60 hover:text-foreground">
+                  <DialogPrimitive.Close
+                    className={cn(
+                      "-mr-1 flex size-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground pressable hover:bg-muted/60 hover:text-foreground",
+                      bottom && "size-11",
+                    )}
+                  >
                     <HugeiconsIcon icon={Cancel01Icon} size={16} />
                     <span className="sr-only">{t("common.actions.close")}</span>
                   </DialogPrimitive.Close>

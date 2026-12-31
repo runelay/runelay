@@ -180,7 +180,7 @@ export function RoleEditor({
       </div>
       <footer
         data-bottom-bar
-        className="sticky bottom-0 z-10 flex min-h-14 flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-muted px-4 py-2.5 sm:px-5"
+        className="sticky bottom-[var(--nav-space,0px)] z-10 flex min-h-14 flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-muted px-4 py-2.5 sm:px-5"
       >
         <p className="flex flex-1 items-center gap-1 text-[13px] text-muted-foreground">
           <AnimatedCount value={form.permissions.length} className="font-semibold text-foreground" />

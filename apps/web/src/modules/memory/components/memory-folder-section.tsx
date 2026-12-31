@@ -1,4 +1,5 @@
 import { Add01Icon } from "@hugeicons/core-free-icons";
+import type { MemoryFolderView } from "@runelay/shared";
 import { useQuery } from "@tanstack/react-query";
 import { AnimatePresence, m } from "motion/react";
 import { useState } from "react";
@@ -10,7 +11,7 @@ import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { memoryFoldersQuery } from "@/modules/memory/api/memory-folders.api";
 import { useActiveMemoryFolder } from "@/modules/memory/hooks/use-active-memory-folder";
-import { folderTotal, visibleFolders } from "@/modules/memory/utils/memory-folders";
+import { findFolder, folderTotal, visibleFolders } from "@/modules/memory/utils/memory-folders";
 import { useCan } from "@/modules/teams/hooks/use-can";
 import { MemoryFolderBranch } from "./memory-folder-branch";
 import { MemoryFolderDialog } from "./memory-folder-dialog";
@@ -25,15 +26,9 @@ export function MemoryFolderSection({ scope, onNavigate }: MemoryFolderSectionPr
   const t = useT();
   const canManage = useCan("folders.manage");
   const [creating, setCreating] = useState(false);
-  const [expanded, setExpanded] = useState<string | null>(null);
   const { data } = useQuery(memoryFoldersQuery);
   const folders = data ?? [];
   const empty = data?.length === 0;
-  const { onMemory, folder: activeFolder } = useActiveMemoryFolder();
-  const visible = visibleFolders(folders, expanded);
-  const parents = new Set(folders.map(({ parentId }) => parentId));
-  const shared = { scope, activeFolder, onMemory, folders, manageable: canManage, onNavigate };
-
   if (empty && !canManage) return null;
 
   return (
@@ -54,34 +49,53 @@ export function MemoryFolderSection({ scope, onNavigate }: MemoryFolderSectionPr
       }
     >
       {empty && <PanelActionRow label={t("memory.folders.createFirst")} onClick={() => setCreating(true)} />}
-      <ul className="flex flex-col gap-0.5">
-        <AnimatePresence initial={false}>
-          {visible.map((folder, index) => (
-            <m.li
-              key={folder.id}
-              layout
-              initial={{ opacity: 0, y: -6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, height: 0 }}
-              transition={{ ...UI_SPRING, mass: 0.7 }}
-              className={cn("relative overflow-hidden", folder.parentId && "-mt-0.5 pt-0.5")}
-            >
-              {folder.parentId && <MemoryFolderBranch last={!visible[index + 1]?.parentId} />}
-              <MemoryFolderNavItem
-                {...shared}
-                id={folder.id}
-                name={folder.name}
-                folder={folder}
-                nested={Boolean(folder.parentId)}
-                expanded={parents.has(folder.id) ? expanded === folder.id : undefined}
-                onToggle={() => setExpanded((current) => (current === folder.id ? null : folder.id))}
-                count={folder.parentId ? folder.memoryCount : folderTotal(folder, folders)}
-              />
-            </m.li>
-          ))}
-        </AnimatePresence>
-      </ul>
+      <MemoryFolderList scope={scope} folders={folders} canManage={canManage} onNavigate={onNavigate} />
       <MemoryFolderDialog open={creating} onOpenChange={setCreating} folders={folders} />
     </PanelSection>
+  );
+}
+
+interface FolderListProps extends MemoryFolderSectionProps {
+  folders: MemoryFolderView[];
+  canManage: boolean;
+}
+
+export function MemoryFolderList({ scope, folders, canManage, onNavigate }: FolderListProps) {
+  const { onMemory, folder: activeFolder } = useActiveMemoryFolder();
+  const [expanded, setExpanded] = useState<string | null>(() =>
+    scope === "mobile" ? (findFolder(folders, activeFolder)?.parentId ?? null) : null,
+  );
+  const visible = visibleFolders(folders, expanded);
+  const parents = new Set(folders.map(({ parentId }) => parentId));
+  const shared = { scope, activeFolder, onMemory, folders, manageable: canManage, onNavigate };
+
+  return (
+    <ul className="flex flex-col gap-0.5">
+      <AnimatePresence initial={false}>
+        {visible.map((folder, index) => (
+          <m.li
+            key={folder.id}
+            layout
+            initial={{ opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ ...UI_SPRING, mass: 0.7 }}
+            className={cn("relative overflow-hidden", folder.parentId && "-mt-0.5 pt-0.5")}
+          >
+            {folder.parentId && <MemoryFolderBranch last={!visible[index + 1]?.parentId} />}
+            <MemoryFolderNavItem
+              {...shared}
+              id={folder.id}
+              name={folder.name}
+              folder={folder}
+              nested={Boolean(folder.parentId)}
+              expanded={parents.has(folder.id) ? expanded === folder.id : undefined}
+              onToggle={() => setExpanded((current) => (current === folder.id ? null : folder.id))}
+              count={folder.parentId ? folder.memoryCount : folderTotal(folder, folders)}
+            />
+          </m.li>
+        ))}
+      </AnimatePresence>
+    </ul>
   );
 }

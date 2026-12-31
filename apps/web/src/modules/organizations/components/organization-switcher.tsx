@@ -15,9 +15,10 @@ import { OrganizationTile } from "./organization-tile";
 
 interface OrganizationSwitcherProps {
   me: MeView;
+  mobile?: boolean;
 }
 
-export function OrganizationSwitcher({ me }: OrganizationSwitcherProps) {
+export function OrganizationSwitcher({ me, mobile = false }: OrganizationSwitcherProps) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const [creating, setCreating] = useState(false);
@@ -47,7 +48,11 @@ export function OrganizationSwitcher({ me }: OrganizationSwitcherProps) {
             type="button"
             whileTap={{ scale: 0.97 }}
             disabled={switchOrganization.isPending}
-            className="flex min-h-11 w-full min-w-0 items-center gap-2.5 rounded-lg px-1.5 text-left transition-colors duration-200 hover:bg-sidebar-active disabled:opacity-70 lg:min-h-10"
+            className={
+              mobile
+                ? "mobile-more-row transition-colors disabled:opacity-70"
+                : "flex min-h-11 w-full min-w-0 items-center gap-2.5 rounded-lg px-1.5 text-left transition-colors duration-200 hover:bg-sidebar-active disabled:opacity-70 lg:min-h-10"
+            }
           >
             <AnimatePresence initial={false} mode="popLayout">
               <m.span
@@ -56,9 +61,16 @@ export function OrganizationSwitcher({ me }: OrganizationSwitcherProps) {
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.85 }}
                 transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
-                className="flex min-w-0 flex-1 items-center gap-2.5"
+                className={
+                  mobile ? "col-span-2 flex min-w-0 items-center gap-2.5" : "flex min-w-0 flex-1 items-center gap-2.5"
+                }
               >
-                <OrganizationTile name={active.name} seed={organizationCode(active.id)} logo={active.logo} />
+                <OrganizationTile
+                  className={mobile ? "size-6" : undefined}
+                  name={active.name}
+                  seed={organizationCode(active.id)}
+                  logo={active.logo}
+                />
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="truncate text-[14px] leading-[18px] font-medium">{active.name}</span>
                   <span className="truncate text-[11px] leading-[14px] text-muted-foreground tabular-nums">

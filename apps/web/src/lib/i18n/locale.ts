@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { loadWithTimeout } from "@/lib/load-with-timeout";
 import { runPageTransition } from "@/lib/page-transition";
 import { readStorage, writeStorage } from "@/lib/storage";
 import { loadDictionary } from "./dictionary";
@@ -27,6 +28,18 @@ let requested: Locale = current;
 document.documentElement.lang = current;
 
 export const getLocale = () => current;
+
+export const loadInitialLocale = async () => {
+  try {
+    await loadWithTimeout(() => loadDictionary(current), 5_000);
+  } catch {
+    const fallback = current === "en" ? "pt-BR" : "en";
+    await loadWithTimeout(() => loadDictionary(fallback), 5_000);
+    current = fallback;
+    requested = fallback;
+    document.documentElement.lang = fallback;
+  }
+};
 
 const commitLocale = (locale: Locale) => {
   current = locale;

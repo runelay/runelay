@@ -1,5 +1,8 @@
 export const layoutMessages = {
   nav: {
+    actions: "Ações da seção",
+    refresh: "Atualizar",
+    more: "Mais",
     home: "Início",
     overview: "Visão geral",
     activity: "Atividade",

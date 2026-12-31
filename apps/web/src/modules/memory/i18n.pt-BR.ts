@@ -20,6 +20,7 @@ export const memoryMessages = {
     pinned: "Fixadas",
   },
   page: {
+    clearSearch: "Limpar busca",
     create: "Nova memória",
     search: "Buscar memórias",
     totalLoading: "O que os agentes da organização sabem e lembram.",
