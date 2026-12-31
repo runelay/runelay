@@ -4,16 +4,22 @@ import {
   agentMemorySlug,
   agentSecretShareSchema,
   agentSkillShareSchema,
+  assistSchema,
   type BulkUpdateView,
   catalogSearchToolSchema,
+  changeProposalSchema,
   contextSearchSchema,
   createAgentSecretSchema,
   createPolicySchema,
+  createProposalSchema,
   detectSourceAuthSchema,
   fail,
   installCatalogToolSchema,
+  knowledgeIdSchema,
+  knowledgeInsightsSchema,
   listApprovalsSchema,
   type ListMemoriesInput,
+  listProposalsSchema,
   MEMORY_FOLDER_NONE,
   memoryFolderToolSchema,
   memoryFolderUpdateToolSchema,
@@ -43,6 +49,7 @@ import { RESERVED_SOURCES } from "@/modules/activity/constants/activity.constant
 import { recordToolCall, trackedItemOf } from "@/modules/activity/repositories/activity.repository";
 import { allowSharing, itemVisibility } from "@/modules/agent-settings/services/agent-visibility.service";
 import type { AgentItemsTable, ItemAuthor } from "@/modules/agent-settings/types/agent-settings.types";
+import { assist } from "@/modules/context/services/assist.service";
 import { searchContext } from "@/modules/context/services/context.service";
 import {
   CODEMODE_MESSAGES,
@@ -58,6 +65,16 @@ import {
 } from "@/modules/gateway/services/agent-connections.service";
 import { createAgentSecret } from "@/modules/gateway/services/agent-secrets.service";
 import type { GatewayCaller, ToolFn } from "@/modules/gateway/types/gateway.types";
+import { writingAs } from "@/modules/knowledge/repositories/event.repository";
+import { describeInsights } from "@/modules/knowledge/services/insight.service";
+import {
+  changeProposal,
+  createProposal,
+  listProposals,
+  readProposal,
+} from "@/modules/knowledge/services/proposal.service";
+import { describeCapabilities } from "@/modules/knowledge/services/settings.service";
+import type { KnowledgeCaller } from "@/modules/knowledge/types/knowledge.types";
 import {
   deleteMemory,
   findMemory,
@@ -122,9 +139,16 @@ export const permittedWrite = async <T>(
   return allowed.error ? allowed : permitted(caller, permission, run);
 };
 
+const knowledgeCaller = ({ organizationId, apiKeyId, viewerId }: GatewayCaller): KnowledgeCaller => ({
+  organizationId,
+  apiKeyId,
+  viewerId,
+  authMethod: "api_key",
+});
+
 export const trackedMethod =
   <S extends z.ZodType>(
-    { organizationId, apiKeyId, viewerId }: GatewayCaller,
+    caller: GatewayCaller,
     schema: S,
     label: (input: z.infer<S>) => [source: string, tool: string],
     run: (input: z.infer<S>) => Result<unknown> | Promise<Result<unknown>>,
@@ -132,10 +156,11 @@ export const trackedMethod =
   async (args = {}) => {
     const parsed = schema.safeParse(args);
     if (!parsed.success) return fail("INVALID_INPUT", z.prettifyError(parsed.error));
+    const { organizationId, apiKeyId, viewerId } = caller;
     const [source, tool] = label(parsed.data);
     const itemBefore = trackedItemOf(organizationId, source, tool);
     const startedAt = performance.now();
-    const result = await run(parsed.data);
+    const result = await writingAs(knowledgeCaller(caller), () => run(parsed.data));
     recordToolCall({
       organizationId,
       apiKeyId,
@@ -263,8 +288,51 @@ export const runelayNamespace = (
 ) => {
   const { organizationId, viewerId } = caller;
   const { runelay, memories, skills } = RESERVED_SOURCES;
+  const agent = knowledgeCaller(caller);
   return {
     search_context: trackedSearchContext(caller),
+    assist: trackedMethod(
+      caller,
+      assistSchema,
+      () => [runelay, "assist"],
+      (input) => assist(agent, input),
+    ),
+    knowledge_capabilities: trackedMethod(
+      caller,
+      z.object({}),
+      () => [runelay, "knowledge_capabilities"],
+      () => describeCapabilities(agent),
+    ),
+    knowledge_insights: trackedMethod(
+      caller,
+      knowledgeInsightsSchema,
+      () => [runelay, "knowledge_insights"],
+      ({ days }) => describeInsights(agent, days),
+    ),
+    list_proposals: trackedMethod(
+      caller,
+      listProposalsSchema,
+      () => [runelay, "list_proposals"],
+      (input) => listProposals(agent, input),
+    ),
+    read_proposal: trackedMethod(
+      caller,
+      z.object({ id: knowledgeIdSchema }),
+      () => [runelay, "read_proposal"],
+      ({ id }) => readProposal(agent, id),
+    ),
+    propose_change: trackedMethod(
+      caller,
+      createProposalSchema,
+      () => [runelay, "propose_change"],
+      (input) => writeOnly(allowWrites, "propose_change", () => createProposal(agent, input)),
+    ),
+    change_proposal: trackedMethod(
+      caller,
+      changeProposalSchema.safeExtend({ id: knowledgeIdSchema }),
+      () => [runelay, "change_proposal"],
+      ({ id, ...input }) => writeOnly(allowWrites, "change_proposal", () => changeProposal(agent, id, input)),
+    ),
     read_memory: trackedMethod(
       caller,
       z.object({ slug: memorySlugSchema }),
