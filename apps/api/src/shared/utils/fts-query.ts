@@ -19,6 +19,8 @@ export const contextQuery = (text: string) => {
   return tokens.length === 1 ? all : `(${all}) OR {name slug} : ^ "${tokens.join(" ")}"`;
 };
 
+const LONGEST_QUESTION = 20;
+
 export const functionWords = new Set(
   "a o as os um uma de da do das dos em no na nos nas com me se eu ele ela pra ja para por ao aos e que qual quais como onde quando quem quanto quantos meu meus minha minhas posso pode preciso consigo fica ficam esta estao".split(
     " ",
@@ -179,6 +181,10 @@ export const contextFallbacks = (query: string, semantic = semanticQuery(query))
   const tokens = words(query);
   if (tokens.length < 2) return [];
   const partial = prefixes(tokens).join(" OR ");
+  if (tokens.length > LONGEST_QUESTION) {
+    const useful = new Set(prefixes(tokens.filter((word) => !functionWords.has(foldText(word)))));
+    if (useful.size) return [[...useful].join(" OR ")];
+  }
   if (tokens.length > 16) return [partial];
   const folded = tokens.map(foldText);
   const useful = folded.filter((word) => !functionWords.has(word)).map((word) => corrections.get(word) ?? word);

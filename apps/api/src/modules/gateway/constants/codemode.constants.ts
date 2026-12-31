@@ -27,13 +27,13 @@ export const TYPE_DECLARATIONS = {
 export const RUNELAY_METHODS: Record<string, { description: string; signature: string }> = {
   search_context: {
     description:
-      'Full-text search over memories and skills, best match first. folder (name or id) limits it to one memory folder; query "*" lists that whole folder. When several bots share this key, agent ("Grok/QA", always the same) searches your memories plus the general ones, never those of the other bots.',
+      'Full-text search over memories and skills, best match first. Put in query the question plus 3 short rewordings, all in the same text up to 300 characters, with other words a saved note could use and one of them in another language, such as English: it matches words, so this finds far more than the question alone. For a name, slug or code, send only it. folder (name or id) limits it to one memory folder; query "*" lists that whole folder. When several bots share this key, agent ("Grok/QA", always the same) searches your memories plus the general ones, never those of the other bots.',
     signature:
       '(args: { query: string; kind?: "memory" | "skill"; folder?: string; agent?: string; limit?: number }): Result<{ kind: "memory" | "skill"; slug: string; name: string; description: string; snippet: string; type: string | null; folderId: string | null; folder: string | null; updatedAt: string }[]>',
   },
   assist: {
     description:
-      "Current guidance for the work at hand, with its source. Pass intent and optionally one of folder, project (that folder, its parent and unfiled items) or agent, plus sources (connection names). Read the matching items; ask the user when status is ambiguous and never guess on no_match.",
+      "Current guidance for the work at hand, with its source. Pass intent (the question plus 3 short rewordings with other words, one in another language, or only the name, slug or code) and optionally one of folder, project (that folder, its parent and unfiled items) or agent, plus sources (connection names). Read the matching items; ask the user when status is ambiguous and never guess on no_match.",
     signature:
       '(args: { intent: string; folder?: string; project?: string; agent?: string; sources?: string[]; maxChars?: number; limit?: number }): Result<{ status: "matched" | "ambiguous" | "no_match"; items: { kind: "memory" | "skill"; id: string; slug: string; name: string; description: string; snippet: string; revision: number; reason: "exact" | "title" | "semantic" | "source" | "terms"; confirmedAt: string | null; folder: string | null; updatedAt: string }[]; excerptChars: number }>',
   },
