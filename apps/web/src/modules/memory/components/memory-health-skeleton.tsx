@@ -6,7 +6,7 @@ export function MemoryHealthSkeleton() {
   const t = useT();
 
   return (
-    <section className="flex flex-col gap-2 rounded-xl bg-muted/60 p-1 dark:bg-card">
+    <section data-memory-health className="flex flex-col gap-2 rounded-xl bg-muted/60 p-1 dark:bg-card">
       <header className="flex min-h-9 items-center gap-2 px-2.5 text-[12px] font-medium text-muted-foreground">
         <Skeleton className="size-3.5 rounded-sm" />
         <h2 className="flex-1">{t("memory.health.title")}</h2>

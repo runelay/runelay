@@ -23,6 +23,7 @@ export const memoryMessages: MessagesShape<typeof ptBR> = {
     pinned: "已置顶",
   },
   page: {
+    clearSearch: "清除搜索",
     create: "新建记忆",
     search: "搜索记忆",
     totalLoading: "你所在组织的智能体所知道和记住的内容。",

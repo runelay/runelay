@@ -14,7 +14,6 @@ import { IconAction } from "@/components/ui/action/icon-action";
 import { EmptyState } from "@/components/ui/display/empty-state";
 import { FadeIn } from "@/components/ui/display/fade-in";
 import { Skeleton } from "@/components/ui/display/skeleton";
-import { SearchField } from "@/components/ui/form/search-field";
 import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { type MemoryListFilter, memoriesQuery, memoryGraphQuery } from "@/modules/memory/api/memories.api";
@@ -22,6 +21,7 @@ import { MEMORY_GRAPH_GLASS } from "@/modules/memory/constants/memory.constants"
 import { useMemoryGraph } from "@/modules/memory/hooks/use-memory-graph";
 import { findFolder } from "@/modules/memory/utils/memory-folders";
 import { MemoryFolderDot } from "./memory-folder-dot";
+import { MemorySearch } from "./memory-search";
 
 interface MemoryGraphProps {
   title: string;
@@ -60,7 +60,7 @@ export function MemoryGraph({ title, filter, onQueryChange, onClearFolder, actio
   };
 
   return (
-    <div ref={spotlight} className="absolute inset-0">
+    <div ref={spotlight} className="absolute inset-0 bottom-[var(--nav-lift,0px)]">
       {isPending && <Skeleton className="absolute inset-0 rounded-none bg-muted/40" />}
       {!isPending && !ready && (
         <div className="absolute inset-0 flex items-center justify-center p-6">
@@ -78,20 +78,33 @@ export function MemoryGraph({ title, filter, onQueryChange, onClearFolder, actio
       )}
       <div className="pointer-events-none absolute inset-0 flex flex-col justify-between gap-3 p-3 pb-[calc(max(0.75rem,env(safe-area-inset-bottom))+var(--island-space,0px))]">
         <div className="flex flex-wrap items-start justify-between gap-2">
-          <div className={cn(MEMORY_GRAPH_GLASS, "pointer-events-auto flex max-w-full items-center gap-2 p-1 pl-3.5")}>
-            <h1 className="shrink-0 text-[13px] font-semibold tracking-[-0.01em]">{title}</h1>
-            <SearchField
+          <div
+            data-mobile-filters
+            className={cn(
+              MEMORY_GRAPH_GLASS,
+              "pointer-events-auto flex max-w-full items-center gap-2 p-1 pl-3.5",
+              !actions && "w-full max-w-md min-w-0 max-[26rem]:pl-1",
+            )}
+          >
+            <h1
+              className={cn("shrink-0 text-[13px] font-semibold tracking-[-0.01em]", !actions && "max-[26rem]:sr-only")}
+            >
+              {title}
+            </h1>
+            <MemorySearch
               value={query}
               placeholder={t("memory.graph.search")}
               className="w-60 min-w-0 transition-[width] duration-300 ease-[cubic-bezier(0.2,0,0,1)] focus-within:w-80"
               onSearch={onQueryChange}
             />
           </div>
-          <div
-            className={cn(MEMORY_GRAPH_GLASS, "pointer-events-auto flex max-w-full flex-wrap items-center gap-1 p-1")}
-          >
-            {actions}
-          </div>
+          {actions && (
+            <div
+              className={cn(MEMORY_GRAPH_GLASS, "pointer-events-auto flex max-w-full flex-wrap items-center gap-1 p-1")}
+            >
+              {actions}
+            </div>
+          )}
         </div>
         <div className="flex items-end justify-between gap-2">
           <div className="flex min-w-0 flex-col items-start gap-2">
