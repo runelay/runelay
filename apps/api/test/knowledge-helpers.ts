@@ -21,7 +21,7 @@ export const agentOf = async (account: TestAccount): Promise<{ bearer: string }>
   bearer: (await createApiKey(account, "knowledge")).key,
 });
 
-const created = async (caller: Caller, path: string, json: { slug: string }) => {
+const created = async (caller: Caller, path: string, json: Record<string, unknown> & { slug: string }) => {
   const response = await send(caller, "POST", path, json);
   if (response.error) throw new Error(`${json.slug}: ${response.error.code}`);
 };

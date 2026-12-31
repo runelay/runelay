@@ -31,6 +31,16 @@ let owner: TestAccount;
 let author: TestAccount;
 let reviewer: TestAccount;
 
+const agentReviewer = async () => {
+  const role = await createRole(owner, "Agent reviewer", [
+    "knowledge.review",
+    "memories.write",
+    "skills.write",
+    "approvals.agent",
+  ]);
+  return joinTeam(owner, "Agent reviewer", role.data.id);
+};
+
 const listed = async (account: TestAccount, search = "") =>
   (await send<Page<KnowledgeProposalSummary>>(account, "GET", `/knowledge/proposals${search}`)).data;
 
@@ -146,10 +156,12 @@ describe("who decides", () => {
 
   test("an agent decides only with the governance on and a role that approves by agent", async () => {
     const proposal = await submitted(author, "new-rule");
-    const agent = await agentOf(reviewer);
+    const allowed = await agentReviewer();
+    const agent = await agentOf(allowed);
     expect(await change(agent, proposal, "approve")).toMatchObject(failure(403, "AGENT_GOVERNANCE_DISABLED"));
     await setAgentSettings(owner, { agentGovernance: true });
-    await setAgentSettings(reviewer, { agentItemsVisibility: "shared" });
+    await setAgentSettings(allowed, { agentItemsVisibility: "shared" });
+    expect(await change(await agentOf(reviewer), proposal, "approve")).toMatchObject(failure(403, "FORBIDDEN"));
     const role = await createRole(owner, "Panel reviewer", ["knowledge.review", "memories.write", "skills.write"]);
     const panelOnly = await joinTeam(owner, "Panel only", role.data.id);
     expect(await change(await agentOf(panelOnly), proposal, "approve")).toMatchObject(failure(403, "FORBIDDEN"));
@@ -166,7 +178,7 @@ describe("who decides", () => {
     expect(await change(agent, draft.data, "submit")).toMatchObject(failure(403, "AGENT_SHARING_DISABLED"));
     const proposal = await submitted(author, "new-rule");
     await setAgentSettings(owner, { agentGovernance: true });
-    expect(await change(await agentOf(reviewer), proposal, "approve")).toMatchObject(
+    expect(await change(await agentOf(await agentReviewer()), proposal, "approve")).toMatchObject(
       failure(403, "AGENT_SHARING_DISABLED"),
     );
   });

@@ -163,7 +163,7 @@ describe("with the review on, shared content only changes through a proposal", (
     const refused = { data: null, error: { code: "APPROVAL_REQUIRED" } };
     for (const [method, args] of [
       ["write_memory", { slug: "fresh", name: "Fresh", body: "text" }],
-      ["update_memory", { slug: "team-note", body: "changed" }],
+      ["update_memory", { slug: "team-note", name: "Changed" }],
       ["write_skill", { slug: "fresh", name: "Fresh", body: "text" }],
       ["write_skill_file", { slug: "team-skill", path: "guide.md", content: "changed" }],
     ] as const) {

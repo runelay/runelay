@@ -63,7 +63,7 @@ describe("the answer", () => {
     for (let index = 0; index < 5; index += 1) {
       await addMemory(owner, `refund-${index}`, {
         name: `Refund case ${index}`,
-        description: "refund ".repeat(60),
+        description: "refund ".repeat(50),
         body: `refund case number ${index} `.repeat(200),
       });
     }
