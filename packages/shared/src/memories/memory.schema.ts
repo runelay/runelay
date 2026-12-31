@@ -45,9 +45,9 @@ export const memoryPayloadSchema = z.object({
 });
 
 export const updateMemorySchema = z
-  .object({ ...memoryFields, visibility: visibilitySchema })
+  .object({ ...memoryFields, visibility: visibilitySchema, expectedUpdatedAt: z.string().max(64) })
   .partial()
-  .refine((body) => Object.keys(body).length > 0, "Envie ao menos um campo");
+  .refine((body) => Object.keys(body).some((key) => key !== "expectedUpdatedAt"), "Envie ao menos um campo");
 
 export const listMemoriesSchema = paginationSchema.extend({
   query: z.string().trim().max(200).optional(),

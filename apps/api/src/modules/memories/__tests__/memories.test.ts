@@ -134,6 +134,25 @@ describe("memories routes", () => {
     expect(empty.status).toBe(400);
   });
 
+  test("refuses an edit made on an older version and accepts one made on the current version", async () => {
+    const created = await create(owner, { slug: "shared-edit", name: "Edit", type: "project", body: "first" });
+    const { updatedAt } = (await body<MemoryView>(created)).data;
+    const patch = (json: Record<string, unknown>) =>
+      call("/v1/memories/shared-edit", { method: "PATCH", cookie: owner.cookie, json });
+
+    const stale = await patch({ body: "late", expectedUpdatedAt: "2026-01-01T00:00:00.000Z" });
+    expect(stale.status).toBe(409);
+    expect((await body(stale)).error?.code).toBe("VERSION_CONFLICT");
+    const kept = await body<MemoryView>(await call("/v1/memories/shared-edit", { cookie: owner.cookie }));
+    expect(kept.data).toMatchObject({ body: "first", updatedAt });
+
+    expect((await patch({ expectedUpdatedAt: updatedAt })).status).toBe(400);
+    const fresh = await patch({ body: "second", expectedUpdatedAt: updatedAt });
+    expect(fresh.status).toBe(200);
+    expect((await body<MemoryView>(fresh)).data.body).toBe("second");
+    await call("/v1/memories/shared-edit", { method: "DELETE", cookie: owner.cookie });
+  });
+
   test("lists with pagination, filters and full text search", async () => {
     await create(owner, {
       slug: "pinned-zebra",

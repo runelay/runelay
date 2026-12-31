@@ -170,6 +170,11 @@ export const updateMemory = (
   }
   const publishable = guardEdit(organizationId, viewerId, "memory", slug, input.visibility, reviewed);
   if (publishable.error) return publishable;
+  if (input.expectedUpdatedAt) {
+    const current = findMemory(organizationId, slug, viewerId);
+    if (current.error) return current;
+    if (current.data.updatedAt !== input.expectedUpdatedAt) return fail("VERSION_CONFLICT");
+  }
   const updated = authored(organizationId, () => updateMemoryRow(organizationId, slug, input, viewerId));
   return updated.error ? updated : findMemory(organizationId, slug, viewerId);
 };
