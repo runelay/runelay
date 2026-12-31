@@ -8,6 +8,7 @@ import type {
   PinnedMemoryRow,
   SkillIndexRow,
 } from "@/modules/context/types/context.types";
+import { activeMemory } from "@/modules/knowledge/utils/access-sql";
 import { AGENT_OR_FOLDER_MESSAGE, folderScope } from "@/modules/memory-folders/constants/memory-folder.constants";
 import { readFolders } from "@/modules/memory-folders/repositories/memory-folder.repository";
 import { loadAgentFolders } from "@/modules/memory-folders/services/agent-folder.service";
@@ -17,23 +18,26 @@ import { contextFallbacks, contextQuery, toFtsQuery } from "@/shared/utils/fts-q
 import { rerank, semanticQuery, semanticWindow } from "@/shared/utils/semantic-search";
 import { visibleTo } from "@/shared/utils/visibility";
 
-const MEMORY_DETAILS = `m.type, f.id AS folderId,
+export const MEMORY_DETAILS = `m.type, f.id AS folderId,
     CASE WHEN p.id IS NULL THEN f.name ELSE p.name || ' / ' || f.name END AS folder, m.updated_at AS updatedAt`;
 
-const MEMORY_FOLDER_JOIN = `LEFT JOIN memory_folders f ON f.organization_id = m.organization_id AND f.id = m.folder_id
-    AND ${folderVisibleTo("f")}
+export const memoryFolderJoin = (
+  viewer = "?",
+) => `LEFT JOIN memory_folders f ON f.organization_id = m.organization_id AND f.id = m.folder_id
+    AND ${folderVisibleTo("f", viewer)}
   LEFT JOIN memory_folders p ON p.organization_id = f.organization_id AND p.id = f.parent_id`;
 
 const HIT_COLUMNS = "kind, slug, name, description, snippet, type, folderId, folder, updatedAt";
 
-const FTS_RANK = "bm25(4, 6, 3, 1)";
+export const FTS_RANK = "bm25(4, 6, 3, 1)";
 
 const MEMORY_HITS = `SELECT 'memory' AS kind, memories_fts.slug, memories_fts.name, memories_fts.description,
     snippet(memories_fts, ?, '**', '**', '...', ${SNIPPET_TOKENS}) AS snippet, ${MEMORY_DETAILS},
     memories_fts.rank AS rank
   FROM memories_fts CROSS JOIN memories m ON m.organization_id = memories_fts.organization_id AND m.slug = memories_fts.slug
-  ${MEMORY_FOLDER_JOIN}
-  WHERE memories_fts MATCH ? AND memories_fts.rank MATCH '${FTS_RANK}' AND memories_fts.organization_id = ? AND ${memoryVisibleTo("m")}`;
+  ${memoryFolderJoin()}
+  WHERE memories_fts MATCH ? AND memories_fts.rank MATCH '${FTS_RANK}' AND memories_fts.organization_id = ? AND ${memoryVisibleTo("m")}
+    AND ${activeMemory("m")}`;
 
 const SKILL_HITS = `SELECT 'skill' AS kind, skills_fts.slug, skills_fts.name, skills_fts.description,
     snippet(skills_fts, ?, '**', '**', '...', ${SNIPPET_TOKENS}) AS snippet,
@@ -54,8 +58,8 @@ const listFolderMemories = (
       db
         .query<ContextHitView, SQLQueryBindings[]>(
           `SELECT 'memory' AS kind, m.slug, m.name, m.description, '' AS snippet, ${MEMORY_DETAILS}
-           FROM memories m ${MEMORY_FOLDER_JOIN}
-           WHERE m.organization_id = ? AND ${memoryVisibleTo("m")} AND ${folderScope("m")}
+           FROM memories m ${memoryFolderJoin()}
+           WHERE m.organization_id = ? AND ${memoryVisibleTo("m")} AND ${folderScope("m")} AND ${activeMemory("m")}
            ORDER BY m.pinned DESC, m.updated_at DESC LIMIT ?`,
         )
         .all(viewerId, organizationId, viewerId, folderId, organizationId, folderId, limit),
@@ -182,7 +186,7 @@ export const loadBriefSources = (organizationId: string, viewerId: string | null
       memories: db
         .query<MemoryIndexRow, [string, string | null]>(
           `SELECT slug, name, description, type, folder_id AS folderId FROM memories
-           WHERE organization_id = ? AND pinned = 0 AND ${memoryVisibleTo("memories")}
+           WHERE organization_id = ? AND pinned = 0 AND ${memoryVisibleTo("memories")} AND ${activeMemory("memories")}
            ORDER BY CASE type WHEN 'feedback' THEN 0 WHEN 'user' THEN 1 WHEN 'project' THEN 2 ELSE 3 END, updated_at DESC`,
         )
         .all(organizationId, viewerId),

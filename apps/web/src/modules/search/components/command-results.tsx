@@ -1,4 +1,5 @@
 import { Wrench01Icon } from "@hugeicons/core-free-icons";
+import type { ContextMatchGroup, Page } from "@runelay/shared";
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { m } from "motion/react";
 import { useState } from "react";
@@ -13,6 +14,7 @@ import { commandSearchQuery, moreMatchesQuery, type SearchOrder } from "../api/s
 import { CommandGroup } from "./command-group";
 import { CommandResultLink } from "./command-result-link";
 import { ContextResult } from "./context-result";
+import { SearchPageEnd } from "./search-page-end";
 
 const PLACEHOLDERS = [0, 1, 2];
 
@@ -50,19 +52,28 @@ export function CommandResults({ term, onNavigate }: CommandResultsProps) {
     {
       kind: "memory",
       label: t("search.groups.memories"),
-      more: t("search.moreMemories"),
+      cursor: memoryCursor,
       first: memories,
-      extra: moreMemories,
+      query: moreMemories,
     },
-    { kind: "skill", label: t("search.groups.skills"), more: t("search.moreSkills"), first: skills, extra: moreSkills },
+    { kind: "skill", label: t("search.groups.skills"), cursor: skillCursor, first: skills, query: moreSkills },
   ] as const;
   const total = groups.reduce((sum, { first }) => sum + (Array.isArray(first) ? first.length : (first?.total ?? 0)), 0);
   const toolHits = commands.data?.tools ?? [];
   const stale = commands.isPlaceholderData;
+  const paginate = !stale && !commands.isError && commands.fetchStatus === "idle";
+  const renderGroup = ({ kind, label }: (typeof groups)[number], page: Page<ContextMatchGroup>, round: number) => (
+    <CommandGroup key={`${kind}-${round}`} label={`${label} · ${page.total}`}>
+      {page.items.map((hit) => (
+        <ContextResult key={hit.slug} kind={kind} term={term} hit={hit} paginate={paginate} onNavigate={onNavigate} />
+      ))}
+    </CommandGroup>
+  );
+  const rounds = Math.max(...groups.map(({ query }) => query.data?.pages.length ?? 0));
 
   return (
     <m.div
-      key={term}
+      key={`${sort}:${term}`}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
@@ -100,7 +111,8 @@ export function CommandResults({ term, onNavigate }: CommandResultsProps) {
           />
         </div>
       )}
-      {groups.map(({ kind, label, more, first, extra }) => {
+      {groups.map((group) => {
+        const { kind, label, first } = group;
         if (!first) return null;
         if (Array.isArray(first)) {
           if (!first.length) return null;
@@ -119,29 +131,7 @@ export function CommandResults({ term, onNavigate }: CommandResultsProps) {
             </CommandGroup>
           );
         }
-        if (!first.total) return null;
-        const pages = [first, ...(extra.data?.pages ?? [])];
-        const hasMore = extra.data ? extra.hasNextPage : first.nextCursor !== null;
-        return (
-          <CommandGroup key={kind} label={`${label} · ${first.total}`}>
-            {pages
-              .flatMap((page) => page.items)
-              .map((hit) => (
-                <ContextResult key={hit.slug} kind={kind} term={term} hit={hit} onNavigate={onNavigate} />
-              ))}
-            {hasMore && (
-              <Button
-                variant="ghost"
-                size="sm"
-                className="self-start text-muted-foreground"
-                disabled={extra.isFetching || stale}
-                onClick={() => void extra.fetchNextPage()}
-              >
-                {extra.isError ? t("search.retry") : more}
-              </Button>
-            )}
-          </CommandGroup>
-        );
+        return first.total ? renderGroup(group, first, 0) : null;
       })}
       {toolHits.length > 0 && (
         <CommandGroup label={t("search.groups.tools")}>
@@ -157,6 +147,13 @@ export function CommandResults({ term, onNavigate }: CommandResultsProps) {
           ))}
         </CommandGroup>
       )}
+      {Array.from({ length: rounds }, (_, round) =>
+        groups.map((group) => {
+          const page = group.query.data?.pages[round];
+          return page?.items.length ? renderGroup(group, page, round + 1) : null;
+        }),
+      )}
+      {paginate && <SearchPageEnd sources={[...groups]} />}
     </m.div>
   );
 }

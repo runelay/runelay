@@ -18,7 +18,7 @@ export function SkillFiles({ slug, files }: SkillFilesProps) {
   if (files.length === 0) return null;
 
   return (
-    <section className="flex flex-col gap-2 rounded-xl bg-card p-4 sm:p-5">
+    <section className="flex min-w-0 flex-col gap-1">
       <h2 className="text-[13px] font-semibold">{t("skills.files.title")}</h2>
       <ul className="-mx-2 flex flex-col">
         {files.map((file) => (

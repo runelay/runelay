@@ -9,34 +9,31 @@ export const memoryMessages: MessagesShape<typeof ptBR> = {
     reference: "Reference",
   },
   filters: {
-    label: "Filter memories",
-    active: "Filter memories (active filters)",
     all: "All types",
     pinned: "Pinned only",
-  },
-  titles: {
-    all: "Memory",
-    user: "User memories",
-    feedback: "Feedback",
-    project: "Projects",
-    reference: "References",
-    pinned: "Pinned",
   },
   page: {
     clearSearch: "Clear search",
     create: "New memory",
     search: "Search memories",
-    totalLoading: "What your organization's agents know and remember.",
-    total: {
-      one: "{count} memory. Your organization's agents read and write here.",
-      other: "{count} memories. Your organization's agents read and write here.",
-    },
+    loadFailed: "Could not load memories.",
+    title: "Memories",
+    total: { one: "{count} memory", other: "{count} memories" },
   },
   list: {
     emptyQueryTitle: "No memories matching “{query}”",
+    emptyFilterTitle: "No memories with these filters",
+    emptyFilterDescription: "Remove a filter or clear them all.",
     emptyTitle: "No memories here",
     emptyQueryDescription: "Try another term. Search looks at name, description and content.",
     emptyDescription: "Create a memory or import your vault with the CLI: runelay migrate.",
+  },
+  groups: {
+    pinned: "Pinned",
+    today: "Today",
+    week: "This week",
+    month: "This month",
+    earlier: "Earlier",
   },
   fields: {
     name: "Name",
@@ -86,10 +83,11 @@ export const memoryMessages: MessagesShape<typeof ptBR> = {
   },
   detail: {
     back: "Memory",
-    updatedAt: "updated {date}",
-    versions: "Versions",
   },
   editor: {
+    conflict: "Someone else changed this memory. Compare the latest version below with your draft.",
+    useLatest: "Use latest version",
+    keepDraft: "Keep my draft",
     saved: "Memory saved.",
     discard: "Discard",
     save: "Save",
@@ -97,10 +95,11 @@ export const memoryMessages: MessagesShape<typeof ptBR> = {
   },
   health: {
     title: "Health",
-    total: "{count} total",
     stale: "Untouched for {days} days",
     brokenLinks: "Broken links",
     isolated: "Isolated",
+    allClear: "Everything is in order",
+    uncounted: "Could not count",
   },
   links: {
     title: "Links",
@@ -115,6 +114,8 @@ export const memoryMessages: MessagesShape<typeof ptBR> = {
     label: "View",
     list: "List",
     graph: "Graph",
+    conflicts: "Conflicts",
+    conflictsHint: "Memories that repeat or contradict each other.",
   },
   graph: {
     label: "Graph of memories connected by [[links]]",
@@ -140,8 +141,7 @@ export const memoryMessages: MessagesShape<typeof ptBR> = {
     emptyDescription: "Create memories and connect them with [[identifier]].",
   },
   row: {
-    outgoing: "Links to other memories",
-    incoming: "Memories that link here",
+    updatedAt: "Updated",
   },
   pin: {
     label: "Pinned",
@@ -231,12 +231,7 @@ export const memoryMessages: MessagesShape<typeof ptBR> = {
   },
   versions: {
     title: "Versions",
-    description:
-      "Restoring swaps name, description and content for the chosen version's. The current one becomes a version.",
     empty: "No previous versions. Every saved edit creates one.",
-    noBody: "No content.",
-    restore: "Restore this version",
-    restoring: "Restoring",
     restored: "Version restored.",
   },
 };

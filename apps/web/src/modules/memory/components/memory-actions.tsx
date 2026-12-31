@@ -1,4 +1,4 @@
-import { Add01Icon, ListViewIcon, NeuralNetworkIcon } from "@hugeicons/core-free-icons";
+import { Add01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { createPortal } from "react-dom";
 import { MobileCreateButton, useMobileAction } from "@/components/layout/mobile-create-button";
@@ -6,22 +6,19 @@ import { HideNamesToggle } from "@/components/ui/action/hide-names-toggle";
 import { PageActions } from "@/components/ui/display/page-header";
 import { SegmentedControl } from "@/components/ui/display/segmented-control";
 import { useT } from "@/lib/i18n";
-import { MEMORY_VIEW_SWITCH, type MemoryPageView } from "@/modules/memory/constants/memory.constants";
+import { MEMORY_LAYOUTS, MEMORY_VIEW_SWITCH, type MemoryLayout } from "@/modules/memory/constants/memory.constants";
 
 interface MemoryActionsProps {
   canWrite: boolean;
-  view: MemoryPageView;
-  onViewChange: (view: MemoryPageView) => void;
+  view: MemoryLayout;
+  onViewChange: (view: MemoryLayout) => void;
   onCreate: () => void;
 }
 
 export function MemoryActions({ canWrite, view, onViewChange, onCreate }: MemoryActionsProps) {
   const t = useT();
   const { mobile, dock } = useMobileAction();
-  const options = [
-    { value: "list", label: t("memory.view.list"), icon: ListViewIcon },
-    { value: "graph", label: t("memory.view.graph"), icon: NeuralNetworkIcon },
-  ] as const;
+  const options = MEMORY_LAYOUTS.map(({ value, label, icon }) => ({ value, label: t(label), icon }));
   if (mobile)
     return (
       <>

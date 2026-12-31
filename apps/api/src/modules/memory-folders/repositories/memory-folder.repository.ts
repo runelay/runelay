@@ -220,6 +220,11 @@ export const deleteFolderRow = (
         organizationId,
         id,
       );
+      db.query("UPDATE knowledge_proposals SET folder_id = ? WHERE organization_id = ? AND folder_id = ?").run(
+        contentsTo,
+        organizationId,
+        id,
+      );
       if (contentsTo)
         db.query("UPDATE tool_calls SET folder_id = ? WHERE organization_id = ? AND folder_id = ?").run(
           contentsTo,

@@ -3,7 +3,7 @@ import { setNamesHidden, useNamesHidden } from "@/lib/hidden-names";
 import { useT } from "@/lib/i18n";
 import { IconAction } from "./icon-action";
 
-export function HideNamesToggle() {
+export function HideNamesToggle({ className }: { className?: string }) {
   const t = useT();
   const hidden = useNamesHidden();
 
@@ -13,6 +13,7 @@ export function HideNamesToggle() {
       label={hidden ? t("layout.ui.showNames") : t("layout.ui.hideNames")}
       aria-pressed={hidden}
       size="icon"
+      className={className}
       onClick={() => setNamesHidden(!hidden)}
     />
   );

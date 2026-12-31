@@ -17,8 +17,8 @@ export const policiesMessages: MessagesShape<typeof ptBR> = {
   readOnly: "Only people allowed to manage policies can change these rules.",
   agents: {
     title: "Agents can change policies and decide approvals",
-    off: "Only people do this.",
-    on: "The key owner's permissions apply.",
+    off: "Only people do this, including approving proposals.",
+    on: "Includes other people's proposals. The key owner's role must allow each action through agents.",
     readOnly: "Only people who manage policies can change this.",
   },
   actions: {

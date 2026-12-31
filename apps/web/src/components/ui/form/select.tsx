@@ -29,7 +29,7 @@ interface SelectProps<T extends string> {
   menuClassName?: string;
 }
 
-const TRIGGER = {
+export const SELECT_TRIGGER = {
   field:
     "flex h-9 w-full min-w-0 items-center justify-between gap-2 rounded-md bg-muted/60 px-3 text-left text-base outline-none transition-[color,background-color,box-shadow] duration-200 ease-[cubic-bezier(0.2,0,0,1)] hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/30 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm dark:bg-input/40 dark:hover:bg-input/60",
   ghost: buttonVariants({ variant: "ghost", size: "sm" }),
@@ -69,12 +69,10 @@ export function Select<T extends string>({
           aria-label={label}
           disabled={disabled}
           data-sound={variant === "field" ? "tap" : undefined}
-          className={cn(TRIGGER[variant], className)}
+          className={cn(SELECT_TRIGGER[variant], className)}
         >
           {leading}
-          <span
-            className={cn("truncate", variant === "field" && leading && "flex-1", !selected && "text-muted-foreground")}
-          >
+          <span className={cn("truncate", leading && "flex-1 text-left", !selected && "text-muted-foreground")}>
             {selected?.label ?? placeholder}
           </span>
           <HugeiconsIcon

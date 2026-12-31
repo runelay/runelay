@@ -77,7 +77,7 @@ export const ERROR_CATALOG = {
   AGENT_GOVERNANCE_DISABLED: {
     status: 403,
     message:
-      "Agentes não podem mudar políticas nem decidir aprovações nesta organização. Uma pessoa libera no painel, em Configurações > Políticas.",
+      "Agentes não podem mudar políticas nem decidir aprovações ou propostas nesta organização. Uma pessoa libera no painel, em Configurações > Políticas.",
   },
   SHARE_UNAVAILABLE: { status: 404, message: "Este link não está mais disponível." },
   SHARE_LINKS_DISABLED: { status: 403, message: "Links de compartilhamento estão desligados nesta organização." },
@@ -86,5 +86,6 @@ export const ERROR_CATALOG = {
     status: 409,
     message: "Este segredo já tem 20 links ativos. Cancele um para criar outro.",
   },
+  VERSION_CONFLICT: { status: 409, message: "Este item mudou desde que você abriu. Recarregue e tente de novo." },
   CONFLICT: { status: 409, message: "Este pedido já foi decidido ou expirou." },
 } as const satisfies Record<string, { status: number; message: string }>;

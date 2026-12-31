@@ -1,7 +1,7 @@
 import { foldText } from "./fold-text";
 import { semanticQuery } from "./semantic-search";
 
-const words = (text: string) => text.match(/[\p{L}\p{N}_]+/gu) ?? [];
+export const words = (text: string) => text.match(/[\p{L}\p{N}_]+/gu) ?? [];
 
 const prefixes = (tokens: string[]) => tokens.map((token) => `"${token}"*`);
 
@@ -19,13 +19,13 @@ export const contextQuery = (text: string) => {
   return tokens.length === 1 ? all : `(${all}) OR {name slug} : ^ "${tokens.join(" ")}"`;
 };
 
-const functionWords = new Set(
+export const functionWords = new Set(
   "a o as os um uma de da do das dos em no na nos nas com me se eu ele ela pra ja para por ao aos e que qual quais como onde quando quem quanto quantos meu meus minha minhas posso pode preciso consigo fica ficam esta estao".split(
     " ",
   ),
 );
 
-const aliases = [
+export const aliases = [
   ["painel", "dashboard"],
   ["aplicativo", "app"],
   ["arquivo", "file", "documento"],
@@ -44,7 +44,7 @@ const aliases = [
   ["excluir", "apagar", "remover"],
 ];
 
-const stem = (term: string) =>
+export const stem = (term: string) =>
   ["server", "calendar", "access"].includes(term)
     ? term
     : term
@@ -52,7 +52,7 @@ const stem = (term: string) =>
         .replace(/^([a-z]{4,}?)(?:acoes|acao|oes|ando|endo|indo|ar|er|ir|ou|s)$/, "$1");
 const prefix = (term: string) => `"${term}"*`;
 const vocabulary = new Map<string, string>();
-const corrections = new Map<string, string>();
+export const corrections = new Map<string, string>();
 for (const group of aliases) {
   const clause = `(${[...new Set(group.map(stem))].map(prefix).join(" OR ")})`;
   for (const word of group) {

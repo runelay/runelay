@@ -6,10 +6,11 @@ import { UI_REDUCED_MOTION, UI_SPRING } from "./spring";
 
 interface AnimatedCountProps {
   value: number;
+  max?: number;
   className?: string;
 }
 
-export function AnimatedCount({ value, className }: AnimatedCountProps) {
+export function AnimatedCount({ value, max, className }: AnimatedCountProps) {
   const still = useReducedMotion();
   const [previous, setPrevious] = useState(value);
   const [direction, setDirection] = useState(1);
@@ -36,7 +37,7 @@ export function AnimatedCount({ value, className }: AnimatedCountProps) {
           transition={still ? UI_REDUCED_MOTION : UI_SPRING}
           className="inline-block"
         >
-          {formatNumber(value)}
+          {max !== undefined && value > max ? `${formatNumber(max)}+` : formatNumber(value)}
         </m.span>
       </AnimatePresence>
     </span>

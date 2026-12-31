@@ -19,6 +19,13 @@ import {
 } from "@runelay/shared";
 import type { AuthMethod } from "@/modules/auth/types/auth.types";
 import { relatedMemories } from "@/modules/context/repositories/context.repository";
+import { authored } from "@/modules/knowledge/repositories/event.repository";
+import {
+  guardBatch,
+  guardCreate,
+  guardEdit,
+  type Reviewed,
+} from "@/modules/knowledge/services/publication-guard.service";
 import {
   FOLDER_AMBIGUOUS_MESSAGE,
   IMPORT_MAX_YIELD_MS,
@@ -121,12 +128,16 @@ export const createMemory = (
   input: CreateMemoryInput,
   createdAt: string | null = null,
   viewerId: string | null = null,
+  reviewed?: Reviewed,
 ): Result<MemoryView> => {
   const pinAllowed = allowPin(organizationId, viewerId, input.pinned || undefined);
   if (pinAllowed.error) return pinAllowed;
   const folder = ensureMemoryFolder(organizationId, input.folderId, viewerId);
   if (folder.error) return folder;
-  const created = insertMemory(organizationId, input, createdAt, ownerFor(input.visibility, viewerId) ?? null);
+  const owner = ownerFor(input.visibility, viewerId) ?? null;
+  const publishable = guardCreate(organizationId, owner, reviewed);
+  if (publishable.error) return publishable;
+  const created = authored(organizationId, () => insertMemory(organizationId, input, createdAt, owner));
   return created.error ? created : findMemory(organizationId, input.slug, viewerId);
 };
 
@@ -136,6 +147,7 @@ export const updateMemory = (
   input: UpdateMemoryInput,
   viewerId: string | null = null,
   authMethod: AuthMethod = "api_key",
+  reviewed?: Reviewed,
 ): Result<MemoryView> => {
   const pinAllowed = allowPin(organizationId, viewerId, input.pinned);
   if (pinAllowed.error) return pinAllowed;
@@ -156,7 +168,14 @@ export const updateMemory = (
     if (hidden.error) return hidden;
     if (hidden.data) return fail("MEMORY_FOLDER_NOT_FOUND", MEMORY_SHARE_FOLDER_MESSAGE);
   }
-  const updated = updateMemoryRow(organizationId, slug, input, viewerId);
+  const publishable = guardEdit(organizationId, viewerId, "memory", slug, input.visibility, reviewed);
+  if (publishable.error) return publishable;
+  if (input.expectedUpdatedAt) {
+    const current = findMemory(organizationId, slug, viewerId);
+    if (current.error) return current;
+    if (current.data.updatedAt !== input.expectedUpdatedAt) return fail("VERSION_CONFLICT");
+  }
+  const updated = authored(organizationId, () => updateMemoryRow(organizationId, slug, input, viewerId));
   return updated.error ? updated : findMemory(organizationId, slug, viewerId);
 };
 
@@ -172,7 +191,14 @@ export const moveMemories = (
   if (editable.error) return editable;
   const allowed = allowMove(organizationId, input.slugs, input.folderId, viewerId, authMethod);
   if (allowed.error) return allowed;
-  const moved = moveMemoriesToFolder(organizationId, input, viewerId);
+  const publishable = guardBatch(
+    organizationId,
+    viewerId,
+    "memory",
+    input.slugs.map((slug) => ({ slug, visibility: "private" })),
+  );
+  if (publishable.error) return publishable;
+  const moved = authored(organizationId, () => moveMemoriesToFolder(organizationId, input, viewerId));
   return moved.error ? moved : ok({ updated: moved.data });
 };
 
@@ -188,7 +214,11 @@ export const setMemoriesVisibility = (
     visibility === "private" ? canPrivatizeShared(organizationId, viewerId, "memories.delete") : ok(true);
   if (privileged.error) return privileged;
   const owner = ownerFor(visibility, viewerId) ?? null;
-  const updated = updateMemoriesOwner(organizationId, slugs, owner, viewerId, !privileged.data);
+  const publishable = guardCreate(organizationId, owner);
+  if (publishable.error) return publishable;
+  const updated = authored(organizationId, () =>
+    updateMemoriesOwner(organizationId, slugs, owner, viewerId, !privileged.data),
+  );
   return updated.error ? updated : ok({ updated: updated.data });
 };
 
@@ -384,6 +414,9 @@ export const importMemories = (
     memories.map(({ slug }) => slug),
   );
   if (quota.error) return quota;
+  const publishable = guardBatch(organizationId, viewerId, "memory", memories);
+  if (publishable.error) return publishable;
   const canPin = authMethod === "session" ? can(organizationId, viewerId, "memories.pin") : ok(false);
-  return canPin.error ? canPin : upsertMemories(organizationId, memories, viewerId, canPin.data);
+  if (canPin.error) return canPin;
+  return authored(organizationId, () => upsertMemories(organizationId, memories, viewerId, canPin.data));
 };

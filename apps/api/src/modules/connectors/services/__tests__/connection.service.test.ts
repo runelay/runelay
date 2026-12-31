@@ -9,6 +9,7 @@ import {
   findTool,
   listLiveTools,
   listSourceTools,
+  openToolNames,
 } from "@/modules/connectors/services/connection.service";
 import { runCode } from "@/modules/gateway/services/execute.service";
 import {
@@ -50,12 +51,14 @@ afterAll(() => {
 });
 
 test("lists tools of enabled sources, connecting lazily and skipping sources that need auth", async () => {
+  expect(openToolNames(key("remote"))).toBeNull();
   const first = await connectSource(key("locked"));
   expect(first.error?.code).toBe("NEEDS_AUTH");
   const tools = await listLiveTools(account.organizationId);
   expect(tools.data?.map((tool) => `${tool.source}.${tool.name}`).sort()).toEqual(["api.ping", "remote.echo"]);
   const again = await listLiveTools(account.organizationId);
   expect(again.data).toHaveLength(2);
+  expect(openToolNames(key("remote"))).toEqual(["echo"]);
 });
 
 test("reports unreadable credentials, tolerates network failures and keeps other sources callable", async () => {

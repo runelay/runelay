@@ -16,14 +16,18 @@ export function LoadMoreSentinel({ active, busy, onReach, rootMargin = "240px" }
   const attach = useCallback(
     (node: HTMLDivElement | null) => {
       if (!node) return;
+      let connected = true;
       const observer = new IntersectionObserver(
         (entries) => {
-          if (entries[0]?.isIntersecting) onReachRef.current();
+          if (connected && entries[0]?.isIntersecting) onReachRef.current();
         },
         { rootMargin },
       );
       observer.observe(node);
-      return () => observer.disconnect();
+      return () => {
+        connected = false;
+        observer.disconnect();
+      };
     },
     [rootMargin],
   );

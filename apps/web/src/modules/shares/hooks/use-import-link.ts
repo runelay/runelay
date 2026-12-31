@@ -3,6 +3,7 @@ import { shareAccess } from "@runelay/shared/share-crypto";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { type MessageKey, translate, translateError } from "@/lib/i18n";
+import { knowledgeCounts } from "@/modules/knowledge/api";
 import { importShare } from "@/modules/shares/api/shares.api";
 import { SHARE_COLLECTION } from "@/modules/shares/constants/share-kind.constants";
 import { readShareLink, type SharedLink } from "@/modules/shares/utils/read-share-link";
@@ -95,6 +96,7 @@ export const useImportLink = (kind: ShareKind) => {
       const { item } = screen.opened;
       const id = await saveShared(item, host);
       void queryClient.invalidateQueries({ queryKey: [SHARE_COLLECTION[kind]] });
+      void queryClient.invalidateQueries({ queryKey: knowledgeCounts.queryKey });
       if (!current()) return;
       if (kind === "skill") setScreen({ step: "saved", id, name: item.payload.name });
       onSaved(id, item.payload.name);

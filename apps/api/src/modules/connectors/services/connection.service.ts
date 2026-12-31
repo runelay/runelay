@@ -155,6 +155,8 @@ const closeSource = async (key: SourceKey): Promise<void> => {
   await connection?.close().catch(() => {});
 };
 
+export const openToolNames = (key: SourceKey) => live.get(liveKey(key))?.tools.map(({ name }) => name) ?? null;
+
 export const disconnectSource = (key: SourceKey): Promise<void> => {
   reconfigure(key);
   return closeSource(key);

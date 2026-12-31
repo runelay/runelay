@@ -31,6 +31,9 @@ export const activityMessages: MessagesShape<typeof ptBR> = {
     },
   },
   filters: {
+    title: "筛选",
+    applied: "已应用的筛选条件",
+    remove: "移除筛选条件 {label}：{value}",
     agent: "智能体",
     allAgents: "全部智能体",
     connector: "连接器",
@@ -158,6 +161,7 @@ export const activityMessages: MessagesShape<typeof ptBR> = {
     groups: {
       agent: "按智能体",
       member: "按成员",
+      memory: "记忆",
     },
     period: "时间范围",
     days: "{count} 天",
@@ -171,6 +175,7 @@ export const activityMessages: MessagesShape<typeof ptBR> = {
     search: {
       agent: "搜索智能体",
       member: "搜索成员",
+      memory: "搜索记忆",
     },
     columns: {
       agent: "智能体",
@@ -179,6 +184,10 @@ export const activityMessages: MessagesShape<typeof ptBR> = {
       errors: "错误",
       tokens: "Token",
       lastUsed: "最近使用",
+      event: "事件",
+      memory: "记忆",
+      author: "谁",
+      when: "时间",
     },
     tokensHint: "runelay 返回给智能体的内容的估算值，不包括与模型的对话。",
     removed: {

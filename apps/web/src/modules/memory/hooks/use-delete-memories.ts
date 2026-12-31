@@ -2,6 +2,7 @@ import type { BulkMemoryDeleteInput, MemoryListItemView, Page } from "@runelay/s
 import { type InfiniteData, type QueryKey, useMutation, useQueryClient } from "@tanstack/react-query";
 import { translateError, translatePlural } from "@/lib/i18n";
 import { toast } from "@/lib/toast";
+import { conflictsKey, knowledgeCounts } from "@/modules/knowledge/api";
 import { deleteMemories, memoryQuery } from "@/modules/memory/api/memories.api";
 
 type ListData = InfiniteData<Page<MemoryListItemView>>;
@@ -33,6 +34,11 @@ export const useDeleteMemories = () => {
       for (const [key, data] of previous ?? []) queryClient.setQueryData(key, data);
       toast(translateError(error), "error");
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ["memories"] }),
+    onSettled: () =>
+      Promise.all(
+        [["memories"], knowledgeCounts.queryKey, conflictsKey].map((queryKey) =>
+          queryClient.invalidateQueries({ queryKey }),
+        ),
+      ),
   });
 };

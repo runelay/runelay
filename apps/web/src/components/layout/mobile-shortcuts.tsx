@@ -32,7 +32,8 @@ import { useActiveVault } from "@/modules/secrets/hooks/use-active-vault";
 import { AddSourceDialog } from "@/modules/sources/components/add-source-dialog";
 import { ImportDialog } from "@/modules/sources/components/import-dialog";
 import type { ActionTarget } from "./mobile-create-button";
-import type { NavCategory } from "./nav.types";
+import { NavTotal } from "./nav-total";
+import type { NavCategory, NavTotalKind } from "./nav.types";
 import { PanelAllSecretsIcon, PanelRequestsIcon } from "./panel-icons";
 
 const row =
@@ -46,6 +47,7 @@ interface Shortcut {
   link: LinkOptions;
   active: boolean;
   count?: number;
+  total?: NavTotalKind;
 }
 
 export function MobileShortcuts({
@@ -98,10 +100,11 @@ export function MobileShortcuts({
     : category.sections.flatMap(({ items }) =>
         items
           .filter((item) => !item.permission || me?.organization.permissions.includes(item.permission))
-          .map(({ label, link, icon, alsoActiveOn }) => ({
+          .map(({ label, link, icon, alsoActiveOn, total }) => ({
             label: t(label),
             icon,
             link,
+            total,
             active: category.showInstalled
               ? installed === (label === "layout.nav.installed")
               : !folder &&
@@ -153,7 +156,7 @@ export function MobileShortcuts({
           ) : (
             <>
               <div ref={leading} className="contents" />
-              {items.map(({ label, link, active, count, icon }) => (
+              {items.map(({ label, link, active, count, total, icon }) => (
                 <Link
                   key={label}
                   {...link}
@@ -162,6 +165,7 @@ export function MobileShortcuts({
                       ? true
                       : link.search
                   }
+                  state={active && path === link.to ? true : undefined}
                   activeOptions={{ exact: true }}
                   aria-current={active ? "page" : undefined}
                   onClick={close}
@@ -169,6 +173,7 @@ export function MobileShortcuts({
                 >
                   <HugeiconsIcon aria-hidden size={18} icon={icon} />
                   {label}
+                  {total && <NavTotal kind={total} />}
                   {count !== undefined && count > 0 && (
                     <span className="ml-auto rounded-full bg-foreground/10 px-1.5 text-[11px] leading-5">
                       {count > 99 ? "99+" : <AnimatedCount value={count} />}

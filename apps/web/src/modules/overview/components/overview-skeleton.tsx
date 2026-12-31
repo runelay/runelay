@@ -1,5 +1,4 @@
 import {
-  Alert02Icon,
   Analytics01Icon,
   ChartHistogramIcon,
   PieChartIcon,
@@ -42,25 +41,27 @@ export function OverviewSkeleton() {
 
   return (
     <SkeletonScreen className="flex flex-col gap-6">
-      <header className="flex flex-col gap-0.5">
-        <TextBone className="w-56 text-xl" />
+      <header className="grid min-w-0 gap-3">
+        <TextBone className="w-72 max-w-full text-xl" />
+        <div className="flex h-14 items-center gap-2 rounded-xl bg-muted/70 py-1.5 pr-1.5 pl-4 sm:h-[52px]">
+          <Skeleton className="size-5 shrink-0 rounded-full" />
+          <TextBone className="w-52 max-w-[45%] text-[15px]" />
+          <Skeleton className="ml-auto size-9 shrink-0 rounded-lg" />
+          <Skeleton className="size-9 shrink-0 rounded-lg" />
+        </div>
+      </header>
+      <div className="flex flex-col gap-0.5">
         <TextBone className="w-64 text-[13px]" />
         <McpEndpoint compact className="mt-1.5" />
-      </header>
-      <div className="grid gap-3 *:min-w-0 md:grid-cols-3">
+      </div>
+      <div className="-mt-3 grid gap-3 *:min-w-0 md:grid-cols-3">
         <WidgetCard icon={Analytics01Icon} title={t("overview.callsWidget.title")}>
           <StatBone />
           <Skeleton className="mt-auto h-16 bg-muted/60" />
         </WidgetCard>
-        <WidgetCard icon={Alert02Icon} title={t("overview.errorRate.title")}>
+        <WidgetCard icon={RailBookIcon} title={t("overview.kinds.memories")}>
           <StatBone />
-          <div className="mt-auto flex flex-col gap-2 text-[11px]">
-            <Skeleton className="h-8 rounded-sm" />
-            <div className="flex justify-between">
-              <TextBone className="w-12" />
-              <TextBone className="w-12" />
-            </div>
-          </div>
+          <Skeleton className="mt-auto h-16 bg-muted/60" />
         </WidgetCard>
         <WidgetCard icon={PlugSocketIcon} title={t("overview.connections.title")}>
           <StatBone />

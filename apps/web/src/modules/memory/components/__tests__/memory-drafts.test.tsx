@@ -1,18 +1,28 @@
 /// <reference types="bun" />
 import { afterAll, afterEach, describe, expect, test } from "bun:test";
-import type { MemoryView, MeView, OrganizationView, TeamPermission } from "@runelay/shared";
+import {
+  appError,
+  type KnowledgeItem,
+  type MemoryView,
+  type MeView,
+  type OrganizationView,
+  type TeamPermission,
+} from "@runelay/shared";
 import type { QueryClient } from "@tanstack/react-query";
 import { act, useState } from "react";
 import {
   blocksUnload,
+  button,
   click,
   openPanel,
+  pickOption,
   restoreGlobals,
   submitForm,
   text,
   type,
   wait,
 } from "@/modules/drafts/__tests__/panel-dom";
+import type { DetailTab } from "@/modules/knowledge/detail-tab";
 
 const { meQuery } = await import("@/modules/auth/api/session.api");
 const { memoryQuery } = await import("@/modules/memory/api/memories.api");
@@ -57,11 +67,35 @@ const seedWith =
     client.setQueryData(meQuery.queryKey, meWith(permissions));
     client.setQueryData(memoryQuery(MEMORY.slug).queryKey, MEMORY);
   };
+const ITEM: KnowledgeItem = {
+  id: "a".repeat(32),
+  kind: "memory",
+  slug: MEMORY.slug,
+  name: MEMORY.name,
+  revision: 3,
+  status: "current",
+  pinned: false,
+  enabled: true,
+  folderId: null,
+  confirmedAt: null,
+  confirmedBy: null,
+  validUntil: null,
+  rationale: null,
+  successorSlug: null,
+  exceptionSlug: null,
+};
+const read = (path: string, requireReview = false) => {
+  if (path === "/knowledge/capabilities") return { requireReview, canReview: false, canManage: false };
+  if (path === "/knowledge/items/memory/returns")
+    return { item: ITEM, requirements: [], responsibility: null, editorName: "Caio", editedByAgent: false };
+  if (path.startsWith("/knowledge/conflicts")) return { items: [], nextCursor: null, total: 0 };
+  return [];
+};
 const answer = (path: string, method: string, body: unknown) => {
   if (path === "/memories/returns" && method === "PATCH") return { ...MEMORY, ...Object(body) };
   if (path === "/memories" && method === "POST") return { ...MEMORY, ...Object(body) };
   if (path === "/memories/bulk/visibility") return { updated: 2 };
-  return [];
+  return read(path);
 };
 
 function CreatePage() {
@@ -71,12 +105,14 @@ function CreatePage() {
 
 function EditorPage() {
   const { data } = useSuspenseQuery(memoryQuery(MEMORY.slug));
-  return <MemoryEditor memory={data} />;
+  const [open, setOpen] = useState(true);
+  return open && <MemoryEditor memory={data} onClose={() => setOpen(false)} />;
 }
 
 function DetailPage() {
   const { data } = useSuspenseQuery(memoryQuery(MEMORY.slug));
-  return <MemoryDetail memory={data} />;
+  const [tab, setTab] = useState<DetailTab>("content");
+  return <MemoryDetail memory={data} tab={tab} onTab={setTab} />;
 }
 
 function SwitchPage() {
@@ -242,9 +278,64 @@ describe("memory editor", () => {
     await type(bodyField(), "Changed  ");
     await click("Save");
     await wait(20);
-    expect(bodyField()?.value).toBe("Changed");
+    expect(bodyField()).toBeNull();
     await panel.go("/away");
     expect(panel.path()).toBe("/away");
+  });
+
+  test("sends the version it was opened with and keeps the draft when someone else saved first", async () => {
+    let sent: unknown;
+    const theirs = { ...MEMORY, body: "Their text", updatedAt: "2026-12-02T00:00:00.000Z" };
+    panel = await openPanel(
+      () => <EditorPage />,
+      seedWith("memories.write"),
+      (path, method, body) => {
+        if (method === "PATCH") {
+          sent = body;
+          const error = appError("VERSION_CONFLICT");
+          return Response.json({ data: null, error }, { status: error.status });
+        }
+        return path === "/memories/returns" ? theirs : read(path);
+      },
+    );
+    await type(bodyField(), "Changed");
+    await click("Save");
+    await wait(20);
+    expect(sent).toMatchObject({ body: "Changed", expectedUpdatedAt: MEMORY.updatedAt });
+    expect(bodyField()?.value).toBe("Changed");
+    expect(text()).toContain("Their text");
+    expect(text()).toContain("Someone else changed this memory.");
+    await submitForm();
+    expect(writes()).toHaveLength(1);
+    await click("Keep my draft");
+    await submitForm();
+    expect(writes()).toHaveLength(2);
+    expect(sent).toMatchObject({ body: "Changed", expectedUpdatedAt: theirs.updatedAt });
+  });
+});
+
+describe("required review", () => {
+  const openShared = async (visibility: MemoryView["visibility"]) => {
+    panel = await openPanel(
+      () => <DetailPage />,
+      (client) => {
+        seedWith("memories.write")(client);
+        client.setQueryData(memoryQuery(MEMORY.slug).queryKey, { ...MEMORY, visibility });
+      },
+      (path) => read(path, true),
+    );
+  };
+
+  test("a shared memory can only be proposed", async () => {
+    await openShared("shared");
+    expect(button("Propose a change")).toBeTruthy();
+    expect(() => button("Edit")).toThrow();
+  });
+
+  test("a private memory is still edited directly", async () => {
+    await openShared("private");
+    expect(button("Edit")).toBeTruthy();
+    expect(() => button("Propose a change")).toThrow();
   });
 });
 
@@ -256,9 +347,19 @@ describe("restoring a version", () => {
       seedWith("memories.write"),
       (path, method) => {
         if (path.endsWith("/versions")) return [VERSION];
-        return method === "PATCH" ? patch() : [];
+        return method === "PATCH" ? patch() : read(path);
       },
     );
+    await click("Edit");
+  };
+  const openVersion = async () => {
+    await choose("Versions");
+    await act(() =>
+      document
+        .querySelector<HTMLButtonElement>('[role="tabpanel"][aria-label="Versions"] button[aria-expanded="false"]')
+        ?.click(),
+    );
+    await wait();
   };
   const RESTORED = { ...MEMORY, description: "Old", body: "Old text." };
 
@@ -266,8 +367,8 @@ describe("restoring a version", () => {
     await openVersions(() => RESTORED);
     await type(bodyField(), "Changed");
     await type(bodyField(), MEMORY.body);
-    await click("Versions");
-    await click("Restore this version");
+    await openVersion();
+    await click("Restore");
     await wait(20);
     expect(text()).not.toContain("Discard the draft?");
     expect(bodyField()?.value).toBe("Old text.");
@@ -276,14 +377,14 @@ describe("restoring a version", () => {
   test("asks when there is a draft and drops it only after restoring", async () => {
     await openVersions(() => RESTORED);
     await type(bodyField(), "Changed");
-    await click("Versions");
-    await click("Restore this version");
+    await openVersion();
+    await click("Restore");
     expect(text()).toContain("Discard the draft?");
     expect(writes()).toEqual([]);
     await click("Keep editing");
     expect(writes()).toEqual([]);
     expect(bodyField()?.value).toBe("Changed");
-    await click("Restore this version");
+    await click("Restore");
     await click("Discard");
     await wait(20);
     expect(writes()).toEqual(["PATCH /memories/returns"]);
@@ -296,8 +397,8 @@ describe("restoring a version", () => {
       throw new Error("offline");
     });
     await type(bodyField(), "Changed");
-    await click("Versions");
-    await click("Restore this version");
+    await openVersion();
+    await click("Restore");
     await click("Discard");
     await wait(20);
     expect(bodyField()?.value).toBe("Changed");
@@ -309,8 +410,8 @@ describe("restoring a version", () => {
     const answered = Promise.withResolvers<MemoryView>();
     await openVersions(() => answered.promise);
     await type(bodyField(), "Changed");
-    await click("Versions");
-    await click("Restore this version");
+    await openVersion();
+    await click("Restore");
     await click("Discard");
     await type(bodyField(), "Changed again");
     answered.resolve(RESTORED);
@@ -374,27 +475,30 @@ describe("switching organization", () => {
 describe("sharing a private memory", () => {
   test("asks first when the role cannot make it private again", async () => {
     panel = await openPanel(() => <VisibilityPage />, seedWith("memories.write"), answer);
-    await choose("Team");
+    await pickOption("Only me", "Team");
     expect(text()).toContain("Share Returns with the team?");
     expect(writes()).toEqual([]);
     await click("Cancel");
+    await wait(400);
     expect(writes()).toEqual([]);
-    expect(document.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe("Only me");
-    await choose("Team");
+    await pickOption("Only me", "Team");
     await click("Share");
     expect(writes()).toEqual(["PATCH /memories/returns"]);
   });
 
   test("shares at once when it can be undone", async () => {
     panel = await openPanel(() => <VisibilityPage />, seedWith("memories.write", "memories.delete"), answer);
-    await choose("Team");
+    await pickOption("Only me", "Team");
     expect(text()).not.toContain("Share Returns with the team?");
     expect(writes()).toEqual(["PATCH /memories/returns"]);
   });
 
   test("asks first in bulk too", async () => {
     let done = 0;
-    const bar = <MemoryBulkBar slugs={["a", "b"]} folders={[]} onDone={() => (done += 1)} />;
+    const slugs = ["a", "b"];
+    const bar = (
+      <MemoryBulkBar all={slugs} chosen={slugs} folders={[]} onChange={() => undefined} onDone={() => (done += 1)} />
+    );
     panel = await openPanel(() => bar, seedWith("memories.write"), answer);
     const [share] = [...document.querySelectorAll<HTMLButtonElement>("button")].filter((node) =>
       node.textContent?.startsWith("Share"),

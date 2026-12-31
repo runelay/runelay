@@ -10,8 +10,8 @@ export function MemoryLinks({ memory }: MemoryLinksProps) {
   const t = useT();
 
   return (
-    <section className="flex min-w-0 flex-col gap-4 rounded-xl bg-card p-4 sm:p-5">
-      <h2 className="text-[13px] font-semibold">{t("memory.links.title")}</h2>
+    <section className="flex min-w-0 flex-col gap-3">
+      <h2 className="sr-only">{t("memory.links.title")}</h2>
       <MemoryLinkGroup
         label={t("memory.links.outgoing")}
         slugs={memory.links}

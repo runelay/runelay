@@ -65,6 +65,7 @@ export const errorMessages: MessagesShape<typeof ptBR> = {
     PROTECTION_PROOF_INVALID: "不正确，请重试。",
     PROTECTION_LOCKED: "错误次数过多。请等待 15 分钟后重试。",
     PROTECTION_DEVICE_NOT_FOUND: "此设备已不在你的列表中。",
+    VERSION_CONFLICT: "此项目在你打开后已被更改。请刷新后重试。",
   },
   known: {
     memoryPinnedForbidden: "此记忆已固定：只有可以固定记忆的人才能更改或删除它。",
@@ -100,6 +101,17 @@ export const errorMessages: MessagesShape<typeof ptBR> = {
     devicesFull: "已达到设备上限。请先移除一台再添加。",
     passwordMissing: "此账户在本服务器上不使用密码登录。",
     passwordKeys: "密码只能登录后在面板中更改。API 密钥无权访问。",
+    itemUnavailable: "内容不可用。",
+    proposalSenderForbidden: "提交此提案的人已无权更改此内容。请拒绝提案，或请对方重新提交。",
+    removeSensitiveData: "请先移除凭据和个人数据，然后再保存。",
+    decisionNeedsReview:
+      "启用强制审核后，无法直接更改共享记忆的状态。请在“审核”中提议新的文本，或请组织管理者关闭审核要求。",
+    publicationNeedsReview: "发布前需要团队成员审核。请在面板的“审核”中创建提案，或使用 runelay.propose_change。",
+    memoriesOfDifferentAudience:
+      "两条记忆必须具有相同的可见范围，并位于同一文件夹中。现在合并会让只能查看其中一条的人看到另一条的内容。",
+    removeCredentials: "请先移除凭据，然后再保存。",
+    removeInvisibleCharacters:
+      "文本包含不可见字符。请先移除，然后再保存。部分旗帜表情符号（例如苏格兰旗帜）也使用这些字符。",
   },
   validation: {
     slug: "请使用小写字母、数字和连字符",

@@ -5,6 +5,7 @@ import { Tooltip } from "@/components/ui/overlay/tooltip";
 import { cn } from "@/lib/utils";
 
 interface FieldProps {
+  as?: "label" | "div";
   label: string;
   hint?: ReactNode;
   info?: string;
@@ -13,9 +14,12 @@ interface FieldProps {
   children: ReactNode;
 }
 
-export function Field({ label, hint, info, error, className, children }: FieldProps) {
+export function Field({ as: Root = "label", label, hint, info, error, className, children }: FieldProps) {
   return (
-    <label className={cn("flex flex-col gap-1.5", className)}>
+    <Root
+      {...(Root === "div" && { role: "group", "aria-label": label })}
+      className={cn("flex flex-col gap-1.5", className)}
+    >
       {!info && <span className="text-[13px] font-medium">{label}</span>}
       {children}
       {info && (
@@ -37,6 +41,6 @@ export function Field({ label, hint, info, error, className, children }: FieldPr
       ) : (
         hint && <span className="text-xs text-muted-foreground">{hint}</span>
       )}
-    </label>
+    </Root>
   );
 }

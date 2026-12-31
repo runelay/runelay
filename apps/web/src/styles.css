@@ -301,8 +301,10 @@
     font-feature-settings: "cv01", "cv02", "cv11", "ss03";
     letter-spacing: -0.006em;
     min-height: 100dvh;
-    overflow-x: clip;
     overscroll-behavior: none;
+  }
+  body {
+    overflow-x: clip;
   }
   ::selection {
     background-color: var(--foreground);

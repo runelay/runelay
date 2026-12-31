@@ -46,7 +46,7 @@ export const settingsMessages: MessagesShape<typeof ptBR> = {
       private: "仅自己可见",
       shared: "团队可见",
       privateDescription: "新内容保持私有。",
-      sharedDescription: "新内容对团队可见。",
+      sharedDescription: "新内容对团队可见，智能体也可以提交提案供审核。",
     },
     languageAndSound: "语言和声音",
     languageDescription: "控制台的语言。",

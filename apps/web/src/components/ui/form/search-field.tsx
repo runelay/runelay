@@ -15,6 +15,7 @@ interface SearchFieldProps {
   label?: string;
   clearLabel?: string;
   delay?: number;
+  maxLength?: number;
   className?: string;
   autoFocus?: boolean;
 }
@@ -27,6 +28,7 @@ export function SearchField({
   label = placeholder,
   clearLabel,
   delay = 280,
+  maxLength,
   className,
   autoFocus,
 }: SearchFieldProps) {
@@ -98,6 +100,7 @@ export function SearchField({
       <Input
         ref={input}
         type="search"
+        maxLength={maxLength}
         value={draft}
         onChange={(event) => change(event.target.value)}
         placeholder={placeholder}
