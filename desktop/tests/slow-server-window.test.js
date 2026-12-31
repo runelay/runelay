@@ -24,10 +24,14 @@ class BrowserWindow extends EventEmitter {
       this.finish();
     },
   });
-  constructor() {
+  constructor({ backgroundColor }) {
     super();
+    this.background = backgroundColor;
     windows.push(this);
   }
+  setBackgroundColor = (color) => {
+    this.background = color;
+  };
   isDestroyed = () => false;
   isVisible = () => this.shows > 0;
   show = () => {
@@ -49,6 +53,7 @@ class Tray extends EventEmitter {
   setContextMenu = () => {};
 }
 
+const nativeTheme = Object.assign(new EventEmitter(), { shouldUseDarkColors: true });
 const image = { resize: () => image };
 const app = Object.assign(new EventEmitter(), {
   isPackaged: false,
@@ -79,11 +84,15 @@ mock.module("electron", () => ({
       return new Promise(() => {});
     },
   },
-  ipcMain: { handle: (channel, handler) => handlers.set(channel, handler), on: () => {}, removeHandler: () => {} },
+  ipcMain: {
+    handle: (channel, handler) => handlers.set(channel, handler),
+    on: (channel, handler) => handlers.set(channel, handler),
+    removeHandler: () => {},
+  },
   Menu: { buildFromTemplate: () => ({}), setApplicationMenu: () => {} },
   Notification: { isSupported: () => false },
   nativeImage: { createFromPath: () => image },
-  nativeTheme: new EventEmitter(),
+  nativeTheme,
   powerMonitor: new EventEmitter(),
   safeStorage: { isEncryptionAvailable: () => false },
   screen: {},
@@ -184,4 +193,27 @@ test("a page that starts loading within the limit is left alone", async () => {
   await advance(60_000);
   expect(slow.stops).toBe(0);
   expect(slow.loads).toEqual([home]);
+});
+
+test("the window opens in the theme saved in the panel, and in the system one without a choice", () => {
+  const reopen = () => {
+    windows.at(-1).emit("closed");
+    app.emit("activate");
+    return windows.at(-1);
+  };
+  const report = (theme, url = home) => {
+    const { webContents } = windows.at(-1);
+    handlers.get("runelay:panel-theme")({ sender: webContents, senderFrame: { url, parent: null } }, theme);
+  };
+  expect(reopen().background).toBe("#0c0d0f");
+  report("light", "https://other.example");
+  expect(windows.at(-1).background).toBe("#0c0d0f");
+  report("light");
+  expect(windows.at(-1).background).toBe("#fdfdfd");
+  expect(reopen().background).toBe("#fdfdfd");
+  nativeTheme.shouldUseDarkColors = false;
+  report("dark");
+  expect(reopen().background).toBe("#0c0d0f");
+  report(null);
+  expect(reopen().background).toBe("#fdfdfd");
 });

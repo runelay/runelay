@@ -239,6 +239,12 @@ const writePrefs = (patch) => {
   writeFileSync(prefsPath(), JSON.stringify({ ...readPrefs(), ...patch }, null, 2), { mode: 0o600 });
 };
 
+const panelBackground = () => {
+  const { panelTheme } = readPrefs();
+  const dark = panelTheme === "dark" || (panelTheme !== "light" && nativeTheme.shouldUseDarkColors);
+  return dark ? "#0c0d0f" : "#fdfdfd";
+};
+
 const launchArgs = () => (app.isPackaged ? [HIDDEN_FLAG] : [app.getAppPath(), HIDDEN_FLAG]);
 
 const autostartPath = () =>
@@ -885,6 +891,12 @@ const confirmStartup = (host) => {
 const requestOrigin = (local) => (local ? "" : text().requestOrigin(hostOf(activeOrigin)));
 
 const registerBridge = () => {
+  ipcMain.on("runelay:panel-theme", (event, value) => {
+    if (!isFromMainWindow(event)) return;
+    const panelTheme = value === "light" || value === "dark" ? value : null;
+    if (panelTheme !== (readPrefs().panelTheme ?? null)) writePrefs({ panelTheme });
+    window.setBackgroundColor(panelBackground());
+  });
   ipcMain.handle(
     "runelay:list-servers",
     guard(() => ({
@@ -1479,7 +1491,7 @@ const createWindow = async (url) => {
     minHeight: 600,
     title: "runelay",
     ...(process.platform === "darwin" && { titleBarStyle: "hiddenInset", trafficLightPosition: { x: 14, y: 14 } }),
-    backgroundColor: "#0c0d0f",
+    backgroundColor: panelBackground(),
     show: false,
     icon: windowIcon(),
     webPreferences: securePreferences(appFile("preload.cjs")),
