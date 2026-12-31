@@ -9,12 +9,15 @@ import {
   CODEMODE_METHODS,
   CODEMODE_SEARCH_MAX,
   CODEMODE_TRACKED_TOOLS,
+  EVERYDAY_METHODS,
   EXECUTE_EXAMPLE,
   EXECUTE_INTRO,
+  EXECUTE_WRITE_INTRO,
+  METHOD_INDEX_INTRO,
   NO_SOURCES_LINE,
-  RESULT_TYPE,
   RUNELAY_METHODS,
   SOURCE_STATUS_LINES,
+  TYPE_DECLARATIONS,
 } from "@/modules/gateway/constants/codemode.constants";
 import { SEARCH_PREVIEW_LENGTH } from "@/modules/gateway/constants/gateway.constants";
 import { trackedMethod } from "@/modules/gateway/services/runelay-namespace";
@@ -42,18 +45,43 @@ const BUILTIN_ENTRIES: CodemodeEntry[] = Object.entries(BUILTIN_METHODS).flatMap
 
 const isBuiltin = (name: string): name is BuiltinNamespace => Object.hasOwn(BUILTIN_NAMESPACES, name);
 
-const builtinDeclaration = (namespace: BuiltinNamespace, only?: string) =>
+const builtinDeclaration = (namespace: BuiltinNamespace, only?: string[]) =>
   namespaceDeclaration(
     namespace,
     Object.entries(BUILTIN_METHODS[namespace])
-      .filter(([name]) => !only || name === only)
+      .filter(([name]) => !only || only.includes(name))
       .map(([name, { description, signature }]) => `${jsDoc(description, "  ")}  ${name}${signature};`),
   );
 
 const toolDeclaration = ({ name, description, inputSchema }: Tool) =>
   `${jsDoc(description, "  ")}  ${toIdentifier(name)}(args${hasRequiredArgs(inputSchema) ? "" : "?"}: ${schemaToType(inputSchema, "  ")}): Result;`;
 
-const withResultType = (declaration: string) => ok({ types: `${RESULT_TYPE}\n\n${declaration}` });
+const typesUsedBy = (text: string, known: string[] = []): string[] =>
+  Object.entries(TYPE_DECLARATIONS).reduce(
+    (found, [name, declaration]) =>
+      found.includes(name) || !new RegExp(`\\b${name}\\b`).test(text)
+        ? found
+        : typesUsedBy(declaration, [...found, name]),
+    known,
+  );
+
+const withTypes = (declaration: string) => {
+  const used = typesUsedBy(declaration);
+  const types = Object.entries(TYPE_DECLARATIONS).flatMap(([name, type]) => (used.includes(name) ? [type] : []));
+  return [...types, declaration].join("\n");
+};
+
+const describedTypes = (declaration: string) => ok({ types: withTypes(declaration) });
+
+const methodIndex = () => {
+  const others = Object.entries(RUNELAY_METHODS).filter(([name]) => !EVERYDAY_METHODS.includes(name));
+  const namesOf = (write: boolean) =>
+    others
+      .filter(([, { description }]) => /only inside execute_write/i.test(description) === write)
+      .map(([name]) => name)
+      .join(", ");
+  return `${METHOD_INDEX_INTRO}\n- in execute: ${namesOf(false)}\n- only inside execute_write: ${namesOf(true)}`;
+};
 
 export const connectorSources = <T extends { name: string }>(sources: T[]) =>
   sources.filter(({ name }) => !isBuiltin(name));
@@ -115,7 +143,7 @@ export const codemodeNamespace = (caller: GatewayCaller, { sources, toolsOf }: C
         if (method && !Object.hasOwn(BUILTIN_METHODS[head], method)) {
           return fail("TOOL_NOT_FOUND", CODEMODE_MESSAGES.missingTool(head, method));
         }
-        return withResultType(builtinDeclaration(head, method));
+        return describedTypes(builtinDeclaration(head, method ? [method] : undefined));
       }
       const source = sources.find(({ name }) => name === head || toIdentifier(name) === head);
       if (!source) return fail("TOOL_NOT_FOUND", CODEMODE_MESSAGES.missingNamespace(head));
@@ -125,12 +153,12 @@ export const codemodeNamespace = (caller: GatewayCaller, { sources, toolsOf }: C
         ? tools.data.filter(({ name }) => name === method || toIdentifier(name) === method)
         : tools.data;
       if (method && matching.length === 0) return fail("TOOL_NOT_FOUND", CODEMODE_MESSAGES.missingTool(head, method));
-      return withResultType(namespaceDeclaration(toIdentifier(source.name), matching.map(toolDeclaration)));
+      return describedTypes(namespaceDeclaration(toIdentifier(source.name), matching.map(toolDeclaration)));
     },
   ),
 });
 
-export const executeDescription = ({ organizationId, viewerId }: GatewayCaller) => {
+const namespaceLines = ({ organizationId, viewerId }: GatewayCaller) => {
   const listed = listEnabledSources(organizationId, viewerId);
   const sourceLines = connectorSources(listed.data ?? []).map(
     ({ name, status, toolCount }) =>
@@ -140,10 +168,19 @@ export const executeDescription = ({ organizationId, viewerId }: GatewayCaller) 
     ...Object.entries(BUILTIN_NAMESPACES).map(([name, line]) => `- ${name}: ${line}`),
     ...(sourceLines.length ? sourceLines : [NO_SOURCES_LINE]),
   ];
-  return [
-    EXECUTE_INTRO,
-    `Namespaces (globals, also under tools.<name>; account status and tool counts are the last known):\n${namespaces.join("\n")}`,
-    [RESULT_TYPE, builtinDeclaration("runelay"), builtinDeclaration("codemode")].join("\n"),
-    `Example:\n${EXECUTE_EXAMPLE}`,
-  ].join("\n\n");
+  return `Namespaces (globals, also under tools.<name>; account status and tool counts are the last known):\n${namespaces.join("\n")}`;
+};
+
+export const executeDescriptions = (caller: GatewayCaller) => {
+  const namespaces = namespaceLines(caller);
+  return {
+    execute: [
+      EXECUTE_INTRO,
+      namespaces,
+      withTypes(`${builtinDeclaration("runelay", EVERYDAY_METHODS)}\n${builtinDeclaration("codemode")}`),
+      methodIndex(),
+      `Example:\n${EXECUTE_EXAMPLE}`,
+    ].join("\n\n"),
+    executeWrite: `${EXECUTE_WRITE_INTRO}\n\n${namespaces}`,
+  };
 };
