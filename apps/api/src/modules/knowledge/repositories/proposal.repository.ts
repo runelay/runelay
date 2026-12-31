@@ -73,16 +73,15 @@ const REVIEWER = `EXISTS (SELECT 1 FROM member candidate
       WHERE filed.organization_id = d.organizationId AND filed.id = d.folderId
         AND ${folderVisibleTo("filed", "candidate.userId")})))`;
 
-export const countUnreviewed = (caller: KnowledgeCaller, rights: KnowledgeRights) =>
-  db
+export const countUnreviewed = (caller: KnowledgeCaller, rights: KnowledgeRights) => {
+  const counts = db
     .query<{ pending: number; unreviewed: number }, Bindings>(
       `SELECT COUNT(*) AS pending, COUNT(*) FILTER (WHERE $manages AND NOT ${REVIEWER}) AS unreviewed
        FROM (${PROPOSALS}) d WHERE d.state = 'pending'`,
     )
-    .get({ ...proposalBindings(caller, rights), manages: rights.has("members.manage") ? 1 : 0 }) ?? {
-    pending: 0,
-    unreviewed: 0,
-  };
+    .get({ ...proposalBindings(caller, rights), manages: rights.has("members.manage") ? 1 : 0 });
+  return { pending: counts?.pending ?? 0, unreviewed: counts?.unreviewed ?? 0 };
+};
 
 export const findSameDraft = (caller: KnowledgeCaller, input: CreateProposalInput, target: StoredItem | null) =>
   db
