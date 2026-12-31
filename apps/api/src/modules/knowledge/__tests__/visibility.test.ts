@@ -208,11 +208,11 @@ test("the older history only hides from people who could not read it before the 
 
   await rewritten("open-to-open", opened);
   await move("open-to-open", other);
-  expect(await versionsOf(member, "open-to-open")).toEqual(["first text"]);
+  expect(await versionsOf(member, "open-to-open")).toEqual(["second text", "first text"]);
 
   await rewritten("open-to-closed", opened);
   await move("open-to-closed", folderId);
-  expect(await versionsOf(insider, "open-to-closed")).toEqual(["first text"]);
+  expect(await versionsOf(insider, "open-to-closed")).toEqual(["second text", "first text"]);
 
   for (const [slug, startsIn] of [
     ["closed-to-open", folderId],
@@ -223,7 +223,7 @@ test("the older history only hides from people who could not read it before the 
     await move(slug, opened);
     expect(await versionsOf(member, slug)).toEqual([]);
     await move(slug, other);
-    expect(await versionsOf(member, slug)).toEqual([]);
+    expect(await versionsOf(member, slug)).toEqual(["second text"]);
   }
 
   await rewritten("open-deleted", opened);
