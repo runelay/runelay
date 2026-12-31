@@ -97,7 +97,7 @@ export interface KnowledgeDetail extends KnowledgeEditor {
 export interface AssistHit extends ContextHitView {
   id: string;
   revision: number;
-  reason: "exact" | "title" | "source" | "terms";
+  reason: "exact" | "title" | "semantic" | "source" | "terms";
   confirmedAt: string | null;
 }
 

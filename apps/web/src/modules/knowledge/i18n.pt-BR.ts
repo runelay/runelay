@@ -30,6 +30,7 @@ export const knowledgeMessages = {
   ambiguous: "Há mais de uma orientação possível. Compare as fontes antes de agir.",
   no_match: "Nenhuma fonte confiável para essa pergunta. Tente incluir o nome do projeto ou da decisão.",
   exact: "Correspondência exata",
+  semantic: "Intenção semelhante",
   title: "Título relacionado",
   terms: "Termos em comum",
   confirmed: "Confirmação em {date}",

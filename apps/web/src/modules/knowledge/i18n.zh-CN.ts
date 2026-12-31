@@ -33,6 +33,7 @@ export const knowledgeMessages: MessagesShape<typeof ptBR> = {
   ambiguous: "可能有多条适用指令。请先比较来源。",
   no_match: "没有可靠的来源。请尝试添加项目或决策名称。",
   exact: "完全匹配",
+  semantic: "意图相似",
   title: "相关标题",
   terms: "匹配词",
   confirmed: "确认于 {date}",

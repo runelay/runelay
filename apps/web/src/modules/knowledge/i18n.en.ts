@@ -33,6 +33,7 @@ export const knowledgeMessages: MessagesShape<typeof ptBR> = {
   ambiguous: "More than one instruction may apply. Compare sources before acting.",
   no_match: "No reliable source for this question. Try including the project or decision name.",
   exact: "Exact match",
+  semantic: "Similar intent",
   title: "Related title",
   terms: "Matching terms",
   confirmed: "Confirmed on {date}",
