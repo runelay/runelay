@@ -105,6 +105,19 @@ export const errorMessages: MessagesShape<typeof ptBR> = {
     devicesFull: "You reached the device limit. Remove one before adding another.",
     passwordMissing: "This account does not use a password on this server.",
     passwordKeys: "The password only changes in the panel, signed in. API keys have no access.",
+    itemUnavailable: "Item unavailable.",
+    proposalSenderForbidden:
+      "Whoever sent this proposal can no longer change this content. Reject the proposal or ask for a new one.",
+    removeSensitiveData: "Remove credentials and personal data before saving.",
+    decisionNeedsReview:
+      "While reviews are required, the status of a shared memory cannot change directly. Propose a new text in Reviews, or ask whoever manages the organization to turn reviews off.",
+    publicationNeedsReview:
+      "Someone on the team needs to review this before it is published. Create a proposal in Reviews, in the panel, or use runelay.propose_change.",
+    memoriesOfDifferentAudience:
+      "Both memories need the same visibility and the same folder. Merging them now would show the text of one to people who can only see the other.",
+    removeCredentials: "Remove the credentials before saving.",
+    removeInvisibleCharacters:
+      "The text has invisible characters. Remove them before saving. Some flag emojis, such as the one for Scotland, also use these characters.",
   },
   validation: {
     slug: "Use lowercase letters, numbers and hyphens",

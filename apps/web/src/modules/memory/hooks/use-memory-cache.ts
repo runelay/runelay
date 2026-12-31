@@ -6,6 +6,7 @@ export const useMemoryCache = () => {
   const queryClient = useQueryClient();
 
   return (memory: MemoryView) => {
+    void queryClient.invalidateQueries({ queryKey: ["knowledge"] });
     queryClient.setQueryData(memoryQuery(memory.slug).queryKey, memory);
     queryClient.invalidateQueries({ queryKey: ["memories", "list"] });
     queryClient.invalidateQueries({ queryKey: ["memories", "health"] });

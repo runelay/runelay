@@ -157,6 +157,9 @@ export const teamsMessages: MessagesShape<typeof ptBR> = {
       context: { label: "关联上下文", description: "为连接关联记忆和技能。" },
       write: { label: "使用会更改数据的工具", description: "通过智能体运行在已连接账号中创建、更改或删除数据的工具。" },
     },
+    knowledge: {
+      review: { label: "审核知识", description: "批准或拒绝其他人提交的记忆和技能提案。" },
+    },
     memories: {
       write: { label: "编写记忆", description: "创建和编辑记忆。" },
       delete: { label: "删除记忆", description: "删除记忆，以及将共享的记忆从团队中收回。" },
@@ -183,7 +186,7 @@ export const teamsMessages: MessagesShape<typeof ptBR> = {
       decide: { label: "处理审批", description: "批准或拒绝被策略拦下的智能体调用。" },
       agent: {
         label: "在智能体客户端中审批（Claude Code、Cursor、Codex）",
-        description: "除控制台外，也可以通过 API 密钥或 MCP 批准或拒绝。同时需要“处理审批”权限。",
+        description: "除控制台外，也可以通过 API 密钥或 MCP 处理调用和提案。同时需要各自的审批权限。",
       },
     },
   },

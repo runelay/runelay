@@ -79,7 +79,6 @@ export function AppShell() {
       />
 
       <MobileTopBar
-        mobile={mobile}
         onMenu={window.runelayDesktop ? () => setDrawerOpen(true) : undefined}
         onSearch={() => setSearching(true)}
       />

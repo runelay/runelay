@@ -3,8 +3,12 @@ import type { overviewMessages as ptBR } from "./i18n.pt-BR";
 
 export const overviewMessages: MessagesShape<typeof ptBR> = {
   header: {
-    welcome: "欢迎回来，{name}",
-    welcomeNew: "欢迎，{name}",
+    question: "欢迎来到你的记忆库",
+    searchSource: "搜索连接",
+    noSources: "未找到连接。",
+    loadingSources: "正在搜索连接…",
+    viewMemories: "在记忆中查看",
+    ask: "向你的记忆提问",
     range: "{organization} 最近 {days} 天。",
   },
   kinds: {

@@ -2,18 +2,19 @@ export const skillsMessages = {
   page: {
     title: "Habilidades",
     search: "Buscar habilidades",
-    totalLoading: "Instruções que os agentes carregam quando precisam.",
-    total: {
-      one: "{count} habilidade. Os agentes carregam cada uma quando precisam.",
-      other: "{count} habilidades. Os agentes carregam cada uma quando precisam.",
-    },
+    loadFailed: "Não foi possível carregar as habilidades.",
+    total: { one: "{count} habilidade", other: "{count} habilidades" },
   },
   add: {
     action: "Adicionar habilidade",
-    description: "Use um link público ou envie um arquivo.",
+    description: "Use um link público, envie um arquivo ou escreva aqui.",
     method: "Forma de adicionar",
     fileTab: "Arquivo",
     linkTab: "Link",
+    writeTab: "Escrever",
+    fallbackSlug: "habilidade",
+    descriptionHint: "Os agentes usam este texto para decidir quando carregar a habilidade.",
+    bodyPlaceholder: "O que o agente deve fazer, em Markdown",
     source: "GitHub, skills.sh ou runelay",
     sourcePlaceholder: "github.com/… ou …/s/…",
     dropNow: "Solte para selecionar",
@@ -46,6 +47,8 @@ export const skillsMessages = {
   },
   list: {
     emptyQueryTitle: "Nenhuma habilidade com “{query}”",
+    emptyFilterTitle: "Nenhuma habilidade com estes filtros",
+    emptyFilterDescription: "Tire um filtro ou limpe todos.",
     emptyTitle: "Nenhuma habilidade ainda",
     emptyQueryDescription: "Tente outro termo. A busca olha nome, descrição e conteúdo.",
     emptyDescription:
@@ -53,7 +56,6 @@ export const skillsMessages = {
   },
   detail: {
     back: "Habilidades",
-    updatedAt: "atualizada em {date}",
     enable: "Ativar {name}",
     disable: "Desativar {name}",
   },
@@ -62,7 +64,7 @@ export const skillsMessages = {
     disabled: "{name} desativada.",
   },
   body: {
-    edit: "Editar",
+    conflict: "A habilidade mudou enquanto você editava. Confira a diferença antes de salvar.",
     cancel: "Cancelar",
     save: "Salvar",
     saved: "Habilidade salva.",

@@ -1,4 +1,3 @@
-import type { CreateMemoryInput, MemoryView } from "@runelay/shared";
 import { ApiError } from "@/lib/api-client";
 import { slugify } from "@/lib/slugify";
 
@@ -15,15 +14,16 @@ export const numberedSlug = (slug: string, count: number) => {
 
 export const isSlugTaken = (error: unknown) => error instanceof ApiError && error.code === "ALREADY_EXISTS";
 
-export const createWithFreeSlug = async (
-  input: CreateMemoryInput,
-  create: (input: CreateMemoryInput) => Promise<MemoryView>,
+export const createWithFreeSlug = async <Input extends { slug: string }, Created>(
+  input: Input,
+  create: (input: Input) => Promise<Created>,
+  taken = isSlugTaken,
   count = 1,
-): Promise<MemoryView> => {
+): Promise<Created> => {
   try {
     return await create({ ...input, slug: numberedSlug(input.slug, count) });
   } catch (error) {
-    if (!isSlugTaken(error) || count === ATTEMPTS) throw error;
-    return createWithFreeSlug(input, create, count + 1);
+    if (!taken(error) || count === ATTEMPTS) throw error;
+    return createWithFreeSlug(input, create, taken, count + 1);
   }
 };

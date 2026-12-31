@@ -5,6 +5,7 @@ import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { PendingApprovalsCount } from "@/modules/approvals/components/pending-approvals-count";
 import { NavGlyphSwap } from "./nav-glyph-swap";
+import { NavTotal } from "./nav-total";
 import type { NavLinkItem } from "./nav.types";
 import { useLinkActive } from "./use-link-active";
 
@@ -48,6 +49,7 @@ export function PanelLink({ item, scope, onNavigate }: PanelLinkProps) {
       </span>
       <span className={scope === "mobile" ? "relative truncate" : "relative"}>{t(item.label)}</span>
       {item.showPendingApprovals && <PendingApprovalsCount />}
+      {item.total && <NavTotal kind={item.total} />}
     </Link>
   );
 }

@@ -3,14 +3,16 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Switch } from "@/components/ui/form/switch";
 import { translate, translateError, useT } from "@/lib/i18n";
 import { toast } from "@/lib/toast";
+import { DetailFact } from "@/modules/knowledge/detail-fact";
 import { memoryQuery, updateMemory } from "@/modules/memory/api/memories.api";
 import { useMemoryCache } from "@/modules/memory/hooks/use-memory-cache";
 
 interface MemoryPinSwitchProps {
   memory: MemoryView;
+  editable: boolean;
 }
 
-export function MemoryPinSwitch({ memory }: MemoryPinSwitchProps) {
+export function MemoryPinSwitch({ memory, editable }: MemoryPinSwitchProps) {
   const t = useT();
   const queryClient = useQueryClient();
   const storeMemory = useMemoryCache();
@@ -34,14 +36,13 @@ export function MemoryPinSwitch({ memory }: MemoryPinSwitchProps) {
   });
 
   return (
-    <div className="flex items-center gap-2.5" title={t("memory.pin.description")}>
-      <span className="text-[13px] font-medium text-muted-foreground">{t("memory.pin.label")}</span>
+    <DetailFact label={t("memory.pin.label")} hint={t("memory.pin.description")}>
       <Switch
         checked={memory.pinned}
-        disabled={pin.isPending}
+        disabled={pin.isPending || !editable}
         label={t(memory.pinned ? "memory.pin.unpin" : "memory.pin.pin")}
         onCheckedChange={(next) => pin.mutate(next)}
       />
-    </div>
+    </DetailFact>
   );
 }

@@ -46,7 +46,7 @@ export const settingsMessages: MessagesShape<typeof ptBR> = {
       private: "Only for me",
       shared: "For the team",
       privateDescription: "New items stay private.",
-      sharedDescription: "New items are visible to the team.",
+      sharedDescription: "New items are visible to the team. Agents can also send proposals for review.",
     },
     languageAndSound: "Language and sounds",
     languageDescription: "Language of this dashboard.",

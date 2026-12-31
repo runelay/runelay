@@ -18,9 +18,12 @@ const dateFormat = formatters(
 const dayFormat = formatters(
   (locale) => new Intl.DateTimeFormat(locale, { day: "2-digit", month: "short", timeZone: "UTC" }),
 );
+const monthDayFormat = formatters((locale) => new Intl.DateTimeFormat(locale, { day: "2-digit", month: "short" }));
+const monthYearFormat = formatters((locale) => new Intl.DateTimeFormat(locale, { month: "short", year: "numeric" }));
 const dateTimeFormat = formatters(
   (locale) => new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }),
 );
+const timeFormat = formatters((locale) => new Intl.DateTimeFormat(locale, { timeStyle: "short" }));
 const shortDateTimeFormat = formatters(
   (locale) => new Intl.DateTimeFormat(locale, { dateStyle: "short", timeStyle: "medium" }),
 );
@@ -54,7 +57,14 @@ export const formatDate = (value: string | null) => (value ? dateFormat().format
 
 export const formatDay = (value: string) => dayFormat().format(new Date(value));
 
+const YEAR_MS = 365 * 86_400_000;
+
+export const formatCompactDate = (value: string, now = Date.now()) =>
+  (now - Date.parse(value) < YEAR_MS ? monthDayFormat() : monthYearFormat()).format(new Date(value));
+
 export const formatDateTime = (value: string) => dateTimeFormat().format(new Date(value));
+
+export const formatTime = (value: string) => timeFormat().format(new Date(value));
 
 export const formatShortDateTime = (value: string) => shortDateTimeFormat().format(new Date(value));
 
@@ -76,6 +86,20 @@ export const formatRelative = (value: string) => {
   const elapsed = new Date(value).getTime() - Date.now();
   const unit = RELATIVE_UNITS.find(([, size]) => Math.abs(elapsed) >= size);
   return unit ? relativeFormat().format(Math.round(elapsed / unit[1]), unit[0]) : relativeFormat().format(0, "second");
+};
+
+const RECENT_MS = 30 * 86_400_000;
+
+export const formatAge = (value: string, now = Date.now()) =>
+  now - Date.parse(value) < RECENT_MS ? formatRelative(value) : formatDate(value);
+
+const startOfDay = (value: number) => new Date(value).setHours(0, 0, 0, 0);
+
+export const formatDayHeading = (value: string, now = Date.now()) => {
+  const days = Math.round((startOfDay(Date.parse(value)) - startOfDay(now)) / 86_400_000);
+  if (days < -1 || days > 0) return formatDate(value);
+  const name = relativeFormat().format(days, "day");
+  return name.charAt(0).toLocaleUpperCase() + name.slice(1);
 };
 
 export const formatRemaining = (until: string, now = Date.now()) => {

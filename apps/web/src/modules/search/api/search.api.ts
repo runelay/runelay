@@ -48,16 +48,18 @@ export const moreMatchesQuery = (query: string, kind: SearchKind, sort: SearchOr
     queryKey: ["context", "matches", kind, query, sort, cursor],
     initialPageParam: cursor ?? 0,
     queryFn: ({ pageParam, signal }) => matches({ query, kind, sort, cursor: String(pageParam) }, signal),
-    getNextPageParam: (page) => page.nextCursor,
+    getNextPageParam: (page, _pages, previous) =>
+      page.nextCursor != null && page.nextCursor > previous ? page.nextCursor : undefined,
     enabled: false,
   });
 
 export const excerptsQuery = (query: string, kind: SearchKind, hit: ContextMatchGroup) =>
   infiniteQueryOptions({
-    queryKey: ["context", "excerpts", kind, query, hit.slug, hit.count, hit.excerpts],
+    queryKey: ["context", "excerpts", kind, query, hit.slug, hit.count, hit.excerpts, hit.nextOffset],
     initialPageParam: hit.nextOffset ?? 0,
     queryFn: async ({ pageParam, signal }) =>
       (await matches({ query, kind, slug: hit.slug, offset: String(pageParam) }, signal)).items[0] ?? null,
-    getNextPageParam: (page) => page?.nextOffset,
+    getNextPageParam: (page, _pages, previous) =>
+      page?.nextOffset != null && page.nextOffset > previous ? page.nextOffset : undefined,
     enabled: false,
   });

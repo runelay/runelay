@@ -7,6 +7,7 @@ import { approvalsMessages } from "@/modules/approvals/i18n.en";
 import { authMessages } from "@/modules/auth/i18n.en";
 import { catalogMessages } from "@/modules/catalog/i18n.en";
 import { cliMessages } from "@/modules/cli/i18n.en";
+import { knowledgeMessages } from "@/modules/knowledge/i18n.en";
 import { memoryMessages } from "@/modules/memory/i18n.en";
 import { onboardingMessages } from "@/modules/onboarding/i18n.en";
 import { organizationsMessages } from "@/modules/organizations/i18n.en";
@@ -34,6 +35,7 @@ export const dictionary = {
   auth: authMessages,
   catalog: catalogMessages,
   cli: cliMessages,
+  knowledge: knowledgeMessages,
   memory: memoryMessages,
   onboarding: onboardingMessages,
   organizations: organizationsMessages,

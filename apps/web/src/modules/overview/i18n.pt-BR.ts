@@ -1,7 +1,11 @@
 export const overviewMessages = {
   header: {
-    welcome: "Bem-vindo de volta, {name}",
-    welcomeNew: "Bem-vindo, {name}",
+    question: "Bem-vindo às suas memórias",
+    searchSource: "Buscar conexão",
+    noSources: "Nenhuma conexão encontrada.",
+    loadingSources: "Buscando conexões…",
+    viewMemories: "Ver nas memórias",
+    ask: "Pergunte às suas memórias",
     range: "Últimos {days} dias em {organization}.",
   },
   kinds: {

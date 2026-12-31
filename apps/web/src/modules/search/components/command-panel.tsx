@@ -28,7 +28,7 @@ export function CommandPanel({ onNavigate }: CommandPanelProps) {
           esc
         </kbd>
       </label>
-      <div className="max-h-[min(64dvh,34rem)] overflow-y-auto overscroll-contain p-1.5">
+      <div className="max-h-[min(64dvh,34rem)] scroll-pb-12 overflow-y-auto overscroll-contain p-1.5">
         <CommandResults term={query.trim()} onNavigate={onNavigate} />
       </div>
     </div>

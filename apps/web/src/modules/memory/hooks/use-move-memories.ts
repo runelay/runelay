@@ -2,6 +2,7 @@ import type { BulkMemoryFolderInput, MemoryListItemView, MemoryView, Page } from
 import { type InfiniteData, type QueryKey, useMutation, useQueryClient } from "@tanstack/react-query";
 import { translateError, translatePlural } from "@/lib/i18n";
 import { toast } from "@/lib/toast";
+import { conflictsKey } from "@/modules/knowledge/api";
 import { memoryQuery } from "@/modules/memory/api/memories.api";
 import { moveMemoriesToFolder } from "@/modules/memory/api/memory-folders.api";
 
@@ -51,6 +52,7 @@ export const useMoveMemories = () => {
       queryClient.invalidateQueries({ queryKey: ["memories", "detail"] });
       queryClient.invalidateQueries({ queryKey: ["memories", "folders"] });
       queryClient.invalidateQueries({ queryKey: ["memories", "graph"] });
+      queryClient.invalidateQueries({ queryKey: conflictsKey });
     },
   });
 };

@@ -1,44 +1,15 @@
-import { Activity01Icon, Menu01Icon, Search01Icon } from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { Menu01Icon, Search01Icon } from "@hugeicons/core-free-icons";
 import { Link } from "@tanstack/react-router";
-import { useState } from "react";
 import { LogoMark } from "@/components/brand/logo-mark";
-import { Button } from "@/components/ui/action/button";
 import { IconAction } from "@/components/ui/action/icon-action";
-import { Popover } from "@/components/ui/overlay/popover";
 import { useT } from "@/lib/i18n";
-import { MemoryHealthCard } from "@/modules/memory/components/memory-health-card";
-import { useActiveMemoryFolder } from "@/modules/memory/hooks/use-active-memory-folder";
-
-function MemoryHealthMenu() {
-  const t = useT();
-  const [open, setOpen] = useState(false);
-  return (
-    <Popover
-      open={open}
-      onOpenChange={setOpen}
-      align="end"
-      fitViewport
-      className="mobile-menu w-80 rounded-2xl border-0 p-1"
-      trigger={
-        <Button variant="ghost" size="icon" className="-my-1.5 size-11" aria-label={t("memory.health.title")}>
-          <HugeiconsIcon icon={Activity01Icon} aria-hidden size={16} strokeWidth={1.6} />
-        </Button>
-      }
-    >
-      <MemoryHealthCard />
-    </Popover>
-  );
-}
 
 interface MobileTopBarProps {
-  mobile: boolean;
   onMenu?: () => void;
   onSearch: () => void;
 }
 
-export function MobileTopBar({ mobile, onMenu, onSearch }: MobileTopBarProps) {
-  const { onMemory } = useActiveMemoryFolder();
+export function MobileTopBar({ onMenu, onSearch }: MobileTopBarProps) {
   const t = useT();
 
   return (
@@ -56,7 +27,6 @@ export function MobileTopBar({ mobile, onMenu, onSearch }: MobileTopBarProps) {
           runelay
         </Link>
         <div className="ml-auto flex">
-          {mobile && onMemory && <MemoryHealthMenu />}
           <IconAction
             icon={Search01Icon}
             label={t("layout.shell.search")}

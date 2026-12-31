@@ -1,11 +1,21 @@
-import { Add01Icon, Cancel01Icon, File01Icon, Link01Icon, Upload04Icon } from "@hugeicons/core-free-icons";
+import {
+  Add01Icon,
+  Cancel01Icon,
+  File01Icon,
+  Link01Icon,
+  PencilEdit02Icon,
+  Upload04Icon,
+} from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   appError,
+  type CreateSkillInput,
+  createSkillSchema,
   GITHUB_INSTALL_BATCH,
   SKILL_DOCUMENT_LIMIT,
   skillDocumentFilenameSchema,
   type SkillInstallFailure,
+  type SkillView,
   type Visibility,
 } from "@runelay/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -27,12 +37,21 @@ import { translateError, useT } from "@/lib/i18n";
 import { SENSITIVE_CLASS } from "@/lib/sensitive";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import { knowledgeCounts, useCapabilities } from "@/modules/knowledge/api";
+import { createWithFreeSlug, memorySlug } from "@/modules/memory/utils/memory-slug";
 import { ImportLinkButton } from "@/modules/shares/components/import-link-button";
 import { ImportLinkDialog } from "@/modules/shares/components/import-link-dialog";
 import { readShareLink } from "@/modules/shares/utils/read-share-link";
-import { discoverGithubSkills, installGithubSkills, skillQuery, uploadSkill } from "@/modules/skills/api/skills.api";
+import {
+  createSkill,
+  discoverGithubSkills,
+  installGithubSkills,
+  skillQuery,
+  uploadSkill,
+} from "@/modules/skills/api/skills.api";
 import { SkillAudience } from "@/modules/skills/components/skill-audience";
 import { SkillCandidateList } from "@/modules/skills/components/skill-candidate-list";
+import { WriteSkillFields } from "@/modules/skills/components/write-skill-fields";
 
 interface RepositoryInstall {
   repository: string;
@@ -40,6 +59,7 @@ interface RepositoryInstall {
 }
 
 const NONE_SELECTED: ReadonlySet<string> = new Set();
+const EMPTY_DRAFT = { name: "", description: "", body: "" };
 const PANEL_MOTION = {
   initial: { opacity: 0, y: 8 },
   animate: { opacity: 1, y: 0 },
@@ -53,7 +73,7 @@ export function AddSkillDialog({ fromList = false }: { fromList?: boolean }) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
-  const [mode, setMode] = useState<"file" | "link">("link");
+  const [mode, setMode] = useState<"file" | "link" | "write">("link");
   const [dragging, setDragging] = useState(false);
   const reducedMotion = useReducedMotion();
   const [source, setSource] = useState("");
@@ -61,15 +81,21 @@ export function AddSkillDialog({ fromList = false }: { fromList?: boolean }) {
   const [done, setDone] = useState(0);
   const [file, setFile] = useState<File | null>(null);
   const [fileError, setFileError] = useState(false);
+  const [draft, setDraft] = useState(EMPTY_DRAFT);
   const [shareLink, setShareLink] = useState<string | null>(null);
   const [visibility, setVisibility] = useState<Visibility>("shared");
+  const caps = useCapabilities();
+  const needsReview = !!caps?.requireReview && visibility === "shared";
 
   const discover = useMutation({
     mutationFn: discoverGithubSkills,
     onSuccess: (skills) => setSelected(new Set(skills.map(({ path }) => path))),
   });
 
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ["skills", "list"] });
+  const refresh = () => {
+    queryClient.invalidateQueries({ queryKey: ["skills", "list"] });
+    queryClient.invalidateQueries({ queryKey: knowledgeCounts.queryKey });
+  };
 
   const finish = () => {
     setOpen(false);
@@ -77,23 +103,31 @@ export function AddSkillDialog({ fromList = false }: { fromList?: boolean }) {
     setSource("");
     setSelected(NONE_SELECTED);
     setFile(null);
+    setDraft(EMPTY_DRAFT);
     setVisibility("shared");
     discover.reset();
     installMany.reset();
   };
+
+  const added = (skill: SkillView) => {
+    queryClient.setQueryData(skillQuery(skill.slug).queryKey, skill);
+    refresh();
+    toast(t("skills.add.installed", { name: skill.name }));
+    finish();
+    navigate({ to: "/skills/$slug", params: { slug: skill.slug } });
+  };
+
+  const write = useMutation({
+    mutationFn: (input: CreateSkillInput) => createWithFreeSlug(input, createSkill),
+    onSuccess: added,
+  });
 
   const upload = useMutation({
     mutationFn: async (input: File) => {
       const content = new TextDecoder("utf-8", { fatal: true }).decode(await input.arrayBuffer());
       return uploadSkill({ filename: input.name, content }, visibility);
     },
-    onSuccess: (skill) => {
-      queryClient.setQueryData(skillQuery(skill.slug).queryKey, skill);
-      refresh();
-      toast(t("skills.add.installed", { name: skill.name }));
-      finish();
-      navigate({ to: "/skills/$slug", params: { slug: skill.slug } });
-    },
+    onSuccess: added,
   });
 
   const installMany = useMutation({
@@ -137,7 +171,7 @@ export function AddSkillDialog({ fromList = false }: { fromList?: boolean }) {
     },
   });
 
-  const installing = upload.isPending || installMany.isPending;
+  const installing = upload.isPending || installMany.isPending || write.isPending;
   const busy = discover.isPending || installing;
   const candidates = discover.data ?? [];
   const paths = candidates.map(({ path }) => path).filter((path) => selected.has(path));
@@ -149,10 +183,17 @@ export function AddSkillDialog({ fromList = false }: { fromList?: boolean }) {
       .map(({ path, code, message }) => [path, translateError(new ApiError(appError(code, message)))]),
   );
   const shown = dragging ? "file" : mode;
-  const ready = mode === "file" ? file !== null : candidates.length > 0;
-  const count = mode === "file" ? 1 : paths.length;
-  const installError = mode === "file" ? upload.error : installMany.error;
+  const written = createSkillSchema.safeParse({
+    ...draft,
+    slug: memorySlug(draft.name) || t("skills.add.fallbackSlug"),
+    visibility,
+  });
+  const complete = written.success && draft.body.trim() !== "";
+  const ready = mode === "write" || (mode === "file" ? file !== null : candidates.length > 0);
+  const count = { file: 1, link: paths.length, write: Number(complete) }[mode];
+  const installError = { file: upload, link: installMany, write }[mode].error;
   const resetInstall = () => {
+    write.reset();
     upload.reset();
     installMany.reset();
   };
@@ -194,8 +235,10 @@ export function AddSkillDialog({ fromList = false }: { fromList?: boolean }) {
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (busy) return;
-    if (mode === "file") {
+    if (busy || (needsReview && ready)) return;
+    if (mode === "write") {
+      if (written.success && complete) write.mutate(written.data);
+    } else if (mode === "file") {
       if (file) upload.mutate(file);
     } else if (paths.length) {
       installMany.mutate({ repository: source.trim(), paths });
@@ -225,7 +268,7 @@ export function AddSkillDialog({ fromList = false }: { fromList?: boolean }) {
       <Dialog
         open={open}
         onOpenChange={(next) => {
-          if (next && !file) setMode("link");
+          if (next && mode === "file" && !file) setMode("link");
           setOpen(next);
         }}
         onOpenAutoFocus={(event) => {
@@ -235,9 +278,9 @@ export function AddSkillDialog({ fromList = false }: { fromList?: boolean }) {
         }}
         title={t("skills.add.action")}
         headerAction={fromList && <ImportLinkButton disabled={busy} onClick={() => openShared("")} />}
-        description={t("skills.add.description")}
+        description={t(needsReview ? "knowledge.privateOnly" : "skills.add.description")}
         icon={PanelSkillsIcon}
-        contentClassName="sm:max-w-[30rem] sm:p-6"
+        contentClassName="sm:max-w-[34rem] sm:p-6"
         bodyClassName={cn("sm:-mx-6 sm:px-6", !ready && "sm:-mb-6 sm:pb-6")}
         footer={
           ready && (
@@ -247,7 +290,7 @@ export function AddSkillDialog({ fromList = false }: { fromList?: boolean }) {
                 type="submit"
                 form={formId}
                 loading={installing}
-                disabled={!count || discover.isPending}
+                disabled={!count || discover.isPending || needsReview}
                 className="w-full shrink-0 sm:ml-auto sm:w-auto"
                 loadingText={
                   mode === "link" && count > GITHUB_INSTALL_BATCH
@@ -282,9 +325,19 @@ export function AddSkillDialog({ fromList = false }: { fromList?: boolean }) {
             options={[
               { value: "link", label: t("skills.add.linkTab"), icon: Link01Icon },
               { value: "file", label: t("skills.add.fileTab"), icon: File01Icon },
+              { value: "write", label: t("skills.add.writeTab"), icon: PencilEdit02Icon },
             ]}
           />
-          {shown === "file" ? (
+          {shown === "write" ? (
+            <WriteSkillFields
+              draft={draft}
+              disabled={busy}
+              onChange={(next) => {
+                setDraft(next);
+                write.reset();
+              }}
+            />
+          ) : shown === "file" ? (
             file ? (
               <div className="flex h-17 items-center gap-3 rounded-xl bg-foreground/[0.04] px-3">
                 <GlassTile icon={File01Icon} color="gray" size="md" />

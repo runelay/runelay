@@ -5,18 +5,19 @@ export const skillsMessages: MessagesShape<typeof ptBR> = {
   page: {
     title: "Skills",
     search: "Search skills",
-    totalLoading: "Instructions agents load when they need them.",
-    total: {
-      one: "{count} skill. Agents load each one when they need it.",
-      other: "{count} skills. Agents load each one when they need it.",
-    },
+    loadFailed: "Could not load skills.",
+    total: { one: "{count} skill", other: "{count} skills" },
   },
   add: {
     action: "Add skill",
-    description: "Use a public link or upload a file.",
+    description: "Use a public link, upload a file or write it here.",
     method: "Import method",
     fileTab: "File",
     linkTab: "Link",
+    writeTab: "Write",
+    fallbackSlug: "skill",
+    descriptionHint: "Agents use this text to decide when to load the skill.",
+    bodyPlaceholder: "What the agent should do, in Markdown",
     source: "GitHub, skills.sh or runelay",
     sourcePlaceholder: "github.com/… or …/s/…",
     dropNow: "Drop to select",
@@ -49,6 +50,8 @@ export const skillsMessages: MessagesShape<typeof ptBR> = {
   },
   list: {
     emptyQueryTitle: "No skills matching “{query}”",
+    emptyFilterTitle: "No skills with these filters",
+    emptyFilterDescription: "Remove a filter or clear them all.",
     emptyTitle: "No skills yet",
     emptyQueryDescription: "Try another term. Search looks at name, description and content.",
     emptyDescription:
@@ -56,7 +59,6 @@ export const skillsMessages: MessagesShape<typeof ptBR> = {
   },
   detail: {
     back: "Skills",
-    updatedAt: "updated {date}",
     enable: "Enable {name}",
     disable: "Disable {name}",
   },
@@ -65,7 +67,7 @@ export const skillsMessages: MessagesShape<typeof ptBR> = {
     disabled: "{name} disabled.",
   },
   body: {
-    edit: "Edit",
+    conflict: "The skill changed while you were editing. Check the difference before saving.",
     cancel: "Cancel",
     save: "Save",
     saved: "Skill saved.",

@@ -17,8 +17,8 @@ export const policiesMessages: MessagesShape<typeof ptBR> = {
   readOnly: "只有有权管理策略的成员才能更改这些规则。",
   agents: {
     title: "智能体可以更改策略并处理审批",
-    off: "仅限成员操作。",
-    on: "按密钥所有者的权限执行。",
+    off: "仅限成员操作，包括批准提案。",
+    on: "包括处理他人的提案。密钥所有者的角色必须允许通过智能体执行相应操作。",
     readOnly: "只有可以管理策略的人才能更改此项。",
   },
   actions: {

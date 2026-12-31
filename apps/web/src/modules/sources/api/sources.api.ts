@@ -25,6 +25,13 @@ export const sourcesQuery = queryOptions({
   queryFn: () => api.get<SourceView[]>("/sources"),
 });
 
+export const sourceSearchQuery = (query: string) =>
+  queryOptions({
+    queryKey: query ? ["sources", { query }] : sourcesQuery.queryKey,
+    queryFn: ({ signal }) =>
+      api.get<SourceView[]>(query ? `/sources?${new URLSearchParams({ query })}` : "/sources", signal),
+  });
+
 export const sourcesByStatusQuery = (status: SourceStatus) =>
   queryOptions({
     queryKey: ["sources", { status }],
