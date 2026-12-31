@@ -19,7 +19,7 @@ import { ReleaseNotes } from "@/modules/system/components/release-notes";
 import { useDesktopUpdate } from "@/modules/system/hooks/use-desktop-update";
 import { RAIL_TARGET } from "./rail-target";
 
-export function UpdateButton() {
+export function UpdateButton({ mobile = false }: { mobile?: boolean }) {
   const t = useT();
   const { data } = useQuery(versionQuery);
   const [open, setOpen] = useState(false);
@@ -76,7 +76,8 @@ export function UpdateButton() {
     <Popover
       open={open}
       onOpenChange={setOpen}
-      side="right"
+      side={mobile ? "bottom" : "right"}
+      fitViewport={mobile}
       align="end"
       sideOffset={10}
       className="w-80 p-0"
@@ -95,7 +96,7 @@ export function UpdateButton() {
           transition={{ type: "spring", stiffness: 420, damping: 34 }}
           data-sound="open"
           className={cn(
-            RAIL_TARGET,
+            mobile ? "mobile-more-row relative" : RAIL_TARGET,
             "flex items-center justify-center text-muted-foreground transition-colors duration-200 not-disabled:hover:bg-foreground/[0.06] not-disabled:hover:text-foreground disabled:opacity-70",
           )}
         >
@@ -105,7 +106,15 @@ export function UpdateButton() {
             strokeWidth={1.8}
             className={busy ? "animate-spin" : undefined}
           />
-          {!busy && <span aria-hidden className="absolute top-1 right-1 size-1.5 rounded-full bg-foreground" />}
+          {mobile ? (
+            <span className="truncate">
+              {busy
+                ? t(busyLabel, { version: data.latest ?? "" })
+                : t("layout.update.available", { version: data.latest ?? "" })}
+            </span>
+          ) : (
+            !busy && <span aria-hidden className="absolute top-1 right-1 size-1.5 rounded-full bg-foreground" />
+          )}
         </m.button>
       }
     >

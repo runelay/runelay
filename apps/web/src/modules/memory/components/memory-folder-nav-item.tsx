@@ -134,7 +134,7 @@ export function MemoryFolderNavItem({
             <button
               ref={moreRef}
               type="button"
-              aria-label={t("memory.folders.more")}
+              aria-label={`${t("memory.folders.more")}: ${name}`}
               className="pressable absolute top-1/2 right-1 flex size-7 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground opacity-0 outline-none transition-[opacity,color] duration-200 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/25 group-hover:opacity-100 group-has-[:focus-visible]:opacity-100 data-[state=open]:opacity-100 [@media(hover:none)]:opacity-100 lg:size-6"
             >
               <HugeiconsIcon icon={MoreHorizontalIcon} size={14} strokeWidth={2.2} />

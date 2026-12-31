@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 interface PopoverProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onOpenAutoFocus?: (event: Event) => void;
   trigger?: ReactNode;
   anchorRef?: RefObject<HTMLElement | null>;
   children: ReactNode;
@@ -25,6 +26,7 @@ const FitViewportContext = createContext(false);
 export function Popover({
   open,
   onOpenChange,
+  onOpenAutoFocus,
   trigger,
   anchorRef,
   children,
@@ -93,6 +95,7 @@ export function Popover({
               sideOffset={sideOffset}
               collisionPadding={collisionPadding}
               avoidCollisions={avoidCollisions}
+              onOpenAutoFocus={onOpenAutoFocus}
               onCloseAutoFocus={restoreFocus}
               onPointerDownOutside={(event) => event.preventDefault()}
             >

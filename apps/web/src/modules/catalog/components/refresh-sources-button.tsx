@@ -5,11 +5,10 @@ import { translate, translateError, useT } from "@/lib/i18n";
 import { toast } from "@/lib/toast";
 import { sourcesQuery, sourcesSummaryQuery, testSource } from "@/modules/sources/api/sources.api";
 
-export function RefreshSourcesButton() {
-  const t = useT();
+export function useRefreshSources() {
   const queryClient = useQueryClient();
 
-  const refresh = useMutation({
+  return useMutation({
     mutationFn: async () => {
       const sources = await queryClient.fetchQuery(sourcesQuery);
       await Promise.allSettled(sources.map((source) => testSource(source.name)));
@@ -21,7 +20,11 @@ export function RefreshSourcesButton() {
       queryClient.invalidateQueries({ queryKey: sourcesSummaryQuery.queryKey });
     },
   });
+}
 
+export function RefreshSourcesButton() {
+  const t = useT();
+  const refresh = useRefreshSources();
   return (
     <IconAction
       icon={RefreshIcon}

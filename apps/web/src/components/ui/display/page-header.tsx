@@ -1,5 +1,13 @@
 import type { ReactNode } from "react";
 
+export function PageActions({ children, className }: { children: ReactNode; className: string }) {
+  return (
+    <div data-mobile-actions className={className}>
+      {children}
+    </div>
+  );
+}
+
 interface PageHeaderProps {
   title: string;
   description?: ReactNode;
