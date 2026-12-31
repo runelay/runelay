@@ -1,4 +1,4 @@
-import { attempt, attemptSync, fail, type OpenApiConfig, ok, type Result } from "@runelay/shared";
+import { attempt, attemptSync, fail, ok, type OpenApiConfig, type Result } from "@runelay/shared";
 import {
   DOT_SEGMENT_MESSAGE,
   ERROR_BODY_PREVIEW,
@@ -121,10 +121,12 @@ const callOperation = async (
   const read = await attempt(() => readTextLimited(response.data, MAX_RESPONSE_BYTES), "TOOL_FAILED");
   if (read.error) return read;
   const text = read.data;
-  let data: unknown = text;
+  let data: unknown;
   try {
     data = JSON.parse(text);
-  } catch {}
+  } catch {
+    data = text;
+  }
   if (!response.data.ok) {
     const preview = (typeof data === "string" ? data : JSON.stringify(data)).slice(0, ERROR_BODY_PREVIEW);
     return fail("TOOL_FAILED", `${response.data.status} ${preview}`, { status: response.data.status });

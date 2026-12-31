@@ -12,24 +12,24 @@ import {
   detectSourceAuthSchema,
   fail,
   installCatalogToolSchema,
-  type ListMemoriesInput,
   listApprovalsSchema,
+  type ListMemoriesInput,
   MEMORY_FOLDER_NONE,
-  type MemoryListToolInput,
-  type MemoryUpdateToolInput,
   memoryFolderToolSchema,
   memoryFolderUpdateToolSchema,
   memoryImportToolSchema,
+  type MemoryListToolInput,
   memoryListToolSchema,
   memorySlugSchema,
+  type MemoryUpdateToolInput,
   memoryUpdateToolSchema,
   memoryWriteSchema,
   ok,
   type ReadSecretInput,
-  type Result,
   readSecretSchema,
   recordIdSchema,
   removeConnectionToolSchema,
+  type Result,
   type SecretValueView,
   skillFileSchema,
   skillSlugSchema,
@@ -82,9 +82,9 @@ import { POLICY_WRITE_ACCESS } from "@/modules/policies/constants/policy.constan
 import { getApproval, listApprovals } from "@/modules/policies/services/approval.service";
 import { ensureGovernance } from "@/modules/policies/services/governance-access.service";
 import { createPolicy, deletePolicy, listPolicies, updatePolicy } from "@/modules/policies/services/policy.service";
-import { listGrantedSecrets } from "@/modules/secrets/services/secret.service";
 import { readApprovedSecrets } from "@/modules/secrets/services/secret-gate.service";
 import { createSecretWait } from "@/modules/secrets/services/secret-wait";
+import { listGrantedSecrets } from "@/modules/secrets/services/secret.service";
 import type { SecretWait } from "@/modules/secrets/types/secret.types";
 import {
   shareMemoryForAgent,

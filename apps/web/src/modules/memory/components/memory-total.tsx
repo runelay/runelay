@@ -1,6 +1,6 @@
 import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
 import { useT } from "@/lib/i18n";
-import { type MemoryListFilter, memoriesQuery } from "@/modules/memory/api/memories.api";
+import { memoriesQuery, type MemoryListFilter } from "@/modules/memory/api/memories.api";
 
 interface MemoryTotalProps {
   filter: MemoryListFilter;

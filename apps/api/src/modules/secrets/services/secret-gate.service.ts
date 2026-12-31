@@ -24,15 +24,15 @@ import {
   secretUnknownFieldMessage,
   secretWithoutFieldsMessage,
 } from "@/modules/secrets/constants/secret-request.constants";
-import { findSecretGrants } from "@/modules/secrets/repositories/secret.repository";
 import {
   consumeApprovedRequests,
   findOrCreatePendingRequest,
   hasApprovedRequest,
   wasDeniedSince,
 } from "@/modules/secrets/repositories/secret-request.repository";
-import { openGrantedSecret } from "@/modules/secrets/services/secret.service";
+import { findSecretGrants } from "@/modules/secrets/repositories/secret.repository";
 import { notifySecretOwner } from "@/modules/secrets/services/secret-request-hub";
+import { openGrantedSecret } from "@/modules/secrets/services/secret.service";
 import type {
   PendingSecret,
   SecretAccess,

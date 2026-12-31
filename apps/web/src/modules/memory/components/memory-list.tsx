@@ -12,7 +12,7 @@ import { UI_SPRING } from "@/components/ui/display/spring";
 import { Checkbox } from "@/components/ui/form/checkbox";
 import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { type MemoryListFilter, memoriesQuery } from "@/modules/memory/api/memories.api";
+import { memoriesQuery, type MemoryListFilter } from "@/modules/memory/api/memories.api";
 import { memoryFoldersQuery } from "@/modules/memory/api/memory-folders.api";
 import { findFolder } from "@/modules/memory/utils/memory-folders";
 import { MemoryBulkBar } from "./memory-bulk-bar";

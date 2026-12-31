@@ -1,8 +1,8 @@
 import {
   attemptSync,
+  ok,
   type OrganizationRole,
   type OrganizationView,
-  ok,
   type Result,
   type UpdateOrganizationInput,
 } from "@runelay/shared";

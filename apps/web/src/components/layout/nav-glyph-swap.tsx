@@ -1,6 +1,6 @@
 import { m, useReducedMotion } from "motion/react";
-import type { NavGlyph as NavGlyphData } from "./nav.types";
 import { NavGlyph } from "./nav-glyph";
+import type { NavGlyph as NavGlyphData } from "./nav.types";
 
 const CROSSFADE = { type: "spring", visualDuration: 0.15, bounce: 0 } as const;
 const SWAP = { duration: 0 } as const;

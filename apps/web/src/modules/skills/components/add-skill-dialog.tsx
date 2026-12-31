@@ -4,8 +4,8 @@ import {
   appError,
   GITHUB_INSTALL_BATCH,
   SKILL_DOCUMENT_LIMIT,
-  type SkillInstallFailure,
   skillDocumentFilenameSchema,
+  type SkillInstallFailure,
   type Visibility,
 } from "@runelay/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";

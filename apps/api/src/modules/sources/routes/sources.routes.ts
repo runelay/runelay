@@ -19,6 +19,7 @@ import { startLogin } from "@/modules/oauth/services/oauth.service";
 import { requirePermission } from "@/modules/organizations/middlewares/require-permission";
 import { showSourcesToAgent } from "@/modules/sources/services/agent-source-view.service";
 import { detectSourceAuth } from "@/modules/sources/services/auth-detection.service";
+import { findSourceTools } from "@/modules/sources/services/source-tools.service";
 import {
   addSourceAccount,
   createSource,
@@ -33,7 +34,6 @@ import {
   testSource,
   updateSource,
 } from "@/modules/sources/services/source.service";
-import { findSourceTools } from "@/modules/sources/services/source-tools.service";
 import { redactView } from "@/modules/sources/utils/redact-config";
 import { respond } from "@/shared/http";
 import type { AppEnv } from "@/shared/types/app.types";

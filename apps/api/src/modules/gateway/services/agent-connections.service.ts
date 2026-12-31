@@ -29,13 +29,13 @@ import { OAUTH_DONE_PATH } from "@/modules/oauth/constants/oauth.constants";
 import { ensurePermission } from "@/modules/organizations/services/permission.service";
 import { readApprovedSecrets } from "@/modules/secrets/services/secret-gate.service";
 import type { SecretWait } from "@/modules/secrets/types/secret.types";
+import { checkSourcePolicy } from "@/modules/sources/services/source-policy.service";
 import {
   createSource,
   ensureSourceNameFree,
   newConnectionVisibility,
   removeSource,
 } from "@/modules/sources/services/source.service";
-import { checkSourcePolicy } from "@/modules/sources/services/source-policy.service";
 import type { SourceActor } from "@/modules/sources/types/source-policy.types";
 
 const SECRET_FIELD = /auth|cookie|token|secret|password|key/i;

@@ -35,6 +35,7 @@ import {
   secretFieldWithoutValueMessage,
   secretTakenMessage,
 } from "@/modules/secrets/constants/secret.constants";
+import { hasLiveRequests } from "@/modules/secrets/repositories/secret-request.repository";
 import {
   countOrganizationKeys,
   deleteSecretRow,
@@ -48,7 +49,6 @@ import {
   secretNameTaken,
   updateSecretRow,
 } from "@/modules/secrets/repositories/secret.repository";
-import { hasLiveRequests } from "@/modules/secrets/repositories/secret-request.repository";
 import { notifySecretOwners } from "@/modules/secrets/services/secret-request-hub";
 import { requireEditableVault, requireVault } from "@/modules/secrets/services/secret-vault.service";
 import type { SecretFieldPair, SecretGrant, SecretRowPatch } from "@/modules/secrets/types/secret.types";

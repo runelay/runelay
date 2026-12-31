@@ -1,11 +1,11 @@
 import {
-  type AuthUser,
   attempt,
+  type AuthUser,
   type CreateOrganizationInput,
   fail,
   type MeView,
-  type OrganizationView,
   ok,
+  type OrganizationView,
   type Result,
   type UpdateOrganizationInput,
 } from "@runelay/shared";

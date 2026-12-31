@@ -1,6 +1,6 @@
 import { Tick02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { type OrganizationView, organizationCode } from "@runelay/shared";
+import { organizationCode, type OrganizationView } from "@runelay/shared";
 import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { organizationReference } from "@/modules/organizations/utils/organization-reference";

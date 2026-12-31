@@ -5,8 +5,8 @@ import {
   ok,
   type Result,
   type SourceConfig,
-  type SourceStatus,
   type SourcesSummaryView,
+  type SourceStatus,
   type SourceView,
 } from "@runelay/shared";
 import { db } from "@/db/connection";
@@ -25,7 +25,7 @@ import type {
 } from "@/modules/sources/types/source.types";
 import { hashUrl } from "@/modules/sources/utils/url-hash";
 import { SQL_NOW } from "@/shared/constants/sql.constants";
-import { type SealContext, seal, unseal } from "@/shared/crypto";
+import { seal, type SealContext, unseal } from "@/shared/crypto";
 import { visibilityColumn, visibleTo } from "@/shared/utils/visibility";
 
 const COLUMNS =

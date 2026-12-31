@@ -1,4 +1,4 @@
-import { type AuditEventView, attemptSync, type KeyActivityInput, ok, type Page, type Result } from "@runelay/shared";
+import { attemptSync, type AuditEventView, type KeyActivityInput, ok, type Page, type Result } from "@runelay/shared";
 import { db } from "@/db/connection";
 import { hiddenCall } from "@/modules/activity/repositories/activity.repository";
 import type { AuditEventRow, AuditRecord } from "@/modules/api-keys/types/audit.types";

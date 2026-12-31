@@ -9,8 +9,8 @@ import {
   ok,
   type Result,
   type SourceConfig,
-  type SourceView,
   sourceNameSchema,
+  type SourceView,
 } from "@runelay/shared";
 import { refreshPublicCatalog } from "@/modules/catalog/services/public-catalog.service";
 import type { CatalogInstallOptions, CatalogItem } from "@/modules/catalog/types/catalog.types";
@@ -26,8 +26,8 @@ import {
   urlHashOf,
 } from "@/modules/sources/repositories/source.repository";
 import { createSource, ensureCredentialsEditable } from "@/modules/sources/services/source.service";
-import type { InstalledSourceRow, SourceKey } from "@/modules/sources/types/source.types";
 import type { SourceActor } from "@/modules/sources/types/source-policy.types";
+import type { InstalledSourceRow, SourceKey } from "@/modules/sources/types/source.types";
 import { foldText } from "@/shared/utils/fold-text";
 
 const MAX_NAME_SUFFIX = 50;

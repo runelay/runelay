@@ -8,7 +8,7 @@ import { Popover } from "@/components/ui/overlay/popover";
 import { useT } from "@/lib/i18n";
 import type { ActionTarget } from "./mobile-create-button";
 import { MobileMore } from "./mobile-more";
-import { type MobilePanel, MobileShortcuts, mobileMenuStyle } from "./mobile-shortcuts";
+import { mobileMenuStyle, type MobilePanel, MobileShortcuts } from "./mobile-shortcuts";
 import { attachMobileViewport } from "./mobile-viewport";
 import { NavGlyphSwap } from "./nav-glyph-swap";
 import { MOBILE_CATEGORIES } from "./nav-items";

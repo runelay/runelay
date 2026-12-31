@@ -2,9 +2,9 @@ import {
   attempt,
   fail,
   type ImportShareInput,
-  type OpenedShareView,
   ok,
   openedShareSchema,
+  type OpenedShareView,
   type Result,
   SHARE_CIPHERTEXT_MAX,
 } from "@runelay/shared";

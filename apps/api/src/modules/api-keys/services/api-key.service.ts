@@ -2,8 +2,8 @@ import { defaultKeyHasher } from "@better-auth/api-key";
 import {
   type AgentApiKeyView,
   type AgentKeyCheckView,
-  type AuditEventView,
   attempt,
+  type AuditEventView,
   type CreatedApiKeyView,
   fail,
   type KeyActivityInput,

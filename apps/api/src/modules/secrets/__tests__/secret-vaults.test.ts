@@ -402,7 +402,7 @@ describe("items", () => {
     const expected = ["personal/c", "personal/d", "alpha/a", "alpha/z", "Beta/b", "Zebra/a"];
     expect((await itemsOf(account, "")).items.map(place)).toEqual(expected);
     const paged: string[] = [];
-    for (let cursor: number | null = 0; cursor !== null; ) {
+    for (let cursor: number | null = 0; cursor !== null;) {
       const page: Page<SecretView> = await itemsOf(account, `?limit=2&cursor=${cursor}`);
       paged.push(...page.items.map(place));
       cursor = page.nextCursor;

@@ -11,9 +11,8 @@ await loadDictionary("en");
 const { setLocale } = await import("@/lib/i18n");
 await setLocale("en");
 const { createRoot } = await import("react-dom/client");
-const { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider } = await import(
-  "@tanstack/react-router"
-);
+const { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider } =
+  await import("@tanstack/react-router");
 const { useToasts } = await import("@/lib/toast");
 const { meQuery } = await import("@/modules/auth/api/session.api");
 const { useDraftGuard } = await import("@/modules/drafts/hooks/use-draft-guard");

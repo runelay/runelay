@@ -1,6 +1,6 @@
 /// <reference types="bun" />
 import { afterAll, afterEach, beforeEach, expect, spyOn, test } from "bun:test";
-import { type ApprovalView, appError, type ErrorCode, type MeView, type TeamPermission } from "@runelay/shared";
+import { appError, type ApprovalView, type ErrorCode, type MeView, type TeamPermission } from "@runelay/shared";
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from "@tanstack/react-router";
 import { Window } from "happy-dom";

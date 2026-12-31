@@ -2,16 +2,16 @@ import { upgradeWebSocket } from "@hono/bun";
 import { approveSecretRequestSchema, deviceProofSchema } from "@runelay/shared";
 import { Hono } from "hono";
 import { refuseBearer, requireAccount } from "@/modules/auth/middlewares/authenticate";
-import { SECRET_SESSION_ONLY_MESSAGE } from "@/modules/secrets/constants/secret.constants";
 import { SECRET_SOCKET_UPGRADE_MESSAGE } from "@/modules/secrets/constants/secret-request.constants";
+import { SECRET_SESSION_ONLY_MESSAGE } from "@/modules/secrets/constants/secret.constants";
 import { requireOwnOrigin } from "@/modules/secrets/middlewares/require-own-origin";
+import { secretSocketEvents } from "@/modules/secrets/services/secret-request-hub";
 import {
   approveSecretRequest,
   denySecretRequest,
   getSecretRequest,
   listSecretRequests,
 } from "@/modules/secrets/services/secret-request.service";
-import { secretSocketEvents } from "@/modules/secrets/services/secret-request-hub";
 import { respond, respondError } from "@/shared/http";
 import type { AccountEnv } from "@/shared/types/app.types";
 

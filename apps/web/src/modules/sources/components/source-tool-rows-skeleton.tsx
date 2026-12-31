@@ -1,6 +1,6 @@
 import { Skeleton } from "@/components/ui/display/skeleton";
-import { BONE_WIDTHS } from "@/components/ui/display/skeleton.constants";
 import { SkeletonScreen } from "@/components/ui/display/skeleton-screen";
+import { BONE_WIDTHS } from "@/components/ui/display/skeleton.constants";
 import { TextBone } from "@/components/ui/display/text-bone";
 
 export function SourceToolRowsSkeleton() {

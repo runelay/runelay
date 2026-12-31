@@ -93,14 +93,13 @@ export const matches = (
     }
     if (!total) return pageOf([], 0, cursor);
     const rows = db
-      .query<
-        MarkedRow,
-        (string | null | number)[]
-      >(`SELECT m.slug, highlight(${index},0,char(31),char(31)) AS identifier,
+      .query<MarkedRow, (string | null | number)[]>(
+        `SELECT m.slug, highlight(${index},0,char(31),char(31)) AS identifier,
       highlight(${index},1,char(31),char(31)) AS name,
       highlight(${index},2,char(31),char(31)) AS description,
       highlight(${index},3,char(31),char(31)) AS body ${from}
-      AND ${index}.rank MATCH 'bm25(4, 6, 3, 1)' ORDER BY ${ORDER[sort]}, m.slug LIMIT 6 OFFSET ?`)
+      AND ${index}.rank MATCH 'bm25(4, 6, 3, 1)' ORDER BY ${ORDER[sort]}, m.slug LIMIT 6 OFFSET ?`,
+      )
       .all(...args, ...(sort === "rank" ? [query, query] : []), cursor);
     return pageOf(
       rows.map((row) => group(row, offset, slug ? 12 : 3)),

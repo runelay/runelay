@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/action/button";
 import { useT } from "@/lib/i18n";
 import { ME_QUERY_KEY } from "@/lib/query-client";
-import { type ShareTarget, sharesQuery } from "@/modules/shares/api/shares.api";
+import { sharesQuery, type ShareTarget } from "@/modules/shares/api/shares.api";
 import { useCancelShare } from "@/modules/shares/hooks/use-cancel-share";
 import { ShareLinkGroup } from "./share-link-group";
 

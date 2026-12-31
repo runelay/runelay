@@ -1,0 +1,46 @@
+[fmt]
+printWidth = 120
+ignorePatterns = [
+  "/*",
+  "!/*.json",
+  "!/apps/",
+  "!/packages/",
+  "!/scripts/",
+  "/apps/*/*",
+  "!/apps/*/src/",
+  "!/apps/*/*.ts",
+  "!/apps/*/*.json",
+  "/packages/*/*",
+  "!/packages/*/src/",
+  "!/packages/*/*.json",
+  "**/routeTree.gen.ts",
+]
+
+[fmt.sortImports]
+newlinesBetween = false
+
+[lint]
+ignorePatterns = [
+  "/*",
+  "!/apps/",
+  "!/packages/",
+  "!/scripts/",
+  "/apps/*/*",
+  "!/apps/*/src/",
+  "!/apps/*/*.ts",
+  "/packages/*/*",
+  "!/packages/*/src/",
+  "**/routeTree.gen.ts",
+]
+
+[lint.rules]
+"@typescript-eslint/consistent-type-imports" = ["error", { fixStyle = "inline-type-imports", disallowTypeAnnotations = false }]
+"@typescript-eslint/no-explicit-any" = "error"
+"@typescript-eslint/no-non-null-assertion" = "warn"
+"no-unused-vars" = "error"
+"unicorn/prefer-node-protocol" = "error"
+"jsx-a11y/label-has-associated-control" = "error"
+
+[[lint.overrides]]
+files = ["apps/web/src/components/ui/form/field.tsx"]
+rules = { "jsx-a11y/label-has-associated-control" = "off" }

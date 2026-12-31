@@ -8,9 +8,9 @@ import { toast } from "@/lib/toast";
 import {
   cancelShare,
   createShare,
-  type ShareTarget,
   shareSettingsQuery,
   sharesQuery,
+  type ShareTarget,
 } from "@/modules/shares/api/shares.api";
 
 export interface ReadyLink {

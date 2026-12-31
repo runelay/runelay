@@ -1,8 +1,8 @@
 import { afterEach, beforeAll, describe, expect, test } from "bun:test";
 import {
+  type InvitationPreviewView,
   INVITE_PATH,
   INVITE_TOKEN_HEADER,
-  type InvitationPreviewView,
   type MemberView,
   type MeView,
   ORGANIZATION_HEADER,

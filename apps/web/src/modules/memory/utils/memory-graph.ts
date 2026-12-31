@@ -6,8 +6,8 @@ import {
   type MemoryGraphView,
 } from "@runelay/shared";
 import type { LinkObject, NodeObject } from "force-graph";
-import { GRAPH } from "@/modules/memory/constants/memory.constants";
 import { FOLDER_COLOR_TOKEN } from "@/modules/memory/constants/memory-folder.constants";
+import { GRAPH } from "@/modules/memory/constants/memory.constants";
 
 export type GraphNode = MemoryGraphNodeView & NodeObject & { radius: number; color?: MemoryFolderColor };
 

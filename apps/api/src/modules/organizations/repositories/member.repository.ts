@@ -1,4 +1,4 @@
-import { attemptSync, type MemberView, type OrganizationRole, ok, type Result } from "@runelay/shared";
+import { attemptSync, type MemberView, ok, type OrganizationRole, type Result } from "@runelay/shared";
 import { db } from "@/db/connection";
 import { roleNameColumn } from "@/modules/organizations/repositories/role.repository";
 import { deleteDeadShares } from "@/modules/shares/repositories/share.repository";

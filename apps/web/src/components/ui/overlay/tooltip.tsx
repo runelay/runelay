@@ -3,8 +3,10 @@ import { Tooltip as TooltipPrimitive } from "radix-ui";
 import { type ComponentProps, type ReactNode, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 
-interface TooltipProps
-  extends Omit<ComponentProps<typeof TooltipPrimitive.Trigger>, "content" | "children" | "asChild"> {
+interface TooltipProps extends Omit<
+  ComponentProps<typeof TooltipPrimitive.Trigger>,
+  "content" | "children" | "asChild"
+> {
   content: ReactNode;
   children: ReactNode;
   contentClassName?: string;
