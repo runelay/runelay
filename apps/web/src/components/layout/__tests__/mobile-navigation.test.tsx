@@ -58,6 +58,7 @@ test("matches tabs on nested routes and leaves secondary pages in More", () => {
   expect(categoryForPath("/secrets/requests/42").id).toBe("secrets");
   expect(categoryForPath("/memory/notes").id).toBe("context");
   expect(categoryForPath("/skills/review").id).toBe("context");
+  expect(categoryForPath("/reviews").id).toBe("context");
   expect(categoryForPath("/skills-extra").id).toBe("home");
   for (const path of ["/setup", "/members/roles", "/settings/profile", "/approvals/1"]) {
     expect(MOBILE_CATEGORIES).not.toContain(categoryForPath(path));
@@ -135,7 +136,7 @@ test("folder actions live in Context and navigating closes the active sheet", as
     expect(button("More").getAttribute("aria-expanded")).toBe("false");
     await wait(250);
     await openActions();
-    expect(shortcuts()?.textContent).toBe("MemoriesSkillsFolders");
+    expect(shortcuts()?.textContent).toBe("MemoriesSkillsReviewsFolders");
     await click("Folders");
     await wait(25);
     expect(button("Folder actions: Operations")).toBeTruthy();
@@ -486,7 +487,7 @@ test("routes a single permitted creation action to the dock and removes it on re
   }
 });
 
-test("keeps memory search and visibility together and opens health only on memory", async () => {
+test("keeps memory search and visibility together", async () => {
   const searches: string[] = [];
   const panel = await openPanel(
     () => (
@@ -498,20 +499,16 @@ test("keeps memory search and visibility together and opens health only on memor
       />
     ),
     (client) => client.setQueryData(meQuery.queryKey, me([])),
-    (path) =>
-      path.startsWith("/memories/health?")
-        ? { total: 24, staleDays: 30, stale: [], brokenLinks: [], isolated: [] }
-        : answer(path),
+    answer,
     [],
     () => (
       <>
-        <MobileTopBar mobile onSearch={() => undefined} />
+        <MobileTopBar onSearch={() => undefined} />
         {layout()}
       </>
     ),
   );
   try {
-    expect(document.querySelector('[aria-label="Health"]')).toBeNull();
     const field = document.querySelector<HTMLInputElement>("[data-memory-search] input");
     expect(button("Hide names").closest("[data-memory-search]")).toBeTruthy();
     await click("Hide names");
@@ -521,13 +518,6 @@ test("keeps memory search and visibility together and opens health only on memor
     await wait(10);
     expect(field?.value).toBe("");
     expect(searches).toEqual([""]);
-    await panel.go("/memory?view=graph");
-    expect(document.querySelector("[data-memory-health]")).toBeNull();
-    await click("Health");
-    await wait(25);
-    expect(document.querySelector("[data-memory-health]")?.textContent).toContain("24");
-    await panel.go("/memory/notes");
-    expect(document.querySelector('[aria-label="Health"]')).toBeNull();
   } finally {
     await panel.close();
   }
@@ -552,7 +542,7 @@ test("moves create and refresh actions to the section menu and respects permissi
     await panel.go("/memory/test");
     expect(document.querySelector("main [data-mobile-create]")).toBeNull();
     await openActions();
-    expect(shortcuts()?.textContent).toStartWith("ListGraphMemoriesSkillsFolders");
+    expect(shortcuts()?.textContent).toStartWith("ListGraphMemoriesSkillsReviewsFolders");
     expect(shortcuts()?.textContent).not.toContain("Import from a link");
     expect(shortcuts()?.querySelectorAll('[role="tablist"]')).toHaveLength(1);
     expect(shortcuts()?.querySelectorAll('[role="tab"]')).toHaveLength(2);
@@ -561,7 +551,7 @@ test("moves create and refresh actions to the section menu and respects permissi
     await click("Graph");
     expect(button("Section actions").getAttribute("aria-expanded")).toBe("false");
     await openActions();
-    expect(shortcuts()?.textContent).toStartWith("ListGraphMemoriesSkillsFolders");
+    expect(shortcuts()?.textContent).toStartWith("ListGraphMemoriesSkillsReviewsFolders");
     expect(button("Graph").getAttribute("aria-selected")).toBe("true");
     expect(button("New memory").closest("[data-mobile-shortcuts]")).toBeTruthy();
     await click("New memory");

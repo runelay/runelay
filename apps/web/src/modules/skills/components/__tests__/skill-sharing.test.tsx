@@ -3,7 +3,7 @@ import { afterAll, afterEach, describe, expect, test } from "bun:test";
 import type { MeView, SkillView, TeamPermission, Visibility } from "@runelay/shared";
 import type { QueryClient } from "@tanstack/react-query";
 import { act, useState } from "react";
-import { click, openPanel, restoreGlobals, text, wait } from "@/modules/drafts/__tests__/panel-dom";
+import { click, openPanel, pickOption, restoreGlobals, text, wait } from "@/modules/drafts/__tests__/panel-dom";
 
 const { meQuery } = await import("@/modules/auth/api/session.api");
 const { skillQuery } = await import("@/modules/skills/api/skills.api");
@@ -42,7 +42,7 @@ const seedWith =
 
 const answer = (path: string, method: string, body: unknown) => {
   if (path === "/skills/follow-exchange" && method === "PATCH") return { ...SKILL, ...Object(body) };
-  if (path.startsWith("/skills?")) return { items: [], nextCursor: null };
+  if (path.startsWith("/skills?")) return { items: [], total: 0, nextCursor: null };
   return [];
 };
 
@@ -73,21 +73,21 @@ const choose = async (label: string) => {
 describe("skill visibility", () => {
   test("asks before sharing when the role cannot make it private again", async () => {
     panel = await openPanel(() => <VisibilityPage />, seedWith("skills.write"), answer);
-    await choose("Team");
+    await pickOption("Only me", "Team");
     expect(text()).toContain("Share Follow exchange with the team?");
     expect(text()).toContain("your role can't make it private again");
     expect(writes()).toEqual([]);
     await click("Cancel");
+    await wait(400);
     expect(writes()).toEqual([]);
-    expect(document.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe("Only me");
-    await choose("Team");
+    await pickOption("Only me", "Team");
     await click("Share");
     expect(writes()).toEqual(["PATCH /skills/follow-exchange"]);
   });
 
   test("shares at once when it can be undone", async () => {
     panel = await openPanel(() => <VisibilityPage />, seedWith("skills.write", "skills.delete"), answer);
-    await choose("Team");
+    await pickOption("Only me", "Team");
     expect(text()).not.toContain("Share Follow exchange with the team?");
     expect(writes()).toEqual(["PATCH /skills/follow-exchange"]);
   });
@@ -112,7 +112,11 @@ describe("adding a skill", () => {
   });
 
   test("the empty list names the link and the file ways of adding", async () => {
-    panel = await openPanel(() => <SkillList query="" />, seedWith("skills.write"), answer);
+    panel = await openPanel(
+      () => <SkillList query="" onClearFilters={() => undefined} />,
+      seedWith("skills.write"),
+      answer,
+    );
     expect(text()).toContain("by link");
     expect(text()).toContain("Markdown or TXT file");
   });
