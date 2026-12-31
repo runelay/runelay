@@ -8,6 +8,7 @@ import type {
 } from "@runelay/shared";
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import { api } from "@/lib/api-client";
+import { loadWithTimeout } from "@/lib/load-with-timeout";
 
 export const apiKeysQuery = queryOptions({
   queryKey: ["api-keys"],
@@ -17,8 +18,11 @@ export const apiKeysQuery = queryOptions({
 export const ownApiKeysQuery = (query = "") =>
   queryOptions({
     queryKey: ["api-keys", "own", { query }],
-    queryFn: () =>
-      api.get<ApiKeyView[]>(`/api-keys?${new URLSearchParams({ owner: "me", ...(query ? { query } : {}) })}`),
+    networkMode: "always",
+    queryFn: () => {
+      const params = new URLSearchParams({ owner: "me", ...(query ? { query } : {}) });
+      return loadWithTimeout((signal) => api.get<ApiKeyView[]>(`/api-keys?${params}`, signal), query ? 10_000 : 3_000);
+    },
   });
 
 const ACTIVITY_PAGE_SIZE = 30;

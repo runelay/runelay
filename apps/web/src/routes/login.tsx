@@ -13,7 +13,7 @@ const validateSearch = searchValidator((search: RawSearch) => ({
 
 export const Route = createFileRoute("/login")({
   validateSearch,
-  loader: ({ context }) => context.queryClient.fetchQuery(setupStatusQuery).catch(() => ({ needsSetup: false })),
+  loader: ({ context }) => context.queryClient.fetchQuery(setupStatusQuery),
   pendingComponent: LoginSkeleton,
   component: LoginPage,
 });

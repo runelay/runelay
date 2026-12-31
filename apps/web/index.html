@@ -23,11 +23,75 @@
         document.documentElement.classList.toggle("dark", theme === "dark" || (theme !== "light" && dark.matches));
       };
       apply();
-      dark.addEventListener("change", apply);
+      dark.addEventListener?.("change", apply);
     </script>
+    <style>
+      #startup {
+        position: fixed;
+        inset: 0;
+        z-index: 2147483647;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 1rem;
+        padding: 1.5rem;
+        background: var(--sidebar, Canvas);
+        color: var(--foreground, CanvasText);
+        font: 500 1rem system-ui, sans-serif;
+        text-align: center;
+      }
+      .dark #startup { color-scheme: dark }
+      #root:not(:empty) + #startup:not([data-failed]), #startup[hidden] { display: none }
+      #startup button {
+        min-height: 44px;
+        padding: 0 1.25rem;
+        border: 0;
+        border-radius: 2rem;
+        background: var(--foreground, CanvasText);
+        color: var(--background, Canvas);
+        font: inherit;
+      }
+    </style>
   </head>
   <body>
     <div id="root"></div>
+    <div id="startup">
+      <strong>runelay</strong>
+      <span role="status">Carregando…</span>
+      <button type="button" hidden>Tentar novamente</button>
+    </div>
+    <script>
+      (() => {
+        const screen = document.getElementById("startup");
+        const status = screen.querySelector("span");
+        const retry = screen.querySelector("button");
+        let locale = navigator.language || "en";
+        try {
+          locale = localStorage.getItem("runelay-locale") || locale;
+        } catch {}
+        const copy = locale.startsWith("pt")
+          ? ["Carregando…", "Não foi possível abrir o painel.", "Tentar novamente"]
+          : locale.startsWith("zh")
+            ? ["加载中…", "无法打开面板。", "重试"]
+            : ["Loading…", "Couldn't open the dashboard.", "Try again"];
+        screen.lang = locale;
+        status.textContent = copy[0];
+        retry.textContent = copy[2];
+        retry.addEventListener("click", () => window.location.reload());
+        const fail = () => {
+          screen.hidden = false;
+          screen.dataset.failed = "";
+          status.textContent = copy[1];
+          retry.hidden = false;
+        };
+        const timeout = setTimeout(fail, 15000);
+        screen.addEventListener("failed", fail);
+        screen.addEventListener("ready", () => {
+          clearTimeout(timeout);
+          screen.hidden = true;
+        });
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

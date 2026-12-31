@@ -17,6 +17,7 @@ import type {
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import { api } from "@/lib/api-client";
 import { translate } from "@/lib/i18n";
+import { loadWithTimeout } from "@/lib/load-with-timeout";
 import { isLoginUrl } from "@/lib/login-url";
 
 export const sourcesQuery = queryOptions({
@@ -39,7 +40,8 @@ export const signedInSourcesQuery = queryOptions({
 
 export const sourcesSummaryQuery = queryOptions({
   queryKey: ["sources", "summary"],
-  queryFn: () => api.get<SourcesSummaryView>("/sources/summary"),
+  networkMode: "always",
+  queryFn: () => loadWithTimeout((signal) => api.get<SourcesSummaryView>("/sources/summary", signal)),
 });
 
 export const sourceQuery = (name: string) =>

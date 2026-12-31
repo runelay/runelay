@@ -48,6 +48,7 @@ export const trackSkeleton = (node: HTMLElement | null) => {
   return () => {
     onScreen -= 1;
     const parent = node.parentElement;
+    if (typeof node.getAnimations !== "function" || typeof node.animate !== "function") return;
     if (!parent || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const box = node.getBoundingClientRect();
     const offset = parent.getBoundingClientRect();

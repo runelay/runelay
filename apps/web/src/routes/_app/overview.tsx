@@ -1,4 +1,4 @@
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { RouteError } from "@/components/ui/display/route-error";
 import { useT } from "@/lib/i18n";
@@ -12,11 +12,10 @@ import { sourcesSummaryQuery } from "@/modules/sources/api/sources.api";
 const RANGE_DAYS = 30;
 
 export const Route = createFileRoute("/_app/overview")({
-  loader: ({ context }) =>
-    Promise.all([
-      context.queryClient.ensureQueryData(activitySummaryQuery(RANGE_DAYS)),
-      context.queryClient.ensureQueryData(sourcesSummaryQuery),
-    ]),
+  loader: ({ context }) => {
+    void context.queryClient.prefetchQuery(activitySummaryQuery(RANGE_DAYS));
+    void context.queryClient.prefetchQuery(sourcesSummaryQuery);
+  },
   pendingComponent: OverviewSkeleton,
   errorComponent: RouteError,
   component: OverviewPage,
@@ -25,8 +24,13 @@ export const Route = createFileRoute("/_app/overview")({
 function OverviewPage() {
   const t = useT();
   const { data: me } = useSuspenseQuery(meQuery);
-  const { data: activity } = useSuspenseQuery(activitySummaryQuery(RANGE_DAYS));
-  const { data: sources } = useSuspenseQuery(sourcesSummaryQuery);
+  const activityQuery = useQuery(activitySummaryQuery(RANGE_DAYS));
+  const sourcesQuery = useQuery(sourcesSummaryQuery);
+  if (activityQuery.isLoadingError) throw activityQuery.error;
+  if (sourcesQuery.isLoadingError) throw sourcesQuery.error;
+  const activity = activityQuery.data;
+  const sources = sourcesQuery.data;
+  if (!activity || !sources) return <OverviewSkeleton />;
   const firstName = me.user.name.trim().split(/\s+/)[0] ?? me.user.name;
   const firstVisit = activity.calls === 0 && activity.changePercent === null;
 

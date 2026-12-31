@@ -7,7 +7,13 @@ interface OAuthDone {
   error?: string;
 }
 
-const channel = typeof BroadcastChannel === "undefined" ? null : new BroadcastChannel("runelay-oauth");
+const channel = (() => {
+  try {
+    return new BroadcastChannel("runelay-oauth");
+  } catch {
+    return null;
+  }
+})();
 
 let startedHere = false;
 

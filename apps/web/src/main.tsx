@@ -4,8 +4,9 @@ import { LazyMotion, MotionConfig } from "motion/react";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { ListSkeleton } from "@/components/ui/display/list-skeleton";
-import { loadDictionary } from "@/lib/i18n/dictionary";
-import { getLocale } from "@/lib/i18n/locale";
+import { RouteError } from "@/components/ui/display/route-error";
+import { loadInitialLocale } from "@/lib/i18n/locale";
+import motionFeatures from "@/lib/motion-features";
 import { listenOAuthTabs } from "@/lib/oauth-tab";
 import { releasePointerFocus } from "@/lib/pointer-focus";
 import { queryClient } from "@/lib/query-client";
@@ -17,8 +18,6 @@ import { routeTree } from "@/routeTree.gen";
 import "slot-text/style.css";
 import "@/styles.css";
 
-const motionFeatures = () => import("@/lib/motion-features").then((module) => module.default);
-
 const router = createRouter({
   routeTree,
   context: { queryClient },
@@ -27,6 +26,7 @@ const router = createRouter({
   defaultPendingMs: 100,
   defaultPendingMinMs: 300,
   defaultPendingComponent: ListSkeleton,
+  defaultErrorComponent: RouteError,
 });
 
 declare module "@tanstack/react-router" {
@@ -47,16 +47,25 @@ if (window.runelayDesktop?.platform === "darwin") document.documentElement.datas
 const root = document.getElementById("root");
 if (root) {
   if (!isSharePage(window.location.pathname)) void queryClient.prefetchQuery(meQuery);
-  await loadDictionary(getLocale());
-  createRoot(root).render(
-    <StrictMode>
-      <QueryClientProvider client={queryClient}>
-        <LazyMotion features={motionFeatures}>
-          <MotionConfig reducedMotion="user">
-            <RouterProvider router={router} />
-          </MotionConfig>
-        </LazyMotion>
-      </QueryClientProvider>
-    </StrictMode>,
-  );
+  const startup = document.getElementById("startup");
+  const failed = () => startup?.dispatchEvent(new Event("failed"));
+  const unsubscribe = router.subscribe("onResolved", () => {
+    unsubscribe();
+    startup?.dispatchEvent(new Event("ready"));
+  });
+  void loadInitialLocale()
+    .then(() => {
+      createRoot(root, { onUncaughtError: failed }).render(
+        <StrictMode>
+          <QueryClientProvider client={queryClient}>
+            <LazyMotion features={motionFeatures}>
+              <MotionConfig reducedMotion="user">
+                <RouterProvider router={router} />
+              </MotionConfig>
+            </LazyMotion>
+          </QueryClientProvider>
+        </StrictMode>,
+      );
+    })
+    .catch(failed);
 }
