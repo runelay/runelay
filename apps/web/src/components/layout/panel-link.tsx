@@ -4,8 +4,8 @@ import { UI_SPRING } from "@/components/ui/display/spring";
 import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { PendingApprovalsCount } from "@/modules/approvals/components/pending-approvals-count";
-import type { NavLinkItem } from "./nav.types";
 import { NavGlyphSwap } from "./nav-glyph-swap";
+import type { NavLinkItem } from "./nav.types";
 import { useLinkActive } from "./use-link-active";
 
 interface PanelLinkProps {

@@ -4,8 +4,8 @@ import { UI_SPRING } from "@/components/ui/display/spring";
 import { Tooltip } from "@/components/ui/overlay/tooltip";
 import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import type { NavCategory } from "./nav.types";
 import { NavGlyphSwap } from "./nav-glyph-swap";
+import type { NavCategory } from "./nav.types";
 import { RAIL_TARGET } from "./rail-target";
 
 interface RailLinkProps {

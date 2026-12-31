@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, beforeEach, expect, test } from "bun:test";
 import { type GoogleConfig, ok } from "@runelay/shared";
 import { connectSource, disconnectSource, findTool } from "@/modules/connectors/services/connection.service";
-import { connectGoogle } from "@/modules/google/clients/google.client";
 import { createGoogleApi } from "@/modules/google/clients/google-api.client";
+import { connectGoogle } from "@/modules/google/clients/google.client";
 import { scopesFor } from "@/modules/google/utils/google-scopes";
 import { findSourceView, updateOAuth, upsertSource } from "@/modules/sources/repositories/source.repository";
 import { createAccount } from "../../../../../test/account-helpers";

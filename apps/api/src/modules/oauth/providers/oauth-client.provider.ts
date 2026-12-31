@@ -33,8 +33,8 @@ const CLEARED_BY_SCOPE: Record<"all" | "client" | "tokens" | "verifier" | "disco
 const isRelayClient = ({ client }: OAuthState = {}) =>
   Boolean(
     client &&
-      (client.client_id === clientMetadataUrl() ||
-        ("redirect_uris" in client && client.redirect_uris.includes(relayCallbackUrl()))),
+    (client.client_id === clientMetadataUrl() ||
+      ("redirect_uris" in client && client.redirect_uris.includes(relayCallbackUrl()))),
   );
 
 const httpsClientMetadataUrl = () => {

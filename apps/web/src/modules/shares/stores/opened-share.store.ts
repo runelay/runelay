@@ -1,5 +1,5 @@
 import type { ShareKind } from "@runelay/shared";
-import { canShare, parseShareLink, type ShareKey, shareAccess } from "@runelay/shared/share-crypto";
+import { canShare, parseShareLink, shareAccess, type ShareKey } from "@runelay/shared/share-crypto";
 import { useSyncExternalStore } from "react";
 import { ApiError } from "@/lib/api-client";
 import { requestOpening } from "@/modules/shares/api/open-share.api";

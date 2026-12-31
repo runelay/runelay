@@ -19,6 +19,7 @@ import type { AuthMethod } from "@/modules/auth/types/auth.types";
 import { connectSource, disconnectSource } from "@/modules/connectors/services/connection.service";
 import { PRIVATE_OWNER_REQUIRED_MESSAGE } from "@/modules/organizations/constants/team.constants";
 import { can, ensurePermission } from "@/modules/organizations/services/permission.service";
+import { linkSourceContext } from "@/modules/sources/repositories/source-context.repository";
 import {
   deleteSource,
   findSource,
@@ -35,14 +36,13 @@ import {
   upsertSource,
   upsertSources,
 } from "@/modules/sources/repositories/source.repository";
-import { linkSourceContext } from "@/modules/sources/repositories/source-context.repository";
 import {
   checkSourceAccess,
   checkSourcePolicy,
   unlockForCommand,
 } from "@/modules/sources/services/source-policy.service";
-import type { OAuthState, SourceKey } from "@/modules/sources/types/source.types";
 import type { SourceActor } from "@/modules/sources/types/source-policy.types";
+import type { OAuthState, SourceKey } from "@/modules/sources/types/source.types";
 import { endpointOf, restoreHiddenSecrets } from "@/modules/sources/utils/redact-config";
 import { clearToolCache } from "@/modules/tool-cache/services/tool-cache.service";
 import { importSizeQuota } from "@/shared/quota";

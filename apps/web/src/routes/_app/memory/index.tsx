@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/action/button";
 import { PageHeader } from "@/components/ui/display/page-header";
 import { useT } from "@/lib/i18n";
 import { type RawSearch, searchBoolean, searchEnum, searchString, searchValidator } from "@/lib/search-params";
-import { type MemoryListFilter, memoriesQuery } from "@/modules/memory/api/memories.api";
+import { memoriesQuery, type MemoryListFilter } from "@/modules/memory/api/memories.api";
 import { memoryFoldersQuery } from "@/modules/memory/api/memory-folders.api";
 import { CreateMemoryDialog } from "@/modules/memory/components/create-memory-dialog";
 import { MemoryActions } from "@/modules/memory/components/memory-actions";

@@ -41,20 +41,19 @@ export interface SourceRow extends Omit<Source, "config" | "oauth" | "enabled"> 
   enabled: 0 | 1;
 }
 
-export interface SourceViewRow
-  extends Omit<
-    SourceView,
-    | "config"
-    | "enabled"
-    | "google"
-    | "oauthClientId"
-    | "oauthClientScopes"
-    | "context"
-    | "icon"
-    | "artwork"
-    | "auth"
-    | "tokenUrl"
-  > {
+export interface SourceViewRow extends Omit<
+  SourceView,
+  | "config"
+  | "enabled"
+  | "google"
+  | "oauthClientId"
+  | "oauthClientScopes"
+  | "context"
+  | "icon"
+  | "artwork"
+  | "auth"
+  | "tokenUrl"
+> {
   urlHash: string | null;
   config: string;
   oauth: string;

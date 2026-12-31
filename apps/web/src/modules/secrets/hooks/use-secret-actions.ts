@@ -8,9 +8,9 @@ import {
   createSecret,
   deleteSecret,
   SECRET_LISTS_KEY,
-  SECRETS_KEY,
   type SecretListFilter,
   secretQuery,
+  SECRETS_KEY,
   updateSecret,
 } from "@/modules/secrets/api/secrets.api";
 import {

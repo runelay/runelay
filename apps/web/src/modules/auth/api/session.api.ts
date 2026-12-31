@@ -1,7 +1,7 @@
 import type { MeView, SetupStatusView } from "@runelay/shared";
 import { type QueryClient, queryOptions } from "@tanstack/react-query";
 import { redirect } from "@tanstack/react-router";
-import { ApiError, api } from "@/lib/api-client";
+import { api, ApiError } from "@/lib/api-client";
 import { loadWithTimeout } from "@/lib/load-with-timeout";
 import { ME_QUERY_KEY, queryClient } from "@/lib/query-client";
 import { ORGANIZATION_MUTATION_KEY } from "@/modules/organizations/constants/organizations.constants";

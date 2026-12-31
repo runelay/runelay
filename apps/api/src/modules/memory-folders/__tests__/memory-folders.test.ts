@@ -207,7 +207,7 @@ describe("memories in folders", () => {
       (await body<Page<MemoryListItemView>>(await call(`/v1/memories?${query}`, { cookie: account.cookie }))).data;
     const pages = async (query: string) => {
       const found: string[] = [];
-      for (let cursor: number | null = 0; cursor !== null; ) {
+      for (let cursor: number | null = 0; cursor !== null;) {
         const page: Page<MemoryListItemView> = await list(owner, `folder=${root.id}&limit=2&cursor=${cursor}${query}`);
         expect(page.total).toBe(filed.length);
         found.push(...page.items.map(({ slug }) => slug));

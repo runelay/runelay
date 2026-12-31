@@ -19,8 +19,8 @@ import { consumeRateLimit } from "@/modules/auth/services/rate-limit.service";
 import type { GatewayCaller } from "@/modules/gateway/types/gateway.types";
 import { findMemory } from "@/modules/memories/services/memory.service";
 import { isProtected } from "@/modules/protection/services/unlock.service";
-import { getSecret } from "@/modules/secrets/services/secret.service";
 import { findGrantedSecret, readApprovedSecrets } from "@/modules/secrets/services/secret-gate.service";
+import { getSecret } from "@/modules/secrets/services/secret.service";
 import type { SecretWait } from "@/modules/secrets/types/secret.types";
 import {
   AGENT_SHARE_NEEDS_KEY_MESSAGE,

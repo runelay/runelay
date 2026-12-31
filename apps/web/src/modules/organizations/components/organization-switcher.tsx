@@ -1,6 +1,6 @@
 import { Add01Icon, UnfoldMoreIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { type MeView, type OrganizationView, organizationCode } from "@runelay/shared";
+import { type MeView, organizationCode, type OrganizationView } from "@runelay/shared";
 import { AnimatePresence, m } from "motion/react";
 import { useState } from "react";
 import { Popover } from "@/components/ui/overlay/popover";

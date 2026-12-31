@@ -4,6 +4,8 @@ Thanks for helping with runelay.
 
 ## Setup
 
+Use Bun 1.5.0 for development.
+
 ```sh
 bun install
 cp .env.example .env          # PUBLIC_URL=http://localhost:5173 for dev
@@ -14,10 +16,15 @@ bun run dev                   # API on :4312, panel on :5173
 ## Before opening a PR
 
 ```sh
-bun run check       # biome format + lint
+bun lint
+bun fmt --check
 bun run typecheck
 bun test
 ```
+
+Use `bun run fix` in place of the old `bun run check` to apply safe lint fixes and format files. Run `bun fmt` for formatting alone.
+
+Use the built-in `bun lint` and `bun check` commands directly, without `run`. The latter checks types across all three workspaces from the root. CI uses `bun run typecheck` with TypeScript.
 
 CI selects checks by changed paths. Shared packages, dependency manifests, the lockfile and CI setup changes trigger both app typechecks. Catalog data runs through the API tests. Desktop changes run the desktop suite.
 
@@ -25,7 +32,7 @@ For a focused check in a fresh worktree, use the commands for the area you are c
 
 | Area | Install from the root | Check |
 | --- | --- | --- |
-| Lint | `bun install --frozen-lockfile --filter '!@runelay/*'` | `bunx biome ci .` |
+| Lint and formatting | Bun only | `bun lint && bun fmt --check` |
 | API tests | `bun install --frozen-lockfile --filter @runelay/api` | `cd apps/api && bun run test` |
 | Desktop tests | Bun and Node.js 24 | `cd desktop && bun test` |
 

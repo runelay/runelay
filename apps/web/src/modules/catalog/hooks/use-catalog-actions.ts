@@ -4,7 +4,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { translate, translateError } from "@/lib/i18n";
 import { openPendingTab, sendTab } from "@/lib/oauth-tab";
 import { toast } from "@/lib/toast";
-import { CATALOG_KEY, type InstallOptions, installConnector } from "@/modules/catalog/api/catalog.api";
+import { CATALOG_KEY, installConnector, type InstallOptions } from "@/modules/catalog/api/catalog.api";
 import { type CachedCatalog, updateConnector } from "@/modules/catalog/utils/catalog-pages";
 import { onboardingQuery } from "@/modules/onboarding/api/onboarding.api";
 import { deleteSource, sourcesQuery, startSourceOAuth } from "@/modules/sources/api/sources.api";

@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ApiError } from "@/lib/api-client";
 import { translate, translateError } from "@/lib/i18n";
 import { toast } from "@/lib/toast";
-import { cancelShare, type ShareTarget, sharesQuery } from "@/modules/shares/api/shares.api";
+import { cancelShare, sharesQuery, type ShareTarget } from "@/modules/shares/api/shares.api";
 
 export const useCancelShare = (target: ShareTarget) => {
   const queryClient = useQueryClient();

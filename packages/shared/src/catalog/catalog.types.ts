@@ -1,9 +1,9 @@
 import type { z } from "zod";
 import type { SourceStatus } from "../sources/source.types";
 import type {
-  COMMUNITY_CATEGORIES,
   catalogQuerySchema,
   catalogSearchToolSchema,
+  COMMUNITY_CATEGORIES,
   communityEntrySchema,
 } from "./catalog.schema";
 

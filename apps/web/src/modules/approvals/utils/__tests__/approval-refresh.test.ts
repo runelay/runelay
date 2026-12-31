@@ -1,8 +1,8 @@
 /// <reference types="bun" />
 import { afterAll, afterEach, beforeEach, expect, jest, spyOn, test } from "bun:test";
-import { type ApprovalStatus, type ApprovalView, appError, type ErrorCode } from "@runelay/shared";
+import { appError, type ApprovalStatus, type ApprovalView, type ErrorCode } from "@runelay/shared";
 import { environmentManager, focusManager, onlineManager, QueryClient, QueryObserver } from "@tanstack/react-query";
-import { ApiError, api } from "@/lib/api-client";
+import { api, ApiError } from "@/lib/api-client";
 import { approvalQuery } from "@/modules/approvals/api/approvals.api";
 
 const viewOf = (status: ApprovalStatus): ApprovalView => ({

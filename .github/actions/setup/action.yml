@@ -3,7 +3,7 @@ description: Installs bun, restores the bun install cache keyed on the lockfiles
 
 inputs:
   scope:
-    description: Dependency set to install (all, lint or api)
+    description: Dependency set to install (all or api)
     default: all
 
 runs:
@@ -25,7 +25,6 @@ runs:
         SCOPE: ${{ inputs.scope }}
       run: |
         case "$SCOPE" in
-          lint) bun install --frozen-lockfile --filter '!@runelay/*' ;;
           api) bun install --frozen-lockfile --filter @runelay/api ;;
           all) bun install --frozen-lockfile ;;
           *) exit 1 ;;

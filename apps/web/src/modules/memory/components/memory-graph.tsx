@@ -16,7 +16,7 @@ import { FadeIn } from "@/components/ui/display/fade-in";
 import { Skeleton } from "@/components/ui/display/skeleton";
 import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { type MemoryListFilter, memoriesQuery, memoryGraphQuery } from "@/modules/memory/api/memories.api";
+import { memoriesQuery, memoryGraphQuery, type MemoryListFilter } from "@/modules/memory/api/memories.api";
 import { MEMORY_GRAPH_GLASS } from "@/modules/memory/constants/memory.constants";
 import { useMemoryGraph } from "@/modules/memory/hooks/use-memory-graph";
 import { findFolder } from "@/modules/memory/utils/memory-folders";

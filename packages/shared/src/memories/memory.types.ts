@@ -1,5 +1,6 @@
 import type { z } from "zod";
 import type { Visibility } from "../visibility/visibility.types";
+import type { MemoryFolderView } from "./memory-folder.types";
 import type {
   bulkMemoryDeleteSchema,
   bulkMemoryFolderSchema,
@@ -15,7 +16,6 @@ import type {
   memoryWriteSchema,
   updateMemorySchema,
 } from "./memory.schema";
-import type { MemoryFolderView } from "./memory-folder.types";
 
 export type MemoryType = z.infer<typeof memoryTypeSchema>;
 export type CreateMemoryInput = z.infer<typeof createMemorySchema>;

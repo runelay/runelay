@@ -1,6 +1,6 @@
 /// <reference types="bun" />
 import { afterAll, afterEach, beforeEach, expect, test } from "bun:test";
-import { type MeView, type OrganizationView, organizationCode } from "@runelay/shared";
+import { type MeView, organizationCode, type OrganizationView } from "@runelay/shared";
 import { environmentManager, focusManager, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import {
   createMemoryHistory,

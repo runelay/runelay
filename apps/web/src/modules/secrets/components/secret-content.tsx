@@ -1,7 +1,7 @@
 import type { SecretView } from "@runelay/shared";
 import { useCallback } from "react";
 import { useT } from "@/lib/i18n";
-import { useRevealedValues, WHOLE_VALUE, watchRevealedSecret } from "@/modules/protection/stores/reveal.store";
+import { useRevealedValues, watchRevealedSecret, WHOLE_VALUE } from "@/modules/protection/stores/reveal.store";
 import { fieldLabelKey } from "@/modules/secrets/utils/secret-fields";
 import { isSiteField } from "@/modules/secrets/utils/secret-site";
 import { SecretBox } from "./secret-box";

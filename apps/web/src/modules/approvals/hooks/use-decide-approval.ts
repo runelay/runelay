@@ -4,8 +4,8 @@ import { translate, translateError } from "@/lib/i18n";
 import { toast } from "@/lib/toast";
 import {
   APPROVAL_LIST_KEY,
-  type ApprovalVerdict,
   approvalQuery,
+  type ApprovalVerdict,
   decideApproval,
 } from "@/modules/approvals/api/approvals.api";
 import { meQuery } from "@/modules/auth/api/session.api";

@@ -115,6 +115,6 @@ const baseEnvSchema = z.object({
   PORT: z.coerce.number().int().default(4312),
 });
 
-export const serverEnvSchema = baseEnvSchema.transform(
-  (env): z.infer<typeof baseEnvSchema> => (env.RUNELAY_CLOUD_MODE ? { ...env, ...CLOUD_MODE_OVERRIDES } : env),
+export const serverEnvSchema = baseEnvSchema.transform((env): z.infer<typeof baseEnvSchema> =>
+  env.RUNELAY_CLOUD_MODE ? { ...env, ...CLOUD_MODE_OVERRIDES } : env,
 );

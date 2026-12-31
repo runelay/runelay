@@ -42,7 +42,7 @@ test("refuses a database that still uses the schema without organizations", asyn
   old.run("CREATE TABLE sources (id TEXT PRIMARY KEY)");
   old.close();
   env.RUNELAY_DATA = dir;
-  expect(loadConnection("legacy-schema")).rejects.toThrow(dir);
+  await expect(loadConnection("legacy-schema")).rejects.toThrow(dir);
 });
 
 test("creates the database private to the owner with secure delete on", async () => {

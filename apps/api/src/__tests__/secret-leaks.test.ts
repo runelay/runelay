@@ -10,8 +10,8 @@ import {
   type ProtectionChallengeView,
   type ProtectionMethodAddedView,
   type ProtectionTokenView,
-  SETUP_TOKEN_HEADER,
   type SecretView,
+  SETUP_TOKEN_HEADER,
   type TotpSetupView,
   UNLOCK_HEADER,
 } from "@runelay/shared";
@@ -373,8 +373,10 @@ test("no secret, token or code reaches a log, a record, an error or the database
   const plain = await signUp("passwordless");
   rewrite((db) =>
     db
-      .query(`UPDATE "account" SET password = NULL, providerId = 'github'
-              WHERE userId = (SELECT id FROM "user" WHERE email = ?)`)
+      .query(
+        `UPDATE "account" SET password = NULL, providerId = 'github'
+              WHERE userId = (SELECT id FROM "user" WHERE email = ?)`,
+      )
       .run(plain.email),
   );
   expect((await http("POST", "/v1/protection/setup/code")).status).toBe(201);

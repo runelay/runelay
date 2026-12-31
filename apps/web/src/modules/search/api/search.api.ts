@@ -1,6 +1,6 @@
 import type { ContextHitView, ContextMatchGroup, Page, ToolView } from "@runelay/shared";
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
-import { ApiError, api } from "@/lib/api-client";
+import { api, ApiError } from "@/lib/api-client";
 
 export type SearchOrder = "rank" | "asc" | "desc";
 export type SearchKind = ContextHitView["kind"];

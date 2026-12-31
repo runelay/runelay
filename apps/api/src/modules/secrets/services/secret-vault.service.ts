@@ -12,7 +12,6 @@ import { can, ensurePermission } from "@/modules/organizations/services/permissi
 import { ensureAssignableRoles } from "@/modules/organizations/services/role-access.service";
 import { requireUnlock } from "@/modules/protection/services/unlock.service";
 import type { SessionCaller } from "@/modules/protection/types/protection.types";
-import { SECRET_EDIT_FORBIDDEN_MESSAGE } from "@/modules/secrets/constants/secret.constants";
 import {
   SECRET_VAULT_MANAGE_MESSAGE,
   SECRET_VAULT_NOT_EMPTY_MESSAGE,
@@ -21,6 +20,7 @@ import {
   SECRET_VAULT_VIEWER_MESSAGE,
   secretVaultTakenMessage,
 } from "@/modules/secrets/constants/secret-vault.constants";
+import { SECRET_EDIT_FORBIDDEN_MESSAGE } from "@/modules/secrets/constants/secret.constants";
 import {
   countPersonalSecrets,
   deleteEmptyVault,
