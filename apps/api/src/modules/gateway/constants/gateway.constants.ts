@@ -1,6 +1,6 @@
 import type { ErrorCode } from "@runelay/shared";
 
-export const GATEWAY_INFO = { name: "runelay", version: "1.5.17" };
+export const GATEWAY_INFO = { name: "runelay", version: "1.5.18" };
 
 export const GATEWAY_INSTRUCTIONS = [
   "runelay gives you every account the user connected (Gmail, GitHub, Linear, Drive...) plus memories and skills. Use search_context for a standalone search.",
