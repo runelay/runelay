@@ -1,6 +1,20 @@
 /// <reference types="bun" />
-import { expect, test } from "bun:test";
-import { formatCompactDate } from "@/lib/format";
+import { afterAll, expect, test } from "bun:test";
+
+const globals = { navigator: { language: "en" }, document: { documentElement: { lang: "" } } };
+const originals = Object.keys(globals).map((key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)] as const);
+for (const [key, value] of Object.entries(globals)) {
+  Object.defineProperty(globalThis, key, { value, configurable: true, writable: true });
+}
+
+const { formatCompactDate } = await import("@/lib/format");
+
+afterAll(() => {
+  for (const [key, descriptor] of originals) {
+    if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+    else Reflect.deleteProperty(globalThis, key);
+  }
+});
 
 const now = Date.parse("2027-01-02T12:00:00.000Z");
 
