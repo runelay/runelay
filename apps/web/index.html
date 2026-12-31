@@ -10,6 +10,37 @@
     <link rel="preload" href="/src/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
     <meta name="theme-color" content="#0c0d0f" />
     <script>
+      document.addEventListener("readystatechange", () => {
+        const screen = document.getElementById("startup");
+        const status = screen.querySelector("span");
+        const retry = screen.querySelector("button");
+        let locale = navigator.language || "en";
+        try {
+          locale = localStorage.getItem("runelay-locale") || locale;
+        } catch {}
+        const copy = locale.startsWith("pt")
+          ? ["Carregando…", "Não foi possível abrir o painel.", "Tentar novamente"]
+          : locale.startsWith("zh")
+            ? ["加载中…", "无法打开面板。", "重试"]
+            : ["Loading…", "Couldn't open the dashboard.", "Try again"];
+        screen.lang = locale;
+        status.textContent = copy[0];
+        retry.textContent = copy[2];
+        retry.addEventListener("click", () => window.location.reload());
+        const fail = () => {
+          screen.hidden = false;
+          screen.dataset.failed = "";
+          status.textContent = copy[1];
+          retry.hidden = false;
+        };
+        const timeout = setTimeout(fail, 15000);
+        screen.addEventListener("failed", fail);
+        screen.addEventListener("ready", () => {
+          clearTimeout(timeout);
+          screen.hidden = true;
+        });
+      }, { once: true });
+
       const dark = window.matchMedia("(prefers-color-scheme: dark)");
       const stored = () => {
         try {
@@ -60,38 +91,6 @@
       <span role="status">Carregando…</span>
       <button type="button" hidden>Tentar novamente</button>
     </div>
-    <script>
-      (() => {
-        const screen = document.getElementById("startup");
-        const status = screen.querySelector("span");
-        const retry = screen.querySelector("button");
-        let locale = navigator.language || "en";
-        try {
-          locale = localStorage.getItem("runelay-locale") || locale;
-        } catch {}
-        const copy = locale.startsWith("pt")
-          ? ["Carregando…", "Não foi possível abrir o painel.", "Tentar novamente"]
-          : locale.startsWith("zh")
-            ? ["加载中…", "无法打开面板。", "重试"]
-            : ["Loading…", "Couldn't open the dashboard.", "Try again"];
-        screen.lang = locale;
-        status.textContent = copy[0];
-        retry.textContent = copy[2];
-        retry.addEventListener("click", () => window.location.reload());
-        const fail = () => {
-          screen.hidden = false;
-          screen.dataset.failed = "";
-          status.textContent = copy[1];
-          retry.hidden = false;
-        };
-        const timeout = setTimeout(fail, 15000);
-        screen.addEventListener("failed", fail);
-        screen.addEventListener("ready", () => {
-          clearTimeout(timeout);
-          screen.hidden = true;
-        });
-      })();
-    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

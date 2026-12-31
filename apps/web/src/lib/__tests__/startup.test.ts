@@ -74,22 +74,28 @@ test("times out even if the loader never responds to cancellation", async () => 
 test("the static screen offers a manual retry without storage or an entry module", () => {
   const html = readFileSync(new URL("../../../index.html", import.meta.url), "utf8");
   const dom = new Window();
-  const start = html.indexOf('<div id="startup">');
-  const end = html.indexOf("<script>", start);
-  dom.document.body.innerHTML = html.slice(start, end);
-  const script = html.slice(end + "<script>".length, html.indexOf("</script>", end));
+  const start = html.indexOf("<script>");
+  const script = html.slice(start + "<script>".length, html.indexOf("</script>", start));
+  const body = html.indexOf('<div id="startup">');
+  expect(start).toBeLessThan(body);
   let reloads = 0;
   const timers = new Set<() => void>();
   runInNewContext(script, {
     document: dom.document,
     navigator: { language: "pt-BR" },
-    window: { location: { reload: () => reloads++ } },
+    window: { location: { reload: () => reloads++ }, matchMedia: () => ({ matches: true }) },
     setTimeout: (fn: () => void) => {
       timers.add(fn);
       return fn;
     },
     clearTimeout: (fn: () => void) => timers.delete(fn),
   });
+  expect(dom.document.documentElement.classList.contains("dark")).toBe(true);
+  expect(timers.size).toBe(0);
+  dom.document.body.innerHTML = html.slice(body, html.indexOf('<script type="module"', body));
+  dom.document.dispatchEvent(new dom.Event("readystatechange"));
+  dom.document.dispatchEvent(new dom.Event("readystatechange"));
+  expect(timers.size).toBe(1);
   const screen = dom.document.getElementById("startup");
   const retry = screen?.querySelector("button");
   expect(retry?.hidden).toBe(true);
