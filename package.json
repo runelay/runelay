@@ -18,6 +18,7 @@
     "dev": "bun --filter @runelay/api --filter @runelay/web dev",
     "start": "bun --filter @runelay/api start",
     "seed": "bun --filter @runelay/api seed",
+    "bench:tokens": "bun --filter @runelay/api bench:tokens",
     "catalog:build": "bun --filter @runelay/api catalog:build",
     "fix": "bun lint --fix && bun fmt",
     "format": "bun fmt",
