@@ -182,6 +182,30 @@ describe("context search", () => {
     expect((await page(stranger)).total).toBe(0);
   });
 
+  test("a question with rewordings ignores common words and keeps the visibility rules", async () => {
+    const account = await createAccount("Rewordings");
+    await post(account, "/v1/memories/import", {
+      memories: [
+        { slug: "refund", name: "Estorno no cartão", type: "project", body: "Aparece em duas faturas" },
+        {
+          slug: "noise",
+          name: "De onde vem a ideia",
+          type: "project",
+          body: "Para que o time e a equipe, com o que for",
+        },
+      ],
+    });
+    const slugs = async (caller: TestAccount, text: string) =>
+      (await body<ContextHitView[]>(await search(caller, `query=${encodeURIComponent(text)}`))).data.map(
+        ({ slug }) => slug,
+      );
+    const question =
+      "o que eu faço para a pessoa que quer o dinheiro de volta e como fica a compra dela, estorno cartão fatura, card refund";
+    expect(await slugs(account, question)).toEqual(["refund"]);
+    expect(await slugs(account, "o que para a ".repeat(6))).toEqual(["noise"]);
+    expect(await slugs(stranger, question)).toEqual([]);
+  });
+
   test("expands a single supported intent only after a literal miss", async () => {
     const account = await createAccount("Intent Search");
     await post(account, "/v1/memories/import", {
