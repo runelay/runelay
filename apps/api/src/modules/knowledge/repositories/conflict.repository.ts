@@ -7,7 +7,7 @@ import { SQL_NOW } from "@/shared/constants/sql.constants";
 
 type ConflictFilter = Omit<KnowledgeConflictsInput, "cursor" | "limit">;
 
-const CANDIDATES = `candidates AS (
+const CANDIDATES = `candidates AS MATERIALIZED (
   SELECT organization_id, id, revision, folder_id, owner_user_id, slug, name,
     COALESCE(title_stamp, lower(trim(name))) AS title, body_stamp, topic, signal, slug IS NOT $slug AS preference
   FROM visible_items
