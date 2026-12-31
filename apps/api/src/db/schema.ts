@@ -606,8 +606,14 @@ export const MIGRATIONS = [
       valid_until = CASE WHEN NEW.pinned = 1 THEN NULL ELSE valid_until END
       WHERE organization_id = NEW.organization_id AND kind = 'memory' AND slug = NEW.slug;
     UPDATE knowledge_items SET audience = audience + 1,
-      history_floor = COALESCE((SELECT MAX(id) FROM memory_versions
-        WHERE organization_id = NEW.organization_id AND slug = NEW.slug), 0),
+      history_floor = CASE
+        WHEN OLD.owner_user_id IS NEW.owner_user_id AND (OLD.folder_id IS NULL OR EXISTS (
+          SELECT 1 FROM memory_folders f
+          LEFT JOIN memory_folders root ON root.organization_id = f.organization_id AND root.id = f.parent_id
+          WHERE f.organization_id = OLD.organization_id AND f.id = OLD.folder_id
+            AND COALESCE(root.role_ids, f.role_ids) IS NULL)) THEN history_floor
+        ELSE MAX(history_floor, COALESCE((SELECT MAX(id) FROM memory_versions
+          WHERE organization_id = NEW.organization_id AND slug = NEW.slug), 0)) END,
       status = CASE WHEN exception_for IS NOT NULL THEN 'review' ELSE status END,
       successor = NULL, exception_for = NULL, valid_until = NULL
       WHERE organization_id = NEW.organization_id AND kind = 'memory' AND slug = NEW.slug

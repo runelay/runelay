@@ -192,3 +192,41 @@ test("a memory that changed audience stops showing its older history to the new 
   const timeline = await send<Page<KnowledgeEvent>>(member, "GET", "/knowledge/timeline?slug=moving-note");
   expect(timeline.data.items.map(({ event }) => event)).toEqual(["edited"]);
 });
+
+test("the older history only hides from people who could not read it before the move", async () => {
+  const opened = await addFolder(owner, "Opened");
+  const other = await addFolder(owner, "Other opened");
+  const nested = await addFolder(owner, "Finance nested", { parentId: folderId });
+  const versionsOf = async (caller: Caller, slug: string) =>
+    (await send<{ body: string }[]>(caller, "GET", `/memories/${slug}/versions`)).data.map(({ body }) => body);
+  const move = async (slug: string, target: string | null) =>
+    expect((await send(owner, "PATCH", `/memories/${slug}`, { folderId: target })).status).toBe(200);
+  const rewritten = async (slug: string, startsIn: string) => {
+    await addMemory(owner, slug, { body: "first text", folderId: startsIn });
+    await send(owner, "PATCH", `/memories/${slug}`, { body: "second text" });
+  };
+
+  await rewritten("open-to-open", opened);
+  await move("open-to-open", other);
+  expect(await versionsOf(member, "open-to-open")).toEqual(["first text"]);
+
+  await rewritten("open-to-closed", opened);
+  await move("open-to-closed", folderId);
+  expect(await versionsOf(insider, "open-to-closed")).toEqual(["first text"]);
+
+  for (const [slug, startsIn] of [
+    ["closed-to-open", folderId],
+    ["nested-to-open", nested],
+  ] as const) {
+    await rewritten(slug, startsIn);
+    expect(await versionsOf(insider, slug)).toEqual(["first text"]);
+    await move(slug, opened);
+    expect(await versionsOf(member, slug)).toEqual([]);
+    await move(slug, other);
+    expect(await versionsOf(member, slug)).toEqual([]);
+  }
+
+  await rewritten("open-deleted", opened);
+  expect((await send(owner, "DELETE", `/memory-folders/${opened}`)).status).toBe(200);
+  expect(await versionsOf(member, "open-deleted")).toEqual(["first text"]);
+});
