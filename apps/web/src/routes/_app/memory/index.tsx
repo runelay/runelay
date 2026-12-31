@@ -116,6 +116,7 @@ function MemoryPage() {
           />
         </Suspense>
         <CreateMemoryDialog
+          allowImport={canWrite}
           key={graphFolderId ?? "unfiled"}
           open={creating}
           onOpenChange={setCreating}
@@ -182,6 +183,7 @@ function MemoryPage() {
         )}
       </div>
       <CreateMemoryDialog
+        allowImport={canWrite}
         key={createFolderId ?? "unfiled"}
         open={creating}
         onOpenChange={setCreating}

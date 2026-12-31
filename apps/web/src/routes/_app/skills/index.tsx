@@ -1,10 +1,10 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { usePagePermission } from "@/components/layout/mobile-create-button";
 import { HideNamesToggle } from "@/components/ui/action/hide-names-toggle";
 import { PageHeader } from "@/components/ui/display/page-header";
 import { SearchField } from "@/components/ui/form/search-field";
 import { useT } from "@/lib/i18n";
 import { type RawSearch, searchEnum, searchString, searchValidator } from "@/lib/search-params";
-import { ImportLinkButton } from "@/modules/shares/components/import-link-button";
 import { skillsQuery } from "@/modules/skills/api/skills.api";
 import { AddSkillDialog } from "@/modules/skills/components/add-skill-dialog";
 import { SkillList } from "@/modules/skills/components/skill-list";
@@ -12,7 +12,6 @@ import { SkillsPageSkeleton } from "@/modules/skills/components/skills-page-skel
 import { SkillsTotal } from "@/modules/skills/components/skills-total";
 import { VisibilityFilter } from "@/modules/teams/components/visibility-filter";
 import { VISIBILITY_VALUES } from "@/modules/teams/constants/teams.constants";
-import { useCan } from "@/modules/teams/hooks/use-can";
 
 const validateSearch = searchValidator((search: RawSearch) => ({
   query: searchString(search.query),
@@ -33,7 +32,7 @@ function SkillsPage() {
   const t = useT();
   const { query = "", visibility } = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
-  const canWrite = useCan("skills.write");
+  const canWrite = usePagePermission("skills.write");
 
   return (
     <section className="flex flex-col gap-5">
@@ -43,8 +42,7 @@ function SkillsPage() {
         actions={
           <>
             <HideNamesToggle />
-            {canWrite && <ImportLinkButton kind="skill" />}
-            {canWrite && <AddSkillDialog />}
+            {canWrite && <AddSkillDialog fromList />}
           </>
         }
       />

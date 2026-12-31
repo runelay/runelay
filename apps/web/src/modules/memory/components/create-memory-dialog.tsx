@@ -21,12 +21,15 @@ import { createMemory } from "@/modules/memory/api/memories.api";
 import { MEMORY_TYPE_OPTIONS } from "@/modules/memory/constants/memory.constants";
 import { useMemoryCache } from "@/modules/memory/hooks/use-memory-cache";
 import { createWithFreeSlug, isSlugTaken, memorySlug } from "@/modules/memory/utils/memory-slug";
+import { ImportLinkButton } from "@/modules/shares/components/import-link-button";
+import { ImportLinkDialog } from "@/modules/shares/components/import-link-dialog";
 import { VisibilityControl } from "@/modules/teams/components/visibility-control";
 import { MemoryDraftDialog } from "./memory-draft-dialog";
 import { MemoryFolderPicker } from "./memory-folder-picker";
 import { MemorySlugLine } from "./memory-slug-line";
 
 interface CreateMemoryDialogProps {
+  allowImport?: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   folders: MemoryFolderView[];
@@ -42,11 +45,18 @@ const EMPTY_DRAFT = {
   body: "",
 };
 
-export function CreateMemoryDialog({ open, onOpenChange, folders, defaultFolderId = null }: CreateMemoryDialogProps) {
+export function CreateMemoryDialog({
+  allowImport = false,
+  open,
+  onOpenChange,
+  folders,
+  defaultFolderId = null,
+}: CreateMemoryDialogProps) {
   const t = useT();
   const navigate = useNavigate();
   const storeMemory = useMemoryCache();
   const initialDraft = { ...EMPTY_DRAFT, folderId: defaultFolderId };
+  const [importing, setImporting] = useState(false);
   const [draft, setDraft] = useState(initialDraft);
   const [customSlug, setCustomSlug] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
@@ -69,6 +79,7 @@ export function CreateMemoryDialog({ open, onOpenChange, folders, defaultFolderI
 
   const close = () => {
     onOpenChange(false);
+    setImporting(false);
     setDraft(initialDraft);
     setCustomSlug(null);
     create.reset();
@@ -117,11 +128,22 @@ export function CreateMemoryDialog({ open, onOpenChange, folders, defaultFolderI
     );
   };
 
+  if (importing && (!allowImport || !open)) setImporting(false);
+  if (open && allowImport && importing) {
+    return (
+      <>
+        <ImportLinkDialog kind="memory" open onOpenChange={setImporting} />
+        <MemoryDraftDialog guard={guard} />
+      </>
+    );
+  }
+
   return (
     <Dialog
       open={open}
       onOpenChange={changeOpen}
       title={t("memory.create.title")}
+      headerAction={allowImport && <ImportLinkButton disabled={create.isPending} onClick={() => setImporting(true)} />}
       description={t(`memory.create.reach.${draft.visibility}`)}
       contentClassName="sm:max-w-xl"
     >
