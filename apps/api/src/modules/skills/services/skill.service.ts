@@ -13,6 +13,13 @@ import {
 } from "@runelay/shared";
 import { splitFrontmatter } from "@runelay/shared/frontmatter";
 import type { ItemAuthor } from "@/modules/agent-settings/types/agent-settings.types";
+import { authored } from "@/modules/knowledge/repositories/event.repository";
+import {
+  guardBatch,
+  guardCreate,
+  guardEdit,
+  type Reviewed,
+} from "@/modules/knowledge/services/publication-guard.service";
 import {
   findSkill,
   insertSkill,
@@ -45,9 +52,13 @@ export const createSkill = (
   organizationId: string,
   input: CreateSkillInput,
   viewerId: string | null = null,
+  reviewed?: Reviewed,
 ): Result<SkillView> => {
   const enabled = input.enabled && !input.receivedFrom;
-  const created = insertSkill(organizationId, { ...input, enabled }, ownerFor(input.visibility, viewerId) ?? null);
+  const owner = ownerFor(input.visibility, viewerId) ?? null;
+  const publishable = guardCreate(organizationId, owner, reviewed);
+  if (publishable.error) return publishable;
+  const created = authored(organizationId, () => insertSkill(organizationId, { ...input, enabled }, owner));
   return created.error ? created : findSkill(organizationId, input.slug, viewerId);
 };
 
@@ -93,12 +104,15 @@ export const updateSkill = (
   slug: string,
   input: UpdateSkillInput,
   viewerId: string | null = null,
+  reviewed?: Reviewed,
 ): Result<SkillView> => {
   const allowed = allowPrivatize(organizationId, viewerId, "skills.delete", input.visibility, () =>
     findSkill(organizationId, slug, viewerId),
   );
   if (allowed.error) return allowed;
-  const updated = updateSkillRow(organizationId, slug, input, viewerId);
+  const publishable = guardEdit(organizationId, viewerId, "skill", slug, input.visibility, reviewed);
+  if (publishable.error) return publishable;
+  const updated = authored(organizationId, () => updateSkillRow(organizationId, slug, input, viewerId));
   return updated.error ? updated : findSkill(organizationId, slug, viewerId);
 };
 
@@ -135,7 +149,9 @@ export const writeSkillFile = (
 ): Result<SkillView> => {
   const allowed = allowSkill({ organizationId, viewerId, authMethod: "api_key" }, slug);
   if (allowed.error) return allowed;
-  const written = upsertSkillFile(organizationId, slug, file, viewerId);
+  const publishable = guardEdit(organizationId, viewerId, "skill", slug);
+  if (publishable.error) return publishable;
+  const written = authored(organizationId, () => upsertSkillFile(organizationId, slug, file, viewerId));
   return written.error ? written : findSkill(organizationId, slug, viewerId);
 };
 
@@ -155,5 +171,8 @@ export const importSkills = (
     adding,
     skills.map(({ slug }) => slug),
   );
-  return quota.error ? quota : upsertSkills(organizationId, skills, viewerId, onlyEnabled);
+  if (quota.error) return quota;
+  const publishable = guardBatch(organizationId, viewerId, "skill", skills);
+  if (publishable.error) return publishable;
+  return authored(organizationId, () => upsertSkills(organizationId, skills, viewerId, onlyEnabled));
 };

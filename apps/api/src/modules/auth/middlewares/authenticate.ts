@@ -4,6 +4,7 @@ import { recordAuditEvent } from "@/modules/api-keys/repositories/audit.reposito
 import { MCP_PATH } from "@/modules/auth/constants/auth.constants";
 import { findMembershipRole } from "@/modules/auth/repositories/membership.repository";
 import { activeOrganizationOf, hasBearer, principalFromApiKey, sessionOf } from "@/modules/auth/services/auth.service";
+import { writingAs } from "@/modules/knowledge/repositories/event.repository";
 import { respondError } from "@/shared/http";
 import { limitPrincipal } from "@/shared/middlewares/rate-limit";
 import type { AccountEnv, AppEnv, SessionEnv } from "@/shared/types/app.types";
@@ -39,7 +40,7 @@ export const requireSession = createMiddleware<SessionEnv>(async (c, next) => {
   c.set("apiKeyId", null);
   c.set("authMethod", "session");
   c.set("role", findMembershipRole(session.user.id, organization.data).data ?? null);
-  await next();
+  await writingAs(c.var, next);
 });
 
 export const requireOrganization = createMiddleware<AppEnv>(async (c, next) => {
@@ -59,7 +60,7 @@ export const requireOrganization = createMiddleware<AppEnv>(async (c, next) => {
     c.set("role", null);
     c.set("sessionId", null);
     c.set("unlockToken", null);
-    await next();
+    await writingAs(c.var, next);
     if (!c.req.path.startsWith(MCP_PATH)) {
       recordAuditEvent({
         organizationId: principal.organizationId,
@@ -86,7 +87,7 @@ export const requireOrganization = createMiddleware<AppEnv>(async (c, next) => {
   c.set("apiKeyId", null);
   c.set("authMethod", "session");
   c.set("role", findMembershipRole(session.user.id, organization.data).data ?? null);
-  await next();
+  await writingAs(c.var, next);
 });
 
 export const refuseBearer = (message?: string) =>

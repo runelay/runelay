@@ -9,6 +9,7 @@ import { migrateAuth } from "@/modules/auth/lib/migrate-auth";
 import { setupUrl } from "@/modules/auth/lib/setup-token";
 import { countUsers } from "@/modules/auth/repositories/user.repository";
 import { startPublicCatalog } from "@/modules/catalog/services/public-catalog.service";
+import { startKnowledgeMaintenance } from "@/modules/knowledge/services/maintenance.service";
 import { SECRET_SOCKET_MAX_PAYLOAD_BYTES } from "@/modules/secrets/constants/secret-request.constants";
 import { startShareSweep } from "@/modules/shares/services/share.service";
 import { rehashSourceUrls } from "@/modules/sources/repositories/source.repository";
@@ -47,6 +48,7 @@ const server = Bun.serve<BunWebSocketData>({
 
 startPublicCatalog();
 startShareSweep();
+startKnowledgeMaintenance();
 startHistoryRetention(() => server.pendingRequests > 0 || hasRecentRequest());
 startTelemetry();
 

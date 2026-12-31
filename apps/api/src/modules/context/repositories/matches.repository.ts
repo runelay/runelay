@@ -1,6 +1,7 @@
 import { attemptSync, type ContextMatchGroup, contextSearchSchema, ok, type Page, type Result } from "@runelay/shared";
 import { z } from "zod";
 import { db } from "@/db/connection";
+import { activeMemory } from "@/modules/knowledge/utils/access-sql";
 import { memoryVisibleTo } from "@/modules/memory-folders/utils/folder-access";
 import { contextFallbacks, contextQuery } from "@/shared/utils/fts-query";
 import { pageOf } from "@/shared/utils/page";
@@ -77,7 +78,8 @@ export const matches = (
   if (!match) return ok(pageOf([], 0, 0));
   const table = kind === "memory" ? "memories" : "skills";
   const index = `${table}_fts`;
-  const visible = kind === "memory" ? memoryVisibleTo("m") : `m.enabled=1 AND ${visibleTo("m")}`;
+  const visible =
+    kind === "memory" ? `${memoryVisibleTo("m")} AND ${activeMemory("m")}` : `m.enabled=1 AND ${visibleTo("m")}`;
   const from = `FROM ${index} CROSS JOIN ${table} m ON m.organization_id=${index}.organization_id AND m.slug=${index}.slug
     WHERE ${index} MATCH ? AND ${index}.organization_id=? AND ${visible}${slug ? " AND m.slug=?" : ""}`;
   const args = [match, organizationId, viewerId, ...(slug ? [slug] : [])];

@@ -1,5 +1,6 @@
 import { attemptSync, type BulkSourceContextInput, type Result } from "@runelay/shared";
 import { db } from "@/db/connection";
+import { activeMemory } from "@/modules/knowledge/utils/access-sql";
 import { memoryVisibleTo } from "@/modules/memory-folders/utils/folder-access";
 import type { SourceContextItemRow } from "@/modules/sources/types/source.types";
 import { visibleTo } from "@/shared/utils/visibility";
@@ -96,7 +97,7 @@ export const listSourceContextItems = (
              COALESCE(m.name, k.name) AS name, COALESCE(m.description, k.description) AS description
            FROM source_context sc
            LEFT JOIN memories m ON sc.kind = 'memory' AND m.organization_id = sc.organization_id AND m.slug = sc.slug
-             AND ${memoryVisibleTo("m")}
+             AND ${memoryVisibleTo("m")} AND ${activeMemory("m")}
            LEFT JOIN skills k ON sc.kind = 'skill' AND k.organization_id = sc.organization_id AND k.slug = sc.slug
              AND k.enabled = 1 AND ${visibleTo("k")}
            WHERE sc.organization_id = ? AND sc.source_name IN (SELECT value FROM json_each(?))

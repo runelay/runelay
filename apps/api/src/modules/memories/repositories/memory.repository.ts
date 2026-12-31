@@ -23,6 +23,7 @@ import {
 import { env } from "@/config/env";
 import { db } from "@/db/connection";
 import { releasePrivateCalls } from "@/modules/activity/repositories/activity.repository";
+import { indexSignals } from "@/modules/knowledge/repositories/signal.repository";
 import {
   MEMORY_GRAPH_EDGES,
   MEMORY_LIST_COLUMNS,
@@ -73,6 +74,7 @@ const syncDerived = (
     "INSERT OR IGNORE INTO memory_links (organization_id, from_slug, to_slug) VALUES (?, ?, ?)",
   );
   for (const target of parseLinks(body, slug)) insertLink.run(organizationId, slug, target);
+  indexSignals(organizationId, slug, name, body);
   if (alreadyStored) deleteSearchRow(organizationId, slug);
   db.query("INSERT INTO memories_fts (slug, name, description, body, organization_id) VALUES (?, ?, ?, ?, ?)").run(
     slug,
@@ -471,6 +473,8 @@ export const listVersions = (
         .query<MemoryVersionView, [string, string, string | null]>(
           `SELECT v.id, v.name, v.description, v.body, v.created_at AS createdAt FROM memory_versions v
            WHERE v.organization_id = ? AND v.slug = ?
+             AND v.id > COALESCE((SELECT history_floor FROM knowledge_items
+               WHERE organization_id = v.organization_id AND kind = 'memory' AND slug = v.slug), 0)
              AND EXISTS (SELECT 1 FROM memories m WHERE m.organization_id = v.organization_id AND m.slug = v.slug
                AND ${memoryVisibleTo("m")})
            ORDER BY v.id DESC`,
