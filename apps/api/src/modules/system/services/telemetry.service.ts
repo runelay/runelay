@@ -40,10 +40,10 @@ export const buildTelemetryPing = (): TelemetryPing | null => {
 };
 
 export const sendTelemetryPing = async () => {
-  if (!isTelemetryEnabled()) return false;
-  const ping = buildTelemetryPing();
-  if (!ping) return false;
   try {
+    if (!isTelemetryEnabled()) return false;
+    const ping = buildTelemetryPing();
+    if (!ping) return false;
     const response = await fetch(env.RUNELAY_TELEMETRY_URL, {
       method: "POST",
       headers: { "content-type": "application/json" },
