@@ -65,6 +65,7 @@ export const errorMessages: MessagesShape<typeof ptBR> = {
     PROTECTION_PROOF_INVALID: "That does not match. Try again.",
     PROTECTION_LOCKED: "Too many wrong attempts. Wait 15 minutes and try again.",
     PROTECTION_DEVICE_NOT_FOUND: "This device is no longer on your list.",
+    VERSION_CONFLICT: "This item changed since you opened it. Reload and try again.",
   },
   known: {
     memoryPinnedForbidden: "This memory is pinned: only people who can pin memories can change or delete it.",

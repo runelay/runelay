@@ -62,6 +62,7 @@ export const errorMessages = {
     PROTECTION_PROOF_INVALID: "Não confere. Tente de novo.",
     PROTECTION_LOCKED: "Muitas tentativas erradas. Espere 15 minutos e tente de novo.",
     PROTECTION_DEVICE_NOT_FOUND: "Este aparelho não está mais na sua lista.",
+    VERSION_CONFLICT: "Este item mudou desde que você abriu. Recarregue e tente de novo.",
   },
   known: {
     memoryPinnedForbidden: "Esta memória está fixada: só quem pode fixar memórias muda ou apaga.",

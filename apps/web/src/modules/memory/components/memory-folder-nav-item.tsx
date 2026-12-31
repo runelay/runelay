@@ -9,7 +9,9 @@ import { ConfirmPopover } from "@/components/ui/overlay/confirm-popover";
 import { DropdownMenu } from "@/components/ui/overlay/dropdown-menu";
 import { DropdownMenuItem } from "@/components/ui/overlay/dropdown-menu-item";
 import { useT } from "@/lib/i18n";
+import { searchEnum } from "@/lib/search-params";
 import { cn } from "@/lib/utils";
+import { MEMORY_VIEWS } from "@/modules/memory/constants/memory.constants";
 import { isDraftFolder, useMemoryFolderActions } from "@/modules/memory/hooks/use-memory-folder-actions";
 import { findFolder, isRestrictedRoot } from "@/modules/memory/utils/memory-folders";
 import { useCan } from "@/modules/teams/hooks/use-can";
@@ -79,7 +81,10 @@ export function MemoryFolderNavItem({
     >
       <Link
         to="/memory"
-        search={(prev) => ({ ...(onMemory ? prev : {}), folder: next })}
+        search={(prev) => ({
+          ...(onMemory ? { ...prev, view: searchEnum(MEMORY_VIEWS, prev.view) } : {}),
+          folder: next,
+        })}
         onClick={onNavigate}
         onContextMenu={openMenu}
         aria-current={active ? "page" : undefined}
@@ -175,7 +180,12 @@ export function MemoryFolderNavItem({
           }
           confirmLabel={t("memory.folders.delete")}
           onConfirm={() => {
-            if (active) navigate({ to: "/memory", search: (prev) => ({ ...prev, folder: undefined }), replace: true });
+            if (active)
+              navigate({
+                to: "/memory",
+                search: (prev) => ({ ...prev, view: searchEnum(MEMORY_VIEWS, prev.view), folder: undefined }),
+                replace: true,
+              });
             remove.mutate(folder);
           }}
         />

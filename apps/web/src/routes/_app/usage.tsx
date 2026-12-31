@@ -18,8 +18,10 @@ import { teamQuery } from "@/modules/teams/api/teams.api";
 
 const Insights = lazy(() => import("@/modules/knowledge/insights").then((module) => ({ default: module.Insights })));
 
+const validateSearch = searchValidator(usageSearchOf);
+
 export const Route = createFileRoute("/_app/usage")({
-  validateSearch: searchValidator(usageSearchOf),
+  validateSearch,
   loaderDeps: ({ search }) => search,
   loader: ({ context: { queryClient }, deps }) => {
     if (deps.view) return;
