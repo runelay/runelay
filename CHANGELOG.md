@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Desktop
+
+- The app window now opens in the theme you chose in the panel. It used to open dark while the panel loaded, even with the light theme.
+
 ## v1.5.17
 
 ### Desktop

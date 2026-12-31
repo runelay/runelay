@@ -10,6 +10,13 @@ const setupAgents = (onProgress) => {
   return ipcRenderer.invoke("runelay:setup-agents").finally(() => ipcRenderer.removeListener(SETUP_PROGRESS, listener));
 };
 
+const reportTheme = () => ipcRenderer.send("runelay:panel-theme", window.localStorage.getItem("runelay-theme"));
+
+window.addEventListener("DOMContentLoaded", () => {
+  reportTheme();
+  new MutationObserver(reportTheme).observe(document.documentElement, { attributeFilter: ["class"] });
+});
+
 contextBridge.exposeInMainWorld("runelayDesktop", {
   platform: process.platform,
   listServers: () => ipcRenderer.invoke("runelay:list-servers"),
