@@ -1,5 +1,4 @@
 import {
-  Alert02Icon,
   Analytics01Icon,
   ChartHistogramIcon,
   PieChartIcon,
@@ -60,15 +59,9 @@ export function OverviewSkeleton() {
           <StatBone />
           <Skeleton className="mt-auto h-16 bg-muted/60" />
         </WidgetCard>
-        <WidgetCard icon={Alert02Icon} title={t("overview.errorRate.title")}>
+        <WidgetCard icon={RailBookIcon} title={t("overview.kinds.memories")}>
           <StatBone />
-          <div className="mt-auto flex flex-col gap-2 text-[11px]">
-            <Skeleton className="h-8 rounded-sm" />
-            <div className="flex justify-between">
-              <TextBone className="w-12" />
-              <TextBone className="w-12" />
-            </div>
-          </div>
+          <Skeleton className="mt-auto h-16 bg-muted/60" />
         </WidgetCard>
         <WidgetCard icon={PlugSocketIcon} title={t("overview.connections.title")}>
           <StatBone />

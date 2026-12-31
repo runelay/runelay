@@ -67,6 +67,7 @@ export const PREVIEW_ACTIVITY: ActivitySummaryView = {
     { name: "clientes-ativos", calls: 74, lastUsedAt: hoursAgo(30) },
     { name: "glossario", calls: 41, lastUsedAt: hoursAgo(96) },
   ],
+  savedMemories: { total: 148, daily: daily.map(({ day, context }) => ({ day, count: Math.round(context / 25) })) },
 };
 
 export const PREVIEW_SOURCES: SourcesSummaryView = {

@@ -4,9 +4,9 @@ import { StaggerItem } from "@/components/layout/stagger-item";
 import { CallsWidget } from "./calls-widget";
 import { ConnectionsWidget } from "./connections-widget";
 import { DailyActivityWidget } from "./daily-activity-widget";
-import { ErrorRateWidget } from "./error-rate-widget";
 import { RecentMemoriesWidget } from "./recent-memories-widget";
 import { RecentSkillsWidget } from "./recent-skills-widget";
+import { SavedMemoriesWidget } from "./saved-memories-widget";
 import { TopConnectorsWidget } from "./top-connectors-widget";
 import { TopToolsWidget } from "./top-tools-widget";
 import { UsageByKindWidget } from "./usage-by-kind-widget";
@@ -25,7 +25,7 @@ export function OverviewWidgets({ activity, sources }: OverviewWidgetsProps) {
         <CallsWidget summary={activity} />
       </StaggerItem>
       <StaggerItem>
-        <ErrorRateWidget summary={activity} />
+        <SavedMemoriesWidget {...activity.savedMemories} />
       </StaggerItem>
       <StaggerItem>
         <ConnectionsWidget summary={sources} />

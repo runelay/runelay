@@ -11,7 +11,8 @@ import { updateSourceOwner, upsertSource } from "@/modules/sources/repositories/
 import { createAccount } from "../../../../test/account-helpers";
 import { withQueryFault } from "../../../../test/db-fault-helpers";
 import { body, call, createApiKey, resetDatabase, signUp, type TestAccount } from "../../../../test/helpers";
-import { joinTeam } from "../../../../test/team-helpers";
+import { addFolder, addMemory, send } from "../../../../test/knowledge-helpers";
+import { createRole, joinTeam } from "../../../../test/team-helpers";
 
 let account: TestAccount;
 let empty: TestAccount;
@@ -114,6 +115,40 @@ describe("activity summary", () => {
     expect(data.byKind).toEqual([]);
     expect(data.recentSkills).toEqual([]);
     expect(data.recentMemories).toEqual([]);
+  });
+
+  test("counts the memories each person can see by the day they were created, whatever the range", async () => {
+    const owner = await signUp("Saved Owner");
+    const member = await joinTeam(owner, "Saved Member");
+    const insider = await createRole(owner, "Saved Insider", ["memories.write"]);
+    const folderId = await addFolder(owner, "Saved Closed");
+    await send(owner, "PATCH", `/memory-folders/${folderId}/access`, { roleIds: [insider.data.id] });
+    await addMemory(await signUp("Saved Stranger"), "elsewhere");
+    await addMemory(owner, "closed", { folderId });
+    await addMemory(owner, "own", { visibility: "private" });
+    for (const [slug, days] of [
+      ["old", 30],
+      ["first", 29],
+      ["today", 0],
+    ] as const) {
+      await addMemory(owner, slug);
+      db.query("UPDATE memories SET created_at = ? WHERE organization_id = ? AND slug = ?").run(
+        isoDaysAgo(days),
+        owner.organizationId,
+        slug,
+      );
+    }
+    await send(owner, "PATCH", "/memories/first", { body: "changed today" });
+    const savedFor = async (reader: TestAccount) =>
+      (await send<ActivitySummaryView>(reader, "GET", "/activity/summary?days=2")).data.savedMemories;
+    const all = await savedFor(owner);
+    expect(all.total).toBe(5);
+    expect(all.daily).toHaveLength(30);
+    expect(all.daily[0]).toEqual({ day: isoDaysAgo(29).slice(0, 10), count: 1 });
+    expect(all.daily.at(-1)).toEqual({ day: isoDaysAgo(0).slice(0, 10), count: 3 });
+    const visible = await savedFor(member);
+    expect(visible.total).toBe(3);
+    expect(visible.daily.at(-1)?.count).toBe(1);
   });
 
   test("caps rankings at ten entries", async () => {

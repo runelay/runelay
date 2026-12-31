@@ -33,14 +33,13 @@ export const overviewMessages = {
   delta: {
     tooltip: "Em relação aos 30 dias anteriores",
   },
-  errorRate: {
-    title: "Taxa de erro",
-    average: "{duration} em média",
-    failed: {
-      one: "{count} chamada falhou",
-      other: "{count} chamadas falharam",
+  savedMemories: {
+    total: "Total atual",
+    trend: "Salvas por dia nos últimos {days} dias",
+    saved: {
+      one: "{count} memória salva",
+      other: "{count} memórias salvas",
     },
-    strip: "Erros por dia",
   },
   connections: {
     title: "Conexões",

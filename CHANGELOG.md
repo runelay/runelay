@@ -10,6 +10,7 @@
 - Skills keep up to ten versions, with their files. Compare and restore a version, check which connections a skill needs and say who maintains it.
 - Teams can require a review for changes to shared memories and skills. It is off by default. When it is on, a change starts as a private proposal and someone else with the new `knowledge.review` permission approves or rejects it in Reviews. This also covers imports, restored versions and agents.
 - Agents can propose a change at any time with `runelay.propose_change`. An agent decides a proposal only when approvals by agents are on and the role of the key's owner allows it. Nobody decides their own proposal.
+- The overview shows how many memories you can see and how many were saved each day over the last 30 days, in place of the error rate. The error rate is still in Usage.
 - Usage has a Memories view with what was created, edited and decided, by folder and person, and a Metrics tab with 7 or 30 days.
 
 ### Memories and skills

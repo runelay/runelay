@@ -67,6 +67,11 @@ export interface RecentUsageView {
   lastUsedAt: string;
 }
 
+export interface SavedMemoriesView {
+  total: number;
+  daily: { day: string; count: number }[];
+}
+
 export interface ActivitySummaryView {
   days: number;
   calls: number;
@@ -80,6 +85,7 @@ export interface ActivitySummaryView {
   byKind: RankedCountView[];
   recentSkills: RecentUsageView[];
   recentMemories: RecentUsageView[];
+  savedMemories: SavedMemoriesView;
 }
 
 export interface ActivityUsageView {

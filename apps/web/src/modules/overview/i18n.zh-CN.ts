@@ -36,14 +36,13 @@ export const overviewMessages: MessagesShape<typeof ptBR> = {
   delta: {
     tooltip: "与前 30 天相比",
   },
-  errorRate: {
-    title: "错误率",
-    average: "平均 {duration}",
-    failed: {
-      one: "{count} 次调用失败",
-      other: "{count} 次调用失败",
+  savedMemories: {
+    total: "当前总数",
+    trend: "过去 {days} 天每天保存的记忆",
+    saved: {
+      one: "已保存 {count} 条记忆",
+      other: "已保存 {count} 条记忆",
     },
-    strip: "每日错误数",
   },
   connections: {
     title: "连接",

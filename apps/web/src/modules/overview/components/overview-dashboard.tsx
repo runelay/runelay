@@ -8,7 +8,7 @@ interface OverviewDashboardProps {
 }
 
 export function OverviewDashboard({ activity, sources }: OverviewDashboardProps) {
-  if (activity.calls === 0) return <OverviewPreview />;
+  if (activity.calls === 0 && activity.savedMemories.total === 0) return <OverviewPreview />;
 
   return <OverviewWidgets activity={activity} sources={sources} />;
 }
