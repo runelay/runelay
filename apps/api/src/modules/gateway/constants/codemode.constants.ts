@@ -6,15 +6,21 @@ export const BUILTIN_NAMESPACES = {
   codemode: "search({ query }) finds methods anywhere; describe({ path }) returns their TypeScript types",
 } as const;
 
-export const RESULT_TYPE = [
-  "type Result<T = unknown> = Promise<{ data: T; error: null } | { data: null; error: { code: string; message: string } }>;",
-  'type MemoryType = "user" | "feedback" | "project" | "reference";',
-  'type PolicyCondition = { path: string; op: "eq" | "neq" | "gt" | "gte" | "lt" | "lte" | "contains" | "exists"; value?: string | number | boolean | null };',
-  'type PolicyView = { id: string; name: string; source: string; tool: string; action: "allow" | "deny" | "approve"; conditions: PolicyCondition[]; memberIds: string[] | null; position: number; enabled: boolean; createdBy: string | null; createdAt: string; updatedAt: string };',
-  'type ApprovalView = { id: string; policyId: string; policyName: string | null; source: string; sourceOrigin?: string; tool: string; args: unknown; argsHash: string; requestedBy: string | null; requesterName: string | null; requesterEmail: string | null; apiKeyId: string | null; apiKeyName: string | null; status: "pending" | "approved" | "denied" | "used" | "expired"; decidedBy: string | null; deciderName: string | null; deciderApiKeyId: string | null; deciderApiKeyName: string | null; decidedAt: string | null; reason: string | null; expiresAt: string; createdAt: string; previousDeniedAt?: string | null };',
-  'type AgentConnectionView = { status: "connected"; name: string; tools: string[] } | { status: "needs_auth"; name: string; authorizeUrl: string } | { status: "error"; name: string; error: string | null };',
-  'type MemoryView = { slug: string; name: string; description: string; type: MemoryType; body: string; pinned: boolean; visibility: "shared" | "private"; folderId: string | null; links: string[]; backlinks: string[]; brokenLinks: string[]; linkCount: number; backlinkCount: number; receivedFrom: string | null; createdAt: string; updatedAt: string };',
-].join("\n");
+export const TYPE_DECLARATIONS = {
+  Result:
+    "type Result<T = unknown> = Promise<{ data: T; error: null } | { data: null; error: { code: string; message: string } }>;",
+  MemoryType: 'type MemoryType = "user" | "feedback" | "project" | "reference";',
+  PolicyCondition:
+    'type PolicyCondition = { path: string; op: "eq" | "neq" | "gt" | "gte" | "lt" | "lte" | "contains" | "exists"; value?: string | number | boolean | null };',
+  PolicyView:
+    'type PolicyView = { id: string; name: string; source: string; tool: string; action: "allow" | "deny" | "approve"; conditions: PolicyCondition[]; memberIds: string[] | null; position: number; enabled: boolean; createdBy: string | null; createdAt: string; updatedAt: string };',
+  ApprovalView:
+    'type ApprovalView = { id: string; policyId: string; policyName: string | null; source: string; sourceOrigin?: string; tool: string; args: unknown; argsHash: string; requestedBy: string | null; requesterName: string | null; requesterEmail: string | null; apiKeyId: string | null; apiKeyName: string | null; status: "pending" | "approved" | "denied" | "used" | "expired"; decidedBy: string | null; deciderName: string | null; deciderApiKeyId: string | null; deciderApiKeyName: string | null; decidedAt: string | null; reason: string | null; expiresAt: string; createdAt: string; previousDeniedAt?: string | null };',
+  AgentConnectionView:
+    'type AgentConnectionView = { status: "connected"; name: string; tools: string[] } | { status: "needs_auth"; name: string; authorizeUrl: string } | { status: "error"; name: string; error: string | null };',
+  MemoryView:
+    'type MemoryView = { slug: string; name: string; description: string; type: MemoryType; body: string; pinned: boolean; visibility: "shared" | "private"; folderId: string | null; links: string[]; backlinks: string[]; brokenLinks: string[]; linkCount: number; backlinkCount: number; receivedFrom: string | null; createdAt: string; updatedAt: string };',
+} as const;
 
 export const RUNELAY_METHODS: Record<string, { description: string; signature: string }> = {
   search_context: {
@@ -201,6 +207,11 @@ export const RUNELAY_METHODS: Record<string, { description: string; signature: s
   },
 };
 
+export const EVERYDAY_METHODS = ["search_context", "read_memory", "write_memory", "read_skill", "write_skill"];
+
+export const METHOD_INDEX_INTRO =
+  'More runelay methods, by name only. Before the first use of one, run codemode.describe({ path: "runelay.<method>" }) to read its arguments and rules; "runelay" returns them all.';
+
 export const CODEMODE_METHODS: Record<string, { description: string; signature: string }> = {
   search: {
     description:
@@ -231,11 +242,8 @@ export const EXECUTE_INTRO = [
 ].join(" ");
 
 export const FAIL_ON_TOOL_ERROR_DESCRIPTION = [
-  "Optional, default false. It covers only the calls this run makes to connected accounts; runelay.* and codemode.* are never counted.",
-  "A call the code started without awaiting is still counted: the response waits for it, and one still open at the time limit counts as TOOL_FAILED.",
-  "true: when any of those calls returns an error, even one the code caught or ignored, the response is marked isError and carries toolOutcome { succeeded, errors }, where succeeded counts the calls that worked and errors counts the failed ones by error code.",
-  "result and logs still come back, so a partial success keeps what worked: the calls counted in succeeded already ran, so do not repeat them when you retry.",
-  "false or absent: only a failure of the code itself is an error, and toolOutcome appears only when a call was refused by permission, policy or pending approval, listing just those refusals.",
+  "Default false. true: any failed call to connected accounts, even one the code caught or did not await, marks the response isError with toolOutcome { succeeded, errors }.",
+  "result and logs still come back, so on a partial success do not repeat the calls that worked. runelay.* and codemode.* are not counted.",
 ].join(" ");
 
 export const EXECUTE_EXAMPLE = [
@@ -277,5 +285,9 @@ export const CODEMODE_MESSAGES = {
     `"${field}" parece um segredo: guarde o valor em Segredos no painel do runelay e passe { secret: "<nome>" } em secretHeaders ou secretQuery.`,
 };
 
-export const EXECUTE_WRITE_INTRO =
-  "Same as execute, but connector methods that send, create, change or delete data are allowed, and so are runelay.read_secret, create_secret, write_memory, import_memory, write_skill, write_skill_file, update_memory, delete_memory, delete_skill, create_folder, update_folder, create_policy, update_policy and delete_policy. It is also how you add connections for the user: runelay.detect_auth, install_catalog, add_connection and remove_connection. Use it only for the step that changes something or needs a secret, after the user asked for it, so the client can ask for approval.";
+export const EXECUTE_WRITE_INTRO = [
+  "Same as execute (same globals, code rules and toolOutcome { succeeded, errors }), and it also allows what execute refuses: connector methods that send, create, change or delete data, and the runelay methods that write, share, read a secret or add connections (detect_auth, install_catalog, add_connection, remove_connection).",
+  "Use it only for the step that changes something or needs a secret, after the user asked for it, so the client can ask for approval.",
+  "The body of an async function; `return` the value you want back. Every method resolves to { data, error } and never throws.",
+  'The types are in the description of execute; codemode.search({ query }) and codemode.describe({ path: "runelay.write_memory" }) also return them here.',
+].join(" ");

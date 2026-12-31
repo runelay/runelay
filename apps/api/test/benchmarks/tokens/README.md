@@ -30,14 +30,14 @@ A memory has about 80 tokens. The result is the same on every run.
 
 ## Result
 
-runelay 1.5.17, 31 December 2026:
+The version after runelay 1.5.17, 31 December 2026:
 
 | Part | Direct | runelay | Saved |
 | --- | --- | --- | --- |
-| Connectors (11 apps, 146 tools) | 49,112 | 10,936 | 77.7% |
+| Connectors (11 apps, 146 tools) | 49,112 | 2,629 | 94.6% |
 | Context (260 memories) | 21,324 | 162 | 99.2% |
 | Skills (60 skills) | 1,701 | 94 | 94.5% |
-| Total | 72,137 | 11,192 | 84.5% |
+| Total | 72,137 | 2,885 | 96.0% |
 
 The expected item came back in 24 of 24 tasks, for memories and for skills.
 

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Agents
+
+- Agents read far fewer tokens when they connect: about 2,600 instead of 10,900 with 11 apps connected. The `execute` tool describes the everyday memory and skill methods in full and lists the others by name, and agents read the details of one with `codemode.describe`. `execute_write` no longer repeats the whole description.
+- `codemode.describe` returns only the types the method uses.
+
 ### Desktop
 
 - The app window now opens in the theme you chose in the panel. It used to open dark while the panel loaded, even with the light theme.

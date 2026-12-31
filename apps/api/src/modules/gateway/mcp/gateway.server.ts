@@ -22,7 +22,7 @@ import { RESERVED_SOURCES } from "@/modules/activity/constants/activity.constant
 import { recordToolCall, trackedItemOf } from "@/modules/activity/repositories/activity.repository";
 import { findTool } from "@/modules/connectors/services/connection.service";
 import { pinnedInstructions, searchContextWithBodies } from "@/modules/context/services/context.service";
-import { EXECUTE_WRITE_INTRO, FAIL_ON_TOOL_ERROR_DESCRIPTION } from "@/modules/gateway/constants/codemode.constants";
+import { FAIL_ON_TOOL_ERROR_DESCRIPTION } from "@/modules/gateway/constants/codemode.constants";
 import {
   EXECUTE_CODE_MAX_CHARS,
   GATEWAY_INFO,
@@ -33,7 +33,7 @@ import {
   TOOL_DESCRIPTIONS,
 } from "@/modules/gateway/constants/gateway.constants";
 import { toExecuteResponse, toToolResponse } from "@/modules/gateway/mcp/tool-response";
-import { executeDescription } from "@/modules/gateway/services/codemode.service";
+import { executeDescriptions } from "@/modules/gateway/services/codemode.service";
 import { runCode } from "@/modules/gateway/services/execute.service";
 import {
   permitted,
@@ -73,10 +73,10 @@ export const createGatewayServer = (caller: GatewayCaller, signal?: AbortSignal)
   });
 
   if (codeMode) {
-    let description: string | undefined;
+    let descriptions: ReturnType<typeof executeDescriptions> | undefined;
     const describe = () => {
-      description ??= executeDescription(caller);
-      return description;
+      descriptions ??= executeDescriptions(caller);
+      return descriptions;
     };
     const inputSchema = {
       code: z.string().max(EXECUTE_CODE_MAX_CHARS),
@@ -109,8 +109,8 @@ export const createGatewayServer = (caller: GatewayCaller, signal?: AbortSignal)
       { description: TOOL_DESCRIPTIONS.searchContext, inputSchema: contextSearchSchema.shape, annotations: READ_ONLY },
       async (input) => toToolResponse(await search(input)),
     );
-    Object.defineProperty(execute, "description", { get: describe });
-    Object.defineProperty(executeWrite, "description", { get: () => `${EXECUTE_WRITE_INTRO}\n\n${describe()}` });
+    Object.defineProperty(execute, "description", { get: () => describe().execute });
+    Object.defineProperty(executeWrite, "description", { get: () => describe().executeWrite });
     return server;
   }
 

@@ -3,6 +3,7 @@ import type { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { env } from "@/config/env";
 import { db } from "@/db/connection";
 import { PINNED_TRUNCATED } from "@/modules/context/constants/context.constants";
+import { RUNELAY_METHODS } from "@/modules/gateway/constants/codemode.constants";
 import { GATEWAY_INSTRUCTIONS_MAX_CHARS } from "@/modules/gateway/constants/gateway.constants";
 import { runCode } from "@/modules/gateway/services/execute.service";
 import { upsertSource } from "@/modules/sources/repositories/source.repository";
@@ -118,6 +119,15 @@ describe("gateway route", () => {
     expect(tool?.description).toContain("declare const runelay: {");
     expect(tool?.description).toContain("declare const codemode: {");
     expect(tool?.description).toContain("runelay.read_memory({ slug })");
+    const [reads = "", writes = ""] =
+      tool?.description?.split("- in execute: ")[1]?.split("- only inside execute_write: ") ?? [];
+    expect(reads).toContain("list_secrets");
+    expect(reads).not.toContain("delete_memory");
+    expect(writes).toContain("read_secret");
+    expect(writes).toContain("delete_memory");
+    for (const name of Object.keys(RUNELAY_METHODS)) expect(tool?.description).toContain(name);
+    expect(writer?.description).not.toContain("declare const runelay: {");
+    expect(writer?.description).toContain("codemode.describe(");
     expect(gateway.getInstructions()).toContain("Every connected account is already a global inside execute");
     expect(gateway.getInstructions()).not.toContain("never ask the user");
     expect(gateway.getInstructions()).toContain("execute_write");
