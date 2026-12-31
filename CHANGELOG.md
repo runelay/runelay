@@ -1,5 +1,25 @@
 # Changelog
 
+## v1.5.17
+
+### Desktop
+
+- Compact windows in the macOS desktop app now leave room for the native window controls above the menu. The browser layout is unchanged.
+
+### Mobile navigation
+
+- Use the bottom bar to switch between Home, Connections, Secrets and Context. Tap More for your account, organization and settings.
+- Tap + to see actions for the current section. You can refresh connectors, switch between the memory list and graph, or select a vault. Vault actions reflect your permissions.
+
+### Memories and skills
+
+- To import a shared link, select the link icon next to Close when creating a memory or adding a skill. Canceling the import brings you back to your draft.
+
+### Startup and reliability
+
+- The dashboard tries another language if your preferred translation fails to load. If startup fails or takes more than 15 seconds, select “Try again” to reload the dashboard.
+- The server now catches errors while preparing optional telemetry.
+
 ## v1.5.16
 
 ### Secrets
