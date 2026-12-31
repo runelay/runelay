@@ -3,6 +3,7 @@ import { type Page, PERSONAL_VAULT, type SecretType, type SecretVaultView, type 
 import type { InfiniteData, UseInfiniteQueryResult } from "@tanstack/react-query";
 import { AnimatePresence, m } from "motion/react";
 import { useState } from "react";
+import { usePagePermission } from "@/components/layout/mobile-create-button";
 import { Button } from "@/components/ui/action/button";
 import { IconAction } from "@/components/ui/action/icon-action";
 import { LoadMoreSentinel } from "@/components/ui/data/load-more-sentinel";
@@ -42,7 +43,10 @@ export function SecretListPane({
   onCreate,
 }: SecretListPaneProps) {
   const t = useT();
-  const [editingVault, setEditingVault] = useState(false);
+  const canManage = usePagePermission("roles.manage", true);
+  const editableVault = canManage && vault?.canManage ? vault : undefined;
+  const [editingId, setEditingId] = useState<string | null>(null);
+  if (editingId !== null && editingId !== editableVault?.id) setEditingId(null);
 
   return (
     <div className="contents">
@@ -94,11 +98,11 @@ export function SecretListPane({
                 <SecretGroupHeading
                   label={vaultName ?? t("secrets.vaults.personal")}
                   action={
-                    vault?.canManage && (
+                    editableVault && (
                       <IconAction
                         icon={Settings02Icon}
                         label={t("secrets.vaults.edit")}
-                        onClick={() => setEditingVault(true)}
+                        onClick={() => setEditingId(editableVault.id)}
                         className="size-11 text-muted-foreground sm:size-6"
                       />
                     )
@@ -130,8 +134,13 @@ export function SecretListPane({
           </div>
         )}
       </div>
-      {vault?.canManage && (
-        <SecretVaultDialog key={vault.id} open={editingVault} onOpenChange={setEditingVault} vault={vault} />
+      {editableVault && (
+        <SecretVaultDialog
+          key={editableVault.id}
+          open={editingId === editableVault.id}
+          onOpenChange={(open) => setEditingId(open ? editableVault.id : null)}
+          vault={editableVault}
+        />
       )}
     </div>
   );

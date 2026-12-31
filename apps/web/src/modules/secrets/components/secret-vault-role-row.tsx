@@ -33,7 +33,9 @@ export function SecretVaultRoleRow({
         <RoleBadge role={roleId} label={label} />
       </span>
       {lockedNote ? (
-        <span className="shrink-0 pr-3 text-[13px] text-muted-foreground">{lockedNote}</span>
+        <span className="max-w-[60%] shrink-0 pr-3 text-right text-[13px] text-muted-foreground sm:max-w-none">
+          {lockedNote}
+        </span>
       ) : (
         <Select<VaultAccessChoice>
           variant="ghost"
