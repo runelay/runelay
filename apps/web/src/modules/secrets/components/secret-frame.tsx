@@ -15,7 +15,7 @@ export function SecretFrame({ listLabel, detailLabel, list, detail, opened, empt
     <div
       data-full-bleed
       className={cn(
-        "grid h-[calc(100dvh-2.5rem-max(0.5rem,env(safe-area-inset-top)))] overflow-hidden pb-[var(--nav-space,0px)] max-lg:rounded-t-xl lg:h-[calc(100dvh-1rem)] lg:rounded-xl mac-window:lg:h-[calc(100dvh-2.75rem)]",
+        "grid h-[calc(100dvh-2.5rem-max(0.5rem,env(safe-area-inset-top))-var(--compact-titlebar-height,0px))] overflow-hidden pb-[var(--nav-space,0px)] max-lg:rounded-t-xl lg:h-[calc(100dvh-1rem)] lg:rounded-xl mac-window:lg:h-[calc(100dvh-2.75rem)]",
         empty && "max-lg:overflow-y-auto",
         !empty && "lg:grid-cols-[288px_minmax(0,1fr)]",
       )}

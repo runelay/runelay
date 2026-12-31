@@ -43,6 +43,7 @@ export function MobileTopBar({ mobile, onMenu, onSearch }: MobileTopBarProps) {
 
   return (
     <div className="sticky top-0 z-30 bg-sidebar/90 backdrop-blur-md lg:hidden">
+      <div aria-hidden className="mac-window:compact-titlebar" />
       <div className="flex items-center gap-2 px-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2">
         {onMenu && <IconAction icon={Menu01Icon} label={t("layout.shell.openMenu")} onClick={onMenu} />}
         <Link
