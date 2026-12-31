@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.5.19
+
+### Agents
+
+- Agents find the right memory more often on the first search. runelay now asks them to send the question plus three short rewordings in the same text, because the search matches words. In our test with made-up memories, the right one was in the first five results for 29 of 30 questions, up from 22, with about half the tool calls.
+- Long searches are faster: a text with more than 20 words ignores common words. Shorter searches and searches by name or code work as before.
+
 ## v1.5.18
 
 ### Knowledge and continuity
