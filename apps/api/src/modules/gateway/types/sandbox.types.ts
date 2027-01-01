@@ -19,7 +19,7 @@ export interface SandboxOutcome {
 }
 
 export type SandboxToWorker =
-  | { type: "run"; code: string; manifest: SandboxManifest; limits: SandboxLimits }
+  | { type: "run"; code: string; input?: string; manifest: SandboxManifest; limits: SandboxLimits }
   | { type: "reply"; id: number; text: string };
 
 export type SandboxToHost =

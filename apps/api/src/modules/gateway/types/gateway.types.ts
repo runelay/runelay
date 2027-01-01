@@ -21,6 +21,7 @@ export interface SourceContextSummary {
 }
 
 export interface ToolSummary {
+  readOnly: boolean;
   name: string;
   description: string;
   inputSchema?: JsonSchema;
@@ -56,7 +57,12 @@ export type LazyToolSet = (name: string) => Promise<Result<ToolFn>>;
 
 export type ToolNamespace = Record<string, ToolSet | LazyToolSet>;
 
-export interface CodemodeEntry {
+export interface MethodAccess {
+  readOnly: boolean;
+  requiresExecuteWrite: boolean;
+}
+
+export interface CodemodeEntry extends MethodAccess {
   path: string;
   description: string;
   context?: SourceContextSummary;

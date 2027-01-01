@@ -182,7 +182,9 @@ describe("failOnToolError input", () => {
     for (const name of ["execute", "execute_write"]) {
       const tool = tools.find((candidate) => candidate.name === name);
       const flag = tool?.inputSchema.properties?.failOnToolError as { type: string; description: string };
-      expect(tool?.inputSchema.required).toEqual(["code"]);
+      expect(tool?.inputSchema.required ?? []).toEqual([]);
+      expect(tool?.inputSchema.properties).toHaveProperty("script");
+      expect(tool?.inputSchema.properties).toHaveProperty("input");
       expect(flag.type).toBe("boolean");
       expect(flag.description).toContain("connected accounts");
       expect(flag.description).toContain("partial success");

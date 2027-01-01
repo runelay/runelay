@@ -133,12 +133,20 @@ export const listSkills = (
   }, "STORAGE_FAILED");
 };
 
-export const findSkill = (organizationId: string, slug: string, viewerId: string | null = null): Result<SkillView> => {
+const revisionColumn = `(SELECT k.id || ':' || k.revision FROM knowledge_items k
+ WHERE k.organization_id=s.organization_id AND k.kind='skill' AND k.slug=s.slug) AS revision`;
+
+export const findSkill = (
+  organizationId: string,
+  slug: string,
+  viewerId: string | null = null,
+  withRevision = false,
+): Result<SkillView> => {
   const row = attemptSync(
     () =>
       db
         .query<SkillDetailRow, [string, string, string | null]>(
-          `SELECT ${SKILL_LIST_COLUMNS}, s.body, s.received_from AS receivedFrom, s.created_at AS createdAt,
+          `SELECT ${SKILL_LIST_COLUMNS}, ${withRevision ? revisionColumn + "," : ""} s.body, s.received_from AS receivedFrom, s.created_at AS createdAt,
              (SELECT json_group_array(json_object('path', path, 'size', size)) FROM (
                SELECT path, size FROM skill_files WHERE organization_id = s.organization_id AND skill_slug = s.slug
                ORDER BY path)) AS files
@@ -192,15 +200,15 @@ export const findSkillFile = (
   slug: string,
   path: string,
   viewerId: string | null = null,
+  withRevision = false,
 ): Result<SkillFileView> => {
   const row = attemptSync(
     () =>
       db
         .query<SkillFileView, [string, string, string, string | null]>(
-          `SELECT f.path, f.content FROM skill_files f
+          `SELECT f.path, f.content ${withRevision ? ", " + revisionColumn : ""} FROM skill_files f JOIN skills s ON s.organization_id=f.organization_id AND s.slug=f.skill_slug
            WHERE f.organization_id = ? AND f.skill_slug = ? AND f.path = ?
-             AND EXISTS (SELECT 1 FROM skills s WHERE s.organization_id = f.organization_id AND s.slug = f.skill_slug
-               AND ${visibleTo("s")})`,
+             AND ${visibleTo("s")}`,
         )
         .get(organizationId, slug, path, viewerId),
     "STORAGE_FAILED",

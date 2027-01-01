@@ -79,7 +79,11 @@ export const createGatewayServer = (caller: GatewayCaller, signal?: AbortSignal)
       return descriptions;
     };
     const inputSchema = {
-      code: z.string().max(EXECUTE_CODE_MAX_CHARS),
+      code: z.string().max(EXECUTE_CODE_MAX_CHARS).optional(),
+      script: z
+        .strictObject({ slug: skillSlugSchema, path: skillFileSchema.shape.path, revision: z.string().min(1).max(128) })
+        .optional(),
+      input: z.unknown().optional(),
       failOnToolError: z.boolean().optional().describe(FAIL_ON_TOOL_ERROR_DESCRIPTION),
     };
     const execute = server.registerTool(
@@ -88,8 +92,8 @@ export const createGatewayServer = (caller: GatewayCaller, signal?: AbortSignal)
         inputSchema,
         annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
       },
-      async ({ code, failOnToolError = false }) =>
-        toExecuteResponse(await runCode(caller, code, { failOnToolError }), failOnToolError),
+      async ({ failOnToolError = false, ...request }) =>
+        toExecuteResponse(await runCode(caller, request, { failOnToolError }), failOnToolError),
     );
     const executeWrite = server.registerTool(
       "execute_write",
@@ -97,9 +101,9 @@ export const createGatewayServer = (caller: GatewayCaller, signal?: AbortSignal)
         inputSchema,
         annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: true },
       },
-      async ({ code, failOnToolError = false }) =>
+      async ({ failOnToolError = false, ...request }) =>
         toExecuteResponse(
-          await runCode(caller, code, { allowWrites: true, secretWait: { signal }, failOnToolError }),
+          await runCode(caller, request, { allowWrites: true, secretWait: { signal }, failOnToolError }),
           failOnToolError,
         ),
     );

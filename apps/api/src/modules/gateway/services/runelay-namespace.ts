@@ -432,7 +432,7 @@ export const runelayNamespace = (
       ({ slug }) => [skills, slug],
       ({ slug }) => {
         const allowed = allowSkill(agentAuthor(caller), slug);
-        return allowed.error ? allowed : findSkill(organizationId, slug, viewerId);
+        return allowed.error ? allowed : findSkill(organizationId, slug, viewerId, true);
       },
     ),
     read_skill_file: trackedMethod(
@@ -441,7 +441,7 @@ export const runelayNamespace = (
       ({ slug }) => [skills, slug],
       ({ slug, path }) => {
         const allowed = allowSkill(agentAuthor(caller), slug);
-        return allowed.error ? allowed : findSkillFile(organizationId, slug, path, viewerId);
+        return allowed.error ? allowed : findSkillFile(organizationId, slug, path, viewerId, true);
       },
     ),
     write_skill: trackedMethod(
