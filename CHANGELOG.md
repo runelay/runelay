@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.5.20
+
+### Security
+
+- The desktop app includes a fix for a library that reads update information. A manipulated update file could make the app run out of memory and close. The tools that package the app also got security fixes.
+
 ## v1.5.19
 
 ### Agents
