@@ -24,6 +24,7 @@ import type {
   SourceViewRow,
 } from "@/modules/sources/types/source.types";
 import { hashUrl } from "@/modules/sources/utils/url-hash";
+import { workspaceOf } from "@/modules/sources/utils/workspace";
 import { SQL_NOW } from "@/shared/constants/sql.constants";
 import { seal, type SealContext, unseal } from "@/shared/crypto";
 import { visibilityColumn, visibleTo } from "@/shared/utils/visibility";
@@ -65,6 +66,8 @@ const decryptView = (
     ...catalogMeta(urlHash),
     config: config.data,
     enabled: row.enabled === 1,
+    requireOAuth: oauth.data.requireOAuth ?? false,
+    googleWorkspace: workspaceOf(config.data),
     oauthClientId: oauth.data.customClient?.clientId ?? null,
     oauthClientScopes: oauth.data.customClient?.scopes ?? [],
     context: { memories: JSON.parse(memories) as string[], skills: JSON.parse(skills) as string[] },
@@ -338,17 +341,32 @@ export const upsertSource = (organizationId: string, input: CreateSourceInput): 
   return saved.error ? saved : findSource({ organizationId, name: input.name });
 };
 
+const expireServiceApprovals = (key: SourceKey) =>
+  db
+    .query(
+      `UPDATE tool_approvals SET status='expired' WHERE organization_id=? AND source=?
+ AND service_question IS NOT NULL AND status IN ('pending','approved')`,
+    )
+    .run(key.organizationId, key.name);
+
 export const updateOAuth = (key: SourceKey, patch: Partial<OAuthState>): Result<null> => {
   const current = findSource(key);
   if (current.error) return current;
-  return write(() =>
-    db
-      .query("UPDATE sources SET oauth = ? WHERE organization_id = ? AND name = ?")
-      .run(
+  return write(
+    db.transaction(() => {
+      if (
+        current.data.oauth.workspaceGrant &&
+        Object.hasOwn(patch, "workspaceGrant") &&
+        patch.workspaceGrant !== current.data.oauth.workspaceGrant
+      ) {
+        expireServiceApprovals(key);
+      }
+      db.query("UPDATE sources SET oauth = ? WHERE organization_id = ? AND name = ?").run(
         seal({ ...current.data.oauth, ...patch }, sealedAt(key.organizationId, key.name, "oauth")),
         key.organizationId,
         key.name,
-      ),
+      );
+    }),
   );
 };
 
@@ -362,8 +380,10 @@ export const revokeGoogleGrant = (key: SourceKey, refreshToken: string, message:
           const { oauth } = current.data;
           if (oauth.tokens?.refresh_token !== refreshToken)
             return fail("OAUTH_FAILED", "A conexão do Google mudou. Tente de novo.");
+          if (oauth.workspaceGrant) expireServiceApprovals(key);
           const cleared = {
             ...oauth,
+            workspaceGrant: undefined,
             tokens: undefined,
             google: { ...oauth.google, scopes: [], expiresAt: undefined },
           };

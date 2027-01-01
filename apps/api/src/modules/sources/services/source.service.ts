@@ -44,13 +44,20 @@ import {
 import type { SourceActor } from "@/modules/sources/types/source-policy.types";
 import type { OAuthState, SourceKey } from "@/modules/sources/types/source.types";
 import { endpointOf, restoreHiddenSecrets } from "@/modules/sources/utils/redact-config";
+import { loginSetting, workspaceOf } from "@/modules/sources/utils/workspace";
 import { clearToolCache } from "@/modules/tool-cache/services/tool-cache.service";
 import { importSizeQuota } from "@/shared/quota";
 import { allowPrivatize, allowVisibility, canPrivatizeShared, ownerFor } from "@/shared/utils/visibility";
 
 export { findSourceView, listSourceViews, summarizeSources } from "@/modules/sources/repositories/source.repository";
 
-const CLEARED_LOGIN: Partial<OAuthState> = { client: undefined, tokens: undefined, verifier: undefined };
+const CLEARED_LOGIN: Partial<OAuthState> = {
+  login: undefined,
+  workspaceGrant: undefined,
+  client: undefined,
+  tokens: undefined,
+  verifier: undefined,
+};
 
 const RESET_LOGIN: Partial<OAuthState> = {
   ...CLEARED_LOGIN,
@@ -58,7 +65,6 @@ const RESET_LOGIN: Partial<OAuthState> = {
   broker: undefined,
   google: undefined,
   customClient: undefined,
-  login: undefined,
 };
 
 const CREDENTIALS_FORBIDDEN =
@@ -136,6 +142,10 @@ export const createSource = async (
   const restored = restoreHiddenSecrets(input.config, stored?.config ?? null);
   if (restored.error) return restored;
   const config = restored.data;
+  const setting = loginSetting(config, input.requireOAuth, stored?.oauth.requireOAuth);
+  if (setting.error) return setting;
+  if (workspaceOf(config) && input.oauthClient && !input.oauthClient.clientSecret)
+    return fail("INVALID_INPUT", GOOGLE_SECRET_REQUIRED);
   const saved = createOnly
     ? insertSource(organizationId, { ...input, config })
     : upsertSource(organizationId, { ...input, config });
@@ -150,14 +160,15 @@ export const createSource = async (
     if (owned.error) return owned;
   }
   if (input.cacheTtlSeconds !== undefined) updateCacheTtl(key, input.cacheTtlSeconds);
-  if (oauth) updateOAuth({ organizationId, name: input.name }, oauth);
-  if (input.oauthClient && OWN_CLIENT_KINDS.has(input.config.kind)) {
-    updateOAuth(
-      { organizationId, name: input.name },
-      { ...clearedLogin(input.config.kind), customClient: input.oauthClient },
-    );
-  }
-  await connectSource({ organizationId, name: input.name });
+  const custom = input.oauthClient && OWN_CLIENT_KINDS.has(config.kind) ? input.oauthClient : undefined;
+  const savedLogin = updateOAuth(key, {
+    ...oauth,
+    ...(custom ? { ...clearedLogin(config.kind), customClient: custom } : {}),
+    requireOAuth: setting.data,
+  });
+  if (savedLogin.error) return savedLogin;
+  clearToolCache(key);
+  await connectSource(key);
   return findSourceView({ organizationId, name: input.name }, viewerId);
 };
 
@@ -173,17 +184,26 @@ export const addSourceAccount = async (
   if (
     config.kind !== "mcp" ||
     Object.keys(config.headers).length !== 0 ||
-    (auth !== "oauth" && !oauthClientId && status !== "needs_auth")
+    (auth !== "oauth" &&
+      !oauthClientId &&
+      status !== "needs_auth" &&
+      !view.data.requireOAuth &&
+      !view.data.googleWorkspace)
   )
     return fail("OAUTH_UNSUPPORTED");
 
   const source = findSource(key);
   if (source.error) return source;
   const { broker, customClient } = source.data.oauth;
-  return createSource(key.organizationId, { name, config, oauthClient: customClient }, actor, {
-    createOnly: true,
-    oauth: { broker },
-  });
+  return createSource(
+    key.organizationId,
+    { name, config, oauthClient: customClient, requireOAuth: source.data.oauth.requireOAuth },
+    actor,
+    {
+      createOnly: true,
+      oauth: { broker },
+    },
+  );
 };
 
 const keepStoredSecret = (next: OAuthClientInput | null, stored: OAuthClientInput | undefined) => {
@@ -214,7 +234,17 @@ export const updateSource = async (
   const endpointChanged = config !== undefined && endpointOf(config) !== endpointOf(current.data.config);
   const configChanged = config !== undefined && JSON.stringify(config) !== JSON.stringify(current.data.config);
   const nameChanged = input.name !== undefined && input.name !== key.name;
-  if (configChanged || nameChanged || input.oauthClient !== undefined) {
+  const setting = loginSetting(config ?? current.data.config, input.requireOAuth, current.data.oauth.requireOAuth);
+  if (setting.error) return setting;
+  const requirementChanged = setting.data !== (current.data.oauth.requireOAuth ?? false);
+  if (
+    configChanged ||
+    nameChanged ||
+    input.oauthClient !== undefined ||
+    requirementChanged ||
+    (input.enabled && !current.data.enabled) ||
+    input.visibility === "shared"
+  ) {
     const editable = ensureCredentialsEditable(key, actor);
     if (editable.error) return editable;
   }
@@ -233,7 +263,7 @@ export const updateSource = async (
   const customClient = ownClient
     ? keepStoredSecret(input.oauthClient ?? null, endpointChanged ? undefined : current.data.oauth.customClient)
     : undefined;
-  if (kind === "google" && customClient && !customClient.clientSecret) {
+  if ((kind === "google" || workspaceOf(config ?? current.data.config)) && customClient && !customClient.clientSecret) {
     return fail("INVALID_INPUT", GOOGLE_SECRET_REQUIRED);
   }
   const renamed = await renameTo(key, input.name);
@@ -250,6 +280,10 @@ export const updateSource = async (
     const stored = updateOAuth(target, { ...clearedLogin(kind), customClient });
     if (stored.error) return stored;
   }
+  if (requirementChanged) {
+    const changed = updateOAuth(target, { requireOAuth: setting.data });
+    if (changed.error) return changed;
+  }
   if (input.cacheTtlSeconds !== undefined) updateCacheTtl(target, input.cacheTtlSeconds);
   clearToolCache(target);
   if (input.enabled !== undefined) {
@@ -261,7 +295,8 @@ export const updateSource = async (
     const owned = updateSourceOwner(target, owner);
     if (owned.error) return owned;
   }
-  const renameOnly = input.config === undefined && input.enabled === undefined && input.oauthClient === undefined;
+  const renameOnly =
+    !requirementChanged && input.config === undefined && input.enabled === undefined && input.oauthClient === undefined;
   const settingsOnly =
     renameOnly && target.name === key.name && (input.visibility !== undefined || input.cacheTtlSeconds !== undefined);
   if (input.enabled === false) await disconnectSource(target);
@@ -350,6 +385,10 @@ export const importSources = async (
       const visible = ensureSourceVisible(key, viewerId);
       if (visible.error) return visible.error.code === "SOURCE_NOT_FOUND" ? nameTaken(source.name) : visible;
       const existing = findSourceView(key, viewerId);
+      const setting = loginSetting(source.config, undefined, existing.data?.requireOAuth);
+      if (setting.error) return setting;
+      if (workspaceOf(source.config) && source.oauth)
+        return fail("INVALID_INPUT", "Conecte o Google Workspace com o cliente OAuth desta instalação.");
       if (existing.error) return existing.error.code === "SOURCE_NOT_FOUND" ? ok(null) : existing;
       return existing.data.status === "ok" ? ok(null) : ensureCredentialsEditable(key, actor);
     }),

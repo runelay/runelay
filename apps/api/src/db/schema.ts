@@ -692,4 +692,20 @@ export const MIGRATIONS = [
       confirmed_at = NULL, confirmed_by = NULL, rationale = NULL
       WHERE organization_id = OLD.organization_id AND exception_for = OLD.id;
   END`,
+  `ALTER TABLE tool_approvals ADD COLUMN service_question TEXT;
+    ALTER TABLE tool_approvals ADD COLUMN service_origin TEXT;
+    ALTER TABLE tool_approvals ADD COLUMN service_state TEXT;
+    CREATE TRIGGER forget_service_state AFTER UPDATE OF status ON tool_approvals
+    WHEN NEW.service_state IS NOT NULL AND NEW.status IN ('used','denied','expired')
+    BEGIN
+      UPDATE tool_approvals SET service_state=NULL WHERE organization_id=NEW.organization_id AND id=NEW.id;
+    END;
+    CREATE TRIGGER expire_removed_connection AFTER DELETE ON sources BEGIN
+      UPDATE tool_approvals SET status='expired' WHERE organization_id=OLD.organization_id AND source=OLD.name
+        AND service_question IS NOT NULL AND status IN ('pending','approved');
+    END;
+    CREATE TRIGGER expire_renamed_connection BEFORE UPDATE OF name ON sources WHEN NEW.name<>OLD.name BEGIN
+      UPDATE tool_approvals SET status='expired' WHERE organization_id=OLD.organization_id AND source=OLD.name
+        AND service_question IS NOT NULL AND status IN ('pending','approved');
+    END`,
 ];

@@ -21,17 +21,24 @@ const originOf = (organizationId: string, name: string) => {
   return source.data ? sourceOrigin(source.data.config) : null;
 };
 
-const toApprovalViews = (organizationId: string, rows: ApprovalRow[]): ApprovalView[] => {
+const toApprovalViews = (organizationId: string, rows: ApprovalRow[], panel = false): ApprovalView[] => {
   const names = [...new Set(rows.map(({ source }) => source))];
   const origins = new Map(names.map((name) => [name, originOf(organizationId, name)]));
-  return rows.map(({ args, ...row }) => {
+  return rows.map(({ args, serviceQuestion, serviceOrigin, ...row }) => {
+    if (serviceQuestion != null)
+      return {
+        ...row,
+        argsHash: "",
+        args: panel ? parseArgs(args) : null,
+        ...(panel ? { question: serviceQuestion, sourceOrigin: serviceOrigin ?? undefined } : {}),
+      };
     const origin = origins.get(row.source);
     return { ...row, args: parseArgs(args), ...(origin ? { sourceOrigin: origin } : {}) };
   });
 };
 
-const approvalViewOf = (organizationId: string, row: ApprovalRow): Result<ApprovalView> => {
-  const [view] = toApprovalViews(organizationId, [row]);
+const approvalViewOf = (organizationId: string, row: ApprovalRow, panel = false): Result<ApprovalView> => {
+  const [view] = toApprovalViews(organizationId, [row], panel);
   return view ? ok(view) : approvalNotFound();
 };
 
@@ -44,6 +51,7 @@ export const listApprovals = (
   organizationId: string,
   viewerId: string | null,
   { status, cursor, limit }: ListApprovalsInput,
+  panel = false,
 ): Result<Page<ApprovalView>> => {
   const expired = expireStaleApprovals(organizationId, nowIso());
   if (expired.error) return expired;
@@ -57,21 +65,27 @@ export const listApprovals = (
     limit,
   });
   if (listed.error) return listed;
-  return ok(pageOf(toApprovalViews(organizationId, listed.data.rows), listed.data.total, cursor));
+  return ok(pageOf(toApprovalViews(organizationId, listed.data.rows, panel), listed.data.total, cursor));
 };
 
-export const getApproval = (organizationId: string, viewerId: string | null, id: string): Result<ApprovalView> => {
+export const getApproval = (
+  organizationId: string,
+  viewerId: string | null,
+  id: string,
+  panel = false,
+): Result<ApprovalView> => {
   const expired = expireStaleApprovals(organizationId, nowIso());
   if (expired.error) return expired;
   const row = findApprovalRow(organizationId, id);
   if (row.error) return row;
   if (!row.data) return approvalNotFound();
   if (row.data.requestedBy !== viewerId || viewerId === null) {
+    if (row.data.serviceQuestion != null) return approvalNotFound();
     const decider = isDecider(organizationId, viewerId);
     if (decider.error) return decider;
     if (!decider.data) return approvalNotFound();
   }
-  return approvalViewOf(organizationId, row.data);
+  return approvalViewOf(organizationId, row.data, panel);
 };
 
 const decide = (
@@ -80,6 +94,7 @@ const decide = (
   decider: ApprovalDecider,
   status: "approved" | "denied",
   reason: string | null,
+  consent = false,
 ): Result<ApprovalView> => {
   const now = nowIso();
   const expired = expireStaleApprovals(organizationId, now);
@@ -87,6 +102,9 @@ const decide = (
   const current = findApprovalRow(organizationId, id);
   if (current.error) return current;
   if (!current.data) return approvalNotFound();
+  if (current.data.serviceQuestion != null && current.data.requestedBy !== decider.userId) return approvalNotFound();
+  if (consent !== (current.data.serviceQuestion != null) || (consent && decider.apiKeyId !== null))
+    return fail("FORBIDDEN");
   if (decider.apiKeyId && current.data.requestedBy === decider.userId)
     return fail("FORBIDDEN", APPROVAL_OWN_REQUEST_MESSAGE);
   if (current.data.status !== "pending") return fail("CONFLICT");
@@ -98,13 +116,17 @@ const decide = (
     reason,
     now,
     expiresAt,
+    consent,
   });
   if (decided.error) return decided;
   if (!decided.data) return fail("CONFLICT");
   const row = findApprovalRow(organizationId, id);
   if (row.error) return row;
-  return row.data ? approvalViewOf(organizationId, row.data) : approvalNotFound();
+  return row.data ? approvalViewOf(organizationId, row.data, consent) : approvalNotFound();
 };
+
+export const answerServiceQuestion = (organizationId: string, id: string, decider: ApprovalDecider, allow: boolean) =>
+  decide(organizationId, id, decider, allow ? "approved" : "denied", null, true);
 
 export const approveApproval = (organizationId: string, id: string, decider: ApprovalDecider) =>
   decide(organizationId, id, decider, "approved", null);

@@ -5,6 +5,7 @@ export type JsonSchema = Record<string, unknown>;
 export type ToolArgs = Record<string, unknown>;
 
 export interface ToolCallContext {
+  apiKeyId?: string | null;
   viewerId: string | null;
 }
 
@@ -16,6 +17,7 @@ export interface Tool {
   description: string;
   inputSchema: JsonSchema;
   readOnly?: boolean;
+  bypassCache?: boolean;
   call: ToolCall;
 }
 

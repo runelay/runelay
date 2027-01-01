@@ -17,6 +17,8 @@ export interface PolicyRow {
 
 export interface ApprovalRow extends Omit<ApprovalView, "args"> {
   args: string;
+  serviceQuestion: string | null;
+  serviceOrigin: string | null;
 }
 
 export interface ApprovalKey {

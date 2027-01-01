@@ -4,6 +4,8 @@ import type { GoogleOAuthState } from "@/modules/google/types/google.types";
 import type { OAuthBroker } from "@/modules/oauth/types/oauth.types";
 
 export interface OAuthState {
+  requireOAuth?: boolean;
+  workspaceGrant?: string;
   client?: OAuthClientInformationMixed;
   tokens?: OAuthTokens;
   verifier?: string;
