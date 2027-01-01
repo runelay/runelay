@@ -18,7 +18,7 @@ type ExecutePayload = { result: unknown; logs: string[]; toolOutcome?: ToolOutco
 
 const mcpUpstream = startMcpUpstream();
 const openApiUpstream = startOpenApiUpstream();
-const newHold = () => ({ arrived: Promise.withResolvers<void>(), status: Promise.withResolvers<number>() });
+const newHold = () => ({ count: 0, arrived: Promise.withResolvers<void>(), status: Promise.withResolvers<number>() });
 let holds = new Map<string, ReturnType<typeof newHold>>();
 const holdOf = (id: string) => {
   const hold = holds.get(id) ?? newHold();
@@ -30,6 +30,7 @@ const heldUpstream = Bun.serve({
   hostname: "127.0.0.1",
   fetch: async (request) => {
     const hold = holdOf(new URL(request.url).pathname.split("/").at(-1) ?? "");
+    hold.count++;
     hold.arrived.resolve();
     return Response.json({ held: true }, { status: await hold.status.promise });
   },
@@ -77,6 +78,61 @@ const createSources = async (account: TestAccount) => {
     expect(response.status).toBe(201);
   }
 };
+
+test("a disconnected request stops waiting without dispatching the tool twice", async () => {
+  const hold = holdOf("disconnected");
+  const controller = new AbortController();
+  const response = call("/v1/mcp", {
+    method: "POST",
+    cookie: owner.cookie,
+    headers: { accept: "application/json, text/event-stream" },
+    signal: controller.signal,
+    json: {
+      jsonrpc: "2.0",
+      id: "disconnect",
+      method: "tools/call",
+      params: { name: "execute", arguments: { code: 'return await gate.held({id:"disconnected"});' } },
+    },
+  });
+  await hold.arrived.promise;
+  controller.abort();
+  hold.status.resolve(200);
+  const result = await response;
+  await result.body?.cancel();
+  expect(hold.count).toBe(1);
+});
+test("the MCP route switches to heartbeats for a slow call and sends one final result", async () => {
+  const id = "stream";
+  const hold = holdOf(id);
+  const response = call("/v1/mcp", {
+    method: "POST",
+    cookie: owner.cookie,
+    headers: { accept: "application/json, text/event-stream" },
+    json: {
+      jsonrpc: "2.0",
+      id,
+      method: "tools/call",
+      params: { name: "execute", arguments: { code: 'return (await gate.held({id:"stream"})).data;' } },
+    },
+  });
+  try {
+    const result = await response;
+    expect(result.headers.get("content-type")).toContain("text/event-stream");
+    expect(hold.count).toBe(1);
+    const reading = result.text();
+    hold.status.resolve(200);
+    const events = await reading;
+    expect(events).toStartWith(": keep-alive");
+    const messages = events.split("\n").filter((line) => line.startsWith("data: "));
+    expect(messages).toHaveLength(1);
+    const message = JSON.parse(messages[0]?.slice(6) ?? "null");
+    expect(message.id).toBe(id);
+    expect(JSON.parse(textOf(message.result))).toMatchObject({ result: { held: true } });
+    expect(hold.count).toBe(1);
+  } finally {
+    hold.status.resolve(200);
+  }
+}, 15000);
 
 const createPolicy = async (name: string, action: "deny" | "approve", kind: string) => {
   const response = await call("/v1/policies", {
