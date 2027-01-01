@@ -28,7 +28,13 @@ export type HttpVerb = "get" | "post" | "put" | "patch" | "delete";
 
 export interface OpenApiParameter {
   name: string;
-  in: "path" | "query" | "header" | "cookie" | "body";
+  in: "path" | "query" | "header" | "cookie" | "body" | "formData";
+  collectionFormat?: string;
+  style?: string;
+  explode?: boolean;
+  format?: string;
+  items?: JsonSchema;
+  content?: Record<string, { schema?: JsonSchema }>;
   required?: boolean;
   description?: string;
   schema?: JsonSchema;
@@ -36,14 +42,23 @@ export interface OpenApiParameter {
 }
 
 export interface OpenApiOperation {
+  consumes?: string[];
   operationId?: string;
   summary?: string;
   description?: string;
   parameters?: OpenApiParameter[];
-  requestBody?: { required?: boolean; content?: Record<string, { schema?: JsonSchema }> };
+  requestBody?: {
+    required?: boolean;
+    content?: Record<
+      string,
+      { schema?: JsonSchema; encoding?: Record<string, { style?: string; explode?: boolean; contentType?: string }> }
+    >;
+  };
 }
 
 export interface OpenApiDocument {
+  swagger?: string;
+  consumes?: string[];
   servers?: { url: string; variables?: Record<string, { default?: string } | undefined> }[];
   host?: string;
   basePath?: string;

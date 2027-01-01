@@ -10,12 +10,19 @@ import type {
   HttpVerb,
   JsonSchema,
   OpenApiDocument,
-  OpenApiOperation,
   OpenApiParameter,
   Tool,
   ToolArgs,
 } from "@/modules/connectors/types/connector.types";
 import { hasDotSegment, isBlankValue } from "@/modules/connectors/utils/dot-segments";
+import {
+  decodePayload,
+  encodePayload,
+  fieldSchema,
+  inputShape,
+  operationPayload,
+  queryString,
+} from "@/modules/connectors/utils/openapi-encoding";
 import { newRefBudget, resolveRefs } from "@/modules/connectors/utils/resolve-refs";
 import {
   MAX_REF_NODES,
@@ -28,7 +35,7 @@ import { OPENAPI_MESSAGES } from "@/modules/sources/constants/openapi.constants"
 import type { SourceKey } from "@/modules/sources/types/source.types";
 import { guardedFetch } from "@/modules/sources/utils/guarded-fetch";
 import { isOpenApiDocument, isRecord } from "@/modules/sources/utils/openapi-document";
-import { readTextLimited } from "@/modules/sources/utils/read-limited";
+import { readBytesLimited, readTextLimited } from "@/modules/sources/utils/read-limited";
 
 const fetchSpec = async (url: string) => {
   const response = await guardedFetch(url, { signal: AbortSignal.timeout(SPEC_FETCH_TIMEOUT_MS) });
@@ -65,30 +72,36 @@ const resolveBaseUrl = (doc: OpenApiDocument, config: Pick<OpenApiConfig, "spec"
   return base.replace(/\/$/, "");
 };
 
-const buildInputSchema = (
-  parameters: OpenApiParameter[],
-  operation: OpenApiOperation,
-  body?: JsonSchema,
-): JsonSchema => {
-  const properties: Record<string, JsonSchema> = {};
+const buildInputSchema = (parameters: OpenApiParameter[], payload: ReturnType<typeof operationPayload>): JsonSchema => {
+  const properties: Record<string, JsonSchema> = Object.create(null);
   const required: string[] = [];
   for (const parameter of parameters) {
-    if (parameter.in !== "path" && parameter.in !== "query" && parameter.in !== "header") continue;
+    if (parameter.in !== "path" && parameter.in !== "query" && parameter.in !== "header" && parameter.in !== "formData")
+      continue;
     properties[parameter.name] = {
-      ...(parameter.schema ?? { type: parameter.type ?? "string" }),
-      description: parameter.description,
+      ...inputShape(fieldSchema(parameter)),
+      ...(parameter.description ? { description: parameter.description } : {}),
     };
     if (parameter.required) required.push(parameter.name);
   }
-  if (body) {
-    properties.body = body;
-    if (operation.requestBody?.required) required.push("body");
+  if (payload.schema) {
+    properties.body = inputShape(payload.schema);
+    if (payload.required) required.push("body");
   }
   return { type: "object", properties, required };
 };
 
 const callOperation = async (
-  request: { baseUrl: string; path: string; verb: HttpVerb; parameters: OpenApiParameter[]; config: OpenApiConfig },
+  request: {
+    baseUrl: string;
+    path: string;
+    verb: HttpVerb;
+    parameters: OpenApiParameter[];
+    config: OpenApiConfig;
+    payload: ReturnType<typeof operationPayload>;
+    swagger: boolean;
+    slack: boolean;
+  },
   args: ToolArgs,
 ): Promise<Result<unknown>> => {
   const { baseUrl, path, verb, parameters, config } = request;
@@ -97,39 +110,42 @@ const callOperation = async (
   if (blank || hasDotSegment(filled)) return fail("INVALID_INPUT", DOT_SEGMENT_MESSAGE);
   const url = URL.parse(baseUrl + filled);
   if (!url || url.origin !== URL.parse(baseUrl)?.origin) return fail("TOOL_FAILED", OPERATION_ORIGIN_MESSAGE);
-  const headers: Record<string, string> = { accept: "application/json", ...config.headers };
+  const headers = new Headers({ accept: "application/json", ...config.headers });
   for (const [key, value] of Object.entries(config.query)) url.searchParams.set(key, value);
-  for (const parameter of parameters) {
-    const value = args[parameter.name];
-    if (value === undefined) continue;
-    const serialized = typeof value === "object" ? JSON.stringify(value) : String(value);
-    if (parameter.in === "query") url.searchParams.set(parameter.name, serialized);
-    if (parameter.in === "header") headers[parameter.name] = serialized;
-  }
-  if (args.body !== undefined) headers["content-type"] = "application/json";
-
+  const encoded = attemptSync(() => {
+    for (const p of parameters) {
+      if (!Object.hasOwn(args, p.name) || args[p.name] === undefined) continue;
+      if (p.in === "query") url.searchParams.delete(p.name);
+      if (p.in === "header" && !headers.has(p.name)) {
+        const value = args[p.name];
+        headers.set(p.name, typeof value === "object" ? JSON.stringify(value) : String(value));
+      }
+    }
+    const query = queryString(parameters, args, request.swagger);
+    if (query) url.search += (url.search ? "&" : "?") + query;
+    return encodePayload(request.payload, args, headers);
+  }, "INVALID_INPUT");
+  if (encoded.error) return encoded;
   const response = await attempt(
     () =>
       guardedFetch(url, {
         method: verb.toUpperCase(),
         headers,
-        body: args.body === undefined ? undefined : JSON.stringify(args.body),
+        body: encoded.data,
       }),
     "TOOL_FAILED",
   );
   if (response.error) return response;
-  const read = await attempt(() => readTextLimited(response.data, MAX_RESPONSE_BYTES), "TOOL_FAILED");
+  const read = await attempt(() => readBytesLimited(response.data, MAX_RESPONSE_BYTES), "TOOL_FAILED");
   if (read.error) return read;
-  const text = read.data;
-  let data: unknown;
-  try {
-    data = JSON.parse(text);
-  } catch {
-    data = text;
-  }
+  const data = decodePayload(read.data, response.data.headers.get("content-type"));
   if (!response.data.ok) {
     const preview = (typeof data === "string" ? data : JSON.stringify(data)).slice(0, ERROR_BODY_PREVIEW);
     return fail("TOOL_FAILED", `${response.data.status} ${preview}`, { status: response.data.status });
+  }
+  if (request.slack && isRecord(data) && data.ok === false) {
+    const reason = typeof data.error === "string" ? data.error.slice(0, ERROR_BODY_PREVIEW) : "request_failed";
+    return fail("TOOL_FAILED", "Slack: " + reason, { status: response.data.status });
   }
   return ok(data);
 };
@@ -137,6 +153,9 @@ const callOperation = async (
 const buildTools = (source: string, doc: OpenApiDocument, config: OpenApiConfig, baseUrl: string): Tool[] => {
   const specBudget = newRefBudget(MAX_SPEC_REF_NODES);
   const tools: Tool[] = [];
+  const slack = baseUrl === "https://slack.com/api";
+  const hasSlackToken =
+    slack && (new Headers(config.headers).has("authorization") || Object.hasOwn(config.query, "token"));
   let malformed = 0;
   for (const [path, item] of Object.entries(doc.paths ?? {})) {
     if (!isRecord(item)) {
@@ -151,17 +170,32 @@ const buildTools = (source: string, doc: OpenApiDocument, config: OpenApiConfig,
         continue;
       }
       const budget = newRefBudget(MAX_REF_NODES, specBudget);
-      const parameters = resolveRefs([...(item.parameters ?? []), ...(operation.parameters ?? [])], doc, budget);
-      const body = resolveRefs(operation.requestBody, doc, budget)?.content?.["application/json"]?.schema;
+      const resolved = resolveRefs([...(item.parameters ?? []), ...(operation.parameters ?? [])], doc, budget);
+      const parameters = [
+        ...new Map(
+          resolved
+            .filter((p) => !(hasSlackToken && p.name === "token" && (p.in === "formData" || p.in === "query")))
+            .map((p) => [p.in + ":" + p.name, p]),
+        ).values(),
+      ];
+      const payload = operationPayload(
+        doc,
+        { ...operation, requestBody: resolveRefs(operation.requestBody, doc, budget) },
+        parameters,
+      );
       tools.push({
         name: (operation.operationId ?? `${verb}_${path}`).replace(/[^a-zA-Z0-9_]+/g, "_").replace(/^_|_$/g, ""),
         source,
         description:
           [operation.summary, operation.description].filter(Boolean).join("\n\n").slice(0, 1000) ||
           `${verb.toUpperCase()} ${path}`,
-        inputSchema: buildInputSchema(parameters, operation, body),
+        inputSchema: buildInputSchema(parameters, payload),
         readOnly: verb === "get",
-        call: (args) => callOperation({ baseUrl, path, verb, parameters, config }, args),
+        call: (args) =>
+          callOperation(
+            { baseUrl, path, verb, parameters, config, payload, swagger: Boolean(doc.swagger), slack },
+            args,
+          ),
       });
     }
   }
