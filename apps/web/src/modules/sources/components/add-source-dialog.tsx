@@ -57,7 +57,12 @@ export function AddSourceDialog({ open, onOpenChange }: AddSourceDialogProps) {
     event.preventDefault();
     setSubmitted(true);
     if (!parsedName.success || !parsedConfig.success) return;
-    create.mutate({ name: parsedName.data, config: parsedConfig.data, oauthClient: oauthClientFromDraft(draft) });
+    create.mutate({
+      name: parsedName.data,
+      config: parsedConfig.data,
+      requireOAuth: draft.kind === "mcp" && draft.requireOAuth ? true : undefined,
+      oauthClient: oauthClientFromDraft(draft),
+    });
   };
 
   return (

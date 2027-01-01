@@ -60,7 +60,9 @@ export function SourceDetail({ source, oauthError, filter, onFilterChange }: Sou
     config.kind === "google" ||
     (config.kind === "mcp" &&
       Object.keys(config.headers).length === 0 &&
-      (source.auth === "oauth" || Boolean(source.oauthClientId) || status === "needs_auth"));
+      (source.auth === "oauth" ||
+        Boolean(source.requireOAuth || source.googleWorkspace || source.oauthClientId) ||
+        status === "needs_auth"));
   const loginError = status === "ok" ? undefined : oauthError;
   const local = isAgentLocal(source);
 
@@ -191,6 +193,11 @@ export function SourceDetail({ source, oauthError, filter, onFilterChange }: Sou
         )
       )}
 
+      {source.googleWorkspace && !source.oauthClientId && (
+        <p className="rounded-xl bg-muted/60 p-3 text-[13px] text-pretty text-muted-foreground">
+          {t("sources.fields.workspaceMissing")}
+        </p>
+      )}
       <SourceContextSection source={source} />
       {!local && <SourceTools source={source} filter={filter} onFilterChange={onFilterChange} />}
       <SourceSettingsSheet source={source} open={configuring} onOpenChange={setConfiguring} />

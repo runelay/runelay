@@ -12,6 +12,7 @@ const EMPTY_DRAFT: SourceDraft = {
   headers: "",
   query: {},
   env: "",
+  requireOAuth: false,
   oauthClientId: "",
   oauthClientSecret: "",
   oauthClientScopes: "",
@@ -43,6 +44,7 @@ export const draftFromConfig = (config: Exclude<SourceConfig, GoogleConfig>): So
 
 export const draftFromSource = (source: SourceView, config: Exclude<SourceConfig, GoogleConfig>): SourceDraft => ({
   ...draftFromConfig(config),
+  requireOAuth: source.requireOAuth ?? false,
   oauthClientId: source.oauthClientId ?? "",
   oauthClientScopes: source.oauthClientScopes.join("\n"),
 });
@@ -60,14 +62,23 @@ export const oauthClientFromFields = (fields: OAuthClientDraft): OAuthClientInpu
 export const oauthClientFromDraft = (draft: SourceDraft): OAuthClientInput | undefined =>
   draft.kind === "mcp" ? oauthClientFromFields(draft) : undefined;
 
+export const hasStoredClient = (draft: SourceDraft, current?: Pick<SourceView, "config" | "oauthClientId">) =>
+  Boolean(
+    current?.config.kind === "mcp" &&
+    draft.kind === "mcp" &&
+    current.config.url === draft.url.trim() &&
+    current.oauthClientId &&
+    current.oauthClientId === draft.oauthClientId.trim(),
+  );
+
 export const oauthClientChange = (
   draft: SourceDraft,
-  current: Pick<SourceView, "oauthClientId" | "oauthClientScopes">,
+  current: Pick<SourceView, "config" | "oauthClientId" | "oauthClientScopes">,
   next: OAuthClientInput | undefined = oauthClientFromDraft(draft),
 ): OAuthClientInput | null | undefined => {
   if (!next) return current.oauthClientId ? null : undefined;
   const unchanged =
-    next.clientId === current.oauthClientId &&
+    (current.config.kind === "google" ? next.clientId === current.oauthClientId : hasStoredClient(draft, current)) &&
     !next.clientSecret &&
     (next.scopes ?? []).join(" ") === current.oauthClientScopes.join(" ");
   return unchanged ? undefined : next;

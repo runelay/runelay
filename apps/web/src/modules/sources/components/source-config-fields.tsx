@@ -1,13 +1,18 @@
+import { type SourceView, workspaceAt, workspaceServers } from "@runelay/shared";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useId, useState } from "react";
+import { AnimatedHeight } from "@/components/layout/animated-height";
 import { Button } from "@/components/ui/action/button";
 import { Field } from "@/components/ui/form/field";
 import { Input } from "@/components/ui/form/input";
+import { Select } from "@/components/ui/form/select";
+import { Switch } from "@/components/ui/form/switch";
 import { Textarea } from "@/components/ui/form/textarea";
 import { useT } from "@/lib/i18n";
 import { sourceAuthQuery } from "@/modules/sources/api/sources.api";
 import { KIND_HINT } from "@/modules/sources/constants/source.constants";
 import type { SourceDraft } from "@/modules/sources/schemas/source-draft.schema";
+import { hasStoredClient } from "@/modules/sources/utils/source-draft";
 import { KindSwitch } from "./kind-switch";
 import { OAuthClientFields } from "./oauth-client-fields";
 
@@ -15,16 +20,22 @@ interface SourceConfigFieldsProps {
   draft: SourceDraft;
   onChange: (draft: SourceDraft) => void;
   lockKind?: boolean;
+  source?: SourceView;
 }
 
-export function SourceConfigFields({ draft, onChange, lockKind = false }: SourceConfigFieldsProps) {
+export function SourceConfigFields({ draft, onChange, lockKind = false, source }: SourceConfigFieldsProps) {
   const t = useT();
   const set = (field: keyof SourceDraft) => (value: string) => onChange({ ...draft, [field]: value });
   const [probedUrl, setProbedUrl] = useState(draft.url.trim());
   const [headersOpen, setHeadersOpen] = useState(false);
   const isMcp = draft.kind === "mcp";
-  const { data: detection } = useQuery(sourceAuthQuery(isMcp ? probedUrl : ""));
-  const auth = isMcp && draft.url.trim() === probedUrl ? detection?.auth : undefined;
+  const oauthId = useId();
+  const workspace = isMcp ? workspaceAt(draft.url.trim()) : undefined;
+  const needsLogin = isMcp && Boolean(workspace || draft.requireOAuth || draft.oauthClientId.trim());
+  const { data: detection } = useQuery(
+    sourceAuthQuery(isMcp && !needsLogin && draft.url.trim() === probedUrl ? probedUrl : ""),
+  );
+  const auth = needsLogin ? "oauth" : isMcp && draft.url.trim() === probedUrl ? detection?.auth : undefined;
   const urlHint =
     auth === "oauth" ? t("sources.fields.authOAuth") : auth === "header" ? t("sources.fields.authHeader") : undefined;
   const headersCollapsed = auth === "oauth" && !headersOpen && !draft.headers.trim();
@@ -34,11 +45,32 @@ export function SourceConfigFields({ draft, onChange, lockKind = false }: Source
       {!lockKind && <KindSwitch value={draft.kind} onChange={(kind) => onChange({ ...draft, kind })} />}
       {!lockKind && <p className="text-xs text-muted-foreground">{t(KIND_HINT[draft.kind])}</p>}
 
+      {isMcp && !lockKind && (
+        <Select
+          label="Google Workspace MCP"
+          variant="ghost"
+          className="self-start"
+          value={workspace ? "https://" + workspace.host + "/mcp/v1" : ""}
+          options={workspaceServers}
+          placeholder="Google Workspace MCP"
+          onChange={(url) =>
+            onChange({
+              ...draft,
+              url,
+              headers: "",
+              oauthClientScopes: "",
+              oauthClientId: workspace ? draft.oauthClientId : "",
+              oauthClientSecret: workspace ? draft.oauthClientSecret : "",
+            })
+          }
+        />
+      )}
+
       {draft.kind === "mcp" && (
         <Field label="URL" hint={urlHint}>
           <Input
             value={draft.url}
-            onChange={(event) => set("url")(event.target.value)}
+            onChange={(event) => onChange({ ...draft, url: event.target.value, oauthClientSecret: "" })}
             onBlur={(event) => setProbedUrl(event.target.value.trim())}
             placeholder="https://mcp.linear.app/mcp"
             required
@@ -108,7 +140,29 @@ export function SourceConfigFields({ draft, onChange, lockKind = false }: Source
         </Field>
       )}
 
-      {isMcp && auth !== "header" && <OAuthClientFields draft={draft} onChange={onChange} />}
+      {isMcp && !workspace && (
+        <div className="flex items-center gap-3 rounded-xl bg-muted/60 px-3 py-2.5">
+          <label htmlFor={oauthId} className="flex flex-1 cursor-pointer flex-col gap-0.5">
+            <span className="text-[13px] font-medium">{t("sources.fields.requireOAuth")}</span>
+            <span className="text-xs text-pretty text-muted-foreground">{t("sources.fields.requireOAuthHint")}</span>
+          </label>
+          <Switch
+            id={oauthId}
+            checked={draft.requireOAuth ?? false}
+            onCheckedChange={(requireOAuth) => onChange({ ...draft, requireOAuth })}
+          />
+        </div>
+      )}
+      {isMcp && auth !== "header" && (
+        <AnimatedHeight>
+          <OAuthClientFields
+            draft={draft}
+            onChange={onChange}
+            workspace={workspace}
+            hasSecret={hasStoredClient(draft, source)}
+          />
+        </AnimatedHeight>
+      )}
     </div>
   );
 }

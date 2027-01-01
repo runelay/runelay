@@ -1,7 +1,13 @@
 /// <reference types="bun" />
 import { describe, expect, mock, test } from "bun:test";
 import { type GoogleConfig, ok, type SourceConfig, sourceConfigSchema } from "@runelay/shared";
-import { draftFromConfig, emptyDraft } from "@/modules/sources/utils/source-draft";
+import {
+  draftFromConfig,
+  emptyDraft,
+  hasStoredClient,
+  oauthClientChange,
+  oauthClientFromDraft,
+} from "@/modules/sources/utils/source-draft";
 import { redactConfig, restoreHiddenSecrets } from "../../../../../../api/src/modules/sources/utils/redact-config";
 
 mock.module("@/lib/i18n", () => ({ translate: (key: string) => key }));
@@ -81,4 +87,19 @@ describe("editing a connector", () => {
       { code: "custom", path: ["command"], message: "sources.fields.unclosedQuote" },
     ]);
   });
+});
+
+test("a login requirement stays outside the connector configuration and only reuses the client at its own address", () => {
+  const config = { kind: "mcp" as const, url: "https://gmailmcp.googleapis.com/mcp/v1", headers: {} };
+  const current = { config, oauthClientId: "app", oauthClientScopes: [] };
+  const draft = { ...draftFromConfig(config), requireOAuth: true, oauthClientId: "app" };
+  expect(sourceDraftSchema.parse(draft)).toEqual(config);
+  expect(hasStoredClient(draft, current)).toBe(true);
+  expect(oauthClientChange(draft, current)).toBeUndefined();
+  expect(hasStoredClient({ ...draft, oauthClientId: "another" }, current)).toBe(false);
+  const moved = { ...draft, url: "https://drivemcp.googleapis.com/mcp/v1" };
+  expect(hasStoredClient(moved, current)).toBe(false);
+  expect(oauthClientChange(moved, current)).toEqual({ clientId: "app" });
+  expect(oauthClientFromDraft({ ...draft, kind: "stdio" })).toBeUndefined();
+  expect(oauthClientChange(draft, { ...current, config: { kind: "google", services: ["gmail"] } })).toBeUndefined();
 });

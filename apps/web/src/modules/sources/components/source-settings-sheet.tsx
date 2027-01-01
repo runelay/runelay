@@ -48,7 +48,7 @@ export function SourceSettingsSheet({ source, open, onOpenChange }: SourceSettin
           value={source.visibility}
           onChange={(next) => visibility.mutate({ names: [name], visibility: next })}
         />
-        <SourceCacheRow source={source} />
+        {!source.googleWorkspace && <SourceCacheRow source={source} />}
         {config.kind === "google" ? (
           <GoogleOAuthClientForm key={source.updatedAt} source={source} />
         ) : (

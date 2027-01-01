@@ -19,7 +19,13 @@ export function SourceConnectButton({ source, className }: SourceConnectButtonPr
 
   if (config.kind !== "mcp" && config.kind !== "google") return null;
 
-  if (config.kind === "mcp" && (source.auth === "api_key" || "Authorization" in config.headers)) {
+  if (source.googleWorkspace && !source.oauthClientId) return null;
+  if (
+    config.kind === "mcp" &&
+    !source.requireOAuth &&
+    !source.googleWorkspace &&
+    (source.auth === "api_key" || "Authorization" in config.headers)
+  ) {
     const broken = status !== "ok";
     return (
       <>
