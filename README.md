@@ -146,6 +146,36 @@ When an agent runs from a script or a pipeline, an exit code of zero does not me
 - Only calls to connected accounts are counted. `runelay.*` and `codemode.*` are not, and a call the code did not await is still waited for and counted.
 - A write tried through `execute` is refused with `FORBIDDEN`, never reaches the connector and is listed in Activity as a failed call of that agent and person. Run it with `execute_write`.
 
+### Run a reviewed skill script
+
+Store the body of an async JavaScript function in a skill file such as `scripts/report.js`. Read the file through `runelay.read_skill_file({ slug: "reports", path: "scripts/report.js" })`. Review its content and pass the returned revision to the MCP tool as an opaque string.
+
+```json
+{
+  "script": { "slug": "reports", "path": "scripts/report.js", "revision": "<revision from read_skill_file>" },
+  "input": { "month": "2027-01" },
+  "failOnToolError": true
+}
+```
+
+The script reads `input.month` from the JSON value. Omitted input is `null`. Send either `script` or inline `code`. Only a direct `scripts/*.js` file accepts `input`. If any part of the skill changes, review the file again before using its new revision.
+
+Both forms run in the same sandbox. Use `codemode.search` or `codemode.describe` to check `readOnly` and `requiresExecuteWrite`. A secret read, for example, needs `execute_write`. The server enforces permissions and policies for each call.
+
+For a single MCP `tools/call`, advertise both `application/json` and `text/event-stream` in `Accept`. Fast calls return JSON. After five seconds, runelay sends SSE comments to keep the connection active until the final JSON-RPC message. Keep reading the same response to avoid repeating a write.
+
+### Connect a remote account
+
+For a server that lists tools publicly but needs a signed-in account to run them, enable **Require OAuth sign-in** on its MCP connection or pass `requireOAuth: true` alongside `config` when creating the source. Remove fixed Authorization headers before enabling OAuth.
+
+To use Google Workspace MCP, select the service in the MCP form. Follow [Google's setup guide](https://developers.google.com/workspace/guides/configure-mcp-servers) to enable the listed APIs and create a Web application OAuth client for AI agents. Register the displayed callback URL and enter the client ID and secret, then save and sign in. Custom scopes replace the displayed defaults. If you need Gmail filter creation, include `https://www.googleapis.com/auth/gmail.settings.basic` along with the other scopes you need.
+
+When [Google asks for confirmation](https://developers.google.com/workspace/guides/mcp-elicitation), open the approval link in the requesting user's browser session. Check the host, preview and arguments. **Allow once** authorizes a single retry by the same caller with the same key, account, tool and arguments. The button itself sends nothing to Google. A denial or expiration discards the continuation. Local policy approvals are separate.
+
+### Send forms and files
+
+Swagger 2 `formData` fields are top-level tool arguments. OpenAPI 3 form and multipart fields go in `body`. Pass arrays as JSON arrays so the connector can apply the declared separators. Send a binary body or file part as Base64 or as `{ "base64": "AP8F", "filename": "sample.bin", "contentType": "application/octet-stream" }`. Binary responses contain `base64` and `contentType`. A Slack response with `ok: false` reports a tool error even at HTTP 200.
+
 ## Self-hosted history retention
 
 By default, tool calls and audit events stay in SQLite indefinitely. Audit events include API key requests and audited changes made from the panel. To expire either history, set the corresponding server variable in `.env` and restart the server. With Compose, run `docker compose up -d` to apply the changed environment. Back up your database first. Deletion is permanent and also applies to existing rows.
