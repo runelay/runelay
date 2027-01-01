@@ -99,6 +99,7 @@ export const createSourceSchema = z.object({
   name: sourceNameSchema,
   config: sourceConfigSchema,
   oauthClient: oauthClientSchema.optional(),
+  requireOAuth: z.boolean().optional(),
   visibility: visibilitySchema.optional(),
   cacheTtlSeconds: cacheTtlSecondsSchema.optional(),
 });
@@ -109,6 +110,7 @@ export const updateSourceSchema = z
     config: sourceConfigSchema.optional(),
     enabled: z.boolean().optional(),
     oauthClient: oauthClientSchema.nullable().optional(),
+    requireOAuth: z.boolean().optional(),
     visibility: visibilitySchema.optional(),
     cacheTtlSeconds: cacheTtlSecondsSchema.optional(),
   })
@@ -117,10 +119,11 @@ export const updateSourceSchema = z
       body.name !== undefined ||
       body.config !== undefined ||
       body.enabled !== undefined ||
+      body.requireOAuth !== undefined ||
       body.oauthClient !== undefined ||
       body.visibility !== undefined ||
       body.cacheTtlSeconds !== undefined,
-    "Envie name, config, enabled, oauthClient, visibility ou cacheTtlSeconds",
+    "Envie name, config, enabled, requireOAuth, oauthClient, visibility ou cacheTtlSeconds",
   );
 
 export const importedOAuthSchema = z
@@ -136,7 +139,7 @@ export const importedOAuthSchema = z
   .refine((oauth) => Boolean(oauth.accessToken || oauth.refreshToken), "Envie accessToken ou refreshToken");
 
 export const importSourceSchema = createSourceSchema
-  .omit({ oauthClient: true, visibility: true, cacheTtlSeconds: true })
+  .omit({ oauthClient: true, requireOAuth: true, visibility: true, cacheTtlSeconds: true })
   .extend({ oauth: importedOAuthSchema.optional() });
 
 export const sourceAuthKindSchema = z.enum(["oauth", "header", "none", "unknown"]);
@@ -187,6 +190,7 @@ export const addConnectionToolSchema = z
   .object({
     name: sourceNameSchema,
     kind: z.enum(["mcp", "openapi"]),
+    requireOAuth: z.boolean().optional(),
     url: z.string().optional(),
     specUrl: z.url({ protocol: /^https?$/ }).optional(),
     baseUrl: z.string().optional(),

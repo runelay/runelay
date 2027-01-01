@@ -39,6 +39,7 @@ export interface PolicyView {
 }
 
 export interface ApprovalView {
+  question?: string;
   id: string;
   policyId: string;
   policyName: string | null;
