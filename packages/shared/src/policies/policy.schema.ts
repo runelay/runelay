@@ -80,6 +80,8 @@ export const listApprovalsSchema = paginationSchema.extend({
   status: z.enum(APPROVAL_FILTERS).optional(),
 });
 
+export const consentSchema = z.strictObject({ allow: z.boolean() });
+
 export const denyApprovalSchema = z.object({
   reason: z
     .string()

@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+### Connections
+
+- Connect any of nine Google Workspace MCP services with your own OAuth client. When Google asks you to confirm an action, review the destination and arguments in the panel. Allowing it once lets the same caller retry that exact request.
+- Require sign-in for an MCP server even when it lists its tools publicly.
+- OpenAPI and Swagger connections now send forms, lists and files in the format the API expects. Downloads preserve the original bytes and media type. Slack calls that return `ok: false` are marked as failed even when the HTTP status is 200.
+
+### Agents
+
+- Check `readOnly` and `requiresExecuteWrite` when finding tools. Run a saved skill script with JSON input by passing the revision you reviewed. If the skill changes, read it again before running it.
+- MCP clients that accept event streams receive keep-alive messages after five seconds while a tool call finishes.
+
 ## v1.5.20
 
 ### Security

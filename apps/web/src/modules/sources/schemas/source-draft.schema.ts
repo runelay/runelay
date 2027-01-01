@@ -14,6 +14,7 @@ export const sourceDraftSchema = z
     headers: z.string(),
     query: z.record(z.string(), z.string()),
     env: z.string(),
+    requireOAuth: z.boolean().optional(),
     oauthClientId: z.string(),
     oauthClientSecret: z.string(),
     oauthClientScopes: z.string(),

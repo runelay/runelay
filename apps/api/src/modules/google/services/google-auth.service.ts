@@ -27,6 +27,7 @@ import {
 } from "@/modules/sources/repositories/source.repository";
 import type { OAuthState, SourceKey } from "@/modules/sources/types/source.types";
 import { guardedFetch } from "@/modules/sources/utils/guarded-fetch";
+import { workspaceOf } from "@/modules/sources/utils/workspace";
 
 const refreshing = new Map<string, Promise<Result<string>>>();
 
@@ -65,12 +66,15 @@ export const buildGoogleAuthorizationUrl = (
   config: GoogleConfig,
   oauth: OAuthState,
   state: string = key.name,
+  requestedScopes?: string[],
 ) => {
   const client = clientOf(oauth);
   const firstConnect = !oauth.tokens?.refresh_token;
-  const scopes = firstConnect
-    ? scopesFor(config.services, client.extraScopes)
-    : missingScopes(config.services, oauth.google?.scopes ?? [], client.extraScopes);
+  const scopes =
+    requestedScopes ??
+    (firstConnect
+      ? scopesFor(config.services, client.extraScopes)
+      : missingScopes(config.services, oauth.google?.scopes ?? [], client.extraScopes));
   const verifier = randomBytes(32).toString("base64url");
   const url = new URL(GOOGLE_AUTHORIZATION_URL);
   url.searchParams.set("client_id", client.clientId);
@@ -84,6 +88,33 @@ export const buildGoogleAuthorizationUrl = (
   if (firstConnect) url.searchParams.set("prompt", "consent select_account");
   else url.searchParams.set("include_granted_scopes", "true");
   return { url: url.toString(), verifier, scopes };
+};
+
+export const startWorkspaceLogin = (key: SourceKey, userId: string | null): Result<OAuthStartView> => {
+  const found = findSource(key);
+  if (found.error) return found;
+  const { config, oauth } = found.data;
+  const service = workspaceOf(config);
+  if (!service || !oauth.customClient?.clientSecret)
+    return fail(
+      "OAUTH_FAILED",
+      "Configure um cliente OAuth da Web com Client ID e Client secret e ative “Use this client for an AI-powered agent”.",
+    );
+  const scopes = oauth.customClient.scopes?.length ? oauth.customClient.scopes : service.scopes;
+  const built = buildGoogleAuthorizationUrl(
+    key,
+    { kind: "google", services: [] },
+    { customClient: oauth.customClient },
+    issueLoginState(key, userId),
+    scopes,
+  );
+  const saved = updateOAuth(key, {
+    verifier: built.verifier,
+    tokens: undefined,
+    google: undefined,
+    workspaceGrant: undefined,
+  });
+  return saved.error ? saved : ok({ authorizationUrl: built.url });
 };
 
 export const startGoogleLogin = (
@@ -170,6 +201,19 @@ export const completeGoogleLogin = async (key: SourceKey, code: string): Promise
   });
   if (exchanged.error) return exchanged;
   const merged = mergeTokens(source.data.oauth, exchanged.data, Date.now());
+  const current = findSource(key);
+  if (current.error) return current;
+  if (
+    current.data.oauth.verifier !== verifier ||
+    current.data.oauth.customClient?.clientId !== source.data.oauth.customClient?.clientId
+  )
+    return fail("OAUTH_FAILED");
+  if (workspaceOf(source.data.config)) {
+    const saved = updateOAuth(key, { ...merged, verifier: undefined, workspaceGrant: crypto.randomUUID() });
+    if (saved.error) return saved;
+    markConnected(key);
+    return ok(null);
+  }
   const profile = await fetchProfile(exchanged.data.access_token ?? "");
   const google = { ...merged.google, ...profile } as GoogleOAuthState;
   const saved = updateOAuth(key, { ...merged, google, verifier: undefined });
@@ -186,6 +230,13 @@ const refreshAccessToken = async (key: SourceKey, oauth: OAuthState, refreshToke
     const revoked = revokeGoogleGrant(key, refreshToken, message);
     return revoked.error ? revoked : fail("NEEDS_AUTH", message);
   }
+  const latest = findSource(key);
+  if (
+    latest.error ||
+    latest.data.oauth.tokens?.refresh_token !== refreshToken ||
+    latest.data.oauth.workspaceGrant !== oauth.workspaceGrant
+  )
+    return fail("NEEDS_AUTH");
   const saved = updateOAuth(key, mergeTokens(oauth, refreshed.data, Date.now()));
   return saved.error ? saved : ok(refreshed.data.access_token ?? "");
 };

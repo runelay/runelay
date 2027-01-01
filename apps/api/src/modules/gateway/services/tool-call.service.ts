@@ -7,6 +7,8 @@ import { checkToolPolicy } from "@/modules/policies/services/policy-gate.service
 import { lookupToolCache, settleToolCache } from "@/modules/tool-cache/services/tool-cache.service";
 
 const runTool = async (caller: GatewayCaller, tool: Tool, args: ToolArgs) => {
+  const context = { viewerId: caller.viewerId, apiKeyId: caller.apiKeyId };
+  if (tool.bypassCache) return { result: await tool.call(args, context), cached: false };
   const lookup = lookupToolCache(caller, tool, args);
   if (lookup?.hit) return { result: ok(lookup.hit.value), cached: true };
   const result = await tool.call(args, { viewerId: caller.viewerId });

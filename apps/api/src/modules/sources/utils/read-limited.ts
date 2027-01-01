@@ -1,23 +1,21 @@
-export const readBytesLimited = async (response: Response, maxBytes: number): Promise<Uint8Array> => {
+export async function* readChunksLimited(response: Response, maxBytes: number) {
   const declared = Number(response.headers.get("content-length"));
   if (Number.isFinite(declared) && declared > maxBytes) {
     await response.body?.cancel();
     throw new Error(`A resposta passou do limite de ${maxBytes} bytes.`);
   }
-  if (!response.body) return new Uint8Array();
-  const reader = response.body.getReader();
-  const chunks: Uint8Array[] = [];
+  if (!response.body) return;
   let total = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
+  for await (const value of response.body) {
     total += value.byteLength;
-    if (total > maxBytes) {
-      await reader.cancel();
-      throw new Error(`A resposta passou do limite de ${maxBytes} bytes.`);
-    }
-    chunks.push(value);
+    if (total > maxBytes) throw new Error(`A resposta passou do limite de ${maxBytes} bytes.`);
+    yield value;
   }
+}
+
+export const readBytesLimited = async (response: Response, maxBytes: number): Promise<Uint8Array> => {
+  const chunks: Uint8Array[] = [];
+  for await (const chunk of readChunksLimited(response, maxBytes)) chunks.push(chunk);
   return new Uint8Array(Buffer.concat(chunks));
 };
 

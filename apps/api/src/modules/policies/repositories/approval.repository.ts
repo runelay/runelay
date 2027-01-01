@@ -7,7 +7,7 @@ import type { ApprovalKey, ApprovalListFilter, ApprovalRow, NewApproval } from "
 type NamedBindings = Record<string, string | number | bigint | boolean | null>;
 
 const KEY_WHERE = `organization_id = $organizationId AND source = $source AND tool = $tool AND args_hash = $argsHash
-  AND requested_by IS $requestedBy`;
+  AND requested_by IS $requestedBy AND service_question IS NULL`;
 
 const keyParams = (key: ApprovalKey) => ({
   organizationId: key.organizationId,
@@ -21,7 +21,7 @@ export const expireStaleApprovals = (organizationId: string, now: string): Resul
   attemptSync(() => {
     db.query(
       `UPDATE tool_approvals SET status = 'expired'
-       WHERE organization_id = ? AND status IN ('pending', 'approved') AND expires_at < ?`,
+       WHERE organization_id = ? AND status IN ('pending', 'approved') AND (expires_at <= ? OR (service_question IS NOT NULL AND service_state IS NULL))`,
     ).run(organizationId, now);
     return null;
   }, "STORAGE_FAILED");
@@ -76,7 +76,9 @@ const listWhere = (filter: ApprovalListFilter) => {
   const clauses = ["a.organization_id = $organizationId"];
   if (filter.status === "history") clauses.push("a.status <> 'pending'");
   else if (filter.status) clauses.push("a.status = $status");
-  if (filter.onlyOwn) clauses.push("a.requested_by = $requestedBy");
+  clauses.push(
+    filter.onlyOwn ? "a.requested_by = $requestedBy" : "(a.service_question IS NULL OR a.requested_by = $requestedBy)",
+  );
   return clauses.join(" AND ");
 };
 
@@ -89,7 +91,7 @@ export const listApprovalRows = (
     const params: NamedBindings = {
       organizationId,
       ...(filter.status && filter.status !== "history" ? { status: filter.status } : {}),
-      ...(filter.onlyOwn ? { requestedBy: filter.requestedBy } : {}),
+      requestedBy: filter.requestedBy,
     };
     const total =
       db
@@ -122,6 +124,7 @@ export const decideApprovalRow = (
     reason: string | null;
     now: string;
     expiresAt: string | null;
+    consent: boolean;
   },
 ): Result<boolean> =>
   attemptSync(
@@ -130,7 +133,7 @@ export const decideApprovalRow = (
         .query<null, SQLQueryBindings[]>(
           `UPDATE tool_approvals SET status = ?, decided_by = ?, decided_by_api_key_id = ?, decided_at = ?, reason = ?,
              expires_at = COALESCE(?, expires_at)
-           WHERE organization_id = ? AND id = ? AND status = 'pending' AND expires_at >= ?`,
+           WHERE organization_id = ? AND id = ? AND status = 'pending' AND expires_at > ? AND (service_question IS NOT NULL) = ? AND (service_question IS NULL OR (requested_by = ? AND service_state IS NOT NULL))`,
         )
         .run(
           decision.status,
@@ -142,6 +145,8 @@ export const decideApprovalRow = (
           organizationId,
           id,
           decision.now,
+          Number(decision.consent),
+          decision.decidedBy,
         ).changes > 0,
     "STORAGE_FAILED",
   );

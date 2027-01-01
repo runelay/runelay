@@ -5,7 +5,17 @@ import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js"
 import { StreamableHTTPClientTransport, StreamableHTTPError } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import type { JsonSchemaValidator, jsonSchemaValidator } from "@modelcontextprotocol/sdk/validation/types.js";
-import { attempt, errorMessage, fail, type McpRemoteConfig, ok, type Result, type StdioConfig } from "@runelay/shared";
+import {
+  attempt,
+  errorMessage,
+  fail,
+  type McpRemoteConfig,
+  ok,
+  type Result,
+  type StdioConfig,
+  workspaceAt,
+} from "@runelay/shared";
+import { openWorkspace } from "@/modules/connectors/clients/workspace.client";
 import { CLIENT_INFO, CONNECT_TIMEOUT_MS } from "@/modules/connectors/constants/connector.constants";
 import type { Connection, Tool } from "@/modules/connectors/types/connector.types";
 import { createOAuthFetch, createOAuthProvider } from "@/modules/oauth/providers/oauth-client.provider";
@@ -133,8 +143,11 @@ const withinDeadline = async <T>(client: Client, deadline: number, step: Promise
 const connectFailed = (error: unknown) => fail("CONNECTION_FAILED", errorMessage(error));
 
 export const connectMcpRemote = async (key: SourceKey, config: McpRemoteConfig): Promise<Result<Connection>> => {
-  const oauth = findSource(key).data?.oauth;
-  if (oauth?.customClient && !oauth.tokens) return fail("NEEDS_AUTH");
+  const stored = findSource(key);
+  if (stored.error && stored.error.code !== "SOURCE_NOT_FOUND") return stored;
+  const oauth = stored.data?.oauth;
+  if (workspaceAt(config.url)) return openWorkspace(key, config, oauth?.workspaceGrant);
+  if ((oauth?.customClient || oauth?.requireOAuth) && !oauth.tokens?.access_token) return fail("NEEDS_AUTH");
   const deadline = performance.now() + CONNECT_TIMEOUT_MS;
   const url = new URL(config.url);
   const options = {

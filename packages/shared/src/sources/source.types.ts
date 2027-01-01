@@ -77,7 +77,15 @@ export interface BulkUpdateView {
   updated: number;
 }
 
+export interface WorkspaceService {
+  host: string;
+  productApi?: string;
+  scopes: string[];
+}
+
 export interface SourceView {
+  requireOAuth?: boolean;
+  googleWorkspace?: WorkspaceService;
   name: string;
   config: SourceConfig;
   status: SourceStatus;
@@ -126,6 +134,7 @@ export interface SourcesSummaryView {
 }
 
 export interface SourceAuthDetectionView {
+  googleWorkspace?: WorkspaceService;
   auth: SourceAuthKind;
 }
 

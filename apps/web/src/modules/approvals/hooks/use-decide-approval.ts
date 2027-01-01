@@ -10,14 +10,14 @@ import {
 } from "@/modules/approvals/api/approvals.api";
 import { meQuery } from "@/modules/auth/api/session.api";
 
-export const useDecideApproval = (id: string, onDecided?: () => void) => {
+export const useDecideApproval = (id: string, serviceQuestion: boolean, onDecided?: () => void) => {
   const queryClient = useQueryClient();
   const { queryKey } = approvalQuery(id);
   const mutationKey = ["approvals", "decide", id];
 
   const { mutate, isPending, variables } = useMutation({
     mutationKey,
-    mutationFn: (verdict: ApprovalVerdict) => decideApproval(id, verdict),
+    mutationFn: (verdict: ApprovalVerdict) => decideApproval(id, verdict, serviceQuestion),
     onMutate: () => queryClient.cancelQueries({ queryKey }),
     onSuccess: async (decided, verdict) => {
       await queryClient.cancelQueries({ queryKey });

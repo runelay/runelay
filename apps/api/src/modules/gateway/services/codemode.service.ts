@@ -39,8 +39,30 @@ const BUILTIN_METHODS: Record<BuiltinNamespace, typeof RUNELAY_METHODS> = {
   codemode: CODEMODE_METHODS,
 };
 
+const builtinAccess = (mode: "read" | "write" | "secret") => ({
+  readOnly: mode !== "write",
+  requiresExecuteWrite: mode !== "read",
+});
+const connectorAccess = ({ readOnly }: Tool) => ({
+  readOnly: readOnly === true,
+  requiresExecuteWrite: readOnly !== true,
+});
+export const toolByName = (tools: Tool[], name: string) =>
+  tools.find((tool) => tool.name === name) ?? tools.find((tool) => toIdentifier(tool.name) === name);
+const reachableTools = (tools: Tool[]) => {
+  const byId = new Map<string, Tool>();
+  for (const tool of tools) {
+    const id = toIdentifier(tool.name);
+    if (!byId.has(id) || id === tool.name) byId.set(id, tool);
+  }
+  return [...byId.values()];
+};
 const BUILTIN_ENTRIES: CodemodeEntry[] = Object.entries(BUILTIN_METHODS).flatMap(([namespace, methods]) =>
-  Object.entries(methods).map(([name, { description }]) => ({ path: `${namespace}.${name}`, description })),
+  Object.entries(methods).map(([name, { description, mode }]) => ({
+    path: `${namespace}.${name}`,
+    description,
+    ...builtinAccess(mode),
+  })),
 );
 
 const isBuiltin = (name: string): name is BuiltinNamespace => Object.hasOwn(BUILTIN_NAMESPACES, name);
@@ -71,13 +93,25 @@ const withTypes = (declaration: string) => {
   return [...types, declaration].join("\n");
 };
 
-const describedTypes = (declaration: string) => ok({ types: withTypes(declaration) });
+const describedTypes = (
+  declaration: string,
+  entries: Pick<CodemodeEntry, "path" | "readOnly" | "requiresExecuteWrite">[],
+  single: boolean,
+) => {
+  const methods = entries.map(({ path, readOnly, requiresExecuteWrite }) => ({ path, readOnly, requiresExecuteWrite }));
+  return ok({
+    types: withTypes(declaration),
+    ...(single && methods[0]
+      ? { readOnly: methods[0].readOnly, requiresExecuteWrite: methods[0].requiresExecuteWrite }
+      : { methods }),
+  });
+};
 
 const methodIndex = () => {
   const others = Object.entries(RUNELAY_METHODS).filter(([name]) => !EVERYDAY_METHODS.includes(name));
   const namesOf = (write: boolean) =>
     others
-      .filter(([, { description }]) => /only inside execute_write/i.test(description) === write)
+      .filter(([, { mode }]) => (mode !== "read") === write)
       .map(([name]) => name)
       .join(", ");
   return `${METHOD_INDEX_INTRO}\n- in execute: ${namesOf(false)}\n- only inside execute_write: ${namesOf(true)}`;
@@ -103,12 +137,16 @@ export const codemodeNamespace = (caller: GatewayCaller, { sources, toolsOf }: C
       const unreadable = loaded.find(({ error }) => error?.code === "STORAGE_FAILED");
       if (unreadable?.error) return unreadable;
       const connectorEntries = loaded
-        .flatMap(({ data }) => data ?? [])
-        .map(({ source, name, description }) => ({
-          source,
-          path: `${toIdentifier(source)}.${toIdentifier(name)}`,
-          description: description.replace(/\s+/g, " ").trim().slice(0, SEARCH_PREVIEW_LENGTH),
-        }));
+        .flatMap(({ data }) => reachableTools(data ?? []))
+        .map((tool) => {
+          const { source, name, description } = tool;
+          return {
+            ...connectorAccess(tool),
+            source,
+            path: `${toIdentifier(source)}.${toIdentifier(name)}`,
+            description: description.replace(/\s+/g, " ").trim().slice(0, SEARCH_PREVIEW_LENGTH),
+          };
+        });
       const ranked = rankByQuery<CodemodeEntry & { source?: string }>(
         [...BUILTIN_ENTRIES, ...connectorEntries],
         ({ path, description }) => `${path} ${description}`,
@@ -143,17 +181,24 @@ export const codemodeNamespace = (caller: GatewayCaller, { sources, toolsOf }: C
         if (method && !Object.hasOwn(BUILTIN_METHODS[head], method)) {
           return fail("TOOL_NOT_FOUND", CODEMODE_MESSAGES.missingTool(head, method));
         }
-        return describedTypes(builtinDeclaration(head, method ? [method] : undefined));
+        return describedTypes(
+          builtinDeclaration(head, method ? [method] : undefined),
+          BUILTIN_ENTRIES.filter((e) => (method ? e.path === path : e.path.startsWith(head + "."))),
+          Boolean(method),
+        );
       }
       const source = sources.find(({ name }) => name === head || toIdentifier(name) === head);
       if (!source) return fail("TOOL_NOT_FOUND", CODEMODE_MESSAGES.missingNamespace(head));
       const tools = await toolsOf(source.name);
       if (tools.error) return tools;
-      const matching = method
-        ? tools.data.filter(({ name }) => name === method || toIdentifier(name) === method)
-        : tools.data;
+      const selected = method ? toolByName(tools.data, method) : undefined;
+      const matching = method ? (selected ? [selected] : []) : reachableTools(tools.data);
       if (method && matching.length === 0) return fail("TOOL_NOT_FOUND", CODEMODE_MESSAGES.missingTool(head, method));
-      return describedTypes(namespaceDeclaration(toIdentifier(source.name), matching.map(toolDeclaration)));
+      return describedTypes(
+        namespaceDeclaration(toIdentifier(source.name), matching.map(toolDeclaration)),
+        matching.map((t) => ({ path: toIdentifier(t.source) + "." + toIdentifier(t.name), ...connectorAccess(t) })),
+        Boolean(method),
+      );
     },
   ),
 });

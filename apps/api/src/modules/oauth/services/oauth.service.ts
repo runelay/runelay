@@ -1,13 +1,18 @@
 import { auth } from "@modelcontextprotocol/sdk/client/auth.js";
 import { attempt, fail, type McpRemoteConfig, type OAuthStartView, ok, type Result } from "@runelay/shared";
 import { connectSource } from "@/modules/connectors/services/connection.service";
-import { completeGoogleLogin, startGoogleLogin } from "@/modules/google/services/google-auth.service";
+import {
+  completeGoogleLogin,
+  startGoogleLogin,
+  startWorkspaceLogin,
+} from "@/modules/google/services/google-auth.service";
 import { UNSAFE_AUTHORIZE_MESSAGE } from "@/modules/oauth/constants/oauth.constants";
 import { createOAuthFetch, createOAuthProvider } from "@/modules/oauth/providers/oauth-client.provider";
 import { consumeLoginState } from "@/modules/oauth/utils/login-state";
 import { brokerEnabled, relayCallbackUrl } from "@/modules/oauth/utils/oauth-broker";
 import { findSource, updateOAuth } from "@/modules/sources/repositories/source.repository";
 import type { Source, SourceKey } from "@/modules/sources/types/source.types";
+import { workspaceOf } from "@/modules/sources/utils/workspace";
 
 const REDIRECT_REFUSED = /redirect[\s_-]?ur[il]/i;
 
@@ -81,8 +86,9 @@ export const startLogin = async (key: SourceKey, userId: string | null): Promise
   if (source.error) return source;
   const { config } = source.data;
   if (config.kind !== "mcp" && config.kind !== "google") return fail("OAUTH_UNSUPPORTED");
-  const started =
-    config.kind === "google"
+  const started = workspaceOf(config)
+    ? startWorkspaceLogin(key, userId)
+    : config.kind === "google"
       ? startGoogleLogin(key, config, userId)
       : await startMcpLogin(key, source.data, config, userId);
   if (started.error) return started;
@@ -124,10 +130,13 @@ export const completeLogin = async (
   const consumed = consumeLoginState(key, nonce, userId);
   if (consumed.error) return consumed;
   if (source.data.status === "ok" && source.data.oauth.tokens) return ok(null);
-  const exchange = config.kind === "google" ? completeGoogleLogin(key, code) : exchangeMcpCode(key, config, code);
+  const exchange =
+    config.kind === "google" || workspaceOf(config)
+      ? completeGoogleLogin(key, code)
+      : exchangeMcpCode(key, config, code);
   exchanging.set(exchangeKey(key), exchange);
   const exchanged = await exchange.finally(() => exchanging.delete(exchangeKey(key)));
-  updateOAuth(key, { verifier: undefined });
+  if (findSource(key).data?.oauth.verifier === source.data.oauth.verifier) updateOAuth(key, { verifier: undefined });
   if (exchanged.error) return exchanged;
   if (!source.data.enabled) return ok(null);
   const connected = await connectSource(key);

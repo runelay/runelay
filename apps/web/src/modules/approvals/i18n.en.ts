@@ -29,6 +29,8 @@ export const approvalsMessages: MessagesShape<typeof ptBR> = {
   shortcuts: "Go to other requests",
   previousDenial: "Denied before, on {date}",
   decision: {
+    allowOnce: "Allow once",
+    ownerOnly: "Only the requester can confirm this call.",
     label: "Decision",
     approve: "Approve",
     deny: "Deny",
@@ -43,6 +45,8 @@ export const approvalsMessages: MessagesShape<typeof ptBR> = {
     },
   },
   detail: {
+    service: "Google Workspace confirmation",
+    preview: "Preview from Google",
     previousDenial: "The same request, with the same arguments, had already been denied on {date}.",
     address: "Address",
     arguments: "Arguments",

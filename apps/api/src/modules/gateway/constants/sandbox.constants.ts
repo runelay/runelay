@@ -28,7 +28,8 @@ export const MCP_RATE_WINDOW_MS = 60_000;
 
 export const SANDBOX_FILENAME = "execute.js";
 
-export const SANDBOX_PRELUDE = `(call, log, manifestText) => {
+export const SANDBOX_PRELUDE = `(call, log, manifestText, inputText) => {
+  if (inputText) globalThis.input = JSON.parse(inputText);
   const format = (parts) => parts.map((part) => (typeof part === "string" ? part : JSON.stringify(part))).join(" ");
   globalThis.console = Object.freeze({ log: (...parts) => log(format(parts)), error: (...parts) => log(format(parts)) });
   const manifest = JSON.parse(manifestText);

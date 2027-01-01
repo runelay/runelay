@@ -1,5 +1,5 @@
 import { LATEST_PROTOCOL_VERSION } from "@modelcontextprotocol/sdk/types.js";
-import { ok, type Result, type SourceAuthDetectionView, type SourceAuthKind } from "@runelay/shared";
+import { ok, type Result, type SourceAuthDetectionView, type SourceAuthKind, workspaceAt } from "@runelay/shared";
 import { CLIENT_INFO } from "@/modules/connectors/constants/connector.constants";
 import { AUTH_DETECTION_TIMEOUT_MS } from "@/modules/sources/constants/network.constants";
 import { guardedFetch } from "@/modules/sources/utils/guarded-fetch";
@@ -45,6 +45,8 @@ const classify = async (url: URL, signal: AbortSignal): Promise<SourceAuthKind> 
 };
 
 export const detectSourceAuth = async (url: string): Promise<Result<SourceAuthDetectionView>> => {
+  const googleWorkspace = workspaceAt(url);
+  if (googleWorkspace) return ok({ auth: "oauth", googleWorkspace });
   const auth = await classify(new URL(url), AbortSignal.timeout(AUTH_DETECTION_TIMEOUT_MS)).catch(
     (): SourceAuthKind => "unknown",
   );

@@ -94,6 +94,7 @@ export const searchTools = async (
       described.add(tool.source);
       return {
         ...toolLink(tool, detailed),
+        readOnly: tool.readOnly === true,
         ...(detailed ? { inputSchema: tool.inputSchema } : {}),
         ...(context ? { context } : {}),
       };

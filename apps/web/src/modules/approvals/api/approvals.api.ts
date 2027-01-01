@@ -33,5 +33,7 @@ export const approvalQuery = (id: string) =>
     refetchOnReconnect: ({ state }) => canRefreshApproval(state),
   });
 
-export const decideApproval = (id: string, verdict: ApprovalVerdict) =>
-  api.post<ApprovalView>(`${detailPath(id)}/${verdict}`);
+export const decideApproval = (id: string, verdict: ApprovalVerdict, serviceQuestion = false) =>
+  serviceQuestion
+    ? api.post<ApprovalView>(`${detailPath(id)}/consent`, { allow: verdict === "approve" })
+    : api.post<ApprovalView>(`${detailPath(id)}/${verdict}`);

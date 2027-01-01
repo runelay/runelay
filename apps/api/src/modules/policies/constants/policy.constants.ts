@@ -7,7 +7,7 @@ export const APPROVAL_USE_TTL_MS = 60 * 60 * 1000;
 export const POLICY_COLUMNS = `id, name, source, tool, action, conditions, member_ids AS memberIds, position, enabled,
   created_by AS createdBy, created_at AS createdAt, updated_at AS updatedAt`;
 
-export const APPROVAL_SELECT = `SELECT a.id, a.policy_id AS policyId, p.name AS policyName, a.source, a.tool, a.args,
+export const APPROVAL_SELECT = `SELECT a.id, a.service_question AS serviceQuestion,a.service_origin AS serviceOrigin,a.policy_id AS policyId, p.name AS policyName, a.source, a.tool, a.args,
     a.args_hash AS argsHash, a.requested_by AS requestedBy, ru.name AS requesterName, ru.email AS requesterEmail,
     a.api_key_id AS apiKeyId, rk.name AS apiKeyName, a.status, a.decided_by AS decidedBy, du.name AS deciderName,
     a.decided_by_api_key_id AS deciderApiKeyId, dk.name AS deciderApiKeyName, a.decided_at AS decidedAt,

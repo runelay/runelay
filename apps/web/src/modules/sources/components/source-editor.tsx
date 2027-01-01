@@ -26,6 +26,10 @@ export function SourceEditor({ source, config }: SourceEditorProps) {
     mutationFn: () =>
       updateSource(source.name, {
         config: parsed.data,
+        requireOAuth:
+          draft.kind === "mcp" && draft.requireOAuth !== (source.requireOAuth ?? false)
+            ? draft.requireOAuth
+            : undefined,
         oauthClient: oauthClientChange(draft, source),
       }),
     onSuccess: (updated) => {
@@ -51,7 +55,7 @@ export function SourceEditor({ source, config }: SourceEditorProps) {
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4 rounded-xl bg-card p-4 sm:p-5">
-      <SourceConfigFields draft={draft} onChange={setDraft} lockKind />
+      <SourceConfigFields draft={draft} onChange={setDraft} source={source} lockKind />
       {submitted && !parsed.success && (
         <p className="text-xs text-destructive">{translateMessage(parsed.error.issues[0]?.message ?? "")}</p>
       )}

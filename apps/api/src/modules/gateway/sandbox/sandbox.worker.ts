@@ -84,7 +84,12 @@ const callHost = (source: string, name: string, args: string) => {
   return reply.promise;
 };
 
-const evaluate = async (code: string, manifest: SandboxManifest, limits: SandboxLimits): Promise<SandboxOutcome> => {
+const evaluate = async (
+  code: string,
+  manifest: SandboxManifest,
+  limits: SandboxLimits,
+  input?: string,
+): Promise<SandboxOutcome> => {
   const wasmMemory = new WebAssembly.Memory({
     initial: QUICKJS_INITIAL_PAGES,
     maximum: Math.max(QUICKJS_INITIAL_PAGES, Math.ceil((limits.memoryBytes + WASM_OVERHEAD_BYTES) / WASM_PAGE_BYTES)),
@@ -207,9 +212,10 @@ const evaluate = async (code: string, manifest: SandboxManifest, limits: Sandbox
 
     const manifestHandle = context.newString(JSON.stringify(manifest));
 
-    hostHandles.push(manifestHandle);
+    const inputHandle = context.newString(input ?? "");
+    hostHandles.push(manifestHandle, inputHandle);
     runSlice(() => {
-      invoke(SANDBOX_PRELUDE, [callHandle, logHandle, manifestHandle]);
+      invoke(SANDBOX_PRELUDE, [callHandle, logHandle, manifestHandle, inputHandle]);
       if (finished) return;
       const compiled = context.evalCode(`(async () => {\n${code}\n})`, SANDBOX_FILENAME);
       if (compiled.error) return failFromGuest(compiled.error);
@@ -249,7 +255,7 @@ self.onmessage = (event: MessageEvent<SandboxToWorker>) => {
     return;
   }
   replies.clear();
-  evaluate(message.code, message.manifest, message.limits).then(
+  evaluate(message.code, message.manifest, message.limits, message.input).then(
     (outcome) => post({ type: "done", ...outcome }),
     (error) => post({ type: "done", result: fail("EXECUTE_FAILED", errorMessage(error)), healthy: false }),
   );

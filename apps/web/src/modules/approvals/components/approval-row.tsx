@@ -25,7 +25,13 @@ export function ApprovalRow({ approval }: { approval: ApprovalView }) {
             <VisibleText text={`${approval.source}.${approval.tool}`} />
           </code>
           <span className="min-w-0 truncate text-xs text-muted-foreground">
-            <VisibleText text={approval.policyName ?? t("approvals.detail.deletedPolicy")} />
+            <VisibleText
+              text={
+                approval.question
+                  ? t("approvals.detail.service")
+                  : (approval.policyName ?? t("approvals.detail.deletedPolicy"))
+              }
+            />
           </span>
         </div>
         <code className="truncate font-mono text-xs text-muted-foreground">{argsPreview(approval.args)}</code>

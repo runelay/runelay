@@ -43,6 +43,7 @@ export * from "./shares/share.schema";
 export type * from "./shares/share.types";
 export * from "./skills/skill.schema";
 export type * from "./skills/skill.types";
+export * from "./sources/google-workspace";
 export * from "./sources/source.schema";
 export type * from "./sources/source.types";
 export * from "./system/system.schema";

@@ -149,6 +149,7 @@ const sourceInputOf = (
   const parsed = createSourceSchema.safeParse({
     name: input.name,
     config: configOf(input, headers, query),
+    requireOAuth: input.requireOAuth,
     visibility,
   });
   return parsed.success ? ok(parsed.data) : fail("INVALID_INPUT", z.prettifyError(parsed.error));

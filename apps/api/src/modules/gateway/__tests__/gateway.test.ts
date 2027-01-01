@@ -203,7 +203,7 @@ describe("search_tools", () => {
       description: string;
       inputSchema?: unknown;
     }[];
-    expect(tools[0]).toMatchObject({ name: "remote.echo", description: "Echo the arguments back" });
+    expect(tools[0]).toMatchObject({ name: "remote.echo", description: "Echo the arguments back", readOnly: false });
     expect(tools[0]?.inputSchema).toBeDefined();
   });
 
@@ -382,9 +382,14 @@ describe("execute", () => {
 
   test("codemode.search ranks built-ins and connector tools", async () => {
     const result = (await execute(`return await codemode.search({ query: "echo arguments" });`)) as {
-      data: { path: string; description: string }[];
+      data: { path: string; description: string; readOnly: boolean; requiresExecuteWrite: boolean }[];
     };
-    expect(result.data[0]).toEqual({ path: "remote.echo", description: "Echo the arguments back" });
+    expect(result.data[0]).toEqual({
+      path: "remote.echo",
+      description: "Echo the arguments back",
+      readOnly: false,
+      requiresExecuteWrite: true,
+    });
     const memory = (await execute(`return (await codemode.search({ query: "memory slug", limit: 3 })).data;`)) as {
       path: string;
     }[];
@@ -392,6 +397,99 @@ describe("execute", () => {
     expect(memory).toHaveLength(3);
   });
 
+  test("reports the mode separately from side effects and lists the whole namespace", async () => {
+    const values = await execute(
+      'return await Promise.all(["runelay.read_secret","runelay.write_skill","shop.getItem","shop"].map(async path=>(await codemode.describe({path})).data))',
+    );
+    expect(values).toMatchObject([
+      { readOnly: true, requiresExecuteWrite: true },
+      { readOnly: false, requiresExecuteWrite: true },
+      { readOnly: true, requiresExecuteWrite: false },
+      {
+        methods: expect.arrayContaining([
+          expect.objectContaining({ path: "shop.create_item", readOnly: false, requiresExecuteWrite: true }),
+        ]),
+      },
+    ]);
+  });
+
+  test("executes the reviewed version with data only and refuses stale versions, extra code and paths", async () => {
+    const ref = { slug: "monthly", path: "scripts/run.js" };
+    const revision = await execute(
+      `
+    await runelay.write_skill({slug:"monthly",body:"# Monthly"});
+    const file={slug:"monthly",path:"scripts/run.js"};
+    await runelay.write_skill_file({...file,content:'return [input, (await runelay.write_memory({slug:"month",body:"ok"})).error?.code??null]'});
+    const info=await runelay.read_skill_file(file);
+    return info.data.revision;
+   `,
+      "execute_write",
+    );
+    expect(revision).toEqual(expect.any(String));
+    expect(await execute('return (await runelay.read_skill({slug:"monthly"})).data.revision')).toBe(revision);
+    const script = { ...ref, revision };
+    const input = { m: "'); throw Error(); //", value: [1, 2] };
+    expect((await callGateway("execute", { script, input })).json()).toEqual({
+      result: [input, "FORBIDDEN"],
+      logs: [],
+    });
+    expect((await callGateway("execute_write", { script })).json()).toEqual({ result: [null, null], logs: [] });
+    for (const request of [
+      {},
+      { script, code: "return 1" },
+      { code: "return 1", input },
+      { script: { ...script, path: "scripts/sub/run.js" } },
+      { script: { ...script, path: "other/run.js" } },
+    ]) {
+      expect((await callGateway("execute", request)).json()).toMatchObject({ error: { code: "INVALID_INPUT" } });
+    }
+    await execute(
+      'return await runelay.write_skill_file({slug:"monthly",path:"other.md",content:"changed"})',
+      "execute_write",
+    );
+    expect((await callGateway("execute", { script })).json()).toMatchObject({ error: { code: "VERSION_CONFLICT" } });
+    expect(await execute("return typeof input")).toBe("undefined");
+    const oldRevision = await execute(
+      'return (await runelay.read_skill_file({slug:"monthly",path:"scripts/run.js"})).data.revision',
+    );
+    const edited = await execute(
+      `
+      const file = { slug: "monthly", path: "scripts/run.js" };
+      await runelay.write_skill_file({ ...file, content: "await remote.echo(input); return 42;" });
+      return (await runelay.read_skill_file(file)).data.revision;`,
+      "execute_write",
+    );
+    expect((await callGateway("execute", { script: { ...ref, revision: oldRevision } })).json()).toMatchObject({
+      error: { code: "VERSION_CONFLICT" },
+    });
+    const blocked = await callGateway("execute", {
+      script: { ...ref, revision: edited },
+      input: { msg: "read-only" },
+      failOnToolError: true,
+    });
+    expect(blocked.isError).toBe(true);
+    expect(blocked.json()).toMatchObject({ result: 42, toolOutcome: { succeeded: 0, errors: { FORBIDDEN: 1 } } });
+  });
+  test("old revisions never select a replacement skill and disabled scripts are closed", async () => {
+    const recreate = `await runelay.write_skill({slug:"saved",body:"# Saved"});
+      const file={slug:"saved",path:"scripts/run.js"};
+      await runelay.write_skill_file({...file,content:"return 123"});
+      return (await runelay.read_skill_file(file)).data.revision;`;
+    const first = await execute(recreate, "execute_write");
+    await execute('return await runelay.delete_skill({slug:"saved"})', "execute_write");
+    const next = await execute(recreate, "execute_write");
+    expect(next).not.toBe(first);
+    const saved = { slug: "saved", path: "scripts/run.js", revision: first };
+    expect((await callGateway("execute", { script: saved })).json()).toMatchObject({
+      error: { code: "VERSION_CONFLICT" },
+    });
+    expect(
+      (await call("/v1/skills/saved", { method: "PATCH", cookie: account.cookie, json: { enabled: false } })).status,
+    ).toBe(200);
+    expect((await callGateway("execute", { script: { ...saved, revision: next } })).json()).toMatchObject({
+      error: { code: "SKILL_DISABLED" },
+    });
+  });
   test("codemode.search reports unreadable credentials, tolerates network failures and keeps unrelated code running", async () => {
     const { organizationId, userId } = await signUp("Unreadable search");
     const caller = { organizationId, apiKeyId: null, viewerId: userId };
@@ -525,7 +623,7 @@ describe("context tools", () => {
     const file = await callGateway("write_skill_file", { slug: "gateway-skill", path: "refs/a.md", content: "hi" });
     expect(file.json()).toMatchObject({ files: [{ path: "refs/a.md", size: 2 }] });
     const read = await callGateway("read_skill_file", { slug: "gateway-skill", path: "refs/a.md" });
-    expect(read.json()).toEqual({ path: "refs/a.md", content: "hi" });
+    expect(read.json()).toEqual({ path: "refs/a.md", content: "hi", revision: expect.any(String) });
     const escaped = await callGateway("write_skill_file", { slug: "gateway-skill", path: "../x.md", content: "" });
     expect(escaped.isError).toBe(true);
     const absolute = await callGateway("write_skill_file", { slug: "gateway-skill", path: "/etc/x", content: "" });

@@ -110,6 +110,7 @@ export const runInSandbox = async (
   tools: ToolNamespace,
   limits: SandboxLimits,
   watch?: ToolWatch,
+  input?: string,
 ): Promise<Result<ExecuteOutput>> => {
   const startedAt = performance.now();
   const watched: Promise<ErrorCode | null>[] = [];
@@ -142,7 +143,7 @@ export const runInSandbox = async (
       () => outcome.resolve({ result: fail("EXECUTE_FAILED", SANDBOX_MESSAGES.wall(limits)), healthy: false }),
       limits.wallMs + SANDBOX_KILL_GRACE_MS,
     );
-    send({ type: "run", code: source, manifest, limits });
+    send({ type: "run", code: source, manifest, limits, input });
     const { result, healthy } = await outcome.promise;
     worker = undefined;
     if (healthy) releaseWorker(running);
