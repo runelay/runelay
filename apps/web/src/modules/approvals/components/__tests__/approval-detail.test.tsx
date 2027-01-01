@@ -254,3 +254,34 @@ test.each([
   expect(await render({ ...approval, status })).toContain(hint);
   expect(buttons()).toHaveLength(0);
 });
+
+test("only the requester sees the one-time decision, independently of policy permissions", async () => {
+  const service = {
+    ...approval,
+    policyId: "",
+    policyName: null,
+    question: "Confirm sending\n<em>Example</em>",
+    sourceOrigin: "https://gmailmcp.googleapis.com",
+  };
+  const preview = await render(service);
+  expect(preview).toContain("<em>Example</em>");
+  expect(document.querySelector("em")).toBeNull();
+  expect(preview).toContain("Google Workspace");
+  expect(preview).not.toContain("Deleted policy");
+  post.mockResolvedValueOnce({ ...service, status: "approved" });
+  await press("Allow once", 2);
+  await until(() => post.mock.calls.length > 0);
+  expect(post.mock.calls).toEqual([["/approvals/a1/consent", { allow: true }]]);
+  queryClient.setQueryData(meQuery.queryKey, meWith(["approvals.decide"]));
+  await render({ ...service, requestedBy: "another" });
+  expect(buttons()).toHaveLength(0);
+});
+
+test("refuses service requests without using the policy route", async () => {
+  const service = { ...approval, question: "Send?" };
+  await render(service);
+  post.mockResolvedValueOnce({ ...service, status: "denied" });
+  await press("Deny");
+  await until(() => post.mock.calls.length > 0);
+  expect(post.mock.calls).toEqual([["/approvals/a1/consent", { allow: false }]]);
+});

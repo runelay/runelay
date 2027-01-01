@@ -32,7 +32,13 @@ export function ApprovalDetail({ approval }: { approval: ApprovalView }) {
             <VisibleText text={`${approval.source}.${approval.tool}`} />
           </h1>
           <p className="text-[13px] text-muted-foreground">
-            <VisibleText text={approval.policyName ?? t("approvals.detail.deletedPolicy")} />
+            <VisibleText
+              text={
+                approval.question
+                  ? t("approvals.detail.service")
+                  : (approval.policyName ?? t("approvals.detail.deletedPolicy"))
+              }
+            />
           </p>
         </div>
         <ApprovalStatusBadge status={approval.status} />
@@ -46,6 +52,18 @@ export function ApprovalDetail({ approval }: { approval: ApprovalView }) {
 
       {approval.sourceOrigin && <HostBlock label={t("approvals.detail.address")} host={approval.sourceOrigin} />}
 
+      {approval.question && (
+        <div className="flex flex-col gap-1.5">
+          <span className="text-[13px] font-medium">{t("approvals.detail.preview")}</span>
+          <div
+            dir="auto"
+            className="max-h-[45dvh] overflow-auto rounded-xl bg-muted/60 p-4 text-sm leading-relaxed wrap-anywhere whitespace-pre-wrap dark:bg-card"
+          >
+            <VisibleText text={approval.question} keep={"\n"} />
+          </div>
+        </div>
+      )}
+
       <div className="flex flex-col gap-1.5">
         <span className="text-[13px] font-medium">{t("approvals.detail.arguments")}</span>
         <pre
@@ -57,9 +75,11 @@ export function ApprovalDetail({ approval }: { approval: ApprovalView }) {
       </div>
 
       <dl className="flex flex-col divide-y divide-border/60 rounded-xl bg-muted/60 px-4 py-1 dark:bg-card">
-        <MetaRow label={t("approvals.detail.policy")}>
-          <VisibleText text={approval.policyName ?? t("approvals.detail.deletedPolicy")} />
-        </MetaRow>
+        {!approval.question && (
+          <MetaRow label={t("approvals.detail.policy")}>
+            <VisibleText text={approval.policyName ?? t("approvals.detail.deletedPolicy")} />
+          </MetaRow>
+        )}
         <MetaRow label={t("approvals.detail.requestedBy")}>
           {personLabel(approval.requesterName, approval.requesterEmail)}
         </MetaRow>

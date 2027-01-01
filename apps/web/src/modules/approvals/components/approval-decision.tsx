@@ -1,19 +1,24 @@
 import type { ApprovalView } from "@runelay/shared";
+import { useQuery } from "@tanstack/react-query";
 import { AnimatePresence, m } from "motion/react";
 import { useRef } from "react";
 import { Button } from "@/components/ui/action/button";
 import { formatDateTime } from "@/lib/format";
 import { useT } from "@/lib/i18n";
 import { useDecideApproval } from "@/modules/approvals/hooks/use-decide-approval";
-import { useCan } from "@/modules/teams/hooks/use-can";
+import { meQuery } from "@/modules/auth/api/session.api";
 
 const FADE = { duration: 0.15, ease: [0.2, 0, 0, 1] } as const;
 
 export function ApprovalDecision({ approval }: { approval: ApprovalView }) {
   const t = useT();
   const panel = useRef<HTMLElement>(null);
-  const canDecide = useCan("approvals.decide");
-  const { decide, running } = useDecideApproval(approval.id, () => panel.current?.focus());
+  const { data: me } = useQuery(meQuery);
+  const serviceQuestion = approval.question !== undefined;
+  const canDecide = serviceQuestion
+    ? Boolean(me && me.user.id === approval.requestedBy)
+    : me?.organization.permissions.includes("approvals.decide");
+  const { decide, running } = useDecideApproval(approval.id, serviceQuestion, () => panel.current?.focus());
   const { status, expiresAt } = approval;
   const state = status === "pending" && !canDecide ? "waiting" : status;
 
@@ -34,10 +39,12 @@ export function ApprovalDecision({ approval }: { approval: ApprovalView }) {
           className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
         >
           <p role="status" className="text-[13px] text-pretty text-muted-foreground">
-            {t(`approvals.decision.hint.${state}`, {
-              date: formatDateTime(expiresAt),
-              permission: t("teams.permissions.approvals.decide.label"),
-            })}
+            {serviceQuestion && state === "waiting"
+              ? t("approvals.decision.ownerOnly")
+              : t(`approvals.decision.hint.${state}`, {
+                  date: formatDateTime(expiresAt),
+                  permission: t("teams.permissions.approvals.decide.label"),
+                })}
           </p>
           {state === "pending" && (
             <div className="flex shrink-0 gap-2 max-sm:*:flex-1">
@@ -58,7 +65,7 @@ export function ApprovalDecision({ approval }: { approval: ApprovalView }) {
                 disabled={running !== null}
                 onClick={() => decide("approve")}
               >
-                {t("approvals.decision.approve")}
+                {t(serviceQuestion ? "approvals.decision.allowOnce" : "approvals.decision.approve")}
               </Button>
             </div>
           )}

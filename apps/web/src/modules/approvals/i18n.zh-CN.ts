@@ -29,6 +29,8 @@ export const approvalsMessages: MessagesShape<typeof ptBR> = {
   shortcuts: "前往其他请求",
   previousDenial: "曾于 {date} 被拒绝",
   decision: {
+    allowOnce: "仅允许一次",
+    ownerOnly: "只有发起人可以确认此调用。",
     label: "决定",
     approve: "批准",
     deny: "拒绝",
@@ -43,6 +45,8 @@ export const approvalsMessages: MessagesShape<typeof ptBR> = {
     },
   },
   detail: {
+    service: "Google Workspace 确认",
+    preview: "Google 提供的预览",
     previousDenial: "相同参数的同一请求曾于 {date} 被拒绝。",
     address: "地址",
     arguments: "参数",

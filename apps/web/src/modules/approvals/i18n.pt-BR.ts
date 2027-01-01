@@ -26,6 +26,8 @@ export const approvalsMessages = {
   shortcuts: "Ir para outros pedidos",
   previousDenial: "Já recusado em {date}",
   decision: {
+    allowOnce: "Permitir uma vez",
+    ownerOnly: "Só a pessoa que solicitou a chamada pode confirmar.",
     label: "Decisão",
     approve: "Aprovar",
     deny: "Recusar",
@@ -41,6 +43,8 @@ export const approvalsMessages = {
     },
   },
   detail: {
+    service: "Confirmação do Google Workspace",
+    preview: "Prévia enviada pelo Google",
     previousDenial: "O mesmo pedido, com os mesmos argumentos, já tinha sido recusado em {date}.",
     address: "Endereço",
     arguments: "Argumentos",
