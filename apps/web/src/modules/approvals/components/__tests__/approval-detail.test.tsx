@@ -1,7 +1,7 @@
 /// <reference types="bun" />
 import { afterAll, afterEach, beforeEach, expect, spyOn, test } from "bun:test";
 import { appError, type ApprovalView, type ErrorCode, type MeView, type TeamPermission } from "@runelay/shared";
-import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
+import { notifyManager, QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from "@tanstack/react-router";
 import { Window } from "happy-dom";
 import { act } from "react";
@@ -102,9 +102,9 @@ const Page = () => {
   return data && <ApprovalDetail approval={data} />;
 };
 
-const open = async (permissions: TeamPermission[]) => {
+const open = async (permissions: TeamPermission[], initial: ApprovalView = approval) => {
   queryClient.setQueryData(meQuery.queryKey, meWith(permissions));
-  queryClient.setQueryData(approvalQuery(approval.id).queryKey, approval);
+  queryClient.setQueryData(approvalQuery(initial.id).queryKey, initial);
   const router = createRouter({ routeTree: createRootRoute({ component: Page }), history: createMemoryHistory() });
   await router.load();
   await act(async () =>
@@ -150,6 +150,7 @@ beforeEach(() => {
 afterEach(async () => {
   await act(async () => root.unmount());
   queryClient.clear();
+  await new Promise<void>((resolve) => notifyManager.schedule(resolve));
   get.mockReset();
   post.mockReset();
 });
@@ -263,14 +264,17 @@ test("only the requester sees the one-time decision, independently of policy per
     question: "Confirm sending\n<em>Example</em>",
     sourceOrigin: "https://gmailmcp.googleapis.com",
   };
-  const preview = await render(service);
+  await open([], service);
+  const preview = text();
   expect(preview).toContain("<em>Example</em>");
   expect(document.querySelector("em")).toBeNull();
   expect(preview).toContain("Google Workspace");
   expect(preview).not.toContain("Deleted policy");
   post.mockResolvedValueOnce({ ...service, status: "approved" });
   await press("Allow once", 2);
-  await until(() => post.mock.calls.length > 0);
+  await until(() => buttons().length === 0);
+  expect(statusOf()).toBe("approved");
+  expect(text()).toContain("The agent has to run the same call again");
   expect(post.mock.calls).toEqual([["/approvals/a1/consent", { allow: true }]]);
   queryClient.setQueryData(meQuery.queryKey, meWith(["approvals.decide"]));
   await render({ ...service, requestedBy: "another" });
@@ -279,9 +283,11 @@ test("only the requester sees the one-time decision, independently of policy per
 
 test("refuses service requests without using the policy route", async () => {
   const service = { ...approval, question: "Send?" };
-  await render(service);
+  await open([], service);
   post.mockResolvedValueOnce({ ...service, status: "denied" });
   await press("Deny");
-  await until(() => post.mock.calls.length > 0);
+  await until(() => buttons().length === 0);
+  expect(statusOf()).toBe("denied");
+  expect(text()).toContain("a new request opens");
   expect(post.mock.calls).toEqual([["/approvals/a1/consent", { allow: false }]]);
 });
