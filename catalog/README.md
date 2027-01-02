@@ -4,7 +4,7 @@ Remote MCP servers built by the community. Approved servers appear in the **Comu
 
 ## Submit a server
 
-Open [runelay.com/integrations/submit](https://runelay.com/integrations/submit/), paste the server URL and fill in the details. The site tests the server and sends it for review. There is no pull request to open.
+Open [runelay.com/integrations/submit](https://runelay.com/integrations/submit/), paste the server URL and fill in the details. The site tests the server and sends it for review. Submitting through this form requires neither a pull request nor a CLA signature. For changes to files in this repository, follow the [contribution guide](../CONTRIBUTING.md).
 
 To be accepted, a server needs:
 

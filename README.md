@@ -25,6 +25,7 @@
 <p align="center">
   <a href="#-download"><b>Download</b></a> ·
   <a href="https://docs.runelay.com"><b>Docs</b></a> ·
+  <a href="CONTRIBUTING.md"><b>Contribute</b></a> ·
   <a href="https://x.com/andersonbrdev"><b>Follow the build</b></a> ·
   <a href="https://github.com/sponsors/Andsu-dev"><b>☕ Sponsor</b></a>
 </p>
@@ -218,6 +219,12 @@ Separately, the server reads the connector catalog from `https://runelay.cloud/v
 ## 📖 Docs
 
 Setup, agents, CLI, security and everything else: **[docs.runelay.com](https://docs.runelay.com)**.
+
+## Contributing
+
+See the [contribution guide](CONTRIBUTING.md) for setup, tests and pull requests. Before we can merge your first contribution, [review and sign the Contributor License Agreement](https://runelay.com/cla/) with the GitHub account you use to open the PR. You sign once per version.
+
+You can report bugs and suggest features without signing. To submit a community server, use the [catalog form](https://runelay.com/integrations/submit/).
 
 ## ☕ Sponsor
 
