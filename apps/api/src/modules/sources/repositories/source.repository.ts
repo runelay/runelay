@@ -10,6 +10,7 @@ import {
   type SourceView,
 } from "@runelay/shared";
 import { db } from "@/db/connection";
+import { transact } from "@/db/transact";
 import { googleSourceUrl } from "@/modules/catalog/constants/fallback-catalog.constants";
 import { catalogMeta } from "@/modules/catalog/utils/catalog-index";
 import { grantedServices } from "@/modules/google/utils/google-scopes";
@@ -23,8 +24,9 @@ import type {
   SourceStatusUpdate,
   SourceViewRow,
 } from "@/modules/sources/types/source.types";
-import { hashUrl } from "@/modules/sources/utils/url-hash";
+import { hashUrl, URL_HASH_REVISION, URL_HASH_SETTING } from "@/modules/sources/utils/url-hash";
 import { workspaceOf } from "@/modules/sources/utils/workspace";
+import { findSetting, storeSetting } from "@/modules/system/repositories/settings.repository";
 import { SQL_NOW } from "@/shared/constants/sql.constants";
 import { seal, type SealContext, unseal } from "@/shared/crypto";
 import { visibilityColumn, visibleTo } from "@/shared/utils/visibility";
@@ -485,7 +487,10 @@ export const deleteSource = ({ organizationId, name }: SourceKey) =>
   );
 
 export const rehashSourceUrls = (): Result<number> =>
-  attemptSync(() => {
+  transact(() => {
+    const revision = findSetting(URL_HASH_SETTING);
+    if (revision.error) return revision;
+    if (revision.data === URL_HASH_REVISION) return ok(0);
     const rows = db
       .query<{ organizationId: string; name: string; config: string; urlHash: string | null }, []>(
         "SELECT organization_id AS organizationId, name, config, url_hash AS urlHash FROM sources",
@@ -493,18 +498,21 @@ export const rehashSourceUrls = (): Result<number> =>
       .all();
     const update = db.query("UPDATE sources SET url_hash = ? WHERE organization_id = ? AND name = ?");
     let changed = 0;
-    db.transaction(() => {
-      for (const row of rows) {
-        const config = unseal<SourceConfig>(row.config, sealedAt(row.organizationId, row.name, "config"));
-        if (config.error) continue;
-        const urlHash = urlHashOf(config.data);
-        if (urlHash === row.urlHash) continue;
-        update.run(urlHash, row.organizationId, row.name);
-        changed += 1;
+    let complete = true;
+    for (const row of rows) {
+      const config = unseal<SourceConfig>(row.config, sealedAt(row.organizationId, row.name, "config"));
+      if (config.error) {
+        complete = false;
+        continue;
       }
-    })();
-    return changed;
-  }, "STORAGE_FAILED");
+      const urlHash = urlHashOf(config.data);
+      if (urlHash === row.urlHash) continue;
+      update.run(urlHash, row.organizationId, row.name);
+      changed += 1;
+    }
+    const stored = storeSetting(URL_HASH_SETTING, complete ? URL_HASH_REVISION : "pending");
+    return stored.error ? stored : ok(changed);
+  });
 
 export const listInstalledByUrlHash = (
   organizationId: string,
