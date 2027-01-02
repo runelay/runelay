@@ -160,6 +160,30 @@ describe("the maintenance", () => {
     expect(totalOf("knowledge_items", "body_stamp IS NULL")).toBe(0);
   });
 
+  test("deletes old reviews and expires full pages without compacting either", () => {
+    const now = Date.now();
+    const seed = db.query(
+      `WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ?)
+       INSERT INTO knowledge_events (organization_id, event, at, actor_id)
+       SELECT ?, ?, ?, ? FROM n`,
+    );
+    const insert = (count: number, days: number, event: string) =>
+      seed.run(count, owner.organizationId, event, new Date(now - days * DAY_MS).toISOString(), owner.userId);
+    insert(70, 61, "created");
+    insert(65, 41, "review");
+    insert(34, 40, "edited");
+    insert(3, 30, "review");
+    expect(sweepKnowledge(now, 32).data).toBe(true);
+    expect(totalOf("knowledge_events", "event = 'created'")).toBe(38);
+    expect(totalOf("knowledge_events", "compact = 1")).toBe(0);
+    expect(sweepKnowledge(now, 32).data).toBe(true);
+    expect(sweepKnowledge(now, 32).data).toBe(false);
+    expect(totalOf("knowledge_events", "event = 'created'")).toBe(0);
+    expect(totalOf("knowledge_events", "event = 'review'")).toBe(3);
+    expect(totalOf("knowledge_events", "event = 'review' AND actor_id IS NOT NULL")).toBe(3);
+    expect(totalOf("knowledge_events", "event = 'edited' AND compact = 1 AND actor_id IS NULL")).toBe(34);
+  });
+
   test("runs again later, sooner when there is more to do or after a failure", async () => {
     const timers: { run: () => void; ms: number }[] = [];
     const timeout = spyOn(globalThis, "setTimeout").mockImplementation(((run: () => void, ms: number) => {
@@ -167,16 +191,39 @@ describe("the maintenance", () => {
       return { unref: () => {} };
     }) as unknown as typeof setTimeout);
     const log = spyOn(console, "error").mockImplementation(() => {});
+    const clock = spyOn(performance, "now").mockReturnValue(0);
     try {
+      db.query(
+        `WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 260)
+         INSERT INTO memories (organization_id, slug, name, type, body)
+         SELECT ?, 'pending-' || i, 'Pending', 'project', 'text' FROM n`,
+      ).run(owner.organizationId);
+      age(40);
       const tick = () => timers.shift()?.run();
-      startKnowledgeMaintenance();
+      let busy = true;
+      startKnowledgeMaintenance(() => busy);
       expect(timers[0]?.ms).toBe(2_000);
+      clock.mockReturnValueOnce(0).mockReturnValue(10);
       tick();
+      expect(totalOf("knowledge_events", "compact = 1")).toBe(96);
+      expect(totalOf("knowledge_items", "body_stamp IS NOT NULL")).toBe(12);
+      expect(timers[0]?.ms).toBe(500);
+      busy = false;
+      tick();
+      expect(totalOf("knowledge_events", "compact = 1")).toBe(144);
+      expect(timers[0]?.ms).toBe(250);
+      tick();
+      expect(totalOf("knowledge_events", "compact = 1")).toBe(240);
+      for (let i = 0; i < 10 && timers[0]?.ms !== 3_600_000; i++) tick();
+      expect(totalOf("knowledge_events", "compact = 1")).toBe(260);
+      expect(totalOf("knowledge_items", "body_stamp IS NULL")).toBe(0);
+      expect(timers).toHaveLength(1);
       expect(timers[0]?.ms).toBe(3_600_000);
       withQueryFault((sql) => sql.startsWith("DELETE FROM knowledge_events"), tick);
       expect(timers[0]?.ms).toBe(60_000);
       expect(log).toHaveBeenCalledTimes(1);
     } finally {
+      clock.mockRestore();
       timeout.mockRestore();
       log.mockRestore();
     }
