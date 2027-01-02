@@ -7,6 +7,7 @@ import { MaintenanceFact } from "@/modules/knowledge/maintenance-fact";
 import { Notice } from "@/modules/knowledge/notice";
 import { RequiredConnections } from "@/modules/knowledge/required-connections";
 import type { Detail } from "@/modules/knowledge/use-detail";
+import { SkillFolderRow } from "./skill-folder-row";
 import { SkillVisibilityRow } from "./skill-visibility-row";
 
 interface SkillFactsProps {
@@ -14,13 +15,14 @@ interface SkillFactsProps {
   detail: Detail;
 }
 
-export function SkillFacts({ skill, detail: { query } }: SkillFactsProps) {
+export function SkillFacts({ skill, detail: { query, canWrite } }: SkillFactsProps) {
   const t = useT();
   const data = query.isError ? undefined : query.data;
 
   return (
     <div className="contents">
       <dl className="grid min-w-0">
+        <SkillFolderRow skill={skill} editable={canWrite} />
         <SkillVisibilityRow skill={skill} />
         {data?.responsibility && <MaintenanceFact item={data.item} value={data.responsibility} />}
         <DateFact label={t("memory.row.updatedAt")} at={skill.updatedAt} />

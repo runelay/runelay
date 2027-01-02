@@ -16,10 +16,11 @@ interface VisibilityFactProps {
   area: Extract<PrivatizeArea, "memories" | "skills">;
   name: string;
   value: Visibility;
+  shareCopy?: { title: string; description: string };
   onChange: (value: Visibility) => void;
 }
 
-export function VisibilityFact({ area, name, value, onChange }: VisibilityFactProps) {
+export function VisibilityFact({ area, name, value, shareCopy, onChange }: VisibilityFactProps) {
   const t = useT();
   const trigger = useRef<HTMLButtonElement>(null);
   const confirmNext = useRef(false);
@@ -82,8 +83,8 @@ export function VisibilityFact({ area, name, value, onChange }: VisibilityFactPr
         open={confirming}
         onOpenChange={setConfirming}
         anchorRef={trigger}
-        title={t(`${share}.title`, { name })}
-        description={t(`${share}.description`)}
+        title={shareCopy?.title ?? t(`${share}.title`, { name })}
+        description={shareCopy?.description ?? t(`${share}.description`)}
         confirmLabel={t(`${share}.confirm`)}
         onConfirm={() => onChange("shared")}
       />

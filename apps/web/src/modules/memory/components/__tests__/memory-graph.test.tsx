@@ -23,6 +23,7 @@ const folder = (id: string, name: string, parentId: string | null = null): Memor
   color: "blue",
   image: null,
   memoryCount: 1,
+  skillCount: 0,
   roleIds: null,
   position: 0,
 });

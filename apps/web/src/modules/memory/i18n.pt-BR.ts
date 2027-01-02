@@ -165,7 +165,8 @@ export const memoryMessages = {
     more: "Ações da pasta",
     delete: "Excluir pasta",
     deleteTitle: "Excluir {name}?",
-    deleteDescription: "As memórias dela ficam sem pasta e as subpastas vão para a raiz. Nenhuma memória é apagada.",
+    deleteDescription:
+      "As memórias e habilidades dela ficam sem pasta e as subpastas vão para a raiz. Nenhum conteúdo é apagado.",
     name: "Nome",
     namePlaceholder: "Clientes",
     color: "Cor",
@@ -173,7 +174,7 @@ export const memoryMessages = {
     changePhoto: "Trocar foto",
     changeIcon: "Trocar ícone da pasta",
     orColor: "ou use uma cor",
-    dialogDescription: "Agrupa memórias que os agentes carregam juntas.",
+    dialogDescription: "Agrupa memórias e habilidades por assunto.",
     submit: "Criar pasta",
     save: "Salvar pasta",
     created: "Pasta {name} criada.",
@@ -200,7 +201,8 @@ export const memoryMessages = {
         "Esta pasta é restrita. Você pode levar para a raiz, e ela continua restrita. Só quem gerencia cargos pode colocar em outra pasta.",
       rolesFailed: "Não foi possível carregar os cargos.",
       retry: "Tentar de novo",
-      deleteChildDescription: "As memórias dela vão para {name} e continuam restritas. Nenhuma memória é apagada.",
+      deleteChildDescription:
+        "As memórias e habilidades dela vão para {name} e continuam restritas. Nenhum conteúdo é apagado.",
       stillOpen: "{name} foi salva, mas o time todo pode ver. A restrição falhou: {reason}",
       unchanged: "{name} foi salva, mas quem pode ver não mudou: {reason}",
     },

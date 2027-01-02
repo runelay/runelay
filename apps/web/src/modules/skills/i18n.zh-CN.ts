@@ -40,12 +40,18 @@ export const skillsMessages: MessagesShape<typeof ptBR> = {
       shared: "整个团队都能看到，团队的智能体会加载这个技能。",
       sharedLocked:
         "整个团队都能看到，团队的智能体会加载这个技能。你的角色之后无法将其设为私有：想先试用，请选择“仅自己”。",
+      restricted: "只有可访问文件夹 {folder} 的角色能看到，他们的智能体会加载这个技能。",
+      restrictedLocked:
+        "只有可访问文件夹 {folder} 的角色能看到，他们的智能体会加载这个技能。你的角色之后无法将其设为私有：想先试用，请选择“仅自己”。",
       private: "只有你能看到，只有你的智能体会加载这个技能。",
     },
   },
   share: {
     title: "与团队共享 {name}？",
     description: "团队将可以查看并使用这个技能，而你的角色无法再将其设为私有。",
+    restrictedTitle: "与可查看文件夹 {folder} 的成员共享 {name}？",
+    restrictedDescription: "可访问该文件夹的角色将可以查看并使用这个技能，而你的角色无法再将其设为私有。",
+    restrictedChanged: "现在可访问文件夹 {folder} 的角色都能看到它。",
     confirm: "共享",
   },
   list: {
@@ -56,6 +62,10 @@ export const skillsMessages: MessagesShape<typeof ptBR> = {
     emptyQueryDescription: "换个关键词试试。搜索范围包括名称、描述和内容。",
     emptyDescription:
       "通过链接（GitHub、skills.sh 或 runelay）添加，或上传 Markdown 或 TXT 文件。电脑上的技能可用 runelay migrate 导入。",
+  },
+  folders: {
+    rowDescription: "将该技能与同主题的其他技能归为一组。",
+    moved: { one: "已移动 {count} 个技能。", other: "已移动 {count} 个技能。" },
   },
   detail: {
     back: "技能",

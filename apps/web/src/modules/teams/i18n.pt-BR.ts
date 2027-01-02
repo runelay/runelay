@@ -170,7 +170,7 @@ export const teamsMessages = {
       pin: { label: "Fixar memórias", description: "Fixar memórias nas instruções de todos os agentes." },
     },
     folders: {
-      manage: { label: "Gerenciar pastas", description: "Criar, editar e excluir pastas de memória." },
+      manage: { label: "Gerenciar pastas", description: "Criar, editar e excluir pastas de memórias e habilidades." },
     },
     skills: {
       write: { label: "Escrever habilidades", description: "Adicionar e editar habilidades." },

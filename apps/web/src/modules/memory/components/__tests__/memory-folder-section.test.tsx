@@ -12,6 +12,7 @@ const folder = (name: string, parentId: string | null = null): MemoryFolderView 
   color: "blue",
   image: null,
   memoryCount: 1,
+  skillCount: 0,
   roleIds: null,
   position: 0,
 });

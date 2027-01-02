@@ -1,11 +1,12 @@
 /// <reference types="bun" />
 import { afterAll, afterEach, describe, expect, test } from "bun:test";
-import type { MeView, SkillView, TeamPermission, Visibility } from "@runelay/shared";
+import type { MemoryFolderView, MeView, SkillView, TeamPermission, Visibility } from "@runelay/shared";
 import type { QueryClient } from "@tanstack/react-query";
 import { act, useState } from "react";
 import { click, openPanel, pickOption, restoreGlobals, text, wait } from "@/modules/drafts/__tests__/panel-dom";
 
 const { meQuery } = await import("@/modules/auth/api/session.api");
+const { memoryFoldersQuery } = await import("@/modules/memory/api/memory-folders.api");
 const { skillQuery } = await import("@/modules/skills/api/skills.api");
 const { skillReachKey } = await import("@/modules/skills/utils/skill-reach");
 const { useSuspenseQuery } = await import("@tanstack/react-query");
@@ -20,11 +21,24 @@ const SKILL: SkillView = {
   enabled: true,
   fileCount: 0,
   visibility: "private",
+  folderId: null,
   updatedAt: "2026-12-01T00:00:00.000Z",
   createdAt: "2026-12-01T00:00:00.000Z",
   body: "Ask first.",
   files: [],
   receivedFrom: null,
+};
+
+const OPS: MemoryFolderView = {
+  id: "ops",
+  name: "Operations",
+  color: "blue",
+  image: null,
+  parentId: null,
+  position: 0,
+  roleIds: ["support"],
+  memoryCount: 0,
+  skillCount: 1,
 };
 
 const meWith = (permissions: TeamPermission[]): MeView => ({
@@ -85,6 +99,21 @@ describe("skill visibility", () => {
     expect(writes()).toEqual(["PATCH /skills/follow-exchange"]);
   });
 
+  test("names the restricted folder when asking to share", async () => {
+    panel = await openPanel(
+      () => <VisibilityPage />,
+      (client) => {
+        seedWith("skills.write")(client);
+        client.setQueryData(skillQuery(SKILL.slug).queryKey, { ...SKILL, folderId: "ops" });
+        client.setQueryData(memoryFoldersQuery.queryKey, [OPS]);
+      },
+      answer,
+    );
+    await pickOption("Only me", "Team");
+    expect(text()).toContain("Share Follow exchange with everyone who can see Operations?");
+    expect(text()).not.toContain("with the team?");
+  });
+
   test("shares at once when it can be undone", async () => {
     panel = await openPanel(() => <VisibilityPage />, seedWith("skills.write", "skills.delete"), answer);
     await pickOption("Only me", "Team");
@@ -113,7 +142,7 @@ describe("adding a skill", () => {
 
   test("the empty list names the link and the file ways of adding", async () => {
     panel = await openPanel(
-      () => <SkillList query="" onClearFilters={() => undefined} />,
+      () => <SkillList query="" onStopSelecting={() => undefined} onClearFilters={() => undefined} />,
       seedWith("skills.write"),
       answer,
     );

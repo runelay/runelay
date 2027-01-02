@@ -61,13 +61,14 @@ interface FolderListProps extends MemoryFolderSectionProps {
 }
 
 export function MemoryFolderList({ scope, folders, canManage, onNavigate }: FolderListProps) {
-  const { onMemory, folder: activeFolder } = useActiveMemoryFolder();
+  const { library, onList, folder: activeFolder } = useActiveMemoryFolder();
+  const count = library === "/skills" ? "skillCount" : "memoryCount";
   const [expanded, setExpanded] = useState<string | null>(() =>
     scope === "mobile" ? (findFolder(folders, activeFolder)?.parentId ?? null) : null,
   );
   const visible = visibleFolders(folders, expanded);
   const parents = new Set(folders.map(({ parentId }) => parentId));
-  const shared = { scope, activeFolder, onMemory, folders, manageable: canManage, onNavigate };
+  const shared = { scope, activeFolder, library, onList, folders, manageable: canManage, onNavigate };
 
   return (
     <ul className="flex flex-col gap-0.5">
@@ -91,7 +92,7 @@ export function MemoryFolderList({ scope, folders, canManage, onNavigate }: Fold
               nested={Boolean(folder.parentId)}
               expanded={parents.has(folder.id) ? expanded === folder.id : undefined}
               onToggle={() => setExpanded((current) => (current === folder.id ? null : folder.id))}
-              count={folder.parentId ? folder.memoryCount : folderTotal(folder, folders)}
+              count={folder.parentId ? folder[count] : folderTotal(folder, folders, count)}
             />
           </m.li>
         ))}

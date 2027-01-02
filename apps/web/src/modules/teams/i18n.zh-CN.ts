@@ -166,7 +166,7 @@ export const teamsMessages: MessagesShape<typeof ptBR> = {
       pin: { label: "置顶记忆", description: "将记忆置顶到每个智能体的指令中。" },
     },
     folders: {
-      manage: { label: "管理文件夹", description: "创建、编辑和删除记忆文件夹。" },
+      manage: { label: "管理文件夹", description: "创建、编辑和删除记忆与技能文件夹。" },
     },
     skills: {
       write: { label: "编写技能", description: "添加和编辑技能。" },

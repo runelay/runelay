@@ -28,7 +28,9 @@ const answer = (path: string) => {
   if (path === "/onboarding") return { steps: [] };
   if (path.startsWith("/approvals?")) return { items: [], total: 3, nextCursor: null };
   if (path === "/memory-folders")
-    return [{ id: "ops", name: "Operations", parentId: null, memoryCount: 7, roleIds: null, color: "blue" }];
+    return [
+      { id: "ops", name: "Operations", parentId: null, memoryCount: 7, skillCount: 3, roleIds: null, color: "blue" },
+    ];
   return [];
 };
 

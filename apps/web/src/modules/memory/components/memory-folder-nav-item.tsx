@@ -1,7 +1,7 @@
 import { ArrowDown01Icon, Delete02Icon, MoreHorizontalIcon, PencilEdit02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { MemoryFolderView } from "@runelay/shared";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, linkOptions, useNavigate } from "@tanstack/react-router";
 import { AnimatePresence, m } from "motion/react";
 import { type MouseEvent, useRef, useState } from "react";
 import { UI_SPRING } from "@/components/ui/display/spring";
@@ -12,6 +12,7 @@ import { useT } from "@/lib/i18n";
 import { searchEnum } from "@/lib/search-params";
 import { cn } from "@/lib/utils";
 import { MEMORY_VIEWS } from "@/modules/memory/constants/memory.constants";
+import type { FolderLibrary } from "@/modules/memory/hooks/use-active-memory-folder";
 import { isDraftFolder, useMemoryFolderActions } from "@/modules/memory/hooks/use-memory-folder-actions";
 import { findFolder, isRestrictedRoot } from "@/modules/memory/utils/memory-folders";
 import { useCan } from "@/modules/teams/hooks/use-can";
@@ -25,7 +26,8 @@ interface MemoryFolderNavItemProps {
   count: number;
   scope: string;
   activeFolder?: string;
-  onMemory: boolean;
+  library: FolderLibrary;
+  onList: boolean;
   folder?: MemoryFolderView;
   folders: MemoryFolderView[];
   nested?: boolean;
@@ -41,7 +43,8 @@ export function MemoryFolderNavItem({
   count,
   scope,
   activeFolder,
-  onMemory,
+  library,
+  onList,
   folder,
   folders,
   nested = false,
@@ -59,11 +62,21 @@ export function MemoryFolderNavItem({
   const [editing, setEditing] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const active = activeFolder === id;
-  const next = active ? undefined : id;
   const editable = manageable || (canRestrict && folder?.parentId === null);
   const withMenu = editable && folder !== undefined && !isDraftFolder(folder.id);
   const deleteLocked = isRestrictedRoot(folder);
   const restrictedParent = folder?.roleIds ? findFolder(folders, folder.parentId) : undefined;
+
+  const linkTo = (target: string | undefined) =>
+    library === "/skills"
+      ? linkOptions({ to: "/skills", search: (prev) => ({ ...(onList ? prev : {}), folder: target }) })
+      : linkOptions({
+          to: "/memory",
+          search: (prev) => ({
+            ...(onList ? { ...prev, view: searchEnum(MEMORY_VIEWS, prev.view) } : {}),
+            folder: target,
+          }),
+        });
 
   const openMenu = (event: MouseEvent) => {
     if (!withMenu) return;
@@ -80,11 +93,7 @@ export function MemoryFolderNavItem({
       )}
     >
       <Link
-        to="/memory"
-        search={(prev) => ({
-          ...(onMemory ? { ...prev, view: searchEnum(MEMORY_VIEWS, prev.view) } : {}),
-          folder: next,
-        })}
+        {...linkTo(active ? undefined : id)}
         onClick={onNavigate}
         onContextMenu={openMenu}
         aria-current={active ? "page" : undefined}
@@ -180,12 +189,7 @@ export function MemoryFolderNavItem({
           }
           confirmLabel={t("memory.folders.delete")}
           onConfirm={() => {
-            if (active)
-              navigate({
-                to: "/memory",
-                search: (prev) => ({ ...prev, view: searchEnum(MEMORY_VIEWS, prev.view), folder: undefined }),
-                replace: true,
-              });
+            if (active) navigate({ ...linkTo(undefined), replace: true });
             remove.mutate(folder);
           }}
         />

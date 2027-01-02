@@ -37,12 +37,19 @@ export const skillsMessages = {
       shared: "O time todo vê, e os agentes do time carregam esta habilidade.",
       sharedLocked:
         "O time todo vê, e os agentes do time carregam esta habilidade. Seu cargo não permite deixar privada depois: para testar antes, escolha Só eu.",
+      restricted: "Só os cargos com acesso à pasta {folder} veem, e os agentes deles carregam esta habilidade.",
+      restrictedLocked:
+        "Só os cargos com acesso à pasta {folder} veem, e os agentes deles carregam esta habilidade. Seu cargo não permite deixar privada depois: para testar antes, escolha Só eu.",
       private: "Só você vê, e só os seus agentes carregam esta habilidade.",
     },
   },
   share: {
     title: "Compartilhar {name} com o time?",
     description: "O time passa a ver e usar esta habilidade, e o seu cargo não permite deixar privada de novo.",
+    restrictedTitle: "Compartilhar {name} com quem vê a pasta {folder}?",
+    restrictedDescription:
+      "Os cargos com acesso à pasta passam a ver e usar esta habilidade, e o seu cargo não permite deixar privada de novo.",
+    restrictedChanged: "Agora os cargos com acesso à pasta {folder} veem.",
     confirm: "Compartilhar",
   },
   list: {
@@ -53,6 +60,10 @@ export const skillsMessages = {
     emptyQueryDescription: "Tente outro termo. A busca olha nome, descrição e conteúdo.",
     emptyDescription:
       "Adicione por link (GitHub, skills.sh ou runelay) ou envie um arquivo Markdown ou TXT. As do seu computador vêm com runelay migrate.",
+  },
+  folders: {
+    rowDescription: "Agrupa a habilidade com outras do mesmo assunto.",
+    moved: { one: "{count} habilidade movida.", other: "{count} habilidades movidas." },
   },
   detail: {
     back: "Habilidades",

@@ -1,7 +1,7 @@
 import type { ShareKind } from "@runelay/shared";
 import { useNavigate } from "@tanstack/react-router";
 import { AnimatePresence, m } from "motion/react";
-import { type FormEvent, useId, useState } from "react";
+import { type FormEvent, type ReactNode, useId, useState } from "react";
 import { AnimatedHeight } from "@/components/layout/animated-height";
 import { Button } from "@/components/ui/action/button";
 import { Dialog } from "@/components/ui/overlay/dialog";
@@ -20,16 +20,25 @@ interface ImportLinkDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   initialLink?: string;
+  folderId?: string | null;
+  folderField?: ReactNode;
 }
 
 const SLIDE = { duration: 0.2, ease: [0.2, 0, 0, 1] } as const;
 const ACTION = "h-11 text-sm font-semibold sm:h-10";
 
-export function ImportLinkDialog({ kind, open, onOpenChange, initialLink = "" }: ImportLinkDialogProps) {
+export function ImportLinkDialog({
+  kind,
+  open,
+  onOpenChange,
+  initialLink = "",
+  folderId = null,
+  folderField,
+}: ImportLinkDialogProps) {
   const t = useT();
   const formId = useId();
   const navigate = useNavigate();
-  const { screen, host, busy, error, foundKind, look, confirm, save, clear, reset } = useImportLink(kind);
+  const { screen, host, busy, error, foundKind, look, confirm, save, clear, reset } = useImportLink(kind, folderId);
   const [text, setText] = useState(initialLink);
   const [leaving, setLeaving] = useState(false);
   const [start] = useState(() => (node: HTMLDivElement | null) => {
@@ -160,6 +169,7 @@ export function ImportLinkDialog({ kind, open, onOpenChange, initialLink = "" }:
                 />
               )}
               {screen.step === "preview" && <SharedItemView opened={screen.opened} surface="bg-foreground/[0.04]" />}
+              {screen.step === "preview" && folderField}
               {screen.step === "saved" && <ImportSavedSkill slug={screen.id} onOpen={() => openItem(screen.id)} />}
               {step !== "paste" && error && (
                 <p role="alert" className="text-[13px] text-destructive">

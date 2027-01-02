@@ -18,7 +18,7 @@ import {
   type SkillView,
   type Visibility,
 } from "@runelay/shared";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { m, useReducedMotion } from "motion/react";
 import { type DragEvent, type FormEvent, useId, useRef, useState } from "react";
@@ -38,6 +38,10 @@ import { SENSITIVE_CLASS } from "@/lib/sensitive";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { knowledgeCounts, useCapabilities } from "@/modules/knowledge/api";
+import { memoryFoldersQuery } from "@/modules/memory/api/memory-folders.api";
+import { MemoryFolderPicker } from "@/modules/memory/components/memory-folder-picker";
+import { MemoryFolderSetting } from "@/modules/memory/components/memory-folder-setting";
+import { findFolder } from "@/modules/memory/utils/memory-folders";
 import { createWithFreeSlug, memorySlug } from "@/modules/memory/utils/memory-slug";
 import { ImportLinkButton } from "@/modules/shares/components/import-link-button";
 import { ImportLinkDialog } from "@/modules/shares/components/import-link-dialog";
@@ -53,6 +57,11 @@ import { SkillAudience } from "@/modules/skills/components/skill-audience";
 import { SkillCandidateList } from "@/modules/skills/components/skill-candidate-list";
 import { WriteSkillFields } from "@/modules/skills/components/write-skill-fields";
 
+interface AddSkillDialogProps {
+  fromList?: boolean;
+  defaultFolderId?: string | null;
+}
+
 interface RepositoryInstall {
   repository: string;
   paths: string[];
@@ -65,7 +74,7 @@ const PANEL_MOTION = {
   animate: { opacity: 1, y: 0 },
 };
 
-export function AddSkillDialog({ fromList = false }: { fromList?: boolean }) {
+export function AddSkillDialog({ fromList = false, defaultFolderId = null }: AddSkillDialogProps) {
   const Trigger = fromList ? MobileCreateButton : Button;
   const t = useT();
   const formId = useId();
@@ -84,6 +93,8 @@ export function AddSkillDialog({ fromList = false }: { fromList?: boolean }) {
   const [draft, setDraft] = useState(EMPTY_DRAFT);
   const [shareLink, setShareLink] = useState<string | null>(null);
   const [visibility, setVisibility] = useState<Visibility>("shared");
+  const [folderId, setFolderId] = useState(defaultFolderId);
+  const { data: folders = [] } = useQuery({ ...memoryFoldersQuery, enabled: open });
   const caps = useCapabilities();
   const needsReview = !!caps?.requireReview && visibility === "shared";
 
@@ -95,6 +106,7 @@ export function AddSkillDialog({ fromList = false }: { fromList?: boolean }) {
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: ["skills", "list"] });
     queryClient.invalidateQueries({ queryKey: knowledgeCounts.queryKey });
+    queryClient.invalidateQueries({ queryKey: memoryFoldersQuery.queryKey });
   };
 
   const finish = () => {
@@ -105,6 +117,7 @@ export function AddSkillDialog({ fromList = false }: { fromList?: boolean }) {
     setFile(null);
     setDraft(EMPTY_DRAFT);
     setVisibility("shared");
+    setFolderId(defaultFolderId);
     discover.reset();
     installMany.reset();
   };
@@ -125,7 +138,7 @@ export function AddSkillDialog({ fromList = false }: { fromList?: boolean }) {
   const upload = useMutation({
     mutationFn: async (input: File) => {
       const content = new TextDecoder("utf-8", { fatal: true }).decode(await input.arrayBuffer());
-      return uploadSkill({ filename: input.name, content }, visibility);
+      return uploadSkill({ filename: input.name, content, folderId }, visibility);
     },
     onSuccess: added,
   });
@@ -141,6 +154,7 @@ export function AddSkillDialog({ fromList = false }: { fromList?: boolean }) {
             source: repository,
             skills: paths.slice(start, start + GITHUB_INSTALL_BATCH),
             visibility,
+            folderId,
           });
           installed.push(...outcome.installed);
           failed.push(...outcome.failed);
@@ -187,6 +201,7 @@ export function AddSkillDialog({ fromList = false }: { fromList?: boolean }) {
     ...draft,
     slug: memorySlug(draft.name) || t("skills.add.fallbackSlug"),
     visibility,
+    folderId,
   });
   const complete = written.success && draft.body.trim() !== "";
   const ready = mode === "write" || (mode === "file" ? file !== null : candidates.length > 0);
@@ -247,12 +262,27 @@ export function AddSkillDialog({ fromList = false }: { fromList?: boolean }) {
     }
   };
 
+  const folderField = (
+    <MemoryFolderSetting label={t("memory.folders.field")}>
+      <MemoryFolderPicker
+        folders={folders}
+        value={folderId}
+        onChange={setFolderId}
+        align="end"
+        side="top"
+        className="h-11 min-w-0 sm:h-9"
+      />
+    </MemoryFolderSetting>
+  );
+
   if (shareLink !== null)
     return (
       <ImportLinkDialog
         kind="skill"
         open
         initialLink={shareLink}
+        folderId={folderId}
+        folderField={folderField}
         onOpenChange={(next) => !next && setShareLink(null)}
       />
     );
@@ -284,22 +314,25 @@ export function AddSkillDialog({ fromList = false }: { fromList?: boolean }) {
         bodyClassName={cn("sm:-mx-6 sm:px-6", !ready && "sm:-mb-6 sm:pb-6")}
         footer={
           ready && (
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
-              <SkillAudience value={visibility} onChange={setVisibility} />
-              <Button
-                type="submit"
-                form={formId}
-                loading={installing}
-                disabled={!count || discover.isPending || needsReview}
-                className="w-full shrink-0 sm:ml-auto sm:w-auto"
-                loadingText={
-                  mode === "link" && count > GITHUB_INSTALL_BATCH
-                    ? t("skills.add.progress", { done, total: count })
-                    : t("skills.add.installing")
-                }
-              >
-                {count ? t.plural("skills.add.submit", count) : t("skills.add.action")}
-              </Button>
+            <div className="flex flex-col gap-3">
+              {folderField}
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
+                <SkillAudience value={visibility} folder={findFolder(folders, folderId)} onChange={setVisibility} />
+                <Button
+                  type="submit"
+                  form={formId}
+                  loading={installing}
+                  disabled={!count || discover.isPending || needsReview}
+                  className="w-full shrink-0 sm:ml-auto sm:w-auto"
+                  loadingText={
+                    mode === "link" && count > GITHUB_INSTALL_BATCH
+                      ? t("skills.add.progress", { done, total: count })
+                      : t("skills.add.installing")
+                  }
+                >
+                  {count ? t.plural("skills.add.submit", count) : t("skills.add.action")}
+                </Button>
+              </div>
             </div>
           )
         }
