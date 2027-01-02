@@ -1,6 +1,6 @@
 export const overviewMessages = {
   header: {
-    question: "Bem-vindo às suas memórias",
+    question: "Bem-vindo ao seu segundo cérebro",
     searchSource: "Buscar conexão",
     noSources: "Nenhuma conexão encontrada.",
     loadingSources: "Buscando conexões…",
