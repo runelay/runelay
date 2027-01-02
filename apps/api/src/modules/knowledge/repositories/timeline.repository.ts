@@ -42,7 +42,7 @@ export const pageTimeline = (
     scope && "h.kind = 'memory' AND h.event IN ('created', 'edited', 'decision')",
     event && "h.event = $event",
     kind && "h.kind = $kind",
-    folderId && `h.kind = 'memory' AND ${filedIn("h", folderId)}`,
+    folderId && filedIn("h", folderId),
     slug && "h.slug = $slug",
     memberIds &&
       `h.actor_id IN (SELECT userId FROM member WHERE organizationId = $organization

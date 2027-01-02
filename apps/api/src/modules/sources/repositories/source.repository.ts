@@ -14,7 +14,7 @@ import { transact } from "@/db/transact";
 import { googleSourceUrl } from "@/modules/catalog/constants/fallback-catalog.constants";
 import { catalogMeta } from "@/modules/catalog/utils/catalog-index";
 import { grantedServices } from "@/modules/google/utils/google-scopes";
-import { memoryVisibleTo } from "@/modules/memory-folders/utils/folder-access";
+import { memoryVisibleTo, skillVisibleTo } from "@/modules/memory-folders/utils/folder-access";
 import type {
   InstalledSourceRow,
   OAuthState,
@@ -45,7 +45,7 @@ const VIEW_SELECT = `SELECT s.name, s.config, s.oauth, s.status, s.error, s.tool
     (SELECT json_group_array(slug) FROM (
       SELECT sc.slug FROM source_context sc
       JOIN skills k ON k.organization_id = sc.organization_id AND k.slug = sc.slug
-      WHERE sc.organization_id = s.organization_id AND sc.source_name = s.name AND sc.kind = 'skill' AND ${visibleTo("k")}
+      WHERE sc.organization_id = s.organization_id AND sc.source_name = s.name AND sc.kind = 'skill' AND ${skillVisibleTo("k")}
       ORDER BY sc.slug)) AS skills
   FROM sources s`;
 

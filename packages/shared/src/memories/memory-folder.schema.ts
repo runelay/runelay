@@ -21,6 +21,8 @@ export const memoryFolderIdSchema = z.string().trim().min(1).max(64);
 
 export const memoryFolderNameSchema = z.string().trim().min(1).max(60);
 
+export const memoryFolderRefSchema = z.string().trim().min(1).max(123);
+
 export const listMemoryFoldersSchema = z.object({ query: z.string().trim().max(60).optional() });
 
 const FOLDER_IMAGE_MAX_CHARS = 700_000;

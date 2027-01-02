@@ -22,6 +22,7 @@ import {
   FOLDER_RESTRICTED_MOVE_MESSAGE,
   FOLDER_SELF_PARENT_MESSAGE,
   FOLDER_WITH_CHILDREN_MESSAGE,
+  folderAmbiguousMessage,
   folderMissingMessage,
   folderTakenMessage,
 } from "@/modules/memory-folders/constants/memory-folder.constants";
@@ -99,9 +100,23 @@ export const resolveMemoryFolder = (
   ref: string,
   viewerId: string | null = null,
 ): Result<MemoryFolderRow> => {
-  const folder = findFolderByRef(organizationId, ref.trim(), viewerId);
-  if (folder.error) return folder;
-  if (folder.data) return ok(folder.data);
+  const matches = findFolderByRef(organizationId, ref.trim(), viewerId);
+  if (matches.error) return matches;
+  const [first] = matches.data;
+  if (first) {
+    const named = matches.data.filter(({ matched }) => matched === "name");
+    if (first.matched === "name" && first.parentId && named.length > 1) {
+      return fail(
+        "INVALID_INPUT",
+        folderAmbiguousMessage(
+          ref.trim(),
+          named.map(({ parentName, name }) => `${parentName} / ${name}`),
+        ),
+      );
+    }
+    const { parentName: _parentName, matched: _matched, ...folder } = first;
+    return ok(folder);
+  }
   const folders = listFolders(organizationId, viewerId);
   if (folders.error) return folders;
   return fail(

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MEMORY_BULK_LIMIT, memoryFolderIdSchema, memoryFolderRefSchema } from "../memories/memory-folder.schema";
 import { pushedAtSchema } from "../memories/memory.schema";
 import { receivedFromSchema } from "../origin/received-from.schema";
 import { paginationSchema } from "../pagination/pagination.schema";
@@ -53,9 +54,12 @@ export const skillDocumentFilenameSchema = z
   .max(255)
   .regex(/\.(md|markdown|txt)$/i);
 
+const skillFolderIdSchema = memoryFolderIdSchema.nullable();
+
 export const uploadSkillSchema = z.object({
   filename: skillDocumentFilenameSchema,
   content: z.string().trim().min(1).max(SKILL_DOCUMENT_LIMIT),
+  folderId: skillFolderIdSchema.optional(),
 });
 
 const skillFields = {
@@ -73,6 +77,7 @@ export const createSkillSchema = z.object({
   enabled: skillFields.enabled.default(true),
   files: skillFields.files.default([]),
   visibility: visibilitySchema.optional(),
+  folderId: skillFolderIdSchema.optional(),
   receivedFrom: receivedFromSchema.optional(),
 });
 
@@ -89,7 +94,7 @@ export const skillPayloadSchema = z.object({
 });
 
 export const updateSkillSchema = z
-  .object({ ...skillFields, visibility: visibilitySchema })
+  .object({ ...skillFields, visibility: visibilitySchema, folderId: skillFolderIdSchema })
   .partial()
   .refine((body) => Object.keys(body).length > 0, "Envie ao menos um campo");
 
@@ -100,6 +105,13 @@ export const listSkillsSchema = paginationSchema.extend({
     .transform((value) => value === "true")
     .optional(),
   visibility: visibilitySchema.optional(),
+  folder: memoryFolderIdSchema.optional(),
+  folderRef: memoryFolderRefSchema.optional(),
+});
+
+export const bulkSkillFolderSchema = z.object({
+  slugs: z.array(skillSlugSchema).min(1).max(MEMORY_BULK_LIMIT),
+  folderId: skillFolderIdSchema,
 });
 
 export const SKILL_EXPORT_LIMIT = 50;
@@ -128,6 +140,8 @@ export const skillWriteSchema = z.object({
   name: skillFields.name.optional(),
   description: skillFields.description.optional(),
   visibility: visibilitySchema.optional(),
+  folderId: skillFolderIdSchema.optional(),
+  folder: memoryFolderRefSchema.optional(),
 });
 
 export const githubSkillSourceSchema = z.object({ source: z.string().trim().min(1).max(500) });
@@ -136,9 +150,11 @@ const githubSkillSelectorSchema = z.string().trim().min(1).max(300);
 
 export const installGithubSkillSchema = githubSkillSourceSchema.extend({
   skill: githubSkillSelectorSchema.optional(),
+  folderId: skillFolderIdSchema.optional(),
 });
 
 export const installGithubSkillsSchema = githubSkillSourceSchema.extend({
   skills: z.array(githubSkillSelectorSchema).min(1).max(GITHUB_INSTALL_LIMIT),
   visibility: visibilitySchema.optional(),
+  folderId: skillFolderIdSchema.optional(),
 });

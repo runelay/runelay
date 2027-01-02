@@ -31,7 +31,7 @@ import type {
   TrackedItem,
 } from "@/modules/activity/types/activity.types";
 import { withMember } from "@/modules/activity/utils/member-view";
-import { inHiddenFolder, memoryVisibleTo } from "@/modules/memory-folders/utils/folder-access";
+import { inHiddenFolder, memoryVisibleTo, skillVisibleTo } from "@/modules/memory-folders/utils/folder-access";
 import { seesSharedItem } from "@/modules/shares/utils/share-access";
 import { findSetting, storeSetting } from "@/modules/system/repositories/settings.repository";
 import { likePattern } from "@/shared/utils/like-pattern";
@@ -39,7 +39,8 @@ import { likePattern } from "@/shared/utils/like-pattern";
 const TRACKED_ITEM_SQL: Record<string, string> = {
   [RESERVED_SOURCES.memories]: `SELECT CASE WHEN owner_user_id IS NULL THEN folder_id END AS folderId,
     owner_user_id AS privateOwnerId FROM memories WHERE organization_id = ? AND slug = ?`,
-  [RESERVED_SOURCES.skills]: `SELECT NULL AS folderId, owner_user_id AS privateOwnerId FROM skills
+  [RESERVED_SOURCES.skills]: `SELECT CASE WHEN owner_user_id IS NULL THEN folder_id END AS folderId,
+    owner_user_id AS privateOwnerId FROM skills
     WHERE organization_id = ? AND slug = ?`,
 };
 
@@ -155,7 +156,9 @@ export const hiddenCall = (alias: string, viewer: string) =>
     OR (${alias}.source = '${RESERVED_SOURCES.memories}' AND (${inHiddenFolder(alias, viewer)}
       OR EXISTS (SELECT 1 FROM memories owned WHERE owned.organization_id = ${alias}.organization_id
         AND owned.slug = ${alias}.tool AND NOT ${memoryVisibleTo("owned", viewer)})))
-    OR (${alias}.source = '${RESERVED_SOURCES.skills}' AND ${ownedByOther("skills", alias, "slug", viewer)})
+    OR (${alias}.source = '${RESERVED_SOURCES.skills}' AND (${inHiddenFolder(alias, viewer)}
+      OR EXISTS (SELECT 1 FROM skills owned WHERE owned.organization_id = ${alias}.organization_id
+        AND owned.slug = ${alias}.tool AND NOT ${skillVisibleTo("owned", viewer)})))
     OR (${alias}.source NOT IN (${RESERVED_SQL}) AND ${ownedByOther("sources", alias, "name", viewer)}))`;
 
 const RESERVED_NAMES: string[] = Object.values(RESERVED_SOURCES);

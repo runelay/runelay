@@ -1,5 +1,5 @@
 import { MEMORY_FOLDER_NONE } from "@runelay/shared";
-import { memoryVisibleTo } from "@/modules/memory-folders/utils/folder-access";
+import { memoryVisibleTo, skillVisibleTo } from "@/modules/memory-folders/utils/folder-access";
 import { SQL_NOW } from "@/shared/constants/sql.constants";
 
 const ITEM_COLUMNS = `k.organization_id, k.id, k.slug, k.kind, k.revision, k.audience, k.status, k.confirmed_at,
@@ -11,10 +11,10 @@ export const VISIBLE_ITEMS = `visible_items AS NOT MATERIALIZED (
     ON k.organization_id = m.organization_id AND k.kind = 'memory' AND k.slug = m.slug
   WHERE m.organization_id = $organization AND ${memoryVisibleTo("m", "$viewer")}
   UNION ALL
-  SELECT ${ITEM_COLUMNS}, s.name, s.owner_user_id, NULL AS folder_id, 0 AS pinned, s.enabled, s.updated_at
+  SELECT ${ITEM_COLUMNS}, s.name, s.owner_user_id, s.folder_id, 0 AS pinned, s.enabled, s.updated_at
   FROM skills s JOIN knowledge_items k
     ON k.organization_id = s.organization_id AND k.kind = 'skill' AND k.slug = s.slug
-  WHERE s.organization_id = $organization AND (s.owner_user_id IS NULL OR s.owner_user_id = $viewer)
+  WHERE s.organization_id = $organization AND ${skillVisibleTo("s", "$viewer")}
     AND (s.enabled = 1 OR $session)
 )`;
 

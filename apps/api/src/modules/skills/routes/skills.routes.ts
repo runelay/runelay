@@ -1,4 +1,5 @@
 import {
+  bulkSkillFolderSchema,
   createSkillSchema,
   exportSkillsSchema,
   githubSkillSourceSchema,
@@ -34,7 +35,8 @@ import {
   findSkillFile,
   importSkills,
   installSkillDocument,
-  listSkills,
+  listSkillPage,
+  moveSkills,
   updateSkill,
 } from "@/modules/skills/services/skill.service";
 import { respond } from "@/shared/http";
@@ -49,7 +51,7 @@ const skillFileQuerySchema = z.object({ path: z.string().trim().min(1) });
 export const skillsRoutes = new Hono<AppEnv>()
   .use(requireOrganization)
   .get("/", validate("query", listSkillsSchema), (c) =>
-    respond(c, listSkills(c.var.organizationId, c.req.valid("query"), c.var.viewerId, isAgent(c.var))),
+    respond(c, listSkillPage(c.var.organizationId, c.req.valid("query"), c.var.viewerId, isAgent(c.var))),
   )
   .post("/", requirePermission("skills.write"), validate("json", createSkillSchema), async (c) => {
     const input = c.req.valid("json");
@@ -64,6 +66,9 @@ export const skillsRoutes = new Hono<AppEnv>()
       201,
     );
   })
+  .post("/bulk/folder", requirePermission("skills.write"), validate("json", bulkSkillFolderSchema), (c) =>
+    respond(c, moveSkills(c.var.organizationId, c.req.valid("json"), c.var.viewerId, c.var.authMethod)),
+  )
   .post("/export", validate("json", exportSkillsSchema), (c) =>
     respond(c, exportSkills(c.var.organizationId, c.req.valid("json").slugs, c.var.viewerId, isAgent(c.var))),
   )
@@ -77,22 +82,22 @@ export const skillsRoutes = new Hono<AppEnv>()
     );
   })
   .post("/upload", requirePermission("skills.write"), validate("json", uploadSkillSchema), (c) => {
-    const { filename, content } = c.req.valid("json");
+    const { filename, content, folderId } = c.req.valid("json");
     const name = filename.slice(0, filename.lastIndexOf("."));
     const visibility = newItemVisibility(c.var, undefined);
     if (visibility.error) return respond(c, visibility);
-    const document = { filename: name, content, visibility: visibility.data };
+    const document = { filename: name, content, visibility: visibility.data, folderId };
     return respond(c, installSkillDocument(c.var.organizationId, document, c.var.viewerId), 201);
   })
   .post("/upload/private", requirePermission("skills.write"), validate("json", uploadSkillSchema), async (c) => {
     const { organizationId, viewerId } = c.var;
     const allowed = await allowVisibility("private", viewerId);
     if (allowed.error) return respond(c, allowed);
-    const { filename, content } = c.req.valid("json");
+    const { filename, content, folderId } = c.req.valid("json");
     const name = filename.slice(0, filename.lastIndexOf("."));
     return respond(
       c,
-      installSkillDocument(organizationId, { filename: name, content, visibility: "private" }, viewerId),
+      installSkillDocument(organizationId, { filename: name, content, visibility: "private", folderId }, viewerId),
       201,
     );
   })
@@ -109,11 +114,15 @@ export const skillsRoutes = new Hono<AppEnv>()
     githubRateLimit,
     validate("json", installGithubSkillSchema),
     async (c) => {
-      const { source, skill } = c.req.valid("json");
+      const { source, skill, folderId } = c.req.valid("json");
       const visibility = newItemVisibility(c.var, undefined);
       if (visibility.error) return respond(c, visibility);
       const { organizationId, viewerId } = c.var;
-      return respond(c, await installGithubSkill(organizationId, source, skill, visibility.data, viewerId), 201);
+      return respond(
+        c,
+        await installGithubSkill(organizationId, source, skill, visibility.data, viewerId, folderId),
+        201,
+      );
     },
   )
   .post(
@@ -144,7 +153,10 @@ export const skillsRoutes = new Hono<AppEnv>()
     if (sharing.error) return respond(c, sharing);
     const enabled = allowSkill(c.var, c.req.param("slug"));
     if (enabled.error) return respond(c, enabled);
-    return respond(c, updateSkill(c.var.organizationId, c.req.param("slug"), input, c.var.viewerId));
+    return respond(
+      c,
+      updateSkill(c.var.organizationId, c.req.param("slug"), input, c.var.viewerId, undefined, c.var.authMethod),
+    );
   })
   .delete("/:slug", requirePermission("skills.delete"), (c) =>
     respond(c, deleteSkill(c.var.organizationId, c.req.param("slug"), c.var.viewerId)),

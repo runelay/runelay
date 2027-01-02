@@ -1,7 +1,9 @@
 import type { z } from "zod";
+import type { Page } from "../pagination/pagination.types";
 import type { ErrorCode } from "../result/result.types";
 import type { Visibility } from "../visibility/visibility.types";
 import type {
+  bulkSkillFolderSchema,
   createSkillSchema,
   exportSkillsSchema,
   importedSkillSchema,
@@ -24,6 +26,7 @@ export type SkillFileInput = z.infer<typeof skillFileSchema>;
 export type ImportedSkillInput = z.infer<typeof importedSkillSchema>;
 export type InstallGithubSkillsInput = z.infer<typeof installGithubSkillsSchema>;
 export type SkillWriteInput = z.infer<typeof skillWriteSchema>;
+export type BulkSkillFolderInput = z.infer<typeof bulkSkillFolderSchema>;
 
 export interface SkillListItemView {
   slug: string;
@@ -32,7 +35,12 @@ export interface SkillListItemView {
   enabled: boolean;
   fileCount: number;
   visibility: Visibility;
+  folderId: string | null;
   updatedAt: string;
+}
+
+export interface SkillPageView extends Page<SkillListItemView> {
+  scopeFolderId?: string;
 }
 
 export interface SkillFileRefView {

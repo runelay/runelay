@@ -237,7 +237,14 @@ describe("what can be proposed", () => {
     expect(await propose(author, "team-note", { baseRevision: 1, folderId })).toMatchObject(
       failure(400, "INVALID_INPUT"),
     );
-    expect(await propose(author, "steps", { kind: "skill", folderId })).toMatchObject(failure(400, "INVALID_INPUT"));
+    await addSkill(owner, "loose-steps");
+    expect(await propose(author, "loose-steps", { kind: "skill", baseRevision: 1, folderId })).toMatchObject(
+      failure(400, "INVALID_INPUT"),
+    );
+    const filed = await submitted(author, "steps", { kind: "skill", folderId });
+    expect(filed.folderId).toBe(folderId);
+    expect((await change(owner, filed, "approve")).data.state).toBe("approved");
+    expect((await send<{ folderId: string }>(owner, "GET", "/skills/steps")).data.folderId).toBe(folderId);
   });
 
   test("refuses credentials, e-mails and hidden characters in any field", async () => {

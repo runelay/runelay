@@ -9,7 +9,7 @@ import {
 } from "@runelay/shared";
 import { db } from "@/db/connection";
 import type { ConsumedCliAuthRow, NewCliAuthRequest } from "@/modules/cli/types/cli-auth.types";
-import { memoryVisibleTo } from "@/modules/memory-folders/utils/folder-access";
+import { memoryVisibleTo, skillVisibleTo } from "@/modules/memory-folders/utils/folder-access";
 import { SQL_NOW } from "@/shared/constants/sql.constants";
 import { visibleTo } from "@/shared/utils/visibility";
 
@@ -141,7 +141,7 @@ export const findCliStatus = (organizationId: string, viewerId: string | null = 
           `SELECT o.id AS organizationId, o.name AS organizationName,
              (SELECT COUNT(*) FROM sources WHERE organization_id = ? AND ${visibleTo("sources")}) AS sources,
              (SELECT COUNT(*) FROM memories WHERE organization_id = ? AND ${memoryVisibleTo("memories")}) AS memories,
-             (SELECT COUNT(*) FROM skills WHERE organization_id = ? AND ${visibleTo("skills")}) AS skills
+             (SELECT COUNT(*) FROM skills WHERE organization_id = ? AND ${skillVisibleTo("skills")}) AS skills
            FROM organization o WHERE o.id = ?`,
         )
         .get(organizationId, viewerId, organizationId, viewerId, organizationId, viewerId, organizationId),

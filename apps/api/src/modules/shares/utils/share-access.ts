@@ -1,5 +1,5 @@
 import type { ShareKind } from "@runelay/shared";
-import { memoryVisibleTo } from "@/modules/memory-folders/utils/folder-access";
+import { memoryVisibleTo, skillVisibleTo } from "@/modules/memory-folders/utils/folder-access";
 import { memberCan } from "@/modules/organizations/utils/member-can";
 import { readableBy, secretLevel } from "@/modules/secrets/utils/secret-access";
 
@@ -8,8 +8,6 @@ interface ItemRef {
   id: string;
   organization: string;
 }
-
-const skillVisibleTo = (viewer: string) => `(item.owner_user_id IS NULL OR item.owner_user_id = ${viewer})`;
 
 const itemExists = ({ organization, id }: ItemRef, table: string, key: "id" | "slug", condition: string) =>
   `EXISTS (SELECT 1 FROM ${table} item WHERE item.organization_id = ${organization} AND item.${key} = ${id}
@@ -24,7 +22,7 @@ export const seesSharedItem = (item: ItemRef, viewer: string) =>
   byKind(item.kind, {
     secret: itemExists(item, "user_secrets", "id", readableBy("item", viewer)),
     memory: itemExists(item, "memories", "slug", memoryVisibleTo("item", viewer)),
-    skill: itemExists(item, "skills", "slug", skillVisibleTo(viewer)),
+    skill: itemExists(item, "skills", "slug", skillVisibleTo("item", viewer)),
   });
 
 const mayShareItem = (item: ItemRef, viewer: string) =>
@@ -34,7 +32,7 @@ const mayShareItem = (item: ItemRef, viewer: string) =>
          WHERE holder.organizationId = ${item.organization} AND holder.userId = ${viewer}))`,
     memory: `(${itemExists(item, "memories", "slug", memoryVisibleTo("item", viewer))}
        AND ${memberCan(item.organization, viewer, "memories.write")})`,
-    skill: `(${itemExists(item, "skills", "slug", skillVisibleTo(viewer))}
+    skill: `(${itemExists(item, "skills", "slug", skillVisibleTo("item", viewer))}
        AND ${memberCan(item.organization, viewer, "skills.write")})`,
   });
 

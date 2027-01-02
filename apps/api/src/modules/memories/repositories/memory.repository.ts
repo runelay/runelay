@@ -381,7 +381,11 @@ export const updateMemoryRow = (
   return written.data ? ok(null) : fail("MEMORY_NOT_FOUND", `Memória "${slug}" não encontrada.`);
 };
 
-const keepCallsRestricted = (organizationId: string, removed: RemovedMemoryRow[]) => {
+export const keepCallsRestricted = (
+  organizationId: string,
+  removed: RemovedMemoryRow[],
+  source: "memories" | "skills" = "memories",
+) => {
   const restricted = new Set(
     db
       .query<{ id: string }, [string]>(
@@ -394,8 +398,12 @@ const keepCallsRestricted = (organizationId: string, removed: RemovedMemoryRow[]
   if (filed.length === 0) return;
   db.query(
     `UPDATE tool_calls SET folder_id = (SELECT value FROM json_each(?2) WHERE key = tool_calls.tool)
-     WHERE organization_id = ?1 AND source = 'memories' AND tool IN (SELECT key FROM json_each(?2))`,
-  ).run(organizationId, JSON.stringify(Object.fromEntries(filed.map(({ slug, folderId }) => [slug, folderId]))));
+     WHERE organization_id = ?1 AND source = ?3 AND tool IN (SELECT key FROM json_each(?2))`,
+  ).run(
+    organizationId,
+    JSON.stringify(Object.fromEntries(filed.map(({ slug, folderId }) => [slug, folderId]))),
+    source,
+  );
 };
 
 export const deleteMemoryRow = (organizationId: string, slug: string, viewerId: string | null = null): Result<null> => {
@@ -561,6 +569,7 @@ export const describeAccessChange = (
   slugs: string[],
   folderId: string | null,
   viewerId: string | null,
+  table: "memories" | "skills" = "memories",
 ): Result<AccessChange> =>
   attemptSync(() => {
     const target = db
@@ -573,7 +582,7 @@ export const describeAccessChange = (
       .query<{ roleIds: string | null }, [string, string, string | null]>(
         `SELECT DISTINCT (SELECT ${effectiveRoleIds("f")} FROM memory_folders f
            WHERE f.organization_id = m.organization_id AND f.id = m.folder_id) AS roleIds
-         FROM memories m WHERE m.organization_id = ? AND m.slug IN (SELECT value FROM json_each(?))
+         FROM ${table} m WHERE m.organization_id = ? AND m.slug IN (SELECT value FROM json_each(?))
            AND m.owner_user_id IS NULL AND ${memoryVisibleTo("m")}`,
       )
       .all(organizationId, JSON.stringify(slugs), viewerId)
@@ -630,8 +639,9 @@ export const updateMemoriesOwner = (
 
 export const findMissingImportFolder = (
   organizationId: string,
-  memories: ImportedMemoryInput[],
+  memories: { slug: string; folderId?: string | null }[],
   viewerId: string | null = null,
+  table: "memories" | "skills" = "memories",
 ): Result<string | null> => {
   const filed = memories.flatMap(({ slug, folderId }) => (folderId ? [{ slug, folderId }] : []));
   if (filed.length === 0) return ok(null);
@@ -640,7 +650,7 @@ export const findMissingImportFolder = (
       db
         .query<{ folderId: string }, [string, string, string | null]>(
           `SELECT i.value ->> 'folderId' AS folderId FROM json_each(?1) i
-           WHERE NOT EXISTS (SELECT 1 FROM memories m
+           WHERE NOT EXISTS (SELECT 1 FROM ${table} m
                WHERE m.organization_id = ?2 AND m.slug = i.value ->> 'slug')
              AND NOT EXISTS (SELECT 1 FROM memory_folders f
                WHERE f.organization_id = ?2 AND f.id = i.value ->> 'folderId' AND ${folderVisibleTo("f", "?3")})

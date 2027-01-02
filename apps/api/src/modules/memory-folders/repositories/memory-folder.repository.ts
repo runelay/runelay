@@ -9,11 +9,13 @@ import {
 import { db } from "@/db/connection";
 import {
   FOLDER_LIST_SQL,
+  FOLDER_MATCH_LIMIT,
   FOLDER_ROW_COLUMNS,
   FOLDER_VIEW_SELECT,
 } from "@/modules/memory-folders/constants/memory-folder.constants";
 import type {
   AgentFolderRow,
+  FolderMatchRow,
   MemoryFolderRow,
   MemoryFolderViewRow,
 } from "@/modules/memory-folders/types/memory-folder.types";
@@ -27,7 +29,10 @@ const toView = ({ roleIds, ...row }: MemoryFolderViewRow): MemoryFolderView => (
 });
 
 export const readFolders = (organizationId: string, viewerId: string | null): MemoryFolderView[] =>
-  db.query<MemoryFolderViewRow, (string | null)[]>(FOLDER_LIST_SQL).all(viewerId, organizationId, viewerId).map(toView);
+  db
+    .query<MemoryFolderViewRow, (string | null)[]>(FOLDER_LIST_SQL)
+    .all(viewerId, viewerId, organizationId, viewerId)
+    .map(toView);
 
 export const listFolders = (organizationId: string, viewerId: string | null = null): Result<MemoryFolderView[]> =>
   attemptSync(() => readFolders(organizationId, viewerId), "STORAGE_FAILED");
@@ -42,7 +47,7 @@ export const findFolderView = (
       .query<MemoryFolderViewRow, (string | null)[]>(
         `${FOLDER_VIEW_SELECT} WHERE f.organization_id = ? AND f.id = ? AND ${folderVisibleTo("f")}`,
       )
-      .get(viewerId, organizationId, id, viewerId);
+      .get(viewerId, viewerId, organizationId, id, viewerId);
     return row && toView(row);
   }, "STORAGE_FAILED");
 
@@ -50,19 +55,24 @@ export const findFolderByRef = (
   organizationId: string,
   ref: string,
   viewerId: string | null = null,
-): Result<MemoryFolderRow | null> =>
-  attemptSync(
-    () =>
-      db
-        .query<MemoryFolderRow, (string | null)[]>(
-          `SELECT ${FOLDER_ROW_COLUMNS} FROM memory_folders f
-           WHERE f.organization_id = ?1 AND (f.id = ?2 OR f.name = ?2 COLLATE NOCASE)
-             AND ${folderVisibleTo("f", "?3")}
-           ORDER BY f.id = ?2 DESC, f.parent_id IS NOT NULL, f.position LIMIT 1`,
-        )
-        .get(organizationId, ref, viewerId),
-    "STORAGE_FAILED",
-  );
+): Result<FolderMatchRow[]> =>
+  attemptSync(() => {
+    const [parent, child, ...deeper] = ref.split("/").map((part) => part.trim());
+    const path = child && deeper.length === 0 ? [parent ?? "", child] : [null, null];
+    return db
+      .query<FolderMatchRow, (string | null)[]>(
+        `SELECT ${FOLDER_ROW_COLUMNS}, p.name AS parentName,
+           CASE WHEN f.id = ?2 THEN 'id' WHEN f.name = ?2 COLLATE NOCASE THEN 'name' ELSE 'path' END AS matched
+         FROM memory_folders f
+         LEFT JOIN memory_folders p ON p.organization_id = f.organization_id AND p.id = f.parent_id
+         WHERE f.organization_id = ?1 AND ${folderVisibleTo("f", "?3")}
+           AND (f.id = ?2 OR f.name = ?2 COLLATE NOCASE
+             OR (p.name = ?4 COLLATE NOCASE AND f.name = ?5 COLLATE NOCASE))
+         ORDER BY f.id = ?2 DESC, f.name = ?2 COLLATE NOCASE DESC, f.parent_id IS NOT NULL, f.position, f.id
+         LIMIT ${FOLDER_MATCH_LIMIT}`,
+      )
+      .all(organizationId, ref, viewerId, ...path);
+  }, "STORAGE_FAILED");
 
 export const findFolder = (
   organizationId: string,
@@ -216,6 +226,11 @@ export const deleteFolderRow = (
         .get(organizationId, id);
       if (!folder) return false;
       db.query("UPDATE memories SET folder_id = ? WHERE organization_id = ? AND folder_id = ?").run(
+        contentsTo,
+        organizationId,
+        id,
+      );
+      db.query("UPDATE skills SET folder_id = ? WHERE organization_id = ? AND folder_id = ?").run(
         contentsTo,
         organizationId,
         id,

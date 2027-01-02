@@ -22,4 +22,5 @@ export interface MemoryFolderView {
   position: number;
   roleIds: string[] | null;
   memoryCount: number;
+  skillCount: number;
 }

@@ -2,6 +2,7 @@ import type { SkillFileView, SkillRequirement, SkillSnapshot } from "@runelay/sh
 import { db } from "@/db/connection";
 import type { KnowledgeCaller, SkillVersionRow, StoredItem } from "@/modules/knowledge/types/knowledge.types";
 import { BY_AGENT, memberField } from "@/modules/knowledge/utils/access-sql";
+import { skillVisibleTo } from "@/modules/memory-folders/utils/folder-access";
 import { visibleTo } from "@/shared/utils/visibility";
 
 const MAX_REQUIREMENTS = 16;
@@ -80,7 +81,7 @@ export const findRequirements = (
   const body =
     db
       .query<{ body: string }, [string, string, string | null]>(
-        `SELECT body FROM skills WHERE organization_id = ? AND slug = ? AND ${visibleTo("skills")}`,
+        `SELECT body FROM skills WHERE organization_id = ? AND slug = ? AND ${skillVisibleTo("skills")}`,
       )
       .get(organizationId, slug, viewerId)?.body ?? "";
   const operations = new Set(declaredOperations(body));

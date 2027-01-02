@@ -172,7 +172,10 @@ test("the knowledge history starts from the library that was already there, with
   old.close();
   env.RUNELAY_DATA = dir;
   const { db } = await loadConnection("knowledge");
-  expect(tables.map((table) => db.query(`SELECT * FROM ${table}`).all())).toEqual(before);
+  const kept = before.map((rows, index) =>
+    tables[index] === "skills" ? rows.map((row) => ({ ...(row as object), folder_id: null })) : rows,
+  );
+  expect(tables.map((table) => db.query(`SELECT * FROM ${table}`).all())).toEqual(kept);
   expect(
     db.query("SELECT organization_id, kind, slug, revision, status FROM knowledge_items ORDER BY rowid").all(),
   ).toHaveLength(4);

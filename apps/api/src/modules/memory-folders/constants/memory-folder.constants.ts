@@ -7,6 +7,8 @@ export const FOLDER_COLUMNS = `f.id, f.name, f.color, f.parent_id AS parentId, f
 export const FOLDER_ROW_COLUMNS = `${FOLDER_COLUMNS}, ${effectiveRoleIds("f")} IS NOT NULL AS restricted`;
 
 export const FOLDER_VIEW_SELECT = `SELECT ${FOLDER_COLUMNS}, ${effectiveRoleIds("f")} AS roleIds,
+  (SELECT COUNT(*) FROM skills s
+   WHERE s.organization_id = f.organization_id AND s.folder_id = f.id AND ${visibleTo("s")}) AS skillCount,
   (SELECT COUNT(*) FROM memories m
    WHERE m.organization_id = f.organization_id AND m.folder_id = f.id AND ${visibleTo("m")}) AS memoryCount
   FROM memory_folders f`;
@@ -67,3 +69,8 @@ export const folderMissingMessage = (ref: string, names: string[]) =>
 
 export const folderScope = (alias: string) =>
   `${alias}.folder_id IN (SELECT ? UNION ALL SELECT id FROM memory_folders WHERE organization_id = ? AND parent_id = ?)`;
+
+export const FOLDER_MATCH_LIMIT = 10;
+
+export const folderAmbiguousMessage = (ref: string, paths: string[]) =>
+  `Mais de uma pasta se chama "${ref}". Use o id ou o caminho: ${paths.join(", ")}.`;
