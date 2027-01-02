@@ -55,7 +55,7 @@ export const sweepKnowledge = (now = Date.now(), limit = MAX_BATCH): Result<bool
     })();
   }, "STORAGE_FAILED");
 
-export const startKnowledgeMaintenance = (isBusy: () => boolean = () => false) => {
+export const startKnowledgeMaintenance = (isBusy: () => boolean) => {
   let limit = MAX_BATCH;
   const tick = () => {
     const busy = isBusy();
