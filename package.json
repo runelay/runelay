@@ -1,6 +1,6 @@
 {
   "name": "runelay",
-  "version": "1.5.20",
+  "version": "1.5.21",
   "homepage": "https://runelay.com",
   "devDependencies": {
     "@types/bun": "latest",
