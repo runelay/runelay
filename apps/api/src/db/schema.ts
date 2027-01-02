@@ -708,4 +708,8 @@ export const MIGRATIONS = [
       UPDATE tool_approvals SET status='expired' WHERE organization_id=OLD.organization_id AND source=OLD.name
         AND service_question IS NOT NULL AND status IN ('pending','approved');
     END`,
+  `CREATE INDEX item_shares_expiring ON item_shares (expires_at)
+    WHERE expires_at IS NOT NULL AND NOT (opened_at IS NOT NULL AND one_time);
+   CREATE INDEX item_shares_used ON item_shares (opened_at)
+    WHERE opened_at IS NOT NULL AND one_time`,
 ];
