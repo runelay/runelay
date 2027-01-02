@@ -12,11 +12,11 @@ export const visibleFolders = (folders: MemoryFolderView[], expanded: string | n
 export const findFolder = (folders: MemoryFolderView[] | undefined, id: string | null | undefined) =>
   id ? folders?.find((folder) => folder.id === id) : undefined;
 
-export const folderTotal = (folder: MemoryFolderView, folders: MemoryFolderView[]) =>
-  folders.reduce(
-    (total, child) => (child.parentId === folder.id ? total + child.memoryCount : total),
-    folder.memoryCount,
-  );
+export const folderTotal = (
+  folder: MemoryFolderView,
+  folders: MemoryFolderView[],
+  count: "memoryCount" | "skillCount",
+) => folders.reduce((total, child) => (child.parentId === folder.id ? total + child[count] : total), folder[count]);
 
 export const isRestrictedRoot = (folder: MemoryFolderView | undefined) =>
   folder?.parentId === null && folder.roleIds !== null;

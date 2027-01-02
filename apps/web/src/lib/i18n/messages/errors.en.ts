@@ -85,6 +85,11 @@ export const errorMessages: MessagesShape<typeof ptBR> = {
       "This folder change takes the memory away from part of the team: only people who can delete memories can do it.",
     memoryMoveOpens:
       "This folder change shows the memory to more roles: only people who manage roles can do it, from the panel.",
+    skillMoveHides:
+      "This folder change takes the skill away from part of the team: only people who can delete skills can do it.",
+    skillMoveOpens:
+      "This folder change shows the skill to more roles: only people who manage roles can do it, from the panel.",
+    skillShareFolder: "This skill's folder was not found. Choose another folder before sharing.",
     secretEditForbidden: "Your role can only use the secrets of this vault, not create, change or delete them.",
     vaultManageForbidden:
       "Only people who manage roles and can edit this vault change its name, color or access, or delete it.",

@@ -36,6 +36,6 @@ export const REDACTED_CONTENT_MESSAGE =
 
 export const PEOPLE_ONLY_MESSAGE = "Só uma pessoa, pelo painel, pode fazer isso.";
 
-export const PROPOSAL_FOLDER_MESSAGE = "A proposta fica na pasta da memória atual. Habilidade não usa pasta.";
+export const PROPOSAL_FOLDER_MESSAGE = "A proposta fica na pasta atual do item.";
 
 export const MEMBER_FILTER_MESSAGE = "Só quem gerencia membros filtra o histórico por pessoa.";

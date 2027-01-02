@@ -40,12 +40,19 @@ export const skillsMessages: MessagesShape<typeof ptBR> = {
       shared: "The whole team sees it, and the team's agents load this skill.",
       sharedLocked:
         "The whole team sees it, and the team's agents load this skill. Your role can't make it private later: to try it first, choose Only me.",
+      restricted: "Only roles with access to the {folder} folder see it, and their agents load this skill.",
+      restrictedLocked:
+        "Only roles with access to the {folder} folder see it, and their agents load this skill. Your role can't make it private later: to try it first, choose Only me.",
       private: "Only you see it, and only your agents load this skill.",
     },
   },
   share: {
     title: "Share {name} with the team?",
     description: "The team starts seeing and using this skill, and your role can't make it private again.",
+    restrictedTitle: "Share {name} with everyone who can see {folder}?",
+    restrictedDescription:
+      "Roles with access to the folder start seeing and using this skill, and your role can't make it private again.",
+    restrictedChanged: "Roles with access to the {folder} folder can see it now.",
     confirm: "Share",
   },
   list: {
@@ -56,6 +63,10 @@ export const skillsMessages: MessagesShape<typeof ptBR> = {
     emptyQueryDescription: "Try another term. Search looks at name, description and content.",
     emptyDescription:
       "Add one by link (GitHub, skills.sh or runelay) or upload a Markdown or TXT file. The ones on your computer come with runelay migrate.",
+  },
+  folders: {
+    rowDescription: "Groups the skill with others on the same subject.",
+    moved: { one: "{count} skill moved.", other: "{count} skills moved." },
   },
   detail: {
     back: "Skills",

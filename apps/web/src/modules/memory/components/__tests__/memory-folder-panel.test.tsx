@@ -14,6 +14,7 @@ const folderOf = (id: string, name: string, parentId: string | null = null): Mem
   image: null,
   position: 0,
   memoryCount: 0,
+  skillCount: 0,
   roleIds: null,
 });
 const folders = [folderOf("grok", "Grok"), folderOf("boss", "Boss", "grok"), folderOf("docs", "Docs")];

@@ -81,6 +81,11 @@ export const errorMessages = {
     memoryMoveHides: "Esta mudança de pasta tira a memória de parte do time: só quem pode apagar memórias faz isso.",
     memoryMoveOpens:
       "Esta mudança de pasta mostra a memória a mais cargos: só quem gerencia cargos, pelo painel, faz isso.",
+    skillMoveHides:
+      "Esta mudança de pasta tira a habilidade de parte do time: só quem pode apagar habilidades faz isso.",
+    skillMoveOpens:
+      "Esta mudança de pasta mostra a habilidade a mais cargos: só quem gerencia cargos, pelo painel, faz isso.",
+    skillShareFolder: "A pasta desta habilidade não foi encontrada. Escolha outra pasta antes de compartilhar.",
     secretEditForbidden: "Seu cargo só pode usar os segredos deste cofre, não criar, alterar ou apagar.",
     vaultManageForbidden:
       "Só quem gerencia cargos e pode editar este cofre muda o nome, a cor, o acesso ou apaga o cofre.",

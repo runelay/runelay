@@ -76,6 +76,8 @@ export const useMemoryFolderActions = () => {
   const refreshContents = () => {
     queryClient.invalidateQueries({ queryKey: ["memories", "list"] });
     queryClient.invalidateQueries({ queryKey: ["memories", "detail"] });
+    queryClient.invalidateQueries({ queryKey: ["skills", "list"] });
+    queryClient.invalidateQueries({ queryKey: ["skills", "detail"] });
   };
 
   const create = useMutation({
@@ -91,6 +93,7 @@ export const useMemoryFolderActions = () => {
           parentId: input.parentId ?? null,
           position: folders.length,
           memoryCount: 0,
+          skillCount: 0,
           roleIds: input.parentId ? inheritedRoleIds(folders, input.parentId) : (roleIds ?? null),
         },
       ]),

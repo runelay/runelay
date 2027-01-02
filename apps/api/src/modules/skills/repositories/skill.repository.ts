@@ -1,12 +1,14 @@
 import type { SQLQueryBindings } from "bun:sqlite";
 import {
   attemptSync,
+  type BulkSkillFolderInput,
   type CreateSkillInput,
   fail,
   type ImportedSkillInput,
   type ImportResultView,
   isSkillFilePath,
   type ListSkillsInput,
+  MEMORY_FOLDER_NONE,
   ok,
   type Page,
   type Result,
@@ -21,6 +23,9 @@ import {
 import { env } from "@/config/env";
 import { db } from "@/db/connection";
 import { releasePrivateCalls } from "@/modules/activity/repositories/activity.repository";
+import { keepCallsRestricted } from "@/modules/memories/repositories/memory.repository";
+import { folderScope } from "@/modules/memory-folders/constants/memory-folder.constants";
+import { inHiddenFolder, skillVisibleTo } from "@/modules/memory-folders/utils/folder-access";
 import { deleteDeadShares } from "@/modules/shares/repositories/share.repository";
 import { SKILL_LIST_COLUMNS } from "@/modules/skills/constants/skill.constants";
 import type { SkillContent, SkillDetailRow, SkillListRow, StoredSkillRow } from "@/modules/skills/types/skill.types";
@@ -30,7 +35,7 @@ import { quotasEnabled, withinQuota } from "@/shared/quota";
 import { ftsSlugMatch, toFtsQuery } from "@/shared/utils/fts-query";
 import { pageOf } from "@/shared/utils/page";
 import { isStoredNewer } from "@/shared/utils/stored-newer";
-import { ownerFor, visibleTo } from "@/shared/utils/visibility";
+import { ownerFor } from "@/shared/utils/visibility";
 
 const syncSearch = (organizationId: string, { slug, name, description, body }: SkillContent, alreadyStored = true) => {
   if (alreadyStored) {
@@ -95,7 +100,7 @@ const sameSkillFields = (stored: StoredSkillRow, skill: ImportedSkillInput) =>
 
 export const listSkills = (
   organizationId: string,
-  { query, enabled, visibility, cursor, limit }: ListSkillsInput,
+  { query, enabled, visibility, folder, cursor, limit }: ListSkillsInput,
   viewerId: string | null = null,
   onlyEnabled = false,
 ): Result<Page<SkillListItemView>> => {
@@ -105,13 +110,18 @@ export const listSkills = (
     ? "skills s JOIN skills_fts ON skills_fts.organization_id = s.organization_id AND skills_fts.slug = s.slug"
     : "skills s";
   const conditions = match
-    ? ["s.organization_id = ?", "skills_fts MATCH ?", visibleTo("s")]
-    : ["s.organization_id = ?", visibleTo("s")];
+    ? ["s.organization_id = ?", "skills_fts MATCH ?", skillVisibleTo("s")]
+    : ["s.organization_id = ?", skillVisibleTo("s")];
   if (visibility) conditions.push(visibility === "shared" ? "s.owner_user_id IS NULL" : "s.owner_user_id IS NOT NULL");
   if (onlyEnabled) conditions.push("s.enabled = 1");
   if (enabled !== undefined) {
     conditions.push("s.enabled = ?");
     params.push(enabled ? 1 : 0);
+  }
+  if (folder === MEMORY_FOLDER_NONE) conditions.push("s.folder_id IS NULL");
+  else if (folder) {
+    conditions.push(folderScope("s"));
+    params.push(folder, organizationId, folder);
   }
   const where = conditions.join(" AND ");
   const order = match ? "bm25(skills_fts, 4, 6, 3, 1)" : "s.name";
@@ -122,7 +132,7 @@ export const listSkills = (
         .get(...params)?.total ?? 0;
     const rows = db
       .query<SkillListRow, SQLQueryBindings[]>(
-        `SELECT ${SKILL_LIST_COLUMNS} FROM ${from} WHERE ${where} ORDER BY ${order} LIMIT ? OFFSET ?`,
+        `SELECT ${SKILL_LIST_COLUMNS} FROM ${from} WHERE ${where} ORDER BY ${order}, s.slug LIMIT ? OFFSET ?`,
       )
       .all(...params, limit, cursor);
     return pageOf(
@@ -150,7 +160,7 @@ export const findSkill = (
              (SELECT json_group_array(json_object('path', path, 'size', size)) FROM (
                SELECT path, size FROM skill_files WHERE organization_id = s.organization_id AND skill_slug = s.slug
                ORDER BY path)) AS files
-           FROM skills s WHERE s.organization_id = ? AND s.slug = ? AND ${visibleTo("s")}`,
+           FROM skills s WHERE s.organization_id = ? AND s.slug = ? AND ${skillVisibleTo("s")}`,
         )
         .get(organizationId, slug, viewerId),
     "STORAGE_FAILED",
@@ -175,7 +185,7 @@ export const exportSkills = (
     const rows = db
       .query<Omit<SkillDetailRow, "files" | "receivedFrom">, SQLQueryBindings[]>(
         `SELECT ${SKILL_LIST_COLUMNS}, s.body, s.created_at AS createdAt
-         FROM skills s WHERE s.organization_id = ? AND s.slug IN (${placeholders}) AND ${visibleTo("s")}
+         FROM skills s WHERE s.organization_id = ? AND s.slug IN (${placeholders}) AND ${skillVisibleTo("s")}
            ${onlyEnabled ? "AND s.enabled = 1" : ""}
          ORDER BY s.slug`,
       )
@@ -208,7 +218,7 @@ export const findSkillFile = (
         .query<SkillFileView, [string, string, string, string | null]>(
           `SELECT f.path, f.content ${withRevision ? ", " + revisionColumn : ""} FROM skill_files f JOIN skills s ON s.organization_id=f.organization_id AND s.slug=f.skill_slug
            WHERE f.organization_id = ? AND f.skill_slug = ? AND f.path = ?
-             AND ${visibleTo("s")}`,
+             AND ${skillVisibleTo("s")}`,
         )
         .get(organizationId, slug, path, viewerId),
     "STORAGE_FAILED",
@@ -221,7 +231,7 @@ export const skillExists = (organizationId: string, slug: string, viewerId: stri
   const row = attemptSync(
     () =>
       db
-        .query(`SELECT 1 FROM skills WHERE organization_id = ? AND slug = ? AND ${visibleTo("skills")}`)
+        .query(`SELECT 1 FROM skills WHERE organization_id = ? AND slug = ? AND ${skillVisibleTo("skills")}`)
         .get(organizationId, slug, viewerId),
     "STORAGE_FAILED",
   );
@@ -236,7 +246,9 @@ export const isSkillDisabled = (
   attemptSync(
     () =>
       db
-        .query(`SELECT 1 FROM skills WHERE organization_id = ? AND slug = ? AND enabled = 0 AND ${visibleTo("skills")}`)
+        .query(
+          `SELECT 1 FROM skills WHERE organization_id = ? AND slug = ? AND enabled = 0 AND ${skillVisibleTo("skills")}`,
+        )
         .get(organizationId, slug, viewerId) !== null,
     "STORAGE_FAILED",
   );
@@ -265,7 +277,7 @@ export const upsertSkillFile = (
     db.transaction(() => {
       const touched = db
         .query(
-          `UPDATE skills SET updated_at = ${SQL_NOW} WHERE organization_id = ? AND slug = ? AND ${visibleTo("skills")}`,
+          `UPDATE skills SET updated_at = ${SQL_NOW} WHERE organization_id = ? AND slug = ? AND ${skillVisibleTo("skills")}`,
         )
         .run(organizationId, slug, viewerId);
       if (!touched.changes) return false;
@@ -291,8 +303,9 @@ export const insertSkill = (
     db.transaction(() => {
       const inserted = db
         .query(
-          `INSERT INTO skills (organization_id, slug, name, description, body, enabled, owner_user_id, received_from)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+          `INSERT INTO skills (organization_id, slug, name, description, body, enabled, owner_user_id, received_from,
+             folder_id)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
            ON CONFLICT(organization_id, slug) DO NOTHING`,
         )
         .run(
@@ -304,6 +317,7 @@ export const insertSkill = (
           input.enabled ? 1 : 0,
           ownerId,
           input.receivedFrom ?? null,
+          input.folderId ?? null,
         );
       if (!inserted.changes) return false;
       replaceFiles(organizationId, input.slug, input.files);
@@ -332,8 +346,8 @@ export const updateSkillRow = (
           `UPDATE skills SET
              name = COALESCE(?, name), description = COALESCE(?, description), body = COALESCE(?, body),
              enabled = COALESCE(?, enabled), owner_user_id = CASE WHEN ? THEN ? ELSE owner_user_id END,
-             updated_at = ${SQL_NOW}
-           WHERE organization_id = ? AND slug = ? AND ${visibleTo("skills")}
+             folder_id = CASE WHEN ? THEN ? ELSE folder_id END, updated_at = ${SQL_NOW}
+           WHERE organization_id = ? AND slug = ? AND ${skillVisibleTo("skills")}
            RETURNING slug, name, description, body`,
         )
         .get(
@@ -343,6 +357,8 @@ export const updateSkillRow = (
           input.enabled === undefined ? null : input.enabled ? 1 : 0,
           owner === undefined ? 0 : 1,
           owner ?? null,
+          input.folderId === undefined ? 0 : 1,
+          input.folderId ?? null,
           organizationId,
           slug,
           viewerId,
@@ -351,7 +367,7 @@ export const updateSkillRow = (
       if (owner === null) releasePrivateCalls(organizationId, "skills", [slug], viewerId);
       if (input.files) replaceFiles(organizationId, slug, input.files);
       syncSearch(organizationId, updated);
-      if (owner !== undefined) deleteDeadShares(organizationId);
+      if (owner !== undefined || input.folderId !== undefined) deleteDeadShares(organizationId);
       return true;
     }),
     "STORAGE_FAILED",
@@ -364,9 +380,13 @@ export const deleteSkillRow = (organizationId: string, slug: string, viewerId: s
   const deleted = attemptSync(
     db.transaction(() => {
       const removed = db
-        .query(`DELETE FROM skills WHERE organization_id = ? AND slug = ? AND ${visibleTo("skills")}`)
-        .run(organizationId, slug, viewerId);
-      if (!removed.changes) return 0;
+        .query<{ slug: string; folderId: string | null }, [string, string, string | null]>(
+          `DELETE FROM skills WHERE organization_id = ? AND slug = ? AND ${skillVisibleTo("skills")}
+           RETURNING slug, folder_id AS folderId`,
+        )
+        .get(organizationId, slug, viewerId);
+      if (!removed) return 0;
+      keepCallsRestricted(organizationId, [removed], "skills");
       db.query("DELETE FROM source_context WHERE organization_id = ? AND kind = 'skill' AND slug = ?").run(
         organizationId,
         slug,
@@ -378,7 +398,7 @@ export const deleteSkillRow = (organizationId: string, slug: string, viewerId: s
         slug,
       );
       deleteDeadShares(organizationId);
-      return removed.changes;
+      return 1;
     }),
     "STORAGE_FAILED",
   );
@@ -394,16 +414,17 @@ export const upsertSkills = (
 ): Result<ImportResultView> =>
   attemptSync(
     db.transaction(() => {
-      const stored = db.query<StoredSkillRow, [string, string]>(
-        `SELECT name, description, body, enabled, updated_at AS updatedAt, owner_user_id AS ownerId FROM skills
-         WHERE organization_id = ? AND slug = ?`,
+      const stored = db.query<StoredSkillRow, [string | null, string, string]>(
+        `SELECT name, description, body, enabled, updated_at AS updatedAt, owner_user_id AS ownerId,
+           ${skillVisibleTo("skills")} AS visible
+         FROM skills WHERE organization_id = ? AND slug = ?`,
       );
       const storedFiles = db.query<SkillFileInput, [string, string]>(
         "SELECT path, content FROM skill_files WHERE organization_id = ? AND skill_slug = ?",
       );
       const upsert = db.query(
-        `INSERT INTO skills (organization_id, slug, name, description, body, enabled, owner_user_id)
-         VALUES (?, ?, ?, ?, ?, ?, ?)
+        `INSERT INTO skills (organization_id, slug, name, description, body, enabled, owner_user_id, folder_id)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(organization_id, slug) DO UPDATE SET
            name = excluded.name, description = excluded.description, body = excluded.body,
            enabled = excluded.enabled, updated_at = ${SQL_NOW}`,
@@ -411,9 +432,9 @@ export const upsertSkills = (
       const skipped: string[] = [];
       const unchanged: string[] = [];
       for (const skill of skills) {
-        const current = stored.get(organizationId, skill.slug);
+        const current = stored.get(viewerId, organizationId, skill.slug);
         const isLocked = onlyEnabled && current?.enabled === 0;
-        if (isLocked || (current?.ownerId && current.ownerId !== viewerId)) {
+        if (isLocked || (current && !current.visible)) {
           skipped.push(skill.slug);
           continue;
         }
@@ -438,12 +459,46 @@ export const upsertSkills = (
           skill.body,
           skill.enabled ? 1 : 0,
           ownerFor(skill.visibility, viewerId) ?? null,
+          skill.folderId ?? null,
         );
         replaceFiles(organizationId, skill.slug, skill.files);
         syncSearch(organizationId, skill, current !== null);
       }
       const written = skills.length - skipped.length - unchanged.length;
       return { imported: written + unchanged.length, written, skipped, unchanged };
+    }),
+    "STORAGE_FAILED",
+  );
+
+export const skillInHiddenFolder = (organizationId: string, slug: string, viewerId: string | null): Result<boolean> =>
+  attemptSync(
+    () =>
+      db
+        .query(
+          `SELECT 1 FROM skills WHERE organization_id = ? AND slug = ? AND ${skillVisibleTo("skills")}
+             AND ${inHiddenFolder("skills")}`,
+        )
+        .get(organizationId, slug, viewerId, viewerId) !== null,
+    "STORAGE_FAILED",
+  );
+
+export const moveSkillsToFolder = (
+  organizationId: string,
+  { slugs, folderId }: BulkSkillFolderInput,
+  viewerId: string | null = null,
+  onlyEnabled = false,
+): Result<number> =>
+  attemptSync(
+    db.transaction(() => {
+      const { changes } = db
+        .query(
+          `UPDATE skills SET folder_id = ?1
+           WHERE organization_id = ?2 AND slug IN (SELECT value FROM json_each(?3)) AND folder_id IS NOT ?1
+             AND ${skillVisibleTo("skills", "?4")} AND (enabled = 1 OR NOT ?5)`,
+        )
+        .run(folderId, organizationId, JSON.stringify(slugs), viewerId, onlyEnabled);
+      deleteDeadShares(organizationId);
+      return changes;
     }),
     "STORAGE_FAILED",
   );

@@ -712,4 +712,29 @@ export const MIGRATIONS = [
     WHERE expires_at IS NOT NULL AND NOT (opened_at IS NOT NULL AND one_time);
    CREATE INDEX item_shares_used ON item_shares (opened_at)
     WHERE opened_at IS NOT NULL AND one_time`,
+  `ALTER TABLE skills ADD COLUMN folder_id TEXT;
+   CREATE INDEX skills_folder ON skills (organization_id, folder_id);
+   DROP TRIGGER knowledge_skill_edited;
+   CREATE TRIGGER knowledge_skill_edited AFTER UPDATE ON skills
+   BEGIN
+     UPDATE knowledge_items SET revision = revision + 1, audience = audience + (OLD.owner_user_id IS NOT NEW.owner_user_id
+       OR (SELECT COALESCE(root.role_ids, f.role_ids) FROM memory_folders f
+         LEFT JOIN memory_folders root ON root.organization_id = f.organization_id AND root.id = f.parent_id
+         WHERE f.organization_id = OLD.organization_id AND f.id = OLD.folder_id) IS NOT (SELECT COALESCE(root.role_ids, f.role_ids) FROM memory_folders f
+         LEFT JOIN memory_folders root ON root.organization_id = f.organization_id AND root.id = f.parent_id
+         WHERE f.organization_id = NEW.organization_id AND f.id = NEW.folder_id))
+       WHERE organization_id = NEW.organization_id AND kind = 'skill' AND slug = NEW.slug;
+     UPDATE knowledge_proposals SET folder_id = NEW.folder_id
+       WHERE organization_id = NEW.organization_id AND OLD.folder_id IS NOT NEW.folder_id
+         AND item_id = (SELECT id FROM knowledge_items WHERE organization_id = NEW.organization_id AND kind = 'skill' AND slug = NEW.slug);
+     DELETE FROM knowledge_skill_versions WHERE organization_id = NEW.organization_id
+       AND item_id = (SELECT id FROM knowledge_items
+         WHERE organization_id = NEW.organization_id AND kind = 'skill' AND slug = NEW.slug)
+       AND EXISTS (SELECT 1 FROM knowledge_items k
+         WHERE k.organization_id = NEW.organization_id AND k.id = knowledge_skill_versions.item_id
+           AND (k.audience <> knowledge_skill_versions.audience OR knowledge_skill_versions.revision < k.revision - 10));
+     INSERT INTO knowledge_events (organization_id, event, item_id, revision, audience)
+       SELECT organization_id, 'edited', id, revision, audience FROM knowledge_items
+       WHERE organization_id = NEW.organization_id AND kind = 'skill' AND slug = NEW.slug;
+   END`,
 ];

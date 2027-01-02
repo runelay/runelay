@@ -37,7 +37,12 @@ import {
   searchContext,
 } from "@/modules/context/repositories/context.repository";
 import { type CommandInput, matches } from "@/modules/context/repositories/matches.repository";
-import type { MemoryIndexRow, PinnedMemoryRow, SkillIndexRow } from "@/modules/context/types/context.types";
+import type {
+  BriefSources,
+  MemoryIndexRow,
+  PinnedMemoryRow,
+  SkillIndexRow,
+} from "@/modules/context/types/context.types";
 import { searchToolLinks } from "@/modules/gateway/services/search.service";
 import { listFolders } from "@/modules/memory-folders/repositories/memory-folder.repository";
 import { resolveMemoryFolder } from "@/modules/memory-folders/services/memory-folder.service";
@@ -166,7 +171,7 @@ const typeLines = (memories: MemoryIndexRow[]) =>
       : [`### ${MEMORY_TYPE_TITLES[memory.type]}`, memoryLine(memory)],
   );
 
-const isUnfiled = ({ folderId }: MemoryIndexRow, folders: MemoryFolderView[]) =>
+const isUnfiled = ({ folderId }: Pick<MemoryIndexRow, "folderId">, folders: MemoryFolderView[]) =>
   !folders.some((folder) => folder.id === folderId);
 
 const folderGroups = (memories: MemoryIndexRow[], folders: MemoryFolderView[]) =>
@@ -203,18 +208,21 @@ const renderMemories = (memories: MemoryIndexRow[], folders: MemoryFolderView[],
   ].join("\n");
 };
 
-const scopeToFolder = (memories: MemoryIndexRow[], folders: MemoryFolderView[], folderId: string) => {
+const scopeToFolder = (
+  { memories, skills, folders }: Pick<BriefSources, "memories" | "skills" | "folders">,
+  folderId: string,
+) => {
   const scoped = folders.filter((folder) => folder.id === folderId || folder.parentId === folderId);
   const ids = new Set(scoped.map((folder) => folder.id));
-  return {
-    memories: memories.filter((memory) => isUnfiled(memory, folders) || ids.has(memory.folderId ?? "")),
-    folders: scoped,
-  };
+  const inScope = (item: Pick<MemoryIndexRow, "folderId">) => isUnfiled(item, folders) || ids.has(item.folderId ?? "");
+  return { memories: memories.filter(inScope), skills: skills.filter(inScope), folders: scoped };
 };
 
 const folderHint = (folders: MemoryFolderView[], budget: number) => {
   if (folders.length === 0) return "";
-  const list = orderFolders(folders).map((folder) => `${folderLabel(folder, folders)} (${folder.memoryCount})`);
+  const list = orderFolders(folders).map(
+    (folder) => `${folderLabel(folder, folders)} (${folder.memoryCount + folder.skillCount})`,
+  );
   const hint = `${FOLDER_INSTRUCTIONS}: ${list.join(", ")}.`;
   const limit = Math.floor(budget / 2);
   return hint.length > limit ? `${hint.slice(0, Math.max(0, limit - 3))}...` : hint;
@@ -253,9 +261,10 @@ export const buildBrief = (
   if (target?.error) return target;
   const sources = loadBriefSources(organizationId, viewerId);
   if (sources.error) return sources;
-  const { pinned, skills, folders } = sources.data;
+  const { pinned, folders } = sources.data;
   const folderId = target?.data?.id;
-  const index = folderId ? scopeToFolder(sources.data.memories, folders, folderId) : sources.data;
+  const index = folderId ? scopeToFolder(sources.data, folderId) : sources.data;
+  const { skills } = index;
   if (scope === "index") {
     const markdown = index.memories.length
       ? renderMemories(index.memories, index.folders, BRIEF_MAX_CHARS)

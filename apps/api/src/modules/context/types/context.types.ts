@@ -18,6 +18,7 @@ export interface SkillIndexRow {
   slug: string;
   name: string;
   description: string;
+  folderId: string | null;
 }
 
 export interface BriefSources {

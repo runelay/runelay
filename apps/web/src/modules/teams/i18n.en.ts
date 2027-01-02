@@ -173,7 +173,7 @@ export const teamsMessages: MessagesShape<typeof ptBR> = {
       pin: { label: "Pin memories", description: "Pin memories into every agent's instructions." },
     },
     folders: {
-      manage: { label: "Manage folders", description: "Create, edit and delete memory folders." },
+      manage: { label: "Manage folders", description: "Create, edit and delete memory and skill folders." },
     },
     skills: {
       write: { label: "Write skills", description: "Add and edit skills." },

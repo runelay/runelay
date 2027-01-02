@@ -138,7 +138,6 @@ export const createProposal = (caller: KnowledgeCaller, input: CreateProposalInp
     if (rights.error) return rights;
     const allowed = ensurePermission(caller.organizationId, caller.viewerId, writePermission(input.kind));
     if (allowed.error) return allowed;
-    if (input.kind === "skill" && input.folderId) return fail("INVALID_INPUT", PROPOSAL_FOLDER_MESSAGE);
     const target = targetOf(caller, input);
     if (target.error) return target;
     const draft = target.data ? { ...input, folderId: target.data.folderId } : input;
@@ -185,7 +184,7 @@ const publish = (caller: KnowledgeCaller, proposal: ProposalRow): Result<StoredI
           )
       : itemId
         ? updateSkill(organizationId, slug, { name, body }, viewerId, approved)
-        : createSkill(organizationId, { ...created, enabled: true, files: [] }, viewerId, approved);
+        : createSkill(organizationId, { ...created, enabled: true, files: [], folderId }, viewerId, approved);
   return written.error ? { data: null, error: written.error } : findItem(caller, kind, slug);
 };
 

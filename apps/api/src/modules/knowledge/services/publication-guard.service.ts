@@ -3,7 +3,7 @@ import { db } from "@/db/connection";
 import { REVIEW_REQUIRED_MESSAGE } from "@/modules/knowledge/constants/knowledge.constants";
 import { reviewRequired } from "@/modules/knowledge/repositories/settings.repository";
 import { reading } from "@/modules/knowledge/utils/result";
-import { memoryVisibleTo } from "@/modules/memory-folders/utils/folder-access";
+import { memoryVisibleTo, skillVisibleTo } from "@/modules/memory-folders/utils/folder-access";
 
 export class Reviewed {
   readonly #approved = true;
@@ -14,8 +14,7 @@ export class Reviewed {
 
 const VISIBLE: Record<KnowledgeKind, string> = {
   memory: `memories item WHERE item.organization_id = $organization AND ${memoryVisibleTo("item", "$viewer")}`,
-  skill: `skills item WHERE item.organization_id = $organization
-    AND (item.owner_user_id IS NULL OR item.owner_user_id = $viewer)`,
+  skill: `skills item WHERE item.organization_id = $organization AND ${skillVisibleTo("item", "$viewer")}`,
 };
 
 const refused = () => fail("APPROVAL_REQUIRED", REVIEW_REQUIRED_MESSAGE);

@@ -1,4 +1,6 @@
 import type {
+  BulkSkillFolderInput,
+  BulkUpdateView,
   CreateSkillInput,
   GithubSkillCandidate,
   Page,
@@ -16,14 +18,15 @@ import { api } from "@/lib/api-client";
 
 const PAGE_SIZE = 30;
 
-export const skillsQuery = (query: string, visibility?: Visibility) =>
+export const skillsQuery = (query: string, visibility?: Visibility, folder?: string) =>
   infiniteQueryOptions({
-    queryKey: ["skills", "list", { query, visibility }],
+    queryKey: ["skills", "list", { query, visibility, folder }],
     queryFn: ({ pageParam }) =>
       api.get<Page<SkillListItemView>>(
         `/skills?${new URLSearchParams({
           ...(query ? { query } : {}),
           ...(visibility ? { visibility } : {}),
+          ...(folder ? { folder } : {}),
           cursor: String(pageParam),
           limit: String(PAGE_SIZE),
         })}`,
@@ -54,6 +57,9 @@ export const createSkill = (input: CreateSkillInput) => api.post<SkillView>("/sk
 export const updateSkill = (slug: string, input: UpdateSkillInput) =>
   api.patch<SkillView>(`/skills/${encodeURIComponent(slug)}`, input);
 
+export const moveSkillsToFolder = (input: BulkSkillFolderInput) =>
+  api.post<BulkUpdateView>("/skills/bulk/folder", input);
+
 export const discoverGithubSkills = (source: string) =>
   api.post<GithubSkillCandidate[]>("/skills/github/discover", { source });
 
@@ -61,6 +67,7 @@ interface InstallGithubSkillsInput {
   source: string;
   skills: string[];
   visibility: Visibility;
+  folderId: string | null;
 }
 
 export const installGithubSkills = (input: InstallGithubSkillsInput) =>

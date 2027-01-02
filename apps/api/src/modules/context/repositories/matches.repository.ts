@@ -2,10 +2,9 @@ import { attemptSync, type ContextMatchGroup, contextSearchSchema, ok, type Page
 import { z } from "zod";
 import { db } from "@/db/connection";
 import { activeMemory } from "@/modules/knowledge/utils/access-sql";
-import { memoryVisibleTo } from "@/modules/memory-folders/utils/folder-access";
+import { memoryVisibleTo, skillVisibleTo } from "@/modules/memory-folders/utils/folder-access";
 import { contextFallbacks, contextQuery } from "@/shared/utils/fts-query";
 import { pageOf } from "@/shared/utils/page";
-import { visibleTo } from "@/shared/utils/visibility";
 
 const orderSchema = z.enum(["rank", "asc", "desc"]);
 export const commandsSchema = contextSearchSchema.pick({ query: true }).extend({ sort: orderSchema.optional() });
@@ -79,7 +78,7 @@ export const matches = (
   const table = kind === "memory" ? "memories" : "skills";
   const index = `${table}_fts`;
   const visible =
-    kind === "memory" ? `${memoryVisibleTo("m")} AND ${activeMemory("m")}` : `m.enabled=1 AND ${visibleTo("m")}`;
+    kind === "memory" ? `${memoryVisibleTo("m")} AND ${activeMemory("m")}` : `m.enabled=1 AND ${skillVisibleTo("m")}`;
   const from = `FROM ${index} CROSS JOIN ${table} m ON m.organization_id=${index}.organization_id AND m.slug=${index}.slug
     WHERE ${index} MATCH ? AND ${index}.organization_id=? AND ${visible}${slug ? " AND m.slug=?" : ""}`;
   const args = [match, organizationId, viewerId, ...(slug ? [slug] : [])];

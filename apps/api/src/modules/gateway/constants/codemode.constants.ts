@@ -31,7 +31,7 @@ export const RUNELAY_METHODS: Record<
   search_context: {
     mode: "read",
     description:
-      'Search memories and skills by relevance. Use the question and 3 short rewordings (one in another language) within 300 characters. For a slug, name or code send only that. folder (name or id) narrows results, query "*" lists the folder. agent ("Grok/QA") includes only its own and general memories.',
+      'Search memories and skills by relevance. Use the question and 3 short rewordings (one in another language) within 300 characters. For a slug, name or code send only that. folder (name, "Parent / Child" path or id) narrows memories and skills to it and its subfolders, query "*" lists the folder. agent ("Grok/QA") includes only its own and general memories.',
     signature:
       '(args: { query: string; kind?: "memory" | "skill"; folder?: string; agent?: string; limit?: number }): Result<{ kind: "memory" | "skill"; slug: string; name: string; description: string; snippet: string; type: string | null; folderId: string | null; folder: string | null; updatedAt: string }[]>',
   },
@@ -127,9 +127,9 @@ export const RUNELAY_METHODS: Record<
   },
   list_folders: {
     mode: "read",
-    description: "Every memory folder with its id, parentId (subfolders) and how many memories it holds.",
+    description: "Every folder with its id, parentId (subfolders) and how many memories and skills it holds.",
     signature:
-      "(): Result<{ id: string; name: string; color: string; image: string | null; parentId: string | null; position: number; memoryCount: number }[]>",
+      "(): Result<{ id: string; name: string; color: string; image: string | null; parentId: string | null; position: number; memoryCount: number; skillCount: number }[]>",
   },
   create_folder: {
     mode: "write",
@@ -159,9 +159,9 @@ export const RUNELAY_METHODS: Record<
   write_skill: {
     mode: "write",
     description:
-      "Create or update a skill; body is the full SKILL.md. New items start private to the user, unless they changed that in the panel. Only inside execute_write.",
+      'Create or update a skill; body is the full SKILL.md. folder (name, "Parent / Child" path or id) or folderId files it in a folder shared with memories; folderId: null unfiles. New items start private to the user, unless they changed that in the panel. Only inside execute_write.',
     signature:
-      '(args: { slug: string; body: string; name?: string; description?: string; visibility?: "shared" | "private" }): Result',
+      '(args: { slug: string; body: string; name?: string; description?: string; visibility?: "shared" | "private"; folder?: string; folderId?: string | null }): Result',
   },
   write_skill_file: {
     mode: "write",

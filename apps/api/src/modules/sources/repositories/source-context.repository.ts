@@ -1,7 +1,7 @@
 import { attemptSync, type BulkSourceContextInput, type Result } from "@runelay/shared";
 import { db } from "@/db/connection";
 import { activeMemory } from "@/modules/knowledge/utils/access-sql";
-import { memoryVisibleTo } from "@/modules/memory-folders/utils/folder-access";
+import { memoryVisibleTo, skillVisibleTo } from "@/modules/memory-folders/utils/folder-access";
 import type { SourceContextItemRow } from "@/modules/sources/types/source.types";
 import { visibleTo } from "@/shared/utils/visibility";
 
@@ -11,7 +11,7 @@ const HIDDEN_LINK = `EXISTS (
   ) OR EXISTS (
     SELECT 1 FROM skills k WHERE source_context.kind = 'skill' AND k.organization_id = source_context.organization_id
       AND k.slug = source_context.slug
-      AND ((k.owner_user_id IS NOT NULL AND k.owner_user_id IS NOT ?) OR (? AND k.enabled = 0))
+      AND (NOT ${skillVisibleTo("k")} OR (? AND k.enabled = 0))
   )`;
 
 const BULK_LINK_MINIMUM = 50;
@@ -24,7 +24,7 @@ const visibleKeys = (
   condition = "",
 ) => {
   const column = table === "sources" ? "name" : "slug";
-  const visible = table === "memories" ? memoryVisibleTo : visibleTo;
+  const visible = table === "sources" ? visibleTo : memoryVisibleTo;
   return db
     .query<{ key: string }, [string, string, string | null]>(
       `SELECT t.${column} AS key FROM ${table} t
@@ -99,7 +99,7 @@ export const listSourceContextItems = (
            LEFT JOIN memories m ON sc.kind = 'memory' AND m.organization_id = sc.organization_id AND m.slug = sc.slug
              AND ${memoryVisibleTo("m")} AND ${activeMemory("m")}
            LEFT JOIN skills k ON sc.kind = 'skill' AND k.organization_id = sc.organization_id AND k.slug = sc.slug
-             AND k.enabled = 1 AND ${visibleTo("k")}
+             AND k.enabled = 1 AND ${skillVisibleTo("k")}
            WHERE sc.organization_id = ? AND sc.source_name IN (SELECT value FROM json_each(?))
              AND (m.slug IS NOT NULL OR k.slug IS NOT NULL)
            ORDER BY sc.source_name, sc.kind, sc.slug`,

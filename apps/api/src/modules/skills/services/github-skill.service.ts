@@ -259,6 +259,7 @@ export const installGithubSkill = async (
   selector: string | undefined,
   visibility: Visibility | undefined,
   viewerId: string | null,
+  folderId?: string | null,
 ) => {
   const signal = AbortSignal.timeout(TIMEOUT_MS);
   const repository = await loadRepository(source, signal);
@@ -269,12 +270,14 @@ export const installGithubSkill = async (
     createDownloadPool(),
     signal,
   );
-  return document.error ? document : installSkillDocument(organizationId, { ...document.data, visibility }, viewerId);
+  return document.error
+    ? document
+    : installSkillDocument(organizationId, { ...document.data, visibility, folderId }, viewerId);
 };
 
 export const installGithubSkills = async (
   organizationId: string,
-  { source, skills, visibility }: InstallGithubSkillsInput,
+  { source, skills, visibility, folderId }: InstallGithubSkillsInput,
   viewerId: string | null = null,
 ): Promise<Result<SkillInstallView>> => {
   const signal = AbortSignal.timeout(TIMEOUT_MS);
@@ -297,7 +300,7 @@ export const installGithubSkills = async (
       const document = await download;
       const created = document.error
         ? document
-        : installSkillDocument(organizationId, { ...document.data, visibility }, viewerId);
+        : installSkillDocument(organizationId, { ...document.data, visibility, folderId }, viewerId);
       if (created.error) outcome.failed.push({ path, code: created.error.code, message: created.error.message });
       else outcome.installed.push(created.data.slug);
     }

@@ -13,13 +13,16 @@ import { AGENT_OR_FOLDER_MESSAGE, folderScope } from "@/modules/memory-folders/c
 import { readFolders } from "@/modules/memory-folders/repositories/memory-folder.repository";
 import { loadAgentFolders } from "@/modules/memory-folders/services/agent-folder.service";
 import { resolveMemoryFolder } from "@/modules/memory-folders/services/memory-folder.service";
-import { folderVisibleTo, memoryVisibleTo } from "@/modules/memory-folders/utils/folder-access";
+import { folderVisibleTo, memoryVisibleTo, skillVisibleTo } from "@/modules/memory-folders/utils/folder-access";
 import { contextFallbacks, contextQuery, toFtsQuery } from "@/shared/utils/fts-query";
 import { rerank, semanticQuery, semanticWindow } from "@/shared/utils/semantic-search";
-import { visibleTo } from "@/shared/utils/visibility";
 
-export const MEMORY_DETAILS = `m.type, f.id AS folderId,
+const FOLDER_DETAILS = `f.id AS folderId,
     CASE WHEN p.id IS NULL THEN f.name ELSE p.name || ' / ' || f.name END AS folder, m.updated_at AS updatedAt`;
+
+export const MEMORY_DETAILS = `m.type, ${FOLDER_DETAILS}`;
+
+export const SKILL_DETAILS = `NULL AS type, ${FOLDER_DETAILS}`;
 
 export const memoryFolderJoin = (
   viewer = "?",
@@ -40,31 +43,40 @@ const MEMORY_HITS = `SELECT 'memory' AS kind, memories_fts.slug, memories_fts.na
     AND ${activeMemory("m")}`;
 
 const SKILL_HITS = `SELECT 'skill' AS kind, skills_fts.slug, skills_fts.name, skills_fts.description,
-    snippet(skills_fts, ?, '**', '**', '...', ${SNIPPET_TOKENS}) AS snippet,
-    NULL AS type, NULL AS folderId, NULL AS folder, s.updated_at AS updatedAt, skills_fts.rank AS rank
-  FROM skills_fts CROSS JOIN skills s ON s.organization_id = skills_fts.organization_id AND s.slug = skills_fts.slug
-  WHERE skills_fts MATCH ? AND skills_fts.rank MATCH '${FTS_RANK}' AND skills_fts.organization_id = ? AND s.enabled = 1 AND ${visibleTo("s")}`;
+    snippet(skills_fts, ?, '**', '**', '...', ${SNIPPET_TOKENS}) AS snippet, ${SKILL_DETAILS},
+    skills_fts.rank AS rank
+  FROM skills_fts CROSS JOIN skills m ON m.organization_id = skills_fts.organization_id AND m.slug = skills_fts.slug
+  ${memoryFolderJoin()}
+  WHERE skills_fts MATCH ? AND skills_fts.rank MATCH '${FTS_RANK}' AND skills_fts.organization_id = ? AND m.enabled = 1 AND ${skillVisibleTo("m")}`;
 
 const OUTSIDE_FOLDERS = "AND (m.folder_id IS NULL OR m.folder_id NOT IN (SELECT value FROM json_each(?)))";
 
-const listFolderMemories = (
+const FOLDER_MEMORIES = `SELECT 'memory' AS kind, m.slug, m.name, m.description, '' AS snippet, ${MEMORY_DETAILS}
+  FROM memories m ${memoryFolderJoin()}
+  WHERE m.organization_id = ? AND ${memoryVisibleTo("m")} AND ${folderScope("m")} AND ${activeMemory("m")}
+  ORDER BY m.pinned DESC, m.updated_at DESC LIMIT ?`;
+
+const FOLDER_SKILLS = `SELECT 'skill' AS kind, m.slug, m.name, m.description, '' AS snippet, ${SKILL_DETAILS}
+  FROM skills m ${memoryFolderJoin()}
+  WHERE m.organization_id = ? AND ${skillVisibleTo("m")} AND ${folderScope("m")} AND m.enabled = 1
+  ORDER BY m.name, m.slug LIMIT ?`;
+
+const listFolderItems = (
   organizationId: string,
   folderId: string,
   limit: number,
   viewerId: string | null,
+  kind: ContextSearchInput["kind"],
 ): Result<ContextHitView[]> =>
-  attemptSync(
-    () =>
+  attemptSync(() => {
+    const list = (sql: string, count: number) =>
       db
-        .query<ContextHitView, SQLQueryBindings[]>(
-          `SELECT 'memory' AS kind, m.slug, m.name, m.description, '' AS snippet, ${MEMORY_DETAILS}
-           FROM memories m ${memoryFolderJoin()}
-           WHERE m.organization_id = ? AND ${memoryVisibleTo("m")} AND ${folderScope("m")} AND ${activeMemory("m")}
-           ORDER BY m.pinned DESC, m.updated_at DESC LIMIT ?`,
-        )
-        .all(viewerId, organizationId, viewerId, folderId, organizationId, folderId, limit),
-    "STORAGE_FAILED",
-  );
+        .query<ContextHitView, SQLQueryBindings[]>(sql)
+        .all(viewerId, organizationId, viewerId, folderId, organizationId, folderId, count);
+    const memories = kind === "skill" ? [] : list(FOLDER_MEMORIES, limit);
+    const room = limit - memories.length;
+    return kind === "memory" || room <= 0 ? memories : [...memories, ...list(FOLDER_SKILLS, room)];
+  }, "STORAGE_FAILED");
 
 export const relatedMemories = (
   organizationId: string,
@@ -109,20 +121,21 @@ export const searchContext = (
   if (scope?.error) return scope;
   const match = contextQuery(query);
   const folderId = scope?.data?.id ?? (match ? undefined : agents?.data?.own?.id);
-  if (folderId && kind === "skill") return ok([]);
-  if (folderId && !match) return listFolderMemories(organizationId, folderId, limit, viewerId);
+  if (folderId && !match) return listFolderItems(organizationId, folderId, limit, viewerId, kind);
   if (!match) return ok([]);
-  const memoryHits = folderId ? `${MEMORY_HITS} AND ${folderScope("m")}` : `${MEMORY_HITS} ${OUTSIDE_FOLDERS}`;
-  const memoryParams = folderId ? [folderId, organizationId, folderId] : [JSON.stringify(agents?.data?.others ?? [])];
-  const parts = [...(kind !== "skill" ? [memoryHits] : []), ...(kind !== "memory" && !folderId ? [SKILL_HITS] : [])];
+  const scoped = folderId ? `AND ${folderScope("m")}` : OUTSIDE_FOLDERS;
+  const scopeParams = folderId ? [folderId, organizationId, folderId] : [JSON.stringify(agents?.data?.others ?? [])];
+  const parts = [...(kind !== "skill" ? [MEMORY_HITS] : []), ...(kind !== "memory" ? [SKILL_HITS] : [])].map(
+    (hits) => `${hits} ${scoped}`,
+  );
   const params = (terms: string, count: number, column: number): SQLQueryBindings[] =>
-    parts.flatMap((part) => [
+    parts.flatMap(() => [
       column,
-      ...(part === memoryHits ? [viewerId] : []),
+      viewerId,
       terms,
       organizationId,
       viewerId,
-      ...(part === memoryHits ? memoryParams : []),
+      ...scopeParams,
       Math.max(count, MIN_RANK_CANDIDATES),
     ]);
   const ranked = parts.map((part) => `SELECT * FROM (${part} ORDER BY rank LIMIT ?)`);
@@ -192,8 +205,8 @@ export const loadBriefSources = (organizationId: string, viewerId: string | null
         .all(organizationId, viewerId),
       skills: db
         .query<SkillIndexRow, [string, string | null]>(
-          `SELECT slug, name, description FROM skills
-           WHERE organization_id = ? AND enabled = 1 AND ${visibleTo("skills")} ORDER BY name`,
+          `SELECT slug, name, description, folder_id AS folderId FROM skills
+           WHERE organization_id = ? AND enabled = 1 AND ${skillVisibleTo("skills")} ORDER BY name`,
         )
         .all(organizationId, viewerId),
     }),

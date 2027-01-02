@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { type MessageKey, translate, translateError } from "@/lib/i18n";
 import { knowledgeCounts } from "@/modules/knowledge/api";
+import { memoryFoldersQuery } from "@/modules/memory/api/memory-folders.api";
 import { importShare } from "@/modules/shares/api/shares.api";
 import { SHARE_COLLECTION } from "@/modules/shares/constants/share-kind.constants";
 import { readShareLink, type SharedLink } from "@/modules/shares/utils/read-share-link";
@@ -18,7 +19,7 @@ export type ImportScreen =
 
 const PASTE: ImportScreen = { step: "paste" };
 
-export const useImportLink = (kind: ShareKind) => {
+export const useImportLink = (kind: ShareKind, skillFolderId: string | null = null) => {
   const queryClient = useQueryClient();
   const link = useRef<SharedLink | null>(null);
   const run = useRef(0);
@@ -94,9 +95,10 @@ export const useImportLink = (kind: ShareKind) => {
     attempt(async (current) => {
       if (screen.step !== "preview") return;
       const { item } = screen.opened;
-      const id = await saveShared(item, host);
+      const id = await saveShared(item, host, skillFolderId);
       void queryClient.invalidateQueries({ queryKey: [SHARE_COLLECTION[kind]] });
       void queryClient.invalidateQueries({ queryKey: knowledgeCounts.queryKey });
+      void queryClient.invalidateQueries({ queryKey: memoryFoldersQuery.queryKey });
       if (!current()) return;
       if (kind === "skill") setScreen({ step: "saved", id, name: item.payload.name });
       onSaved(id, item.payload.name);

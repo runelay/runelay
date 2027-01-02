@@ -67,7 +67,7 @@ runelay is the bridge: **one MCP endpoint, on your server**, in front of every a
 <tr>
 <td width="45%">
 <h3>Skills that travel</h3>
-<p>Your <code>SKILL.md</code> folders in one place. Turn a skill off without deleting it, open it to read or edit the instructions.</p>
+<p>Group skills and memories by project. Run <code>runelay pull --folder frontend --only skills --skills-dir ./.claude/skills</code> to copy the enabled skills from the frontend folder and its subfolders into one project.</p>
 <p><a href="https://docs.runelay.com/memories-and-skills/#skills">Docs →</a></p>
 </td>
 <td><img src=".github/assets/features/skills.webp" alt="Turning a skill off and on, then opening its SKILL.md" width="100%" /></td>

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Memories and skills
+
+- Organize skills in the same folders as memories. Search a folder and its subfolders with `search_context`, or run `runelay pull --folder frontend` to get its memory index and enabled skills. Use `--only skills` or `--only memories` to choose one. A folder pull keeps skills from other folders.
+
 ## v1.5.21
 
 ### Connections

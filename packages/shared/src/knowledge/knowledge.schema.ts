@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { memoryAgentSchema, memoryFolderIdSchema } from "../memories/memory-folder.schema";
+import { memoryAgentSchema, memoryFolderIdSchema, memoryFolderRefSchema } from "../memories/memory-folder.schema";
 import { memorySlugSchema } from "../memories/memory.schema";
 import { paginationSchema } from "../pagination/pagination.schema";
 import { skillSlugSchema } from "../skills/skill.schema";
@@ -157,8 +157,8 @@ export const knowledgeInsightsSchema = z.object({
 export const assistSchema = z
   .object({
     intent: z.string().trim().min(1).max(1000),
-    folder: z.string().trim().min(1).max(64).optional(),
-    project: z.string().trim().min(1).max(64).optional(),
+    folder: memoryFolderRefSchema.optional(),
+    project: memoryFolderRefSchema.optional(),
     agent: memoryAgentSchema.optional(),
     sources: z.array(sourceNameSchema).max(8).default([]),
     maxChars: z.number().int().min(64).max(12_000).default(4_000),

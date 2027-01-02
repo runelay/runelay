@@ -1,7 +1,12 @@
 import type { MemoryFolderView } from "@runelay/shared";
 
-export interface MemoryFolderRow extends Omit<MemoryFolderView, "memoryCount" | "roleIds"> {
+export interface MemoryFolderRow extends Omit<MemoryFolderView, "memoryCount" | "skillCount" | "roleIds"> {
   restricted: 0 | 1;
+}
+
+export interface FolderMatchRow extends MemoryFolderRow {
+  parentName: string | null;
+  matched: "id" | "name" | "path";
 }
 
 export interface AgentFolderRow {

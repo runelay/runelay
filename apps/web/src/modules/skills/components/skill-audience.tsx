@@ -1,4 +1,4 @@
-import type { Visibility } from "@runelay/shared";
+import type { MemoryFolderView, Visibility } from "@runelay/shared";
 import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { skillReachKey } from "@/modules/skills/utils/skill-reach";
@@ -7,10 +7,11 @@ import { useCanPrivatize } from "@/modules/teams/hooks/use-can-privatize";
 
 interface SkillAudienceProps {
   value: Visibility;
+  folder?: MemoryFolderView;
   onChange: (value: Visibility) => void;
 }
 
-export function SkillAudience({ value, onChange }: SkillAudienceProps) {
+export function SkillAudience({ value, folder, onChange }: SkillAudienceProps) {
   const t = useT();
   const canPrivatize = useCanPrivatize("skills");
   const locked = value === "shared" && !canPrivatize;
@@ -20,7 +21,7 @@ export function SkillAudience({ value, onChange }: SkillAudienceProps) {
       <span className="text-[13px] font-medium">{t("teams.visibility.label")}</span>
       <VisibilityControl value={value} onChange={onChange} className="self-start" />
       <p role="status" className={cn("text-xs text-pretty", locked ? "text-foreground" : "text-muted-foreground")}>
-        {t(skillReachKey(value, canPrivatize))}
+        {t(skillReachKey(value, canPrivatize, Boolean(folder?.roleIds)), { folder: folder?.name ?? "" })}
       </p>
     </div>
   );

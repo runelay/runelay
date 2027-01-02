@@ -21,6 +21,7 @@ export function SkillsPageSkeleton() {
       <div data-mobile-filters className="flex items-center gap-2">
         <SearchBone className="min-w-0 flex-1" />
         <IconBone className="size-11 sm:size-9" />
+        <IconBone className="size-11 sm:size-9" />
       </div>
       <ContextRowsSkeleton toggles />
     </SkeletonScreen>

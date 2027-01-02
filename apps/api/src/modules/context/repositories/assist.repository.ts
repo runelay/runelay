@@ -1,12 +1,17 @@
 import type { AssistInput, ContextHitView, KnowledgeKind, MemoryFolderView } from "@runelay/shared";
 import { db } from "@/db/connection";
 import { SNIPPET_TOKENS } from "@/modules/context/constants/context.constants";
-import { FTS_RANK, MEMORY_DETAILS, memoryFolderJoin } from "@/modules/context/repositories/context.repository";
+import {
+  FTS_RANK,
+  MEMORY_DETAILS,
+  memoryFolderJoin,
+  SKILL_DETAILS,
+} from "@/modules/context/repositories/context.repository";
 import type { AssistCandidate } from "@/modules/context/types/assist.types";
 import { accessBindings, type Bindings } from "@/modules/knowledge/repositories/item.repository";
 import type { KnowledgeCaller } from "@/modules/knowledge/types/knowledge.types";
 import { activeMemory, filedIn, VISIBLE_ITEMS } from "@/modules/knowledge/utils/access-sql";
-import { memoryVisibleTo } from "@/modules/memory-folders/utils/folder-access";
+import { memoryVisibleTo, skillVisibleTo } from "@/modules/memory-folders/utils/folder-access";
 import { semanticWindow } from "@/shared/utils/semantic-search";
 
 const MAX_LINKS = 128;
@@ -79,17 +84,15 @@ const hitsOf = (kind: KnowledgeKind, scope: AssistScope) => {
   const memories = kind === "memory";
   const table = memories ? "memories" : "skills";
   const index = `${table}_fts`;
-  const details = memories
-    ? MEMORY_DETAILS
-    : "NULL AS type, NULL AS folderId, NULL AS folder, m.updated_at AS updatedAt";
-  const join = memories ? memoryFolderJoin("$viewer") : "";
+  const details = memories ? MEMORY_DETAILS : SKILL_DETAILS;
+  const join = memoryFolderJoin("$viewer");
   const active = activeMemory("m", {
     project: scope.folder ? "$folder" : "NULL",
     everywhere: !scope.folder && !scope.others,
   });
   const visible = memories
     ? `${memoryVisibleTo("m", "$viewer")} AND ${active}${scopeSql(scope)}`
-    : "m.enabled = 1 AND (m.owner_user_id IS NULL OR m.owner_user_id = $viewer)";
+    : `m.enabled = 1 AND ${skillVisibleTo("m", "$viewer")}${scopeSql(scope)}`;
   const order = memories ? "m.pinned DESC, m.updated_at DESC, m.slug" : "m.updated_at DESC, m.slug";
   const columns = (snippet: string, rank: string) =>
     `SELECT '${kind}' AS kind, m.slug, m.name, m.description, ${snippet} AS snippet, ${details}, ${rank} AS rank`;
@@ -114,7 +117,7 @@ export const findCandidates = (
   linked: { kind: KnowledgeKind; slug: string }[],
   scope: AssistScope,
 ): AssistCandidate[] => {
-  const kinds: KnowledgeKind[] = scope.folder && !scope.project ? ["memory"] : ["memory", "skill"];
+  const kinds: KnowledgeKind[] = ["memory", "skill"];
   const parts = kinds.flatMap((kind) => {
     const hits = hitsOf(kind, scope);
     return [

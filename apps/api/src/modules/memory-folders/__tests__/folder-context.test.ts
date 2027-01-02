@@ -166,7 +166,7 @@ describe("brief and instructions grouped by folder", () => {
 
   test("the MCP instructions name the folders after the golden rules", () => {
     const rendered = pinnedInstructions(owner.organizationId, 2_000).data ?? "";
-    expect(rendered).toStartWith("## Regras de ouro\n- Golden (golden-ops)\n\nMemory folders");
+    expect(rendered).toStartWith("## Regras de ouro\n- Golden (golden-ops)\n\nMemory and skill folders");
     expect(rendered).toContain("Ops (2), Ops / Deploys (1), Empty (0).");
     const tight = pinnedInstructions(owner.organizationId, 60).data ?? "";
     expect(tight).toEndWith("...");

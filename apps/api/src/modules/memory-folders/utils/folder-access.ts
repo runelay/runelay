@@ -18,3 +18,5 @@ export const memoryVisibleTo = (memory: string, viewer = "?") =>
   `EXISTS (SELECT 1 FROM (SELECT ${viewer} AS id) reader
      WHERE CASE WHEN ${memory}.owner_user_id IS NULL THEN NOT ${inHiddenFolder(memory, "reader.id")}
        ELSE ${memory}.owner_user_id = reader.id END)`;
+
+export const skillVisibleTo = memoryVisibleTo;
