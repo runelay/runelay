@@ -3,7 +3,7 @@ import type { overviewMessages as ptBR } from "./i18n.pt-BR";
 
 export const overviewMessages: MessagesShape<typeof ptBR> = {
   header: {
-    question: "欢迎来到你的记忆库",
+    question: "欢迎来到你的第二大脑",
     searchSource: "搜索连接",
     noSources: "未找到连接。",
     loadingSources: "正在搜索连接…",
