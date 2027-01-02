@@ -15,6 +15,12 @@ export const SHARE_VALIDITY_MS: Record<ShareValidity, number | null> = {
 export const SHARE_USED_KEPT_MS = 30 * DAY_MS;
 
 export const SHARE_SWEEP_MS = 60_000;
+export const SHARE_RECHECK_MS = HOUR_MS;
+export const SHARE_IDLE_MS = Math.min(
+  SHARE_RECHECK_MS,
+  SHARE_USED_KEPT_MS,
+  ...Object.values(SHARE_VALIDITY_MS).filter((duration) => duration !== null),
+);
 
 export const SHARE_LIST_LIMIT = 50;
 

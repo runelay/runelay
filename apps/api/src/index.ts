@@ -46,10 +46,12 @@ const server = Bun.serve<BunWebSocketData>({
   websocket: { ...websocket, maxPayloadLength: SECRET_SOCKET_MAX_PAYLOAD_BYTES },
 });
 
+const isBusy = () => server.pendingRequests > 0 || hasRecentRequest();
+
 startPublicCatalog();
 startShareSweep();
-startKnowledgeMaintenance();
-startHistoryRetention(() => server.pendingRequests > 0 || hasRecentRequest());
+startKnowledgeMaintenance(isBusy);
+startHistoryRetention(isBusy);
 startTelemetry();
 
 console.log(`runelay em ${env.PUBLIC_URL} · API em /v1 · MCP em /v1/mcp`);

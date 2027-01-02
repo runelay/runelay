@@ -5,7 +5,7 @@ import { app } from "@/app";
 import { db } from "@/db/connection";
 import { resetRateLimits } from "@/modules/auth/services/rate-limit.service";
 import { RUNELAY_METHODS } from "@/modules/gateway/constants/codemode.constants";
-import { startShareSweep, sweepShares } from "@/modules/shares/services/share.service";
+import { startShareSweep, sweepDueShares, sweepShares } from "@/modules/shares/services/share.service";
 import { body, call, createApiKey, resetDatabase, signUp, type TestAccount } from "../../../../test/helpers";
 import { ask, type Guarded, protect, secondSession, unlocked } from "../../../../test/protection-helpers";
 import { joinTeam, memberIdOf } from "../../../../test/team-helpers";
@@ -168,6 +168,31 @@ test("content is erased when the link expires or is cancelled", async () => {
   expect((await cancel()).error?.code).toBe("SHARE_UNAVAILABLE");
 });
 
+test("an empty server skips minute checks but expires a new one-hour link on time", async () => {
+  const item = await newItem(owner);
+  jest.useFakeTimers();
+  const queries = spyOn(db, "query");
+  db.run("SAVEPOINT empty_shares");
+  try {
+    db.run("DELETE FROM item_shares");
+    startShareSweep();
+    queries.mockClear();
+    jest.advanceTimersByTime(60_000);
+    expect(queries).not.toHaveBeenCalled();
+    const link = await share(owner, item.id, { validity: "1h" });
+    jest.advanceTimersByTime(3_599_999);
+    expect(stored(link.id)).not.toBeNull();
+    jest.advanceTimersByTime(1);
+    expect(stored(link.id)).toBeNull();
+  } finally {
+    queries.mockRestore();
+    jest.clearAllTimers();
+    jest.useRealTimers();
+    db.run("ROLLBACK TO empty_shares");
+    db.run("RELEASE empty_shares");
+  }
+});
+
 test("the sweep erases what expired when the server starts and every minute after", async () => {
   const item = await newItem(owner);
   const [first, second, active] = [
@@ -191,6 +216,61 @@ test("the sweep erases what expired when the server starts and every minute afte
     jest.useRealTimers();
   }
   expect(await opens(active)).toBe(true);
+});
+
+test("a pending share expires at its deadline without waiting for the minute check", async () => {
+  const item = await newItem(owner);
+  const link = await share(owner, item.id);
+  jest.useFakeTimers();
+  try {
+    const expiry = new Date(Date.now() + 1_500).toISOString();
+    db.query("UPDATE item_shares SET expires_at = ? WHERE id = ?").run(expiry, link.id);
+    startShareSweep();
+    jest.advanceTimersByTime(1_499);
+    expect(stored(link.id)).not.toBeNull();
+    jest.advanceTimersByTime(1);
+    expect(stored(link.id)).toBeNull();
+  } finally {
+    jest.clearAllTimers();
+    jest.useRealTimers();
+  }
+});
+
+test("the hourly safety sweep rechecks links whose creator no longer has access", async () => {
+  const item = await newItem(owner);
+  const link = await share(owner, item.id);
+  jest.useFakeTimers();
+  try {
+    startShareSweep();
+    db.query("UPDATE item_shares SET creator_id = 'removed' WHERE id = ?").run(link.id);
+    jest.advanceTimersByTime(60_000);
+    expect(stored(link.id)).not.toBeNull();
+    jest.advanceTimersByTime(59 * 60_000);
+    expect(stored(link.id)).toBeNull();
+  } finally {
+    jest.clearAllTimers();
+    jest.useRealTimers();
+  }
+});
+
+test("the expiry sweep retains spent links for 30 days and expires reusable links even after opening", async () => {
+  const item = await newItem(owner);
+  const used = await share(owner, item.id, { oneTime: true });
+  const reusable = await share(owner, item.id);
+  expect(await opens(used)).toBe(true);
+  expect(await opens(reusable)).toBe(true);
+  const day = 86_400_000;
+  const past = (days: number) => new Date(Date.now() - days * day).toISOString();
+  const age = db.query("UPDATE item_shares SET opened_at = ?, expires_at = ? WHERE id = ?");
+  const recent = past(29);
+  age.run(recent, past(28), used.id);
+  age.run(recent, past(28), reusable.id);
+  expect(sweepDueShares()).toBe(Date.parse(recent) + 30 * day);
+  expect(stored(used.id)).toEqual({ ciphertext: null });
+  expect(stored(reusable.id)).toBeNull();
+  age.run(past(30), past(28), used.id);
+  sweepDueShares();
+  expect(stored(used.id)).toBeNull();
 });
 
 test("only who sees the value creates, unlocked and from the panel", async () => {

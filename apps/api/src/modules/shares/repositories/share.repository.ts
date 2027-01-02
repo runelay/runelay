@@ -26,6 +26,29 @@ const clock = () => {
 
 type Clock = ReturnType<typeof clock>;
 
+const EXPIRING = "expires_at IS NOT NULL AND NOT (opened_at IS NOT NULL AND one_time)";
+const USED = "opened_at IS NOT NULL AND one_time";
+
+export const nextShareDeadline = () => {
+  const row = db
+    .query<{ expires: string | null; used: string | null }, []>(
+      `SELECT (SELECT MIN(expires_at) FROM item_shares WHERE ${EXPIRING}) AS expires,
+              (SELECT MIN(opened_at) FROM item_shares WHERE ${USED}) AS used`,
+    )
+    .get();
+  return Math.min(
+    row?.expires ? Date.parse(row.expires) : Infinity,
+    row?.used ? Date.parse(row.used) + SHARE_USED_KEPT_MS : Infinity,
+  );
+};
+
+export const deleteExpiredShares = () =>
+  db
+    .query<null, Clock>(
+      `DELETE FROM item_shares WHERE (${EXPIRING} AND expires_at <= $now) OR (${USED} AND opened_at <= $usedSince)`,
+    )
+    .run(clock());
+
 export const deleteDeadShares = (organizationId: string | null) =>
   db
     .query<null, Clock & { organizationId: string | null }>(

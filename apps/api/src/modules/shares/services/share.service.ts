@@ -19,6 +19,8 @@ import { requireProtectedUnlock, requireUnlock } from "@/modules/protection/serv
 import type { SessionCaller } from "@/modules/protection/types/protection.types";
 import { sameText } from "@/modules/protection/utils/totp";
 import {
+  SHARE_IDLE_MS,
+  SHARE_RECHECK_MS,
   SHARE_SETTINGS_FORBIDDEN_MESSAGE,
   SHARE_SWEEP_MS,
   SHARE_TOOLS,
@@ -28,8 +30,10 @@ import {
   areShareLinksOn,
   deleteActiveShare,
   deleteDeadShares,
+  deleteExpiredShares,
   insertShare,
   listShareViews,
+  nextShareDeadline,
   saveShareLinks,
   takeShare,
 } from "@/modules/shares/repositories/share.repository";
@@ -201,9 +205,29 @@ export const updateShareSettings = (
 export const sweepShares = () => {
   const swept = attemptSync(() => deleteDeadShares(null), "STORAGE_FAILED");
   if (swept.error) console.error(describeError(swept.error));
+  return !swept.error;
+};
+
+export const sweepDueShares = () => {
+  const swept = attemptSync(() => {
+    const deadline = nextShareDeadline();
+    if (deadline > Date.now()) return deadline;
+    deleteExpiredShares();
+    return nextShareDeadline();
+  }, "STORAGE_FAILED");
+  if (swept.error) console.error(describeError(swept.error));
+  return swept.data ?? Date.now() + SHARE_SWEEP_MS;
 };
 
 export const startShareSweep = () => {
-  sweepShares();
-  setInterval(sweepShares, SHARE_SWEEP_MS).unref();
+  let recheckAt = 0;
+  const tick = () => {
+    const now = Date.now();
+    if (now >= recheckAt) recheckAt = now + (sweepShares() ? SHARE_RECHECK_MS : SHARE_SWEEP_MS);
+    const deadline = sweepDueShares();
+    const interval = deadline === Infinity ? SHARE_IDLE_MS : SHARE_SWEEP_MS;
+    const delay = Math.min(deadline, recheckAt, now + interval) - Date.now();
+    setTimeout(tick, delay > 0 ? delay : SHARE_SWEEP_MS).unref();
+  };
+  tick();
 };
